@@ -4,6 +4,7 @@
 
 | [DIVISION_LIBRETA_PASO_1.md](DIVISION_LIBRETA_PASO_1.md) | Documento vigente |
 | [MEJORA_MATERIALES_50MB.md](MEJORA_MATERIALES_50MB.md) | Instalación de materiales |
+| [INSTALAR_VIDEOS_ENTREGAS.md](INSTALAR_VIDEOS_ENTREGAS.md) | Videos en las entregas de tareas |
 
 | [AUDITORIA_ACCESO_PENDIENTE.md](AUDITORIA_ACCESO_PENDIENTE.md) | Documento vigente o comprobación pendiente |
 | [AUDITORIA_RLS_PENDIENTE.md](AUDITORIA_RLS_PENDIENTE.md) | Documento vigente o comprobación pendiente |
