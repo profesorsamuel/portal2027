@@ -13,7 +13,7 @@
   async function consultar(q) { var r = await q; if (r.error) { throw r.error; } return r.data; }
 
   var ES_FOTO = /\.(jpe?g|png)$/i;
-  var ICONO_ARCHIVO = { pdf: '📕', doc: '📝', docx: '📝', ppt: '📊', pptx: '📊', xls: '📗', xlsx: '📗', txt: '📄' };
+  var ICONO_ARCHIVO = { pdf: '📕', doc: '📝', docx: '📝', ppt: '📊', pptx: '📊', xls: '📗', xlsx: '📗', txt: '📄', mp4: '🎬', mov: '🎬', webm: '🎬' };
 
   function icono(nombre) { var m = /\.([A-Za-z0-9]+)$/.exec(nombre || ''); return (m && ICONO_ARCHIVO[m[1].toLowerCase()]) || '📎'; }
   function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
@@ -152,15 +152,16 @@
       var selector = el('label', { clase: 'selector-archivos' }, [
         el('span', { clase: 'selector-icono', 'aria-hidden': 'true', texto: '📷' }),
         el('span', { clase: 'selector-texto' }, [
-          el('strong', { texto: en ? 'Elegir otras fotos' : 'Elegir fotos o un documento' }),
-          el('small', { texto: 'Hasta 15 fotos JPG/PNG, o un documento (máx. ' + F.maxMB('entregas') + ' MB por archivo)' })
+          el('strong', { texto: en ? 'Elegir otras fotos o un video' : 'Elegir fotos, un video o un documento' }),
+          el('small', { texto: 'Hasta 15 fotos JPG/PNG, o 1 video MP4/MOV/WEBM (máx. ' + (F.VIDEO.maxBytes / 1048576) + ' MB), o un documento (máx. ' + F.maxMB('entregas') + ' MB)' })
         ]),
         archivo
       ]);
       var f = el('form', { clase: 'formulario-clases formulario-entrega' }, [
         el('h5', { clase: 'entrega-titulo-form', texto: en ? 'Cambiar mi entrega' : 'Entrega tu tarea' }),
         selector,
-        en ? el('p', { clase: 'bloque-ayuda', texto: 'Si entregas de nuevo, estas fotos reemplazan todo lo de tu entrega actual.' }) : null,
+        en ? el('p', { clase: 'bloque-ayuda', texto: 'Si entregas de nuevo, estos archivos reemplazan todo lo de tu entrega actual.' }) : null,
+        el('p', { clase: 'bloque-ayuda ayuda-video', texto: '🎬 Video: grábalo horizontal, de 1 a 3 minutos y en calidad 720p para que pese poco. Si tu teléfono lo guarda más grande de ' + (F.VIDEO.maxBytes / 1048576) + ' MB, recórtalo antes de subirlo.' }),
         lista, el('label', { clase: 'campo-comentario' }, ['Comentario (opcional)', coment]), enviar, progreso, estadoEntrega
       ]);
       function dibujarFotos() {
@@ -191,7 +192,7 @@
         var todas = items.map(function (it) { return it.original; }).concat(elegidas);
         if (todas.length > 15) { aviso('Puedes adjuntar hasta 15 fotos.', 'error'); return; }
         if (todas.length > 1 && todas.some(function (a) { return !/\.(jpe?g|png)$/i.test(a.name); })) {
-          aviso('Para enviar varios archivos, elige solo fotos JPG o PNG. Los documentos se entregan de uno en uno.', 'error'); return;
+          aviso('Para enviar varios archivos, elige solo fotos JPG o PNG. Los videos y documentos se entregan de uno en uno.', 'error'); return;
         }
         preparando = true; entregaOcupada = true; archivo.disabled = true; sel.disabled = true; enviar.disabled = true;
         estadoEntrega.textContent = 'Preparando los archivos…';
@@ -229,7 +230,7 @@
         try {
           for (var i = 0; i < items.length; i++) {
             var it = items[i];
-            estadoEntrega.textContent = (i + 1) + ' de ' + items.length + ': ' + it.original.name;
+            estadoEntrega.textContent = (i + 1) + ' de ' + items.length + ': ' + it.original.name + (F.esVideo(it.final) ? ' · Subiendo el video, puede tardar unos minutos. No cierres esta página.' : '');
             if (!it.subida) {
               try {
                 if (!it.ruta) {
@@ -312,9 +313,13 @@
         }
         return el('li', null, [miniatura, boton('Abrir ' + a.nombre, function () { return abrirArchivo(a); }, 'mosaico-boton')]);
       }));
+      var videos = adjuntos.filter(function (a) { return C.esVideo(a.nombre); }).map(function (a) {
+        return el('div', { clase: 'entrega-video-bloque' }, [el('p', { clase: 'bloque-ayuda', texto: '🎬 ' + a.nombre }), C.reproductor(C.BUCKET_ENTREGAS, a.ruta, a.nombre)]);
+      });
       return el('div', { clase: 'entrega-hecha' }, [
         el('p', { clase: 'entrega-titulo', texto: 'Tu entrega · ' + plural(adjuntos.length, 'archivo', 'archivos') + (en.entregada_en ? ' · ' + C.fechaHora(en.entregada_en) : '') }),
         lista,
+        videos.length ? el('div', { clase: 'entrega-videos' }, videos) : null,
         en.comentario ? el('p', { clase: 'bloque-ayuda', texto: 'Tu comentario: ' + en.comentario }) : null,
         en.comentario_profesor ? el('p', { clase: 'nota-profe', texto: '💬 Comentario del profesor: ' + en.comentario_profesor }) : null
       ]);

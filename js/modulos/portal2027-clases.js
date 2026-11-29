@@ -956,7 +956,7 @@
     var filas = S.mats.map(function (m) {
       var en = entregaDe(t.id, m.id);
       return el('tr', { clase: en ? '' : 'fila-sin-entrega' }, [
-        el('td', { texto: nombreEst(m) }),
+        el('td', { texto: nombreEst(m) + (en && videosDe(en).length ? ' 🎬' : '') }),
         el('td', null, [chip(etiquetaEstado(en), !en ? 'gris' : (en.estado === 'revisada' ? 'azul' : (en.tardia ? 'ambar' : 'verde')))]),
         el('td', { texto: en ? C.fechaHora(en.entregada_en) : '—' }),
         el('td', { texto: (function () {
@@ -970,7 +970,18 @@
         }, 'boton-relleno') : null])
       ]);
     });
+    var todosVideos = [];
+    S.mats.forEach(function (m) { var en = entregaDe(t.id, m.id); if (en) { todosVideos = todosVideos.concat(archivoParaPC(t, m, en)); } });
+    var barraVideos = null;
+    if (todosVideos.length) {
+      var sinNota = S.mats.filter(function (m) { var en = entregaDe(t.id, m.id); return en && videosDe(en).length && en.estado !== 'revisada'; }).length;
+      barraVideos = el('div', { clase: 'barra-videos' }, [
+        el('p', { clase: 'bloque-ayuda', texto: '🎬 ' + todosVideos.length + ' video(s) recibido(s)' + (sinNota ? ' · ' + sinNota + ' sin revisar (falta su nota)' : ' · todos revisados con nota') + '.' }),
+        boton(C.puedeElegirCarpeta() ? '💾 Guardar todos los videos en una carpeta de mi PC' : '⬇ Descargar todos los videos', function () { return guardarLista(todosVideos); }, 'boton-relleno')
+      ]);
+    }
     var cont = el('div', { clase: 'detalle-ficha' }, [
+      barraVideos,
       el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-datos' }, [
         el('thead', null, [el('tr', null, ['Estudiante', 'Estado', 'Entregada', 'Nota', ''].map(function (x) { return el('th', { scope: 'col', texto: x }); }))]),
         el('tbody', null, filas)])])
@@ -1007,7 +1018,7 @@
       indicador,
       el('p', { clase: 'bloque-ayuda revision-fecha', texto: 'Entregada el ' + C.fechaHora(en.entregada_en) + (en.tardia ? ' (después del plazo)' : '') + ' · ' + (Array.isArray(en.archivos) ? en.archivos.length + ' archivo(s)' : en.archivo_nombre) }),
       en.comentario ? el('p', { clase: 'bloque-ayuda', texto: 'Comentario del estudiante: ' + en.comentario }) : null,
-      vistaEntrega(archivosEntrega(en)),
+      vistaEntrega(archivosEntrega(en), t, m),
       el('div', { clase: 'cabecera-acciones' }, archivosEntrega(en).map(function (a) {
         return boton('Abrir ' + a.nombre, async function () {
           try { await C.abrir(C.BUCKET_ENTREGAS, a.ruta); }
@@ -1108,23 +1119,79 @@
     return Array.isArray(en.archivos) && en.archivos.length ? en.archivos : [{ ruta: en.archivo_ruta, nombre: en.archivo_nombre }];
   }
 
-  // Muestra las fotos entregadas directamente en la pantalla (clic = abrir en tamaño completo).
-  function vistaEntrega(archivos) {
-    var imagenes = archivos.filter(function (a) { return /\.(jpe?g|png|gif|webp)$/i.test(a.nombre || ''); });
-    if (!imagenes.length) { return null; }
-    return el('div', { clase: 'entrega-vista' }, imagenes.map(function (a) {
-      var img = el('img', { alt: 'Entrega: ' + a.nombre, loading: 'lazy', clase: 'entrega-imagen', hidden: true });
-      var marco = el('button', { type: 'button', clase: 'entrega-marco', title: 'Abrir ' + a.nombre, onclick: async function () {
-        try { await C.abrir(C.BUCKET_ENTREGAS, a.ruta); }
-        catch (e) { console.error('Abrir imagen de la entrega', e); aviso('No se pudo abrir el archivo. Inténtelo de nuevo.', 'error'); }
-      } }, [img, el('small', { texto: a.nombre })]);
+  /* ---------- videos entregados ---------- */
+  function videosDe(en) { return archivosEntrega(en).filter(function (a) { return a && a.ruta && C.esVideo(a.nombre); }); }
+
+  // «9B - Apellido Nombre - Tarea.mp4»; si hubiera más de un video se numeran.
+  function nombrePC(t, m, a, posicion, total) {
+    var e = m.estudiante || {};
+    var quien = ((e.apellidos || '') + ' ' + (e.nombres || '')).trim();
+    return C.nombreParaPC([S.asig.salon.nombre, quien, t.titulo, total > 1 ? 'parte ' + (posicion + 1) : ''], a.nombre);
+  }
+  function archivoParaPC(t, m, en) {
+    var vs = videosDe(en);
+    return vs.map(function (a, i) { return { bucket: C.BUCKET_ENTREGAS, ruta: a.ruta, nombre: nombrePC(t, m, a, i, vs.length) }; });
+  }
+
+  async function guardarLista(lista) {
+    if (!lista.length) { aviso('No hay videos para guardar.', 'info'); return; }
+    if (C.puedeElegirCarpeta()) {
       try {
-        Promise.resolve(db.storage.from(C.BUCKET_ENTREGAS).createSignedUrl(a.ruta, 600)).then(function (r) {
-          if (!r.error && r.data) { img.src = r.data.signedUrl; img.hidden = false; }
-        }).catch(function () {});
-      } catch (e) { console.error('Vista previa de la entrega', e); }
-      return marco;
-    }));
+        var r = await C.guardarEnCarpeta(lista, function (n, total, nombre) { aviso('Guardando ' + n + ' de ' + total + ': ' + nombre, 'info'); });
+        aviso('Listo: ' + r.guardados + ' video(s) guardado(s) en tu carpeta' + (r.omitidos ? ', ' + r.omitidos + ' ya estaban' : '') +
+          (r.fallidos.length ? '. No se pudieron guardar: ' + r.fallidos.join(', ') : '.'), r.fallidos.length ? 'error' : 'ok');
+      } catch (e) {
+        if (e && e.name === 'AbortError') { aviso('', 'info'); return; }   // cerró el selector de carpeta
+        console.error('Guardar videos en la PC', e); aviso('No se pudo guardar en la carpeta. Pruebe el botón Descargar.', 'error');
+      }
+      return;
+    }
+    // Firefox/Safari: no permiten elegir carpeta; los archivos van a la carpeta Descargas.
+    for (var i = 0; i < lista.length; i++) {
+      aviso('Descargando ' + (i + 1) + ' de ' + lista.length + ': ' + lista[i].nombre, 'info');
+      try { await C.descargar(lista[i].bucket, lista[i].ruta, lista[i].nombre); }
+      catch (e) { console.error('Descargar video', e); aviso('No se pudo descargar ' + lista[i].nombre + '.', 'error'); return; }
+      await new Promise(function (ok) { setTimeout(ok, 700); });
+    }
+    aviso('Descargas iniciadas: búsquelas en la carpeta Descargas de su navegador.', 'ok');
+  }
+
+  function botonesVideo(t, m, en) {
+    var lista = archivoParaPC(t, m, en);
+    var acciones = [boton('⬇ Descargar video', function () { return guardarLista(lista.length ? [lista[0]] : []).then(function () {}); }, 'boton-relleno')];
+    if (C.puedeElegirCarpeta()) { acciones.unshift(boton('💾 Guardar en mi PC', function () { return guardarLista(lista); }, 'boton-relleno')); }
+    return el('div', { clase: 'cabecera-acciones acciones-video' }, acciones);
+  }
+
+  // Muestra las fotos y los videos entregados directamente en la pantalla (clic en una foto = tamaño completo).
+  function vistaEntrega(archivos, t, m) {
+    var imagenes = archivos.filter(function (a) { return /\.(jpe?g|png|gif|webp)$/i.test(a.nombre || ''); });
+    var videos = archivos.filter(function (a) { return a && a.ruta && C.esVideo(a.nombre); });
+    if (!imagenes.length && !videos.length) { return null; }
+    var partes = [];
+    if (imagenes.length) {
+      partes.push(el('div', { clase: 'entrega-vista' }, imagenes.map(function (a) {
+        var img = el('img', { alt: 'Entrega: ' + a.nombre, loading: 'lazy', clase: 'entrega-imagen', hidden: true });
+        var marco = el('button', { type: 'button', clase: 'entrega-marco', title: 'Abrir ' + a.nombre, onclick: async function () {
+          try { await C.abrir(C.BUCKET_ENTREGAS, a.ruta); }
+          catch (e) { console.error('Abrir imagen de la entrega', e); aviso('No se pudo abrir el archivo. Inténtelo de nuevo.', 'error'); }
+        } }, [img, el('small', { texto: a.nombre })]);
+        try {
+          Promise.resolve(db.storage.from(C.BUCKET_ENTREGAS).createSignedUrl(a.ruta, 600)).then(function (r) {
+            if (!r.error && r.data) { img.src = r.data.signedUrl; img.hidden = false; }
+          }).catch(function () {});
+        } catch (e) { console.error('Vista previa de la entrega', e); }
+        return marco;
+      })));
+    }
+    videos.forEach(function (a) {
+      partes.push(el('div', { clase: 'entrega-video-bloque' }, [
+        el('p', { clase: 'bloque-ayuda', texto: '🎬 ' + a.nombre }),
+        C.reproductor(C.BUCKET_ENTREGAS, a.ruta, a.nombre)
+      ]));
+    });
+    if (videos.length && t && m) { partes.push(botonesVideo(t, m, { archivos: archivos })); }
+    return el('div', { clase: 'entrega-multimedia' }, partes);
   }
 
   /* ---------- pantalla ---------- */

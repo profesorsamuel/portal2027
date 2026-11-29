@@ -13,6 +13,9 @@
     entregas: Object.freeze({ bucket: 'portal2027-entregas', maxBytes: 15 * MB }),
     planificacion: Object.freeze({ bucket: 'portal2027-planificaciones', maxBytes: 15 * MB })
   });
+  // Videos de entrega: viven en el mismo bucket de entregas, pero con un límite propio (50 MB, el máximo
+  // del plan gratuito de Supabase). Cambiarlo exige cambiar también file_size_limit del bucket (migración 0072).
+  F.VIDEO = Object.freeze({ bucket: 'portal2027-entregas', maxBytes: 50 * MB });
   F.COMPRESION = Object.freeze({ umbralBytes: MB, maxBytes: 1.5 * MB, maxLado: 1600 });
   F.maxMB = function (uso) { return F.LIMITES[uso].maxBytes / MB; };
   F.peso = function (bytes) {
@@ -20,9 +23,17 @@
     return (Math.ceil(bytes / MB * 100) / 100).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') + ' MB';
   };
   F.esPDF = function (archivo) { return !!archivo && (/\.pdf$/i.test(archivo.name || '') || archivo.type === 'application/pdf'); };
+  F.esVideo = function (archivo) {
+    return !!archivo && (/\.(mp4|mov|webm)$/i.test(archivo.name || '') || /^video\/(mp4|quicktime|webm)$/i.test(archivo.type || ''));
+  };
   F.errorTamano = function (archivo, uso) {
     if (!archivo) { return 'Elija un archivo.'; }
     if (archivo.size === 0) { return 'El archivo está vacío. Elija otro.'; }
+    if (uso === 'entregas' && F.esVideo(archivo)) {
+      if (archivo.size <= F.VIDEO.maxBytes) { return ''; }
+      return 'El video pesa ' + F.peso(archivo.size) + ' y el máximo es ' + (F.VIDEO.maxBytes / MB) + ' MB. ' +
+        'Grábalo más corto o en calidad 720p, o recórtalo con la app Fotos/Galería de tu teléfono, y vuelve a subirlo.';
+    }
     if (archivo.size <= F.LIMITES[uso].maxBytes) { return ''; }
     return 'Pesa ' + F.peso(archivo.size) + ', el máximo es ' + F.maxMB(uso) + ' MB. ' +
       (F.esPDF(archivo) ? 'Comprímalo en ilovepdf.com o smallpdf.com y vuelva a subirlo.' : 'Reduzca el tamaño del archivo y vuelva a subirlo.');
@@ -57,7 +68,7 @@
     if (/ya fue revisada/i.test(m)) { return 'El profesor ya revisó la entrega; no se puede reemplazar.'; }
     if (/ya fue aprobado/i.test(m)) { return 'El documento ya fue aprobado. Comuníquese con la administración para cambiarlo.'; }
     if (/maximum allowed size|too large|payload|pesa más|exceeds.*size/i.test(m) || estado === 413) {
-      return 'El archivo supera el tamaño permitido' + (uso ? ' (máximo ' + F.maxMB(uso) + ' MB)' : '') + '. Reduzca su tamaño y vuelva a subirlo.';
+      return 'El archivo supera el tamaño permitido' + (uso ? ' (máximo ' + F.maxMB(uso) + ' MB' + (uso === 'entregas' ? '; videos hasta ' + F.VIDEO.maxBytes / MB + ' MB' : '') + ')' : '') + '. Reduzca su tamaño y vuelva a subirlo.';
     }
     if (/mime type|not supported|invalid_mime|tipo.*no permitido/i.test(m)) { return 'Este formato de archivo no está permitido. Elija uno de los indicados en el formulario.'; }
     if (/Failed to fetch|NetworkError|Load failed|network|timeout/i.test(m)) { return 'No hay conexión con el servidor. Revise su internet e intente de nuevo.'; }

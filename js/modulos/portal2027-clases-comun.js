@@ -12,14 +12,15 @@
     pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', txt: 'text/plain',
     docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm'
   };
 
   var C = (P.clases = {
     BUCKET_MATERIALES: F.LIMITES.materiales.bucket,
     BUCKET_ENTREGAS: F.LIMITES.entregas.bucket,
     MAX: F.LIMITES.materiales.maxBytes,
-    ACEPTAR: '.pdf,.jpg,.jpeg,.png,.txt,.docx,.pptx,.xlsx'
+    ACEPTAR: '.pdf,.jpg,.jpeg,.png,.txt,.docx,.pptx,.xlsx,.mp4,.mov,.webm'
   });
 
   // Conserva archivos pequeños, documentos y PNG transparentes. El decodificador
@@ -123,7 +124,7 @@
     if (!archivo) { return { error: 'Elija un archivo.' }; }
     var m = /\.([A-Za-z0-9]+)$/.exec(archivo.name || '');
     var tipo = m ? MIME[m[1].toLowerCase()] : null;
-    if (!tipo) { return { error: 'Tipo de archivo no permitido. Use PDF, JPG, PNG, TXT, Word, PowerPoint o Excel.' }; }
+    if (!tipo) { return { error: 'Tipo de archivo no permitido. Use PDF, JPG, PNG, TXT, Word, PowerPoint, Excel o video (MP4, MOV, WEBM).' }; }
     var problema = F.errorTamano(archivo, uso || 'materiales');
     if (problema) { return { error: problema }; }
     return { tipo: tipo };
@@ -172,6 +173,65 @@
     if (!valor) { return null; }
     var d = new Date(valor);
     return isNaN(d.getTime()) ? null : d.toISOString();
+  };
+
+
+  /* ---------- Videos de las entregas ---------- */
+  C.esVideo = function (nombre) { return /\.(mp4|mov|webm)$/i.test(nombre || ''); };
+
+  // Enlace temporal (1 hora por defecto). Con `descargarComo` el navegador guarda el archivo en vez de reproducirlo.
+  C.urlFirmada = async function (bucket, ruta, segundos, descargarComo) {
+    var r = await db.storage.from(bucket).createSignedUrl(ruta, segundos || 3600, descargarComo ? { download: descargarComo } : undefined);
+    if (r.error || !r.data) { throw r.error || new Error('No se pudo abrir el archivo'); }
+    return r.data.signedUrl;
+  };
+
+  // Reproductor dentro de la página: se ve, se adelanta y se pone en pantalla completa sin descargar nada antes.
+  C.reproductor = function (bucket, ruta, nombre) {
+    var video = P.el('video', { clase: 'entrega-video', controls: true, preload: 'metadata', playsinline: true, 'aria-label': 'Video entregado: ' + nombre });
+    var aviso = P.el('p', { clase: 'bloque-ayuda', texto: 'Cargando video…' });
+    C.urlFirmada(bucket, ruta, 3600).then(function (url) { video.src = url; aviso.hidden = true; })
+      .catch(function (e) { console.error('Cargar video', e); aviso.textContent = 'No se pudo cargar el video. Recargue la página.'; });
+    return P.el('div', { clase: 'entrega-video-caja' }, [video, aviso]);
+  };
+
+  // Nombre claro para guardar en la PC: «9B - Apellido Nombre - Tarea.mp4». Sin los símbolos que Windows no admite.
+  C.nombreParaPC = function (partes, original) {
+    var m = /(\.[A-Za-z0-9]+)$/.exec(original || '');
+    var base = partes.filter(Boolean).join(' - ').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
+    return (base || 'video') + (m ? m[1].toLowerCase() : '');
+  };
+
+  // Descarga normal (carpeta Descargas del navegador).
+  C.descargar = async function (bucket, ruta, nombre) {
+    var url = await C.urlFirmada(bucket, ruta, 600, nombre);
+    var a = document.createElement('a');
+    a.href = url; a.download = nombre; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  C.puedeElegirCarpeta = function () { return typeof window.showDirectoryPicker === 'function'; };
+
+  // Guarda varios archivos en UNA carpeta de la PC (Chrome o Edge: se elige la carpeta una sola vez).
+  // Debe llamarse directamente desde un clic. archivos: [{ bucket, ruta, nombre }]. Devuelve { guardados, omitidos, fallidos }.
+  C.guardarEnCarpeta = async function (archivos, avance) {
+    var carpeta = await window.showDirectoryPicker({ mode: 'readwrite', id: 'portal2027-videos' });
+    var res = { guardados: 0, omitidos: 0, fallidos: [] };
+    for (var i = 0; i < archivos.length; i++) {
+      var a = archivos[i];
+      if (avance) { avance(i + 1, archivos.length, a.nombre); }
+      try {
+        var r = await db.storage.from(a.bucket).download(a.ruta);
+        if (r.error || !r.data) { throw r.error || new Error('descarga'); }
+        var yaEsta = null;
+        try { yaEsta = await (await carpeta.getFileHandle(a.nombre)).getFile(); } catch (e) { /* no existe todavía */ }
+        if (yaEsta && yaEsta.size === r.data.size) { res.omitidos++; continue; }
+        var h = await carpeta.getFileHandle(a.nombre, { create: true });
+        var w = await h.createWritable();
+        await w.write(r.data); await w.close();
+        res.guardados++;
+      } catch (e) { console.error('Guardar en la PC', a.nombre, e); res.fallidos.push(a.nombre); }
+    }
+    return res;
   };
 
   C.textoError = function (e, uso) { return F.textoError(e, uso || 'materiales'); };
