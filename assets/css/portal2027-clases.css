@@ -265,3 +265,13 @@ body.pagina-clases { background: #eef3f4; }
 
 /* Publicación de clases completas */
 .clase-control-visibilidad{display:flex;flex-direction:column;min-width:0;gap:5px}.clase-control-visibilidad>.clase-selector{flex:1;width:100%}.clase-publicacion{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:700;padding:7px 4px;border:1px solid #d4e3e8;border-radius:9px;background:#f3f8fa;cursor:pointer}.clase-publicacion input{width:16px;height:16px;accent-color:#087e64}
+
+/* Videos de las entregas (estudiante y profesor) */
+.entrega-multimedia { display: grid; gap: 0.75rem; }
+.entrega-video-bloque, .entrega-videos { display: grid; gap: 0.35rem; }
+.entrega-video-caja { display: grid; gap: 0.25rem; }
+.entrega-video { width: 100%; max-width: 640px; max-height: 60vh; background: #000; border-radius: 8px; }
+.acciones-video { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.barra-videos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid #b7cbd0; border-radius: 8px; background: #f6fafb; }
+.barra-videos p { margin: 0; }
+.ayuda-video { font-size: 0.9rem; }
