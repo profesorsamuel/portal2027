@@ -736,6 +736,21 @@
       opciones.push(el('option', { value: '__crear_apreciacion__', texto: 'Apreciación — crear nota propia' }));
     }
     var vinculo = el('select', null, opciones);
+    var ambito = t ? (t.ambito === 'casa' ? 'casa' : 'salon') : (S.nuevaTarea === 'casa' ? 'casa' : 'salon');
+    var ambitoOriginal = ambito;
+    var btnSalon = el('button', { type: 'button', texto: '🏫 En el salón' });
+    var btnCasa = el('button', { type: 'button', texto: '🏠 En casa' });
+    function pintarAmbito() {
+      [[btnSalon, 'salon', '#1d4ed8;background:#dbeafe;color:#1e3a8a'], [btnCasa, 'casa', '#b45309;background:#fef3c7;color:#78350f']].forEach(function (x) {
+        var activo = ambito === x[1];
+        x[0].style.cssText = 'flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? x[2] : '#cbd5e1;background:white;color:#334155');
+        x[0].setAttribute('aria-pressed', String(activo));
+      });
+    }
+    btnSalon.addEventListener('click', function () { ambito = 'salon'; pintarAmbito(); });
+    btnCasa.addEventListener('click', function () { ambito = 'casa'; pintarAmbito(); });
+    pintarAmbito();
+    var controlAmbito = el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;' }, [btnSalon, btnCasa]);
     var bloqueaVinculo = t && S.entregas.some(function (e) { return e.tarea_id === t.id && e.estado === 'revisada'; });
     if (bloqueaVinculo) { vinculo.disabled = true; }
     var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : 'Crear tarea' });
@@ -760,7 +775,7 @@
       ]);
       actualizarBotonesNota();
     }
-    var hijos = [campo('Título', titulo), campo('Instrucciones', instr), campo('Plazo (opcional)', plazo),
+    var hijos = [campo('Título', titulo), campo('Dónde se hace', controlAmbito), campo('Instrucciones', instr), campo('Plazo (opcional)', plazo),
       campo('Nota de esta tarea en la libreta', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
     hijos.push(bloqueAdjuntos(t, pendientes));
@@ -776,6 +791,7 @@
       var adjuntosNuevos = pendientes.slice();
       var nuevaId = null;
       enviar.disabled = true;
+      var ambitoElegido = ambito;
       if (!t) { S.nuevaTarea = false; }
       var guardada = await accion('Guardando tarea…', t ? 'Tarea actualizada.' : 'Tarea creada.', async function () {
         var g;
@@ -806,9 +822,14 @@
           if (!g.error) { nuevaId = g.data; }
         }
         if (g.error) { throw g.error; }
+        var idTarea = t ? t.id : nuevaId;
+        if (idTarea && (t ? ambitoElegido !== ambitoOriginal : ambitoElegido !== 'salon')) {
+          var ra = await db.rpc('portal2027_definir_ambito_tarea', { p_id: idTarea, p_ambito: ambitoElegido });
+          if (ra.error) { throw ra.error; }
+        }
         S.editando = null;
       });
-      if (!t && guardada === false) { S.nuevaTarea = true; }   // si falló, el formulario sigue abierto con lo escrito
+      if (!t && guardada === false) { S.nuevaTarea = ambitoElegido; }   // si falló, el formulario sigue abierto con lo escrito
       // Tarea nueva: los adjuntos se suben después de crearla y se informa el resultado real.
       if (!t && nuevaId && adjuntosNuevos.length) {
         var fallidos = [];
@@ -886,6 +907,7 @@
     var ev = t.evaluacion_id ? evalPorId(t.evaluacion_id) : null;
     var nAdj = adjuntosDeTarea(t.id).length;
     var chips = [
+      t.ambito === 'casa' ? chip('🏠 En casa', 'ambar') : chip('🏫 En el salón', 'azul'),
       chip(enPapelera ? 'En papelera' : (t.publicada ? '👁️ Visible' : '📝 Borrador'), enPapelera ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
       t.fecha_limite ? chip('📅 Plazo: ' + C.fechaHora(t.fecha_limite), 'azul') : chip('Sin plazo', 'gris'),
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
@@ -934,13 +956,22 @@
       el('h2', { texto: '✏️ Tareas de la clase' }),
       el('p', { clase: 'bloque-ayuda', texto: S.mats.length + ' alumnos en este salón. Las tareas se numeran por orden de creación.' }),
       el('div', { clase: 'cabecera-acciones' }, [
-        boton(S.nuevaTarea ? '✖ Cancelar' : '➕ Nueva tarea', function () { S.nuevaTarea = !S.nuevaTarea; dibujar(); }, S.nuevaTarea ? '' : 'boton-relleno'),
+        S.nuevaTarea ? boton('✖ Cancelar', function () { S.nuevaTarea = false; dibujar(); }) : null,
+        S.nuevaTarea ? null : boton('➕ Tarea en el salón', function () { S.nuevaTarea = 'salon'; dibujar(); }, 'boton-relleno'),
+        S.nuevaTarea ? null : boton('➕ Tarea en casa', function () { S.nuevaTarea = 'casa'; dibujar(); }, 'boton-relleno'),
         botonCopiar('📋 Copiar lista de alumnos')
       ]),
       S.nuevaTarea ? formTarea(null) : null
     ]);
     if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay tareas en esta clase.' })); }
-    else { sec.appendChild(el('ul', { clase: 'lista-clases' }, lista.map(function (t) { return tarjetaTarea(t, numeros[t.id]); }))); }
+    else {
+      [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas en casa']].forEach(function (g) {
+        var grupo = lista.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });
+        sec.appendChild(el('h3', { clase: 'seccion-titulo', texto: g[1] + ' (' + grupo.length + ')' }));
+        if (!grupo.length) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: g[0] === 'casa' ? 'No hay tareas para casa en esta clase.' : 'No hay tareas para el salón en esta clase.' })); }
+        else { sec.appendChild(el('ul', { clase: 'lista-clases' }, grupo.map(function (t) { return tarjetaTarea(t, numeros[t.id]); }))); }
+      });
+    }
     return sec;
   }
 

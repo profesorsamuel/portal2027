@@ -336,7 +336,7 @@
       var hijos = [
         t._n ? el('span', { clase: 'tarea-numero', texto: 'Tarea ' + t._n }) : null,
         el('div', { clase: 'tarea-cabecera' }, [el('strong', { clase: 'tarea-titulo', texto: t.titulo }), el('span', { clase: 'estado ' + est.clase, texto: est.texto })]),
-        el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null]),
+        el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null, el('span', { clase: 'plazo', texto: t.ambito === 'casa' ? '🏠 En casa' : '🏫 En el salón' })]),
         t.instrucciones ? el('p', { clase: 'tarea-instrucciones', texto: t.instrucciones }) : null
       ];
       var anexos = Array.isArray(t.adjuntos) ? t.adjuntos : [];
@@ -415,8 +415,12 @@
             recursos(materiales, aviso).forEach(function (n) { bloque.appendChild(n); });
           }
           if (tareas.length) {
-            bloque.appendChild(el('h4', { clase: 'seccion-titulo titulo-tareas', texto: '✏️ Tareas de la clase' }));
-            bloque.appendChild(el('ul', { clase: 'lista-tareas' }, tareas.map(function (t) { return tarjetaTarea(t, datos.matricula_id); })));
+            [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas para la casa']].forEach(function (g) {
+              var grupoT = tareas.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });
+              if (!grupoT.length) { return; }
+              bloque.appendChild(el('h4', { clase: 'seccion-titulo titulo-tareas', texto: g[1] }));
+              bloque.appendChild(el('ul', { clase: 'lista-tareas' }, grupoT.map(function (t) { return tarjetaTarea(t, datos.matricula_id); })));
+            });
           }
           materia.appendChild(bloque);
         });
