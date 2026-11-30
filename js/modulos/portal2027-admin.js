@@ -278,7 +278,7 @@
           cb.addEventListener('change', function () { cambiarSalon(selector, item, nota, rotulo); });
           rejilla.appendChild(rotulo);
         });
-        detalle.textContent = 'Al marcar un salón se guarda de inmediato. Al desmarcar uno guardado se pide confirmación y se quita.';
+        detalle.textContent = 'Al marcar o desmarcar un salón el cambio se guarda de inmediato.';
       }
       selector.addEventListener('change', dibujarChecks);
       var quitar = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Quitar esta fila', onclick: function () {
@@ -342,8 +342,6 @@
         existentes(materiaId).forEach(function (a) {
           if (a.salon && a.salon.nombre === item.nombre && idsQuitar.indexOf(a.id) === -1) { idsQuitar.push(a.id); }
         });
-        var okQuitar = await P.confirmar('Quitar salón del profesor', 'Se quitará a ' + P.nombreCompleto(perfil) + ' de:\n\n' + nombreMateria + ' en ' + item.nombre + '\n\nSi ese salón ya tiene libreta, asistencia, clases o tareas, el sistema no permitirá quitarlo y no se perderá nada.', 'Quitar');
-        if (!okQuitar) { cb.checked = true; return; }
       }
       ocupada = true;
       bloquear(true);
@@ -395,7 +393,7 @@
     zonaEditor.appendChild(cuerpo);
     zonaEditor.appendChild(el('div', { clase: 'cabecera-acciones' }, [agregar, cerrar]));
     zonaEditor.appendChild(mensaje);
-    zonaEditor.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Para quitar un salón guardado, simplemente desmárquelo (se pide confirmación). También puede usar «Quitar materia» en la tabla de «Profesores por grupo». Si el salón ya tiene notas, asistencia o tareas, el sistema no lo dejará quitar.' }));
+    zonaEditor.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Para quitar un salón guardado, simplemente desmárquelo y se quita al instante. También puede usar «Quitar materia» en la tabla de «Profesores por grupo». Si el salón ya tiene notas, asistencia o tareas, el sistema no lo dejará quitar.' }));
     cargarFilas();
     zonaEditor.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
