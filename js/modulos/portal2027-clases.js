@@ -72,7 +72,7 @@
   async function cargar() {
     var a = S.asig.id, t = S.trimestreId;
     var r = await Promise.all([
-      consultar(db.from('portal2027_materiales').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en', { ascending: false })),
+      consultar(db.rpc('portal2027_materiales_compartidos', { p_asignacion: a, p_trimestre: t })).then(function (filas) { return filas.sort(function (x,y) { return String(y.creado_en).localeCompare(String(x.creado_en)); }); }),
       consultar(db.from('portal2027_tareas').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en')),
       consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
       consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
