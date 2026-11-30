@@ -307,9 +307,10 @@
     $('form-login').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       var form = ev.target;
-      var correo = form.correo.value.trim();
+      var correo = form.correo.value.trim().toLowerCase();
+      if (correo === 'samuel') { correo = 'samuel.ortega@docentes.portal2027.app'; }
       var clave = form.clave.value;
-      if (!correo || !clave) { mensaje('login', 'Escriba su correo y su contraseña.', 'error'); return; }
+      if (!correo || !clave) { mensaje('login', 'Escriba su usuario o correo y su contraseña.', 'error'); return; }
       ocupado(form, true);
       mensaje('login', '', 'info');
       try {
