@@ -562,7 +562,16 @@
     // Se ofrecen todas las cuentas activas que no sean solo de estudiante; al asignar se les da el rol Profesor si no lo tienen.
     var profesores = datos.perfiles.filter(function (p) {
       return p.activo !== false && (tieneRol(p.id, 'profesor') || !tieneRol(p.id, 'estudiante'));
-    }).sort(function (a, b) { return P.nombreCompleto(a).localeCompare(P.nombreCompleto(b), 'es'); });
+    });
+    // Samuel tiene una cuenta principal conocida; no ofrecer variantes duplicadas.
+    var samuelId = '86ee4c75-7f7a-4323-923a-9bb7642145cb';
+    var principal = profesores.find(function (p) { return p.id === samuelId; });
+    if (principal) {
+      profesores = profesores.filter(function (p) {
+        return p.id === samuelId || sinTildes(P.nombreCompleto(p)).replace(/\s+/g, ' ') !== 'samuel ortega';
+      });
+    }
+    profesores.sort(function (a, b) { return P.nombreCompleto(a).localeCompare(P.nombreCompleto(b), 'es'); });
     var perfilDe = {};
     datos.perfiles.forEach(function (p) { perfilDe[p.id] = p; });
     var salonDe = {};
@@ -637,7 +646,7 @@
     });
 
     var selProfesor = el('select', { required: true, 'aria-label': 'Profesor para asignar materias y salones' }, opciones(profesores, function (p) { return p.id; }, function (p) {
-      return P.nombreCompleto(p);
+      return p.id === samuelId ? 'Samuel Ortega' : P.nombreCompleto(p);
     }, 'Elija el profesor'));
     var editor = el('div', { clase: 'editor-docente', hidden: true });
     selProfesor.addEventListener('change', function () {
