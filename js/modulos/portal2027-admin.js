@@ -215,11 +215,19 @@
       if (!lista[nombre]) { lista[nombre] = []; }
       if (a.salon && lista[nombre].indexOf(a.salon.nombre) === -1) { lista[nombre].push(a.salon.nombre); }
     });
-    return el('div', { clase: 'resumen-asignaciones' }, [
+    var caja = el('div', { clase: 'resumen-asignaciones' }, [
       el('small', { texto: activo ? 'Año ' + activo.anio : 'Todos los años' })
     ].concat(Object.keys(lista).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (m) {
       return el('div', { texto: m + ': ' + lista[m].sort().join(', ') });
     })).concat(asigs.length ? [] : [el('div', { texto: 'Sin materias asignadas' })]));
+    caja.setAttribute('data-resumen-profesor', profesorId);
+    return caja;
+  }
+
+  function refrescarResumenAsignaciones(profesorId) {
+    document.querySelectorAll('[data-resumen-profesor="' + profesorId + '"]').forEach(function (n) {
+      n.replaceWith(resumenAsignaciones(profesorId));
+    });
   }
 
   function abrirAsignacionesDocente(zonaEditor, perfil) {
@@ -230,7 +238,7 @@
     selAnio.value = activo ? activo.id : '';
     var cuerpo = el('div');
     var mensaje = el('p', { clase: 'mensaje info', role: 'status', hidden: true });
-    var guardar = el('button', { clase: 'boton', type: 'button', texto: 'Guardar materias y salones' });
+    var hayCambios = false;
     var filas = [];
     var ocupada = false;
     var agregar = el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Agregar otra materia' });
@@ -263,14 +271,14 @@
           var salon = salones.filter(function (s) { return s.nombre === nombre; })[0];
           var ya = !!salon && asigs.some(function (a) { return a.salon_id === salon.id; });
           var cb = el('input', { type: 'checkbox', checked: ya, disabled: !selAnio.value || !selector.value, 'aria-label': nombre + ' para ' + (selector.selectedOptions[0] ? selector.selectedOptions[0].textContent : 'materia') });
-          checks.push({ nombre: nombre, control: cb, guardada: ya });
-          var nota = el('small', { texto: ya ? 'Guardado' : salon ? '' : 'Se creará' });
-          if (ya) {
-            cb.addEventListener('change', function () { nota.textContent = cb.checked ? 'Guardado' : 'Se quitará al guardar'; });
-          }
-          rejilla.appendChild(el('label', { clase: 'opcion-salon' + (ya ? ' asignada' : '') }, [cb, nombre, nota]));
+          var item = { nombre: nombre, control: cb, guardada: ya };
+          checks.push(item);
+          var nota = el('small', { texto: ya ? 'Guardado' : '' });
+          var rotulo = el('label', { clase: 'opcion-salon' + (ya ? ' asignada' : '') }, [cb, nombre, nota]);
+          cb.addEventListener('change', function () { cambiarSalon(selector, item, nota, rotulo); });
+          rejilla.appendChild(rotulo);
         });
-        detalle.textContent = asigs.length ? 'Marque más salones para agregarlos. Desmarque un salón guardado para quitarlo (se pide confirmación al guardar).' : 'Marque los salones donde impartirá esta materia.';
+        detalle.textContent = 'Al marcar un salón se guarda de inmediato. Al desmarcar uno guardado se pide confirmación y se quita.';
       }
       selector.addEventListener('change', dibujarChecks);
       var quitar = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Quitar esta fila', onclick: function () {
@@ -282,9 +290,7 @@
       fila.appendChild(rejilla);
       fila.appendChild(detalle);
       cuerpo.appendChild(fila);
-      filas.push({ elemento: fila, selector: selector,
-        seleccion: function () { return checks.filter(function (c) { return c.control.checked; }); },
-        quitar: function () { return checks.filter(function (c) { return c.guardada && !c.control.checked; }); } });
+      filas.push({ elemento: fila, selector: selector, checks: function () { return checks; } });
       dibujarChecks();
     }
     function cargarFilas() {
@@ -299,114 +305,97 @@
       materias.forEach(agregarFila);
       if (!materias.length) { agregarFila(); }
       agregar.disabled = !selAnio.value;
-      guardar.disabled = !selAnio.value || perfil.activo === false;
       if (!datos.anios.length) { informar('Cree primero el año lectivo en «Años, grupos y materias».', true); }
       else if (perfil.activo === false) { informar('Active la cuenta del docente antes de guardar asignaciones.', true); }
     }
     selAnio.addEventListener('change', cargarFilas);
     agregar.addEventListener('click', function () { if (!ocupada) { agregarFila(); } });
-    cerrar.addEventListener('click', function () { if (!ocupada) { zonaEditor.hidden = true; } });
-    guardar.addEventListener('click', async function () {
+    cerrar.addEventListener('click', function () {
       if (ocupada) { return; }
-      if (!selAnio.value || perfil.activo === false) { informar('Seleccione un año y una cuenta activa.', true); return; }
-      var pares = [];
-      var quitar = [];
-      var claves = {};
-      for (var i = 0; i < filas.length; i++) {
-        var f = filas[i];
-        var seleccion = f.seleccion();
-        var aQuitar = f.quitar();
-        if (!f.selector.value) { informar('Elija una materia en cada fila o quite la fila vacía.', true); return; }
-        if (!seleccion.length && !aQuitar.length) { informar('Marque al menos un salón para cada materia.', true); return; }
-        aQuitar.forEach(function (c) { quitar.push({ materiaId: f.selector.value, nombre: c.nombre }); });
-        seleccion.forEach(function (c) {
-          var k = f.selector.value + '|' + c.nombre;
-          if (!c.guardada && !claves[k]) { claves[k] = true; pares.push({ materiaId: f.selector.value, nombre: c.nombre }); }
-        });
-      }
-      if (!pares.length && !quitar.length) { informar('No hay cambios. Las materias y salones guardados ya aparecen en el portal.'); return; }
-      var idsQuitar = [];
-      quitar.forEach(function (q) {
-        existentes(q.materiaId).forEach(function (a) {
-          if (a.salon && a.salon.nombre === q.nombre && idsQuitar.indexOf(a.id) === -1) { idsQuitar.push(a.id); }
-        });
+      zonaEditor.hidden = true;
+      if (hayCambios) { dibujar(); }
+    });
+
+    function bloquear(si) {
+      selAnio.disabled = agregar.disabled = cerrar.disabled = si;
+      cuerpo.querySelectorAll('button').forEach(function (b) { b.disabled = si; });
+      filas.forEach(function (f) {
+        f.selector.disabled = si;
+        f.checks().forEach(function (c) { c.control.disabled = si || !selAnio.value || !f.selector.value; });
       });
-      if (idsQuitar.length) {
-        var resumenQuitar = quitar.map(function (q) {
-          var m = datos.materias.filter(function (x) { return x.id === q.materiaId; })[0];
-          return (m ? m.nombre : 'Materia') + ' en ' + q.nombre;
-        }).join('\n');
-        var okQuitar = await P.confirmar('Quitar salones del profesor', 'Se quitará a ' + P.nombreCompleto(perfil) + ' de:\n\n' + resumenQuitar + '\n\nSi ese salón ya tiene libreta, asistencia, clases o tareas, el sistema no permitirá quitarlo y no se perderá nada.', 'Quitar y guardar');
-        if (!okQuitar) { return; }
+      if (!si) { agregar.disabled = !selAnio.value; }
+    }
+
+    // Cada vez que se marca o desmarca un salón, el cambio se guarda en el acto.
+    async function cambiarSalon(selector, item, nota, rotulo) {
+      var cb = item.control;
+      var marcar = cb.checked;
+      if (ocupada) { cb.checked = !marcar; return; }
+      if (marcar === item.guardada) { return; }
+      if (!selAnio.value || !selector.value) { cb.checked = !marcar; informar('Elija el año y la materia primero.', true); return; }
+      if (perfil.activo === false) { cb.checked = !marcar; informar('Active la cuenta del docente antes de guardar asignaciones.', true); return; }
+      var materiaId = selector.value;
+      var materia = datos.materias.filter(function (m) { return m.id === materiaId; })[0];
+      var nombreMateria = materia ? materia.nombre : 'Materia';
+      var idsQuitar = [];
+      if (!marcar) {
+        existentes(materiaId).forEach(function (a) {
+          if (a.salon && a.salon.nombre === item.nombre && idsQuitar.indexOf(a.id) === -1) { idsQuitar.push(a.id); }
+        });
+        var okQuitar = await P.confirmar('Quitar salón del profesor', 'Se quitará a ' + P.nombreCompleto(perfil) + ' de:\n\n' + nombreMateria + ' en ' + item.nombre + '\n\nSi ese salón ya tiene libreta, asistencia, clases o tareas, el sistema no permitirá quitarlo y no se perderá nada.', 'Quitar');
+        if (!okQuitar) { cb.checked = true; return; }
       }
       ocupada = true;
-      selAnio.disabled = agregar.disabled = cerrar.disabled = guardar.disabled = true;
-      cuerpo.querySelectorAll('select, button, input').forEach(function (n) { n.disabled = true; });
-      informar('Guardando materias y salones…');
+      bloquear(true);
+      informar('Guardando ' + nombreMateria + ' en ' + item.nombre + '…');
       try {
-        if (idsQuitar.length) {
-          // Una por una: así se sabe cuáles se quitaron y cuáles tienen registros que las protegen.
-          var quitados = [];
-          var bloqueados = [];
-          for (var qi = 0; qi < idsQuitar.length; qi++) {
-            var asigQ = datos.asignaciones.filter(function (a) { return a.id === idsQuitar[qi]; })[0];
-            var etiqueta = (asigQ && asigQ.materia ? asigQ.materia.nombre : 'Materia') + ' en ' + (asigQ && asigQ.salon ? asigQ.salon.nombre : '?');
-            var rq = await db.from('portal2027_asignaciones').delete().eq('id', idsQuitar[qi]);
-            if (!rq.error) { quitados.push(etiqueta); }
-            else if (rq.error.code === '23503') { bloqueados.push(etiqueta); }
-            else { throw rq.error; }
+        if (marcar) {
+          var actuales = salonesDelAnio();
+          if (!actuales.some(function (x) { return x.nombre === item.nombre; })) {
+            var partes = /^(\d+)([A-Z]+)$/.exec(item.nombre);
+            if (!partes) { throw new Error('Nombre de salón no válido: ' + item.nombre); }
+            var rg = await db.from('portal2027_salones').upsert([{ anio_id: selAnio.value, grado: partes[1], seccion: partes[2] }], { onConflict: 'anio_id,grado,seccion', ignoreDuplicates: true });
+            if (rg.error) { throw rg.error; }
           }
-          if (bloqueados.length) {
-            await cargar();
-            dibujar();
-            aviso((quitados.length ? 'Se quitó: ' + quitados.join(', ') + '. ' : '') + 'No se pudo quitar (ya tiene libreta, asistencia, clases o tareas): ' + bloqueados.join(', ') + '. No se borró ningún registro.', 'error');
-            return;
-          }
-        }
-        var nombres = pares.map(function (p) { return p.nombre; }).filter(function (n, i, a) { return a.indexOf(n) === i; });
-        var actuales = salonesDelAnio();
-        var faltantes = nombres.filter(function (n) { return !actuales.some(function (s) { return s.nombre === n; }); });
-        if (faltantes.length) {
-          var rg = await db.from('portal2027_salones').upsert(faltantes.map(function (n) {
-            var partes = /^(\d+)([A-Z]+)$/.exec(n);
-            return { anio_id: selAnio.value, grado: partes[1], seccion: partes[2] };
-          }), { onConflict: 'anio_id,grado,seccion', ignoreDuplicates: true });
-          if (rg.error) { throw rg.error; }
-        }
-        var rs = await db.from('portal2027_salones').select('id,nombre').eq('anio_id', selAnio.value);
-        if (rs.error) { throw rs.error; }
-        var idDe = {};
-        (rs.data || []).forEach(function (s) { idDe[s.nombre] = s.id; });
-        if (nombres.some(function (n) { return !idDe[n]; })) { throw new Error('No se pudieron localizar todos los salones.'); }
-        var rr = await db.from('portal2027_roles_usuario').upsert({ usuario_id: perfil.id, rol: 'profesor' }, { onConflict: 'usuario_id,rol', ignoreDuplicates: true });
-        if (rr.error) { throw rr.error; }
-        if (pares.length) {
-          var ra = await db.from('portal2027_asignaciones').upsert(pares.map(function (p) {
-            return { salon_id: idDe[p.nombre], materia_id: p.materiaId, profesor_id: perfil.id };
-          }), { onConflict: 'salon_id,materia_id,profesor_id', ignoreDuplicates: true });
+          var rs = await db.from('portal2027_salones').select('id,nombre').eq('anio_id', selAnio.value).eq('nombre', item.nombre);
+          if (rs.error) { throw rs.error; }
+          if (!rs.data || !rs.data.length) { throw new Error('No se pudo localizar el salón ' + item.nombre + '.'); }
+          var rr = await db.from('portal2027_roles_usuario').upsert({ usuario_id: perfil.id, rol: 'profesor' }, { onConflict: 'usuario_id,rol', ignoreDuplicates: true });
+          if (rr.error) { throw rr.error; }
+          var ra = await db.from('portal2027_asignaciones').upsert([{ salon_id: rs.data[0].id, materia_id: materiaId, profesor_id: perfil.id }], { onConflict: 'salon_id,materia_id,profesor_id', ignoreDuplicates: true });
           if (ra.error) { throw ra.error; }
-        }
-        await cargar();
-        dibujar();
-        aviso('Materias y salones guardados para ' + P.nombreCompleto(perfil) + '. Ya se usan en su panel, libreta, asistencia y clases.', 'ok');
-      } catch (e) {
-        if (e && e.code === '23503') {
-          informar('No se puede quitar: ese salón ya tiene libreta, asistencia, clases o tareas registradas para esta materia. No se borró nada. Si es un error de grupo, desmarque solo los salones sin registros.', true);
         } else {
-          informar(P.traducirError(e) + ' Puede volver a intentar guardar: no se duplicarán las asignaciones.', true);
+          for (var qi = 0; qi < idsQuitar.length; qi++) {
+            var rq = await db.from('portal2027_asignaciones').delete().eq('id', idsQuitar[qi]);
+            if (rq.error) { throw rq.error; }
+          }
         }
-        selAnio.disabled = agregar.disabled = cerrar.disabled = guardar.disabled = false;
-        cuerpo.querySelectorAll('select, button').forEach(function (n) { n.disabled = false; });
-        cuerpo.querySelectorAll('input[type="checkbox"]').forEach(function (n) { n.disabled = false; });
-      } finally { ocupada = false; }
-    });
+        item.guardada = marcar;
+        nota.textContent = marcar ? 'Guardado' : '';
+        rotulo.classList.toggle('asignada', marcar);
+        hayCambios = true;
+        await cargar();
+        refrescarResumenAsignaciones(perfil.id);
+        informar(nombreMateria + ' en ' + item.nombre + (marcar ? ': guardado.' : ': quitado.'));
+      } catch (e) {
+        cb.checked = !marcar;
+        if (e && e.code === '23503') {
+          informar('No se puede quitar ' + nombreMateria + ' en ' + item.nombre + ': ya tiene libreta, asistencia, clases o tareas. No se borró nada.', true);
+        } else {
+          informar(P.traducirError(e) + ' Vuelva a marcar el salón para reintentar.', true);
+        }
+      } finally {
+        ocupada = false;
+        bloquear(false);
+      }
+    }
     zonaEditor.appendChild(el('h3', { texto: 'Materias y salones de ' + P.nombreCompleto(perfil) }));
-    zonaEditor.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Agregue una fila por materia y marque sus salones. Ejemplo: Ciencias Naturales en 7A y 7B; Cívica en 9A y 9C. Los salones que falten se crean al guardar. La consejería se asigna por separado en «Profesores por grupo».' }));
+    zonaEditor.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Agregue una fila por materia y marque sus salones. Ejemplo: Ciencias Naturales en 7A y 7B; Cívica en 9A y 9C. Cada salón que marque se guarda de inmediato (los que falten se crean solos). La consejería se asigna por separado en «Profesores por grupo».' }));
     zonaEditor.appendChild(campo('Año lectivo', selAnio));
     zonaEditor.appendChild(cuerpo);
-    zonaEditor.appendChild(el('div', { clase: 'cabecera-acciones' }, [agregar, guardar, cerrar]));
+    zonaEditor.appendChild(el('div', { clase: 'cabecera-acciones' }, [agregar, cerrar]));
     zonaEditor.appendChild(mensaje);
-    zonaEditor.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Para quitar un salón guardado, desmárquelo y pulse «Guardar». También puede usar «Quitar materia» en la tabla de «Profesores por grupo». Si el salón ya tiene notas, asistencia o tareas, el sistema no lo dejará quitar.' }));
+    zonaEditor.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Para quitar un salón guardado, simplemente desmárquelo (se pide confirmación). También puede usar «Quitar materia» en la tabla de «Profesores por grupo». Si el salón ya tiene notas, asistencia o tareas, el sistema no lo dejará quitar.' }));
     cargarFilas();
     zonaEditor.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
