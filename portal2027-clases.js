@@ -72,7 +72,7 @@
   async function cargar() {
     var a = S.asig.id, t = S.trimestreId;
     var r = await Promise.all([
-      consultar(db.from('portal2027_materiales').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en', { ascending: false })),
+      consultar(db.rpc('portal2027_materiales_compartidos', {p_asignacion:a,p_trimestre:t})),
       consultar(db.from('portal2027_tareas').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en')),
       consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
       consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
@@ -111,6 +111,7 @@
   }
 
   function selectorMover(item, tipo) {
+    if (tipo === 'material' && item.asignacion_id !== S.asig.id) return el('span', {texto:'Compartido · mover desde el salón original'});
     var sel = el('select', { 'aria-label': 'Mover a clase' }, [el('option', { value: '', texto: 'Sin clase asignada', selected: !item.clase_id })].concat(S.plan.map(function(c) { return el('option', { value: c.id, texto: 'Clase ' + c.numero + ' · ' + c.tema, selected: item.clase_id === c.id }); })));
     sel.addEventListener('change', function() {
       accion('Moviendo…', 'Recurso ubicado en la clase.', async function() {
@@ -956,7 +957,7 @@
     var filas = S.mats.map(function (m) {
       var en = entregaDe(t.id, m.id);
       return el('tr', { clase: en ? '' : 'fila-sin-entrega' }, [
-        el('td', { texto: nombreEst(m) + (en && (videosDe(en).length || enlacesDe(en).length) ? ' 🎬' : '') }),
+        el('td', { texto: nombreEst(m) + (en && videosDe(en).length ? ' 🎬' : '') }),
         el('td', null, [chip(etiquetaEstado(en), !en ? 'gris' : (en.estado === 'revisada' ? 'azul' : (en.tardia ? 'ambar' : 'verde')))]),
         el('td', { texto: en ? C.fechaHora(en.entregada_en) : '—' }),
         el('td', { texto: (function () {
@@ -1019,7 +1020,7 @@
       el('p', { clase: 'bloque-ayuda revision-fecha', texto: 'Entregada el ' + C.fechaHora(en.entregada_en) + (en.tardia ? ' (después del plazo)' : '') + ' · ' + (Array.isArray(en.archivos) ? en.archivos.length + ' archivo(s)' : en.archivo_nombre) }),
       en.comentario ? el('p', { clase: 'bloque-ayuda', texto: 'Comentario del estudiante: ' + en.comentario }) : null,
       vistaEntrega(archivosEntrega(en), t, m),
-      el('div', { clase: 'cabecera-acciones' }, archivosEntrega(en).filter(function (a) { return a && a.ruta; }).map(function (a) {
+      el('div', { clase: 'cabecera-acciones' }, archivosEntrega(en).map(function (a) {
         return boton('Abrir ' + a.nombre, async function () {
           try { await C.abrir(C.BUCKET_ENTREGAS, a.ruta); }
           catch (e) { console.error('Abrir adjunto del estudiante', e); aviso('No se pudo abrir el archivo. Inténtelo de nuevo.', 'error'); }
@@ -1121,7 +1122,6 @@
 
   /* ---------- videos entregados ---------- */
   function videosDe(en) { return archivosEntrega(en).filter(function (a) { return a && a.ruta && C.esVideo(a.nombre); }); }
-  function enlacesDe(en) { return archivosEntrega(en).filter(function (a) { return a && a.enlace; }); }
 
   // «9B - Apellido Nombre - Tarea.mp4»; si hubiera más de un video se numeran.
   function nombrePC(t, m, a, posicion, total) {
@@ -1168,15 +1168,8 @@
   function vistaEntrega(archivos, t, m) {
     var imagenes = archivos.filter(function (a) { return /\.(jpe?g|png|gif|webp)$/i.test(a.nombre || ''); });
     var videos = archivos.filter(function (a) { return a && a.ruta && C.esVideo(a.nombre); });
-    var enlaces = archivos.filter(function (a) { return a && a.enlace; });
-    if (!imagenes.length && !videos.length && !enlaces.length) { return null; }
+    if (!imagenes.length && !videos.length) { return null; }
     var partes = [];
-    enlaces.forEach(function (a) {
-      partes.push(el('div', { clase: 'entrega-video-bloque' }, [
-        el('p', { clase: 'bloque-ayuda', texto: '🔗 Video entregado por enlace (Drive/YouTube). Se abre en una pestaña nueva.' }),
-        el('a', { clase: 'boton boton-relleno boton-chico', href: a.enlace, target: '_blank', rel: 'noopener noreferrer', texto: '▶ Ver video' })
-      ]));
-    });
     if (imagenes.length) {
       partes.push(el('div', { clase: 'entrega-vista' }, imagenes.map(function (a) {
         var img = el('img', { alt: 'Entrega: ' + a.nombre, loading: 'lazy', clase: 'entrega-imagen', hidden: true });
