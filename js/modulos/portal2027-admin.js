@@ -550,6 +550,24 @@
     // Se ofrecen todas las cuentas activas que no sean solo de estudiante; al asignar se les da el rol Profesor si no lo tienen.
     var profesores = datos.perfiles.filter(function (p) {
       return p.activo !== false && (tieneRol(p.id, 'profesor') || !tieneRol(p.id, 'estudiante'));
+    });
+    // La misma persona no debe aparecer dos veces (p. ej. «samuel ortega» y «Samuel Ortega»).
+    // Se compara el nombre sin tildes, sin mayúsculas y con espacios simples. De cada grupo se
+    // conserva la cuenta con rol de profesor/administrador y, si hay empate, la que tiene más asignaciones.
+    var puntaje = function (p) {
+      var pts = datos.asignaciones.filter(function (a) { return a.profesor_id === p.id; }).length;
+      if (tieneRol(p.id, 'profesor') || tieneRol(p.id, 'administrador')) { pts += 1000; }
+      return pts;
+    };
+    var mejorPorNombre = {};
+    profesores.forEach(function (p) {
+      var k = sinTildes(P.nombreCompleto(p)).replace(/\s+/g, ' ');
+      if (!k) { k = p.id; }
+      if (!mejorPorNombre[k] || puntaje(p) > puntaje(mejorPorNombre[k])) { mejorPorNombre[k] = p; }
+    });
+    profesores = profesores.filter(function (p) {
+      var k = sinTildes(P.nombreCompleto(p)).replace(/\s+/g, ' ') || p.id;
+      return mejorPorNombre[k] === p;
     }).sort(function (a, b) { return P.nombreCompleto(a).localeCompare(P.nombreCompleto(b), 'es'); });
     var perfilDe = {};
     datos.perfiles.forEach(function (p) { perfilDe[p.id] = p; });
