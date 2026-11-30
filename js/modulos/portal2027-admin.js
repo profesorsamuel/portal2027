@@ -345,8 +345,23 @@
       informar('Guardando materias y salones…');
       try {
         if (idsQuitar.length) {
-          var rq = await db.from('portal2027_asignaciones').delete().in('id', idsQuitar);
-          if (rq.error) { throw rq.error; }
+          // Una por una: así se sabe cuáles se quitaron y cuáles tienen registros que las protegen.
+          var quitados = [];
+          var bloqueados = [];
+          for (var qi = 0; qi < idsQuitar.length; qi++) {
+            var asigQ = datos.asignaciones.filter(function (a) { return a.id === idsQuitar[qi]; })[0];
+            var etiqueta = (asigQ && asigQ.materia ? asigQ.materia.nombre : 'Materia') + ' en ' + (asigQ && asigQ.salon ? asigQ.salon.nombre : '?');
+            var rq = await db.from('portal2027_asignaciones').delete().eq('id', idsQuitar[qi]);
+            if (!rq.error) { quitados.push(etiqueta); }
+            else if (rq.error.code === '23503') { bloqueados.push(etiqueta); }
+            else { throw rq.error; }
+          }
+          if (bloqueados.length) {
+            await cargar();
+            dibujar();
+            aviso((quitados.length ? 'Se quitó: ' + quitados.join(', ') + '. ' : '') + 'No se pudo quitar (ya tiene libreta, asistencia, clases o tareas): ' + bloqueados.join(', ') + '. No se borró ningún registro.', 'error');
+            return;
+          }
         }
         var nombres = pares.map(function (p) { return p.nombre; }).filter(function (n, i, a) { return a.indexOf(n) === i; });
         var actuales = salonesDelAnio();
