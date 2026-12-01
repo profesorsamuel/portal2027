@@ -732,11 +732,13 @@
     // Cada tarea nueva tiene una columna de calificación independiente.
     if (!t) {
       opciones = [
-        el('option', { value: '__crear_apreciacion__', texto: 'Apreciación — nota propia de esta tarea', selected: true }),
+        el('option', { value: '__crear_apreciacion__', texto: 'Apreciación — entra al promedio de la semana', selected: true }),
+        el('option', { value: '__crear_escrito__', texto: 'Ejercicio escrito — nota propia de esta tarea' }),
         el('option', { value: '', texto: 'Sin nota' })
       ];
     } else {
       opciones.push(el('option', { value: '__crear_apreciacion__', texto: 'Apreciación — crear nota propia' }));
+      opciones.push(el('option', { value: '__crear_escrito__', texto: 'Ejercicio escrito — crear nota propia' }));
     }
     var vinculo = el('select', null, opciones);
     var ambito = t ? (t.ambito === 'casa' ? 'casa' : 'salon') : (S.nuevaTarea === 'casa' ? 'casa' : 'salon');
@@ -761,25 +763,30 @@
     if (!t) {
       // Mantener el select como fuente del valor que usa el guardado, pero mostrar botones de un clic.
       vinculo.style.display = 'none';
-      var conNota = el('button', { type: 'button', texto: '✓ Con nota' });
-      var sinNota = el('button', { type: 'button', texto: '○ Sin nota' });
+      var botonesNota = [
+        ['__crear_apreciacion__', '⭐ Apreciación (promedio de la semana)', '#15803d;background:#dcfce7;color:#166534'],
+        ['__crear_escrito__', '✏️ Ejercicio escrito', '#1d4ed8;background:#dbeafe;color:#1e3a8a'],
+        ['', '○ Sin nota', '#475569;background:#e2e8f0;color:#334155']
+      ].map(function (x) {
+        var b = el('button', { type: 'button', texto: x[1] });
+        b.addEventListener('click', function () { vinculo.value = x[0]; actualizarBotonesNota(); });
+        return { boton: b, valor: x[0], estilo: x[2] };
+      });
       function actualizarBotonesNota() {
-        var activo = vinculo.value === '__crear_apreciacion__';
-        conNota.style.cssText = 'flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? '#15803d;background:#dcfce7;color:#166534' : '#cbd5e1;background:white;color:#334155');
-        sinNota.style.cssText = 'flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (!activo ? '#475569;background:#e2e8f0;color:#334155' : '#cbd5e1;background:white;color:#334155');
-        conNota.setAttribute('aria-pressed', String(activo));
-        sinNota.setAttribute('aria-pressed', String(!activo));
+        botonesNota.forEach(function (x) {
+          var activo = vinculo.value === x.valor;
+          x.boton.style.cssText = 'flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? x.estilo : '#cbd5e1;background:white;color:#334155');
+          x.boton.setAttribute('aria-pressed', String(activo));
+        });
       }
-      conNota.addEventListener('click', function () { vinculo.value = '__crear_apreciacion__'; actualizarBotonesNota(); });
-      sinNota.addEventListener('click', function () { vinculo.value = ''; actualizarBotonesNota(); });
       controlNota = el('div', null, [
-        el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;' }, [conNota, sinNota]),
+        el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;' }, botonesNota.map(function (x) { return x.boton; })),
         vinculo
       ]);
       actualizarBotonesNota();
     }
     var hijos = [lectura ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo('Dónde se hace', controlAmbito), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
-      campo('Nota de esta tarea en la libreta', controlNota)];
+      campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
     if (!lectura) { hijos.push(bloqueAdjuntos(t, pendientes)); }
     var acciones = [enviar];
@@ -795,8 +802,13 @@
       if (lectura && !vinculo.value) { aviso('Seleccione Con nota.', 'error'); return; }
       var contenido = lectura ? 'LECTURA:' + meta.value + '\n' + instr.value.trim() : instr.value;
       var iso = C.deInputFecha(plazo.value);
-      var categoriaNueva = vinculo.value === '__crear_apreciacion__' ? 'apreciacion' : (vinculo.value === '__crear_escrito__' ? 'ejercicio_escrito' : null);
+      // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
+      // desglose de esa semana y la libreta muestra una sola nota semanal (el promedio de sus actividades).
+      var tieneClase = !!(t ? t.clase_id : S.claseId);
+      var notaSemanal = vinculo.value === '__crear_apreciacion__' && tieneClase;
+      var categoriaNueva = (vinculo.value === '__crear_apreciacion__' && !notaSemanal) ? 'apreciacion' : (vinculo.value === '__crear_escrito__' ? 'ejercicio_escrito' : null);
       var adjuntosNuevos = lectura ? [] : pendientes.slice();
+      function evalElegida() { return (!vinculo.value || vinculo.value.indexOf('__') === 0) ? null : vinculo.value; }
       var nuevaId = null;
       enviar.disabled = true;
       var ambitoElegido = ambito;
@@ -820,13 +832,13 @@
           g = await db.rpc('portal2027_actualizar_tarea', {
             p_id: t.id, p_version: t.version, p_titulo: titulo.value, p_instrucciones: contenido,
             p_fecha_limite: iso, p_limpiar_plazo: !iso,
-            p_evaluacion: vinculo.value || null, p_limpiar_evaluacion: !vinculo.value && !bloqueaVinculo,
+            p_evaluacion: evalElegida(), p_limpiar_evaluacion: !vinculo.value && !bloqueaVinculo,
             p_publicada: true, p_a_papelera: null
           });
         } else {
           g = await db.rpc('portal2027_crear_tarea_clase', {
             p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_titulo: titulo.value, p_instrucciones: contenido,
-            p_fecha_limite: iso, p_evaluacion: vinculo.value || null, p_publicada: true, p_clase: S.claseId
+            p_fecha_limite: iso, p_evaluacion: evalElegida(), p_publicada: true, p_clase: S.claseId
           });
           if (!g.error) { nuevaId = g.data; }
         }

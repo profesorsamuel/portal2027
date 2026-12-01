@@ -57,15 +57,6 @@
         cont.appendChild(bloque);
         return;
       }
-      // La libreta del estudiante presenta una sola fila por semana.
-      // Las tareas se consultan en «Mis clases y tareas» y no se duplican aquí.
-      // Se filtran por categoría y nombre, sin borrar ni alterar notas en Supabase.
-      evals = evals.filter(function (e) {
-        if (e.categoria !== 'apreciacion') { return true; }
-        var tema = String(e.tema || '').trim();
-        var tipo = String(e.tipo || '').trim();
-        return !(/^tarea\b/i.test(tipo) || /(?:^|[·:.-]\s*)tarea\s*\d+\b/i.test(tema));
-      });
       var notas = {};
       evals.forEach(function (e) { if (M.esNota(e.valor)) { notas[e.id] = Number(e.valor); } });
       var r = M.calcular(evals, notas);
