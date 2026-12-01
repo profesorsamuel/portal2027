@@ -889,8 +889,12 @@
             cedula.type='text';
             var acceso=el('section',{clase:'edicion-acceso'});
             acceso.appendChild(el('h4',{texto:'Cédula y acceso'}));
+            var actualCed=el('input',{type:'text',readonly:'readonly',placeholder:'Consultando…'}); actualCed.readOnly=true;
+            acceso.appendChild(el('label',{clase:'edicion-campo'},['Cédula registrada actualmente',actualCed]));
+            async function cargarCedula(){try{var x=await db.rpc('portal2027_ver_cedula_privada',{p_id:e.id});if(x.error)throw x.error;actualCed.value=x.data||'';actualCed.placeholder=x.data?'':'No recuperable: registre nuevamente';}catch(err){actualCed.placeholder='No se pudo consultar';estadoCed.textContent=err.message||'Error de consulta';}}
+            cargarCedula();
             acceso.appendChild(el('label',{clase:'edicion-campo'},['Nueva cédula o cédula corregida',cedula]));
-            acceso.appendChild(el('p',{clase:'bloque-ayuda',texto:'La cédula anterior no es recuperable. Esta acción cambia la contraseña de acceso de la cuenta vinculada. No modifica los otros campos.'}));
+            acceso.appendChild(el('p',{clase:'bloque-ayuda',texto:'Si no aparece una cédula, debe registrarla nuevamente. Esta acción cambia la contraseña de acceso de la cuenta vinculada. No modifica los otros campos.'}));
             acceso.appendChild(cambiar); acceso.appendChild(estadoCed); form.appendChild(acceso);
             cambiar.addEventListener('click',async function(){
               var clave=normCedula(cedula.value);
@@ -901,7 +905,7 @@
                 var r=await db.functions.invoke('portal2027-corregir-cedula',{body:{estudiante_id:e.id,cedula:clave}});
                 if(r.error){var msg='';try{msg=(await r.error.context.json()).error;}catch(x){} throw Error(msg||r.error.message);}
                 if(!r.data || !r.data.ok) throw Error('No se confirmó el cambio.');
-                cedula.value='';estadoCed.textContent='Cédula y contraseña actualizadas. Las notas y asistencias se conservan.';
+                cedula.value='';await cargarCedula();estadoCed.textContent='Cédula y contraseña actualizadas. Las notas y asistencias se conservan.';
               }catch(err){estadoCed.textContent=err.message||'No se pudo actualizar el acceso.';}finally{cambiar.disabled=false;}
             });
             form.appendChild(el('p',{clase:'bloque-ayuda',texto:'Salón: '+grupoDe(m)+'. Se conservan la matrícula, cuenta, notas y asistencias. La cédula se actualiza con su propio botón.'}));
