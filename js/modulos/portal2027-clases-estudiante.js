@@ -331,8 +331,28 @@
       return en.tardia ? { texto: 'Entregada (tardía)', clase: 'estado-tardia' } : { texto: 'Entregada ✓', clase: 'estado-entregada' };
     }
 
+    function lecturaEvaluada(t) {
+      var box = el('div', {clase:'bloque'}), texto = t.instrucciones.split('\n').slice(1).join('\n'), palabras = texto.trim().split(/\s+/), spans = [], rec, inicio, resultado, activo = false;
+      var estado = el('p',{role:'status',texto:'Permite el micrófono. La voz puede procesarse por el proveedor del navegador; la nota es estimada.'});
+      var cuerpo = el('p',{style:'font-size:1.25rem;line-height:2'});
+      palabras.forEach(function(w){var sp=el('span',{texto:w+' '}); spans.push(sp); cuerpo.appendChild(sp);});
+      var normal = function(w){return w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');};
+      var guardar = el('button',{type:'button',clase:'boton',texto:'Reintentar guardar',hidden:true});
+      async function enviar(){guardar.disabled=true; try {var r=await db.rpc('portal2027_guardar_lectura',resultado); if(r.error)throw r.error; estado.textContent=r.data.detalle+' · Guardada en la libreta'; guardar.hidden=true; await cargar();}catch(e){estado.textContent='No se guardó: '+(e.message||e);guardar.hidden=false;}finally{guardar.disabled=false;}}
+      guardar.onclick=enviar;
+      var iniciar=el('button',{type:'button',clase:'boton boton-principal',texto:'🎤 Comenzar lectura'});
+      var detener=el('button',{type:'button',clase:'boton',texto:'Finalizar lectura',disabled:true});
+      var leidas=0, correctas=0;
+      function finalizar(){if(!activo)return; activo=false; detener.disabled=true; try{rec.stop();}catch(e){} if(!inicio||!correctas){estado.textContent='No se reconoció lectura. Intenta nuevamente.';iniciar.disabled=false;return;} resultado={p_tarea:t.id,p_seg:Math.max(2,(Date.now()-inicio)/1000),p_leidas:leidas,p_correctas:correctas};estado.textContent='Guardando nota…';enviar();}
+      detener.onclick=finalizar;
+      iniciar.onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||!window.isSecureContext){estado.textContent='Abre el portal HTTPS en Chrome o Safari compatible.';return;} rec=new SR();rec.lang='es-PA';rec.continuous=true;rec.interimResults=true;inicio=0;leidas=0;correctas=0;activo=true;iniciar.disabled=true;detener.disabled=false;spans.forEach(function(s){s.style.background='';});
+      rec.onresult=function(e){if(!activo)return;var voz=[];for(var i=0;i<e.results.length;i++)voz=voz.concat(e.results[i][0].transcript.trim().split(/\s+/));if(!inicio&&voz.length)inicio=Date.now();var p=0,c=0, marcas=[];voz.forEach(function(w){w=normal(w);if(!w||p>=palabras.length)return;for(var k=0;k<4&&p+k<palabras.length;k++){if(w===normal(palabras[p+k])){for(var j=0;j<k;j++)marcas[p+j]='red';p+=k;marcas[p++]='green';c++;return;}}});leidas=p;correctas=c;spans.forEach(function(s,i){s.style.background=marcas[i]==='green'?'#bbf7d0':marcas[i]==='red'?'#fecaca':'';});estado.textContent=p+' de '+palabras.length+' palabras reconocidas';if(p===palabras.length)finalizar();};
+      rec.onerror=function(e){if(!activo)return;activo=false;iniciar.disabled=false;detener.disabled=true;estado.textContent='Micrófono: '+e.error+'. Intenta nuevamente.';};rec.onend=function(){if(activo){activo=false;iniciar.disabled=false;detener.disabled=true;estado.textContent='El reconocimiento se interrumpió. Intenta nuevamente.';}};try{rec.start();}catch(e){activo=false;iniciar.disabled=false;detener.disabled=true;estado.textContent=e.message;}};
+      box.append(cuerpo,iniciar,detener,estado,guardar);return box;
+    }
     function tarjetaTarea(t, matriculaId) {
       var en = t.entrega, est = estadoTarea(en), plazo = plazoInfo(t, !!en);
+      if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 '+t.titulo}), en ? el('p',{texto:en.comentario || 'Lectura entregada'}) : lecturaEvaluada(t)]);
       var hijos = [
         t._n ? el('span', { clase: 'tarea-numero', texto: 'Tarea ' + t._n }) : null,
         el('div', { clase: 'tarea-cabecera' }, [el('strong', { clase: 'tarea-titulo', texto: t.titulo }), el('span', { clase: 'estado ' + est.clase, texto: est.texto })]),

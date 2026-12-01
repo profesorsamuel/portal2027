@@ -716,6 +716,9 @@
     var pendientes = [];
     var titulo = el('input', { type: 'text', maxlength: '120', required: true, value: t ? t.titulo : '' });
     var instr = el('textarea', { rows: '3', maxlength: '4000', value: t ? t.instrucciones : '' });
+    var lectura = S.nuevaTarea === 'lectura' || !!(t && /^LECTURA:\d+\n/.test(t.instrucciones || ''));
+    var meta = el('input', {type:'number',min:'30',max:'300',required:lectura,value: lectura && t ? t.instrucciones.split('\n')[0].split(':')[1] : '120'});
+    if (lectura && t) instr.value = t.instrucciones.split('\n').slice(1).join('\n');
     var plazo = el('input', { type: 'datetime-local', value: t ? C.aInputFecha(t.fecha_limite) : '' });
     var usados = {};
     S.tareas.forEach(function (x) { if (x.evaluacion_id && (!t || x.id !== t.id)) { usados[x.evaluacion_id] = true; } });
@@ -775,7 +778,7 @@
       ]);
       actualizarBotonesNota();
     }
-    var hijos = [campo('Título', titulo), campo('Dónde se hace', controlAmbito), campo('Instrucciones', instr), campo('Plazo (opcional)', plazo),
+    var hijos = [campo('Título', titulo), campo('Dónde se hace', controlAmbito), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
       campo('Nota de esta tarea en la libreta', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
     hijos.push(bloqueAdjuntos(t, pendientes));
@@ -786,6 +789,8 @@
     f.addEventListener('submit', async function (ev) {
       ev.preventDefault();
       if (!titulo.value.trim()) { aviso('Escriba el título de la tarea.', 'error'); return; }
+      if (lectura && (!instr.value.trim() || instr.value.length > 3980 || !vinculo.value || !S.claseId)) { aviso('La lectura requiere texto, clase y nota.', 'error'); return; }
+      var contenido = lectura ? 'LECTURA:' + meta.value + '\n' + instr.value.trim() : instr.value;
       var iso = C.deInputFecha(plazo.value);
       var categoriaNueva = vinculo.value === '__crear_apreciacion__' ? 'apreciacion' : (vinculo.value === '__crear_escrito__' ? 'ejercicio_escrito' : null);
       var adjuntosNuevos = pendientes.slice();
@@ -809,14 +814,14 @@
         }
         if (t) {
           g = await db.rpc('portal2027_actualizar_tarea', {
-            p_id: t.id, p_version: t.version, p_titulo: titulo.value, p_instrucciones: instr.value,
+            p_id: t.id, p_version: t.version, p_titulo: titulo.value, p_instrucciones: contenido,
             p_fecha_limite: iso, p_limpiar_plazo: !iso,
             p_evaluacion: vinculo.value || null, p_limpiar_evaluacion: !vinculo.value && !bloqueaVinculo,
             p_publicada: true, p_a_papelera: null
           });
         } else {
           g = await db.rpc('portal2027_crear_tarea_clase', {
-            p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_titulo: titulo.value, p_instrucciones: instr.value,
+            p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_titulo: titulo.value, p_instrucciones: contenido,
             p_fecha_limite: iso, p_evaluacion: vinculo.value || null, p_publicada: true, p_clase: S.claseId
           });
           if (!g.error) { nuevaId = g.data; }
@@ -959,6 +964,7 @@
         S.nuevaTarea ? boton('✖ Cancelar', function () { S.nuevaTarea = false; dibujar(); }) : null,
         S.nuevaTarea ? null : boton('➕ Tarea en el salón', function () { S.nuevaTarea = 'salon'; dibujar(); }, 'boton-relleno'),
         S.nuevaTarea ? null : boton('➕ Tarea en casa', function () { S.nuevaTarea = 'casa'; dibujar(); }, 'boton-relleno'),
+        S.nuevaTarea ? null : boton('🎤 Agregar lectura evaluada', function () { S.nuevaTarea = 'lectura'; dibujar(); }, 'boton-relleno'),
         botonCopiar('📋 Copiar lista de alumnos')
       ]),
       S.nuevaTarea ? formTarea(null) : null
@@ -1147,7 +1153,7 @@
   }
 
   function archivosEntrega(en) {
-    return Array.isArray(en.archivos) && en.archivos.length ? en.archivos : [{ ruta: en.archivo_ruta, nombre: en.archivo_nombre }];
+    return en.archivo_nombre === 'Lectura automática' ? [] : Array.isArray(en.archivos) && en.archivos.length ? en.archivos : [{ ruta: en.archivo_ruta, nombre: en.archivo_nombre }];
   }
 
   /* ---------- videos entregados ---------- */
