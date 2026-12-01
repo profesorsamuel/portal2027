@@ -319,7 +319,7 @@
       async function actualizar(accion) {
         try {
           var codigo=await consultar(db.rpc('portal2027_inscripcion_config',{p_accion:accion||'ver'}));
-          estado.textContent=codigo?'Código para compartir: '+codigo:'Inscripciones cerradas';
+          estado.textContent=codigo?'Inscripciones abiertas':'Inscripciones cerradas';
           var filas=await consultar(db.rpc('portal2027_inscripcion_lista'));
           lista.textContent='';
           filas.forEach(function(r){
@@ -344,7 +344,7 @@
           });
         }catch(e){avisoLocal.mostrar(e.message,'error');}
       }
-      panel.appendChild(estado);['abrir','cerrar','ver'].forEach(function(a){var b=el('button',{type:'button',clase:'boton',texto:a==='abrir'?'Abrir / renovar código':a==='cerrar'?'Cerrar inscripciones':'Actualizar'});b.onclick=function(){actualizar(a);};panel.appendChild(b);});panel.appendChild(avisoLocal);panel.appendChild(lista);sec.insertBefore(panel,zonaImport);panel.addEventListener('toggle',function(){if(panel.open)actualizar();});
+      panel.appendChild(estado);['abrir','cerrar','ver'].forEach(function(a){var b=el('button',{type:'button',clase:'boton',texto:a==='abrir'?'Abrir inscripciones':a==='cerrar'?'Cerrar inscripciones':'Actualizar'});b.onclick=function(){actualizar(a);};panel.appendChild(b);});panel.appendChild(avisoLocal);panel.appendChild(lista);sec.insertBefore(panel,zonaImport);panel.addEventListener('toggle',function(){if(panel.open)actualizar();});
     }
     /* ----- importación ----- */
     function leerHoja(buffer, nombreArchivo) {
