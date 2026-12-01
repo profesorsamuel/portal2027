@@ -127,7 +127,7 @@
       var nm = S.materiales.filter(function(m) { return (m.clase_id || null) === c.id && !m.eliminado_en; }).length;
       var nt = S.tareas.filter(function(t) { return (t.clase_id || null) === c.id && !t.eliminada_en; }).length;
       var esSin = c.numero === null;
-      var selector = el('button', { type: 'button', clase: 'clase-selector' + (S.claseId === c.id ? ' activa' : ''), 'aria-pressed': S.claseId === c.id ? 'true' : 'false', onclick: function() { S.claseId = c.id; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); } }, [
+      var selector = el('button', { type: 'button', clase: 'clase-selector' + (S.claseId === c.id ? ' activa' : ''), 'aria-pressed': S.claseId === c.id ? 'true' : 'false', onclick: function() { S.claseId = c.id; S.vistaClase = true; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); } }, [
         el('span', { clase: 'clase-num', texto: esSin ? '·' : 'Clase ' + c.numero }),
         el('strong', { texto: esSin ? c.tema : c.tema }),
         c.fecha_inicio ? el('small', { clase: 'clase-fechas', texto: '📅 ' + c.fecha_inicio + ' → ' + c.fecha_fin }) : null,
@@ -147,9 +147,24 @@
     })));
     if (!S.plan.length) sec.appendChild(el('p', { clase: 'mensaje info', texto: 'Agregue las clases en Planificación para organizar sus recursos.' }));
     sec.appendChild(el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(S.asig.id), texto: 'Ir a Planificación' }));
-    var actual = S.plan.filter(function(c) { return c.id === S.claseId; })[0];
-    sec.appendChild(el('h3', { clase: 'clase-actual', texto: '➡️ ' + (actual ? 'Clase ' + actual.numero + ' · ' + actual.tema : 'Sin clase asignada') }));
     return sec;
+  }
+
+  // Cabecera de la clase abierta: volver, anterior y siguiente.
+  function cabeceraClase() {
+    var i = -1;
+    S.plan.forEach(function(c, k) { if (c.id === S.claseId) { i = k; } });
+    var actual = i >= 0 ? S.plan[i] : null;
+    function ir(id) { S.claseId = id; S.vistaClase = true; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); }
+    var ant = boton('← Clase anterior', function() { ir(S.plan[i - 1].id); });
+    var sig = boton('Clase siguiente →', function() { ir(S.plan[i + 1].id); });
+    ant.disabled = i <= 0; sig.disabled = i < 0 || i >= S.plan.length - 1;
+    var volver = boton('⬅ Todas las clases', function() { S.vistaClase = false; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); });
+    return el('section', { clase: 'bloque clase-cabecera' }, [
+      el('div', { clase: 'clase-cabecera-fila' }, [volver, el('div', { clase: 'clase-cabecera-nav' }, [ant, sig])]),
+      el('h2', { clase: 'clase-actual', texto: actual ? 'Clase ' + actual.numero + ' · ' + actual.tema : 'Sin clase asignada' }),
+      actual && actual.fecha_inicio ? el('p', { clase: 'bloque-ayuda', texto: '📅 Semana del ' + actual.fecha_inicio + ' al ' + actual.fecha_fin }) : el('p', { clase: 'bloque-ayuda', texto: 'Recursos y tareas sin clase. Use «Mover a clase» en cada uno para ubicarlos.' })
+    ]);
   }
 
   function habilitarArrastre(formulario, entrada, recibir) {
@@ -1254,7 +1269,7 @@
       return el('option', { value: t.id, texto: 'Trimestre ' + t.numero, selected: t.id === S.trimestreId });
     }));
     selTr.addEventListener('change', async function () {
-      S.trimestreId = selTr.value; S.claseId = null; S.tipoMaterial = null; S.abierta = null; S.revisando = null; S.editando = null;
+      S.trimestreId = selTr.value; S.claseId = null; S.vistaClase = false; S.tipoMaterial = null; S.abierta = null; S.revisando = null; S.editando = null;
       aviso('Cargando…', 'info');
       try { await cargar(); dibujar(); aviso('', 'info'); } catch (e) { aviso('No se pudo cargar. ' + C.textoError(e), 'error'); }
     });
@@ -1268,7 +1283,8 @@
         try { await cargar(); dibujar(); aviso('Datos al día.', 'ok'); } catch (e) { aviso('No se pudo recargar. ' + C.textoError(e), 'error'); }
       })
     ]));
-    zona.appendChild(navegacionClases());
+    if (!S.vistaClase) { zona.appendChild(navegacionClases()); return; }
+    zona.appendChild(cabeceraClase());
     zona.appendChild(seccionMateriales());
     zona.appendChild(seccionTareas());
   }
@@ -1312,6 +1328,7 @@
       contenido.appendChild(zona);
       await cargar();
       S.claseId = S.plan[0] ? S.plan[0].id : null;
+      S.vistaClase = false;
       dibujar();
     } catch (e) {
       errorPantalla('No se pudo abrir la pantalla. ' + C.textoError(e));
