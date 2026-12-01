@@ -783,6 +783,31 @@
     var salonElegido = '7A';
     var texto = '';
 
+    // Cédula: solo la ve la administración. Se consulta cifrada en la base y se muestra al pulsar «Ver».
+    function celdaCedula(e) {
+      var valor = el('span', { texto: '••••••', 'aria-live': 'polite' });
+      var visible = false, cargado = false, texto = '';
+      var boton = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Ver' });
+      boton.addEventListener('click', async function () {
+        if (visible) { visible = false; valor.textContent = '••••••'; boton.textContent = 'Ver'; return; }
+        if (!cargado) {
+          boton.disabled = true; boton.textContent = '...';
+          try {
+            var r = await db.rpc('portal2027_ver_cedula_privada', { p_id: e.id });
+            if (r.error) { throw r.error; }
+            texto = r.data || ''; cargado = true;
+          } catch (err) {
+            valor.textContent = 'No se pudo consultar'; boton.disabled = false; boton.textContent = 'Reintentar'; return;
+          }
+          boton.disabled = false;
+        }
+        visible = true;
+        valor.textContent = texto || 'No guardada';
+        boton.textContent = 'Ocultar';
+      });
+      return el('td', null, [el('div', null, [valor]), boton]);
+    }
+
     async function dibujarLista() {
       zonaLista.textContent = '';
       if (!anioElegido && anios.length) {
@@ -943,11 +968,12 @@
             el('td', { texto: m.salon ? m.salon.nombre : '' }), el('td', { texto: m.estado }),
             el('td', null, [el('div', { texto: e.correo_estudiante || 'Sin correo' }), el('small', { texto: e.telefono_estudiante || 'Sin teléfono' })]),
             el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), el('small', { texto: e.telefono_acudiente || 'Sin teléfono' })]),
+            celdaCedula(e),
             el('td', { texto: cuenta + (e.foto_ruta ? ' · con foto' : '') }),
             el('td', null, [el('div', { clase: 'cabecera-acciones' }, [editar, ver, invitar])])
           ]);
         });
-        cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cuenta', ''], filas,
+        cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cédula', 'Cuenta', ''], filas,
           anios.length ? (q ? 'No hay coincidencias en este salón.' : 'No hay estudiantes matriculados en el salón ' + salonElegido + ' para este año.') : 'Primero cree un año lectivo.', true));
         if (lista.length > 200) { cuerpo.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Se muestran 200 de ' + lista.length + '. Use el buscador.' })); }
       }
