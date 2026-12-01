@@ -881,7 +881,25 @@
               rejilla.appendChild(el('label', {style:'display:grid;gap:5px'}, [c[1],control]));
             });
             form.appendChild(rejilla);
-            form.appendChild(el('p',{clase:'bloque-ayuda',texto:'Salón: '+grupoDe(m)+'. Se conservan la matrícula, cuenta, notas y asistencias. Para cambiar la cédula use la sección Accesos de estudiantes con cédula.'}));
+            var cedula = el('input',{type:'password',autocomplete:'new-password',maxlength:40,placeholder:'Escriba la cédula corregida'});
+            var cambiar = el('button',{type:'button',clase:'boton boton-secundario',texto:'Actualizar cédula y contraseña',disabled:!e.usuario_id});
+            var estadoCed = el('p',{role:'status','aria-live':'polite'});
+            form.appendChild(el('label',{style:'display:grid;gap:5px'},['Nueva cédula o cédula corregida',cedula]));
+            form.appendChild(el('p',{clase:'bloque-ayuda',texto:'La cédula anterior no es recuperable. Esta acción cambia la contraseña de acceso de la cuenta vinculada. No modifica los otros campos.'}));
+            form.appendChild(cambiar); form.appendChild(estadoCed);
+            cambiar.addEventListener('click',async function(){
+              var clave=normCedula(cedula.value);
+              if(clave.length<6 || clave.length>30){estadoCed.textContent='Ingrese una cédula de 6 a 30 letras o números.';return;}
+              cambiar.disabled=true;
+              try {
+                if(!(await P.confirmar('Restablecer acceso','¿Actualizar la cédula y sustituir la contraseña actual de este estudiante?','Actualizar'))) return;
+                var r=await db.functions.invoke('portal2027-corregir-cedula',{body:{estudiante_id:e.id,cedula:clave}});
+                if(r.error){var msg='';try{msg=(await r.error.context.json()).error;}catch(x){} throw Error(msg||r.error.message);}
+                if(!r.data || !r.data.ok) throw Error('No se confirmó el cambio.');
+                cedula.value='';estadoCed.textContent='Cédula y contraseña actualizadas. Las notas y asistencias se conservan.';
+              }catch(err){estadoCed.textContent=err.message||'No se pudo actualizar el acceso.';}finally{cambiar.disabled=false;}
+            });
+            form.appendChild(el('p',{clase:'bloque-ayuda',texto:'Salón: '+grupoDe(m)+'. Se conservan la matrícula, cuenta, notas y asistencias. La cédula se actualiza con su propio botón.'}));
             var guardar = el('button',{type:'submit',clase:'boton',texto:'Guardar cambios'});
             var cancelar = el('button',{type:'button',clase:'boton boton-secundario',texto:'Cancelar',onclick:function(){detalle.textContent='';}});
             var mensaje = el('p',{role:'status','aria-live':'polite'});
