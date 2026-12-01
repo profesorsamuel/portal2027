@@ -783,29 +783,23 @@
     var salonElegido = '7A';
     var texto = '';
 
-    // Cédula: solo la ve la administración. Se consulta cifrada en la base y se muestra al pulsar «Ver».
+    // Cédula visible para la administración: se descifra en la base (solo admin) y se muestra en la lista.
+    var cacheCedulas = {};
     function celdaCedula(e) {
-      var valor = el('span', { texto: '••••••', 'aria-live': 'polite' });
-      var visible = false, cargado = false, texto = '';
-      var boton = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Ver' });
-      boton.addEventListener('click', async function () {
-        if (visible) { visible = false; valor.textContent = '••••••'; boton.textContent = 'Ver'; return; }
-        if (!cargado) {
-          boton.disabled = true; boton.textContent = '...';
-          try {
-            var r = await db.rpc('portal2027_ver_cedula_privada', { p_id: e.id });
-            if (r.error) { throw r.error; }
-            texto = r.data || ''; cargado = true;
-          } catch (err) {
-            valor.textContent = 'No se pudo consultar'; boton.disabled = false; boton.textContent = 'Reintentar'; return;
-          }
-          boton.disabled = false;
-        }
-        visible = true;
-        valor.textContent = texto || 'No guardada';
-        boton.textContent = 'Ocultar';
-      });
-      return el('td', null, [el('div', null, [valor]), boton]);
+      var valor = el('strong', { texto: '...', 'aria-live': 'polite' });
+      var nota = el('small', { texto: '' });
+      function poner(t) {
+        if (t) { valor.textContent = t; nota.textContent = ''; }
+        else { valor.textContent = 'Sin guardar'; nota.textContent = 'Use Editar para registrarla'; }
+      }
+      if (Object.prototype.hasOwnProperty.call(cacheCedulas, e.id)) { poner(cacheCedulas[e.id]); }
+      else {
+        db.rpc('portal2027_ver_cedula_privada', { p_id: e.id }).then(function (r) {
+          if (r.error) { valor.textContent = 'No se pudo consultar'; nota.textContent = r.error.message || ''; return; }
+          cacheCedulas[e.id] = r.data || ''; poner(cacheCedulas[e.id]);
+        }, function () { valor.textContent = 'No se pudo consultar'; });
+      }
+      return el('td', null, [el('div', null, [valor]), nota]);
     }
 
     async function dibujarLista() {
@@ -927,10 +921,10 @@
               cambiar.disabled=true;
               try {
                 if(!(await P.confirmar('Restablecer acceso','¿Actualizar la cédula y sustituir la contraseña actual de este estudiante?','Actualizar'))) return;
-                var r=await db.functions.invoke('portal2027-corregir-cedula',{body:{estudiante_id:e.id,cedula:clave}});
+                var r=await db.functions.invoke('portal2027-corregir-cedula',{body:{estudiante_id:e.id,cedula:clave,cedula_visible:cedula.value.trim()}});
                 if(r.error){var msg='';try{msg=(await r.error.context.json()).error;}catch(x){} throw Error(msg||r.error.message);}
                 if(!r.data || !r.data.ok) throw Error('No se confirmó el cambio.');
-                cedula.value='';await cargarCedula();estadoCed.textContent='Cédula y contraseña actualizadas. Las notas y asistencias se conservan.';
+                cedula.value='';delete cacheCedulas[e.id];await cargarCedula();estadoCed.textContent='Cédula y contraseña actualizadas. Las notas y asistencias se conservan.';
               }catch(err){estadoCed.textContent=err.message||'No se pudo actualizar el acceso.';}finally{cambiar.disabled=false;}
             });
             form.appendChild(el('p',{clase:'bloque-ayuda',texto:'Salón: '+grupoDe(m)+'. Se conservan la matrícula, cuenta, notas y asistencias. La cédula se actualiza con su propio botón.'}));
