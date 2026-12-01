@@ -869,24 +869,29 @@
           });
           var editar = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Editar', onclick: function () {
             detalle.textContent = '';
-            detalle.appendChild(el('h3', { texto: 'Editar datos de ' + nombreEst(e) }));
-            var form = el('form', { style: 'display:grid;gap:12px;max-width:760px;padding:12px' });
+            var tarjeta = el('section', {clase:'edicion-estudiante'});
+            tarjeta.appendChild(el('header',{clase:'edicion-cabecera'},[el('small',{texto:'C.E.B.G. EL JIRAL · '+grupoDe(m)}),el('h3',{texto:'Editar datos de '+nombreEst(e)})]));
+            var form = el('form', {clase:'edicion-form'});
             var campos = {};
-            var rejilla = el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px' });
+            var rejilla = el('div', {clase:'edicion-rejilla'});
             [['apellidos','Apellidos','text'],['nombres','Nombres','text'],['sexo','Sexo','select'],['correo_estudiante','Correo electrónico','email'],['telefono_estudiante','Teléfono del estudiante','tel'],['nombre_acudiente','Nombre del acudiente','text'],['telefono_acudiente','Teléfonos del acudiente','tel'],['direccion','Dirección','text']].forEach(function (c) {
               var control = c[2] === 'select' ? el('select', null, [el('option',{value:'',texto:'Sin especificar'}),el('option',{value:'F',texto:'Femenino'}),el('option',{value:'M',texto:'Masculino'})]) : el('input',{type:c[2],maxlength: c[0]==='direccion'?500:200});
               control.value = e[c[0]] || '';
               control.required = c[0] === 'nombres' || c[0] === 'apellidos';
               campos[c[0]] = control;
-              rejilla.appendChild(el('label', {style:'display:grid;gap:5px'}, [c[1],control]));
+              if(c[0]==='apellidos' || c[0]==='nombre_acudiente') rejilla.appendChild(el('h4',{clase:'edicion-seccion',texto:c[0]==='apellidos'?'Datos del estudiante':'Datos del acudiente'}));
+              rejilla.appendChild(el('label', {clase:'edicion-campo'}, [c[1],control]));
             });
             form.appendChild(rejilla);
             var cedula = el('input',{type:'text',autocomplete:'off',spellcheck:'false',maxlength:40,placeholder:'Escriba la cédula corregida'});
             var cambiar = el('button',{type:'button',clase:'boton boton-secundario',texto:'Actualizar cédula y contraseña',disabled:!e.usuario_id});
             var estadoCed = el('p',{role:'status','aria-live':'polite'});
-            form.appendChild(el('label',{style:'display:grid;gap:5px'},['Nueva cédula o cédula corregida',cedula]));
-            form.appendChild(el('p',{clase:'bloque-ayuda',texto:'La cédula anterior no es recuperable. Esta acción cambia la contraseña de acceso de la cuenta vinculada. No modifica los otros campos.'}));
-            form.appendChild(cambiar); form.appendChild(estadoCed);
+            cedula.type='text';
+            var acceso=el('section',{clase:'edicion-acceso'});
+            acceso.appendChild(el('h4',{texto:'Cédula y acceso'}));
+            acceso.appendChild(el('label',{clase:'edicion-campo'},['Nueva cédula o cédula corregida',cedula]));
+            acceso.appendChild(el('p',{clase:'bloque-ayuda',texto:'La cédula anterior no es recuperable. Esta acción cambia la contraseña de acceso de la cuenta vinculada. No modifica los otros campos.'}));
+            acceso.appendChild(cambiar); acceso.appendChild(estadoCed); form.appendChild(acceso);
             cambiar.addEventListener('click',async function(){
               var clave=normCedula(cedula.value);
               if(clave.length<6 || clave.length>30){estadoCed.textContent='Ingrese una cédula de 6 a 30 letras o números.';return;}
@@ -920,7 +925,7 @@
                 aviso.mostrar('Datos del estudiante actualizados.','ok');
               } catch(err){mensaje.textContent=P.traducirError(err);guardar.disabled=false;cancelar.disabled=false;}
             });
-            detalle.appendChild(form);
+            tarjeta.appendChild(form); detalle.appendChild(tarjeta);
             detalle.scrollIntoView({behavior:'smooth',block:'nearest'});
           } });
           var ver = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Foto', onclick: function () {
