@@ -337,7 +337,7 @@
                 var acc=await crearAccesosEnLotes([{codigo:codigo,cedula:x.cedula}]);if(acc.errores.length)throw Error('No se creó el acceso: '+acc.errores[0].detalle);
                 var est=await consultar(db.from('portal2027_estudiantes').select('id').eq('codigo',codigo).single());
                 var bytes=Uint8Array.from(atob(x.foto.split(',')[1]),function(c){return c.charCodeAt(0);});var blob=new Blob([bytes],{type:'image/jpeg'});await guardarFotoRegistro(est.id,blob);
-                await consultar(db.rpc('portal2027_inscripcion_quitar',{p_id:r.id}));await cargarBase();await dibujarLista();await actualizar();avisoLocal.mostrar('Inscripción aprobada','ok');
+                await consultar(db.rpc('portal2027_inscripcion_calificar',{p_id:r.id}));await cargarBase();await dibujarLista();await actualizar();avisoLocal.mostrar('Inscripción aprobada','ok');
               }catch(e){avisoLocal.mostrar('Puede haber un registro parcial; reintente la misma solicitud. '+e.message,'error');aprobar.disabled=false;}};
             }catch(e){avisoLocal.mostrar(e.message,'error');revisar.disabled=false;}};
             var quitar=el('button',{type:'button',clase:'boton',texto:'Rechazar'});quitar.onclick=async function(){if(!await P.confirmar('Rechazar','¿Eliminar la solicitud pendiente? No elimina matrículas ya creadas.','Rechazar'))return;try{await consultar(db.rpc('portal2027_inscripcion_quitar',{p_id:r.id}));await actualizar();}catch(e){avisoLocal.mostrar(e.message,'error');}};
