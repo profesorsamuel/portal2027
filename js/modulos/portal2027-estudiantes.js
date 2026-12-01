@@ -313,6 +313,39 @@
         } catch(e){mensaje.mostrar((guardado?'Registro guardado parcialmente. Reintente sin cambiar los datos. ':'')+(e.message||'Error'),'error');} finally{boton.disabled=false;}
       }); panel.appendChild(form); sec.insertBefore(panel,zonaImport);
     }
+    function inscripcionesPublicas() {
+      var panel=el('details',{},[el('summary',{texto:'Inscripciones desde el portal público'})]);
+      var estado=el('p'), lista=el('div'), avisoLocal=crearAviso();
+      async function actualizar(accion) {
+        try {
+          var codigo=await consultar(db.rpc('portal2027_inscripcion_config',{p_accion:accion||'ver'}));
+          estado.textContent=codigo?'Código para compartir: '+codigo:'Inscripciones cerradas';
+          var filas=await consultar(db.rpc('portal2027_inscripcion_lista'));
+          lista.textContent='';
+          filas.forEach(function(r){
+            var d=r.datos, fila=el('div',{},[el('p',{texto:d.apellidos+', '+d.nombres+' — '+d.grado+d.seccion})]);
+            var revisar=el('button',{type:'button',clase:'boton',texto:'Revisar'});
+            revisar.onclick=async function(){revisar.disabled=true;try{
+              var x=await consultar(db.rpc('portal2027_inscripcion_detalle',{p_id:r.id}));
+              var img=el('img',{src:x.foto,alt:'Foto de inscripción',width:'120'});fila.appendChild(img);
+              fila.appendChild(el('p',{texto:'Acudiente: '+d.nombre_acudiente+' / '+d.telefono_acudiente+' / '+(d.correo_estudiante||'Sin correo')}));
+              var aprobar=el('button',{type:'button',clase:'boton',texto:'Aprobar'});fila.appendChild(aprobar);
+              aprobar.onclick=async function(){if(!await P.confirmar('Aprobar inscripción','Confirme que verificó identidad y que no existe una matrícula duplicada.','Aprobar'))return;aprobar.disabled=true;try{
+                var codigo='REG2027-'+r.id;var envio=Object.assign({},d,{codigo_estudiante:codigo});
+                await consultar(db.rpc('portal2027_importar_estudiantes',{p_filas:[envio]}));
+                var acc=await crearAccesosEnLotes([{codigo:codigo,cedula:x.cedula}]);if(acc.errores.length)throw Error('No se creó el acceso: '+acc.errores[0].detalle);
+                var est=await consultar(db.from('portal2027_estudiantes').select('id').eq('codigo',codigo).single());
+                var bytes=Uint8Array.from(atob(x.foto.split(',')[1]),function(c){return c.charCodeAt(0);});var blob=new Blob([bytes],{type:'image/jpeg'});await guardarFotoRegistro(est.id,blob);
+                await consultar(db.rpc('portal2027_inscripcion_quitar',{p_id:r.id}));await cargarBase();await dibujarLista();await actualizar();avisoLocal.mostrar('Inscripción aprobada','ok');
+              }catch(e){avisoLocal.mostrar('Puede haber un registro parcial; reintente la misma solicitud. '+e.message,'error');aprobar.disabled=false;}};
+            }catch(e){avisoLocal.mostrar(e.message,'error');revisar.disabled=false;}};
+            var quitar=el('button',{type:'button',clase:'boton',texto:'Rechazar'});quitar.onclick=async function(){if(!await P.confirmar('Rechazar','¿Eliminar la solicitud pendiente? No elimina matrículas ya creadas.','Rechazar'))return;try{await consultar(db.rpc('portal2027_inscripcion_quitar',{p_id:r.id}));await actualizar();}catch(e){avisoLocal.mostrar(e.message,'error');}};
+            fila.appendChild(revisar);fila.appendChild(quitar);lista.appendChild(fila);
+          });
+        }catch(e){avisoLocal.mostrar(e.message,'error');}
+      }
+      panel.appendChild(estado);['abrir','cerrar','ver'].forEach(function(a){var b=el('button',{type:'button',clase:'boton',texto:a==='abrir'?'Abrir / renovar código':a==='cerrar'?'Cerrar inscripciones':'Actualizar'});b.onclick=function(){actualizar(a);};panel.appendChild(b);});panel.appendChild(avisoLocal);panel.appendChild(lista);sec.insertBefore(panel,zonaImport);panel.addEventListener('toggle',function(){if(panel.open)actualizar();});
+    }
     /* ----- importación ----- */
     function leerHoja(buffer, nombreArchivo) {
       if (!window.XLSX) { throw new Error('No se pudo cargar la biblioteca para leer Excel. Revise su internet y recargue.'); }
@@ -853,6 +886,7 @@
     }
 
     await cargarBase();
+    inscripcionesPublicas();
     registroIndividual();
     dibujarImportacion();
     zonaAccesos.appendChild(dibujarAccesos());
