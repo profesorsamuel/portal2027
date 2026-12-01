@@ -778,7 +778,7 @@
       ]);
       actualizarBotonesNota();
     }
-    var hijos = [campo('Título', titulo), campo('Dónde se hace', controlAmbito), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
+    var hijos = [lectura ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo('Dónde se hace', controlAmbito), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
       campo('Nota de esta tarea en la libreta', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
     hijos.push(bloqueAdjuntos(t, pendientes));
@@ -789,7 +789,10 @@
     f.addEventListener('submit', async function (ev) {
       ev.preventDefault();
       if (!titulo.value.trim()) { aviso('Escriba el título de la tarea.', 'error'); return; }
-      if (lectura && (!instr.value.trim() || instr.value.length > 3980 || !vinculo.value || !S.claseId)) { aviso('La lectura requiere texto, clase y nota.', 'error'); return; }
+      if (lectura && !instr.value.trim()) { aviso('Escriba el texto de lectura.', 'error'); return; }
+      if (lectura && instr.value.length > 3980) { aviso('La lectura supera 3980 caracteres.', 'error'); return; }
+      if (lectura && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione una clase arriba. Si no existe, créela en Planificación.', 'error'); return; }
+      if (lectura && !vinculo.value) { aviso('Seleccione Con nota.', 'error'); return; }
       var contenido = lectura ? 'LECTURA:' + meta.value + '\n' + instr.value.trim() : instr.value;
       var iso = C.deInputFecha(plazo.value);
       var categoriaNueva = vinculo.value === '__crear_apreciacion__' ? 'apreciacion' : (vinculo.value === '__crear_escrito__' ? 'ejercicio_escrito' : null);
@@ -809,6 +812,7 @@
             p_tipo: categoriaNueva === 'apreciacion' ? 'Tarea' : ''
           });
           if (creada.error) { throw creada.error; }
+          vinculo.appendChild(el('option', {value: creada.data, texto: 'Nota creada'}));
           vinculo.value = creada.data;
           // La columna nueva queda disponible aun si después falla guardar la tarea.
         }
@@ -834,7 +838,7 @@
         }
         S.editando = null;
       });
-      if (!t && guardada === false) { S.nuevaTarea = ambitoElegido; }   // si falló, el formulario sigue abierto con lo escrito
+      if (!t && guardada === false) { S.nuevaTarea = lectura ? 'lectura' : ambitoElegido; }   // si falló, el formulario sigue abierto con lo escrito
       // Tarea nueva: los adjuntos se suben después de crearla y se informa el resultado real.
       if (!t && nuevaId && adjuntosNuevos.length) {
         var fallidos = [];
