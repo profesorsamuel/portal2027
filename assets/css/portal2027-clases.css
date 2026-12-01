@@ -275,3 +275,7 @@ body.pagina-clases { background: #eef3f4; }
 .barra-videos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid #b7cbd0; border-radius: 8px; background: #f6fafb; }
 .barra-videos p { margin: 0; }
 .ayuda-video { font-size: 0.9rem; }
+
+.clase-cabecera-fila{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.clase-cabecera-nav{display:flex;gap:8px;flex-wrap:wrap}
+.clase-cabecera h2.clase-actual{margin:.4rem 0 0;padding:.55rem .9rem;border-left:5px solid #e8a317;background:#fff8e6;border-radius:0 10px 10px 0}
