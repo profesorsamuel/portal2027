@@ -81,6 +81,10 @@
 
   function cabeceraColumna(ev) {
     var tema = el('input', { type: 'text', clase: 'tema-input', value: ev.tema || '', placeholder: 'Tema', maxlength: '120', disabled: ev.bloqueada || S.cerrado, 'aria-label': 'Tema de la columna' });
+    // Título completo al pasar el mouse (el campo es angosto y corta el texto).
+    function rotuloTema() { return tema.value || 'Sin título'; }
+    tema.title = rotuloTema();
+    tema.addEventListener('input', function () { tema.title = rotuloTema(); });
     tema.addEventListener('change', function () { cambiarTema(ev, tema); });
     function boton(texto, titulo, fn) { return el('button', { clase: 'mini', type: 'button', texto: texto, title: titulo, 'aria-label': titulo, disabled: S.cerrado, onclick: fn }); }
     var rotulo = null;
@@ -94,7 +98,7 @@
       sel.addEventListener('change', function () { cambiarTipo(ev, sel); });
       rotulo = ev.semana ? el('div', { clase: 'col-rotulo', texto: 'Apreciación ' + ev.semana + (semanaActiva(ev) ? ' ✓' : ''), title: semanaActiva(ev) ? 'Semana activa: hoy cae dentro de sus fechas' : null }) : sel;
     }
-    return el('th', { scope: 'col', clase: 'col-eval' + (ev.oculta ? ' col-oculta' : '') }, [
+    return el('th', { scope: 'col', title: rotuloTema(), clase: 'col-eval' + (ev.oculta ? ' col-oculta' : '') }, [
       rotulo,
       tema,
       el('div', { clase: 'col-acciones' }, [
