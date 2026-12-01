@@ -1,6 +1,0 @@
-1. Ejecutar supabase/migrations/0076_lectura.sql en Supabase SQL Editor después de las migraciones existentes.
-2. Subir los archivos del portal a GitHub/Vercel.
-3. Profesor: seleccionar clase y Agregar lectura evaluada; escribir título, texto y meta. Mantener Con nota.
-4. Estudiante: abrir clase por HTTPS, permitir micrófono, leer y finalizar. Una entrega por estudiante.
-5. Verificar nota en tareas y desglose semanal. Una nota semanal manual se conserva.
-La medición es estimada, los datos de reconocimiento vienen del cliente y pueden manipularse; usar supervisión docente. No se almacena audio. No se probó contra Supabase real ni micrófono físico.
