@@ -881,7 +881,7 @@
               rejilla.appendChild(el('label', {style:'display:grid;gap:5px'}, [c[1],control]));
             });
             form.appendChild(rejilla);
-            var cedula = el('input',{type:'password',autocomplete:'new-password',maxlength:40,placeholder:'Escriba la cédula corregida'});
+            var cedula = el('input',{type:'text',autocomplete:'off',spellcheck:'false',maxlength:40,placeholder:'Escriba la cédula corregida'});
             var cambiar = el('button',{type:'button',clase:'boton boton-secundario',texto:'Actualizar cédula y contraseña',disabled:!e.usuario_id});
             var estadoCed = el('p',{role:'status','aria-live':'polite'});
             form.appendChild(el('label',{style:'display:grid;gap:5px'},['Nueva cédula o cédula corregida',cedula]));
