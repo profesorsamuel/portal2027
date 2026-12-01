@@ -716,7 +716,7 @@
     var pendientes = [];
     var titulo = el('input', { type: 'text', maxlength: '120', required: true, value: t ? t.titulo : '' });
     var instr = el('textarea', { rows: '3', maxlength: '4000', value: t ? t.instrucciones : '' });
-    var lectura = S.nuevaTarea === 'lectura' || !!(t && /^LECTURA:\d+\n/.test(t.instrucciones || ''));
+    var lectura = t ? /^LECTURA:\d+\n/.test(t.instrucciones || '') : S.nuevaTarea === 'lectura';
     var meta = el('input', {type:'number',min:'30',max:'300',required:lectura,value: lectura && t ? t.instrucciones.split('\n')[0].split(':')[1] : '120'});
     if (lectura && t) instr.value = t.instrucciones.split('\n').slice(1).join('\n');
     var plazo = el('input', { type: 'datetime-local', value: t ? C.aInputFecha(t.fecha_limite) : '' });
@@ -781,7 +781,7 @@
     var hijos = [lectura ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo('Dónde se hace', controlAmbito), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
       campo('Nota de esta tarea en la libreta', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
-    hijos.push(bloqueAdjuntos(t, pendientes));
+    if (!lectura) { hijos.push(bloqueAdjuntos(t, pendientes)); }
     var acciones = [enviar];
     if (t) { acciones.push(boton('Cancelar', function () { S.editando = null; dibujar(); })); }
     hijos.push(el('div', { clase: 'cabecera-acciones' }, acciones));
@@ -796,7 +796,7 @@
       var contenido = lectura ? 'LECTURA:' + meta.value + '\n' + instr.value.trim() : instr.value;
       var iso = C.deInputFecha(plazo.value);
       var categoriaNueva = vinculo.value === '__crear_apreciacion__' ? 'apreciacion' : (vinculo.value === '__crear_escrito__' ? 'ejercicio_escrito' : null);
-      var adjuntosNuevos = pendientes.slice();
+      var adjuntosNuevos = lectura ? [] : pendientes.slice();
       var nuevaId = null;
       enviar.disabled = true;
       var ambitoElegido = ambito;
@@ -942,7 +942,7 @@
       el('div', { clase: 'tarea-titulo-fila' }, [el('span', { clase: 'tarea-numero-prof', texto: (numero ? 'Tarea ' + numero : 'En papelera') }), el('strong', { clase: 'tarea-titulo-prof', texto: t.titulo })]),
       el('div', { clase: 'tarea-chips' }, chips),
       t.instrucciones ? el('p', { clase: 'tarea-texto', texto: t.instrucciones }) : null,
-      resumenAdjuntosProfesor(t),
+      /^LECTURA:\d+\n/.test(t.instrucciones || '') && !nAdj ? null : resumenAdjuntosProfesor(t),
       progresoEntregas(t),
       el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones)
     ];
