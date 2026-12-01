@@ -1,0 +1,19 @@
+.edicion-estudiante{max-width:850px;margin:20px auto;background:#fff;border:1px solid #d5e1e4;border-radius:16px;overflow:hidden;box-shadow:0 5px 22px #14323b12;color:#14323b;font-family:system-ui,sans-serif}
+.edicion-estudiante .edicion-cabecera{background:#14323b;color:white;padding:20px 24px;border-bottom:3px solid #d7ad45}
+.edicion-cabecera small{color:#f1d17c;font-size:12px;font-weight:700;letter-spacing:.05em}
+.edicion-estudiante .edicion-cabecera h3{color:white;font-size:22px;margin:6px 0 0;overflow-wrap:anywhere}
+.edicion-estudiante .edicion-form{display:grid;gap:18px;padding:24px;margin:0;max-width:none}
+.edicion-estudiante .edicion-rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.edicion-estudiante .edicion-seccion{grid-column:1/-1;border-bottom:1px solid #d5e1e4;padding-bottom:8px;margin:4px 0;font-size:15px;color:#14323b}
+.edicion-estudiante .edicion-campo{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;font-weight:600;margin:0}
+.edicion-estudiante .edicion-campo input,.edicion-estudiante .edicion-campo select{box-sizing:border-box;width:100%;min-width:0;max-width:none;min-height:44px;padding:10px 12px;margin:0;border:1px solid #b9cbd0;border-radius:8px;background:#f8fafb;color:#14323b;font-size:16px;font-weight:400}
+.edicion-estudiante .edicion-campo input[type=text]{-webkit-text-security:none}
+.edicion-estudiante input:focus,.edicion-estudiante select:focus{outline:2px solid #b68b2b;outline-offset:2px}
+.edicion-estudiante .edicion-acceso{background:#f1f6f7;border:1px solid #d5e1e4;border-radius:12px;padding:16px;display:grid;gap:10px}
+.edicion-estudiante .edicion-acceso h4{margin:0;font-size:15px}
+.edicion-estudiante .bloque-ayuda{font-size:12px;line-height:1.5;margin:0;color:#52666e}
+.edicion-estudiante .boton{min-height:44px;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;white-space:normal}
+.edicion-estudiante button[type=submit]{background:#14323b;color:white;border:1px solid #14323b}
+.edicion-estudiante .cabecera-acciones{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.edicion-estudiante [role=status]:empty{display:none}
+@media(max-width:600px){.edicion-estudiante .edicion-form{padding:16px}.edicion-estudiante .edicion-cabecera{padding:16px}.edicion-estudiante .edicion-rejilla{grid-template-columns:1fr}.edicion-estudiante .cabecera-acciones>*{flex:1 1 120px}.edicion-estudiante .edicion-cabecera h3{font-size:19px}}
