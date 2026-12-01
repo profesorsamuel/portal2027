@@ -11,10 +11,10 @@
   var db = P.db;
 
   var COLUMNAS = ['codigo_estudiante', 'nombres', 'cedula', 'sexo', 'grado', 'seccion', 'anio_lectivo',
-    'correo_estudiante', 'nombre_acudiente', 'telefono_acudiente', 'estado'];
+    'correo_estudiante', 'nombre_acudiente', 'telefono_acudiente', 'estado', 'foto'];
   // La cédula nunca viaja a la función de importación de la base: solo va a la función de accesos.
   // Lo que recibe la base: sin cédula y con los apellidos ya separados del nombre.
-  var COLUMNAS_BD = COLUMNAS.filter(function (c) { return c !== 'cedula'; }).concat(['apellidos']);
+  var COLUMNAS_BD = COLUMNAS.filter(function (c) { return c !== 'cedula' && c !== 'foto'; }).concat(['apellidos']);
   var OBLIGATORIAS = ['codigo_estudiante', 'nombres', 'cedula', 'sexo', 'grado', 'seccion', 'anio_lectivo'];
   var MIN_CEDULA = 6;
   var BUCKET = P.archivos.LIMITES.fotos.bucket;
@@ -276,6 +276,43 @@
       return res;
     }
 
+    async function guardarFotoRegistro(id, archivo) {
+      var tipo = tipoImagen(new Uint8Array(await archivo.slice(0,8).arrayBuffer()));
+      if (!tipo || archivo.size > MAX_FOTO) {
+        archivo = await P.clases.reducirImagen(archivo, {umbralBytes: 0, maxBytes: MAX_FOTO, pasos: [[800,0.8],[640,0.65]]});
+        if (!archivo) throw new Error('No se pudo preparar la foto');
+        tipo = tipoImagen(new Uint8Array(await archivo.slice(0,8).arrayBuffer()));
+      }
+      if (!tipo || archivo.size > MAX_FOTO) throw new Error('Foto inválida o demasiado grande');
+      var ruta = id + '/foto';
+      await consultar(db.storage.from(BUCKET).upload(ruta, archivo, {upsert:true, contentType:tipo}));
+      await consultar(db.rpc('portal2027_guardar_foto_ruta',{p_estudiante:id,p_ruta:ruta}));
+    }
+    function registroIndividual() {
+      var panel = el('details', {open:true}, [el('summary',{texto:'Registrar estudiante desde el celular'})]);
+      var form = el('form'); var campos = {};
+      [['apellidos','Apellidos'],['nombres','Nombres'],['cedula','Cédula'],['sexo','Sexo (F o M)'],['correo_estudiante','Correo'],['nombre_acudiente','Nombre del acudiente'],['telefono_acudiente','Teléfonos del acudiente']].forEach(function(x,i){
+        var input = el('input',{type:i===4?'email':'text',required:i<4,autocomplete:'off'}); campos[x[0]]=input; form.appendChild(el('label',null,[x[1],input]));
+      });
+      var grupo = el('select',{required:true}, existentes.salones.filter(function(g){return anios.some(function(a){return a.id===g.anio_id && a.anio===2027;});}).map(function(g){return el('option',{value:g.nombre,texto:g.nombre});}));
+      var foto = el('input',{type:'file',accept:'image/*'}); var cam = el('input',{type:'file',accept:'image/*',capture:'user'});
+      var permiso = el('input',{type:'checkbox',required:true}); var boton = el('button',{type:'submit',clase:'boton',texto:'Guardar estudiante'}); var mensaje = crearAviso();
+      form.appendChild(el('label',null,['Salón 2027',grupo])); form.appendChild(el('label',null,['Foto de galería',foto])); form.appendChild(el('label',null,['Tomar foto',cam])); form.appendChild(el('label',null,[permiso,' Autorización del acudiente verificada por el administrador'])); form.appendChild(boton); form.appendChild(mensaje);
+      var codigo = null; var guardado = false;
+      form.addEventListener('submit',async function(ev){ev.preventDefault(); boton.disabled=true;
+        try {
+          var f={}; Object.keys(campos).forEach(function(k){f[k]=norm(campos[k].value);});
+          if (!codigo) codigo='REG2027-'+crypto.randomUUID();
+          f.codigo_estudiante=codigo; f.grado=grupo.value.replace(/[^0-9]/g,''); f.seccion=grupo.value.replace(/[0-9]/g,''); f.anio_lectivo='2027'; f.estado='activo'; f.foto='';
+          await cargarBase(); var resultado=analizar([f]); f=resultado.filas[0]; if(f.errores.length) throw new Error(f.errores.join('; '));
+          var envio={}; COLUMNAS_BD.forEach(function(k){envio[k]=f[k];});
+          await consultar(db.rpc('portal2027_importar_estudiantes',{p_filas:[envio]})); guardado=true;
+          var acc=await crearAccesosEnLotes([{codigo:codigo,cedula:f.cedula}]); if(acc.errores.length) throw new Error('No se creó el acceso: '+acc.errores[0].detalle);
+          var archivo=cam.files[0]||foto.files[0]; if(archivo){var est=await consultar(db.from('portal2027_estudiantes').select('id').eq('codigo',codigo).single()); await guardarFotoRegistro(est.id,archivo);}
+          form.reset(); codigo=null; guardado=false; mensaje.mostrar('Estudiante registrado. Puede registrar al siguiente.','ok'); await cargarBase(); await dibujarLista();
+        } catch(e){mensaje.mostrar((guardado?'Registro guardado parcialmente. Reintente sin cambiar los datos. ':'')+(e.message||'Error'),'error');} finally{boton.disabled=false;}
+      }); panel.appendChild(form); sec.insertBefore(panel,zonaImport);
+    }
     /* ----- importación ----- */
     function leerHoja(buffer, nombreArchivo) {
       if (!window.XLSX) { throw new Error('No se pudo cargar la biblioteca para leer Excel. Revise su internet y recargue.'); }
@@ -424,6 +461,7 @@
     function dibujarImportacion() {
       zonaImport.textContent = '';
       var entrada = el('input', { type: 'file', accept: '.xlsx,.xls,.csv', 'aria-label': 'Archivo de Excel' });
+      var fotosExcel = el('input',{type:'file',accept:'image/*',multiple:true});
       var vista = el('div', { clase: 'vista-previa' });
       var confirmar = el('button', { clase: 'boton', type: 'button', texto: 'Confirmar importación', hidden: true });
       var resultadoActual = null;
@@ -473,6 +511,16 @@
           var r = await db.rpc('portal2027_importar_estudiantes', { p_filas: envio });
           if (r.error) { throw r.error; }
           var d = r.data;
+          var fallosFoto=[];
+          for (var fila of datosImportar.filas) {
+            if (!fila.foto) continue;
+            try {
+              var archivoFoto=Array.from(fotosExcel.files).find(function(a){return a.name===fila.foto;});
+              if(!archivoFoto) throw new Error('Archivo no seleccionado');
+              var estudianteFoto=await consultar(db.from('portal2027_estudiantes').select('id').eq('codigo',fila.codigo_estudiante).single());
+              await guardarFotoRegistro(estudianteFoto.id,archivoFoto);
+            } catch(e){fallosFoto.push(fila.codigo_estudiante+': '+e.message);}
+          }
           aviso.mostrar('Estudiantes importados. Creando accesos con cédula…', 'info');
           var acc;
           try { acc = await crearAccesosEnLotes(conCedula); }
@@ -499,6 +547,7 @@
             + (acc.errores.length ? ', con problema: ' + acc.errores.length + ' (' + acc.errores.slice(0, 5).map(function (x) { return x.codigo + ': ' + x.detalle; }).join('; ')
               + (acc.errores.length > 5 ? '; …' : '') + '). Corríjalos y súbalos en «Accesos de estudiantes con cédula».' : '.'),
             acc.errores.length ? 'error' : 'ok');
+          if(fallosFoto.length) aviso.mostrar('Estudiantes importados. Fotos pendientes: '+fallosFoto.join('; '),'error');
           await cargarBase();
           dibujarLista();
         } catch (e) {
@@ -531,7 +580,8 @@
         ['correo_estudiante', 'No', 'Correo propio del estudiante, para invitarlo. No puede repetirse.', 'ana@example.com'],
         ['nombre_acudiente', 'No', 'Nombre del acudiente.', 'Carmen Gómez'],
         ['telefono_acudiente', 'No', 'Uno o varios teléfonos en la misma celda, separados por « / » o «; ».', '6000-0001 / 6500-0002'],
-        ['estado', 'No', 'Estado de la matrícula. Vacío = activo.', 'activo']
+        ['estado', 'No', 'Estado de la matrícula. Vacío = activo.', 'activo'],
+        ['foto','No','Nombre exacto del archivo JPG o PNG. Seleccione las fotos junto al Excel. No incruste imágenes en celdas.','E0001.jpg']
       ];
 
       function tablaSimple(cabecera, filas) {
@@ -546,7 +596,7 @@
         if (!window.XLSX) { aviso.mostrar('No se cargó la biblioteca de Excel. Recargue la página e intente de nuevo.', 'error'); return; }
         var libro = XLSX.utils.book_new();
         var hojaImportar = XLSX.utils.aoa_to_sheet([COLUMNAS].concat(EJEMPLO));
-        hojaImportar['!cols'] = [18, 34, 16, 12, 8, 10, 13, 34, 22, 32, 10].map(function (w) { return { wch: w }; });
+        hojaImportar['!cols'] = [18, 34, 16, 12, 8, 10, 13, 34, 22, 32, 10, 24].map(function (w) { return { wch: w }; });
         // Columna cedula como texto, para que Excel no quite guiones ni ceros.
         var colCed = COLUMNAS.indexOf('cedula');
         for (var rr = 1; rr <= 300; rr++) {
@@ -577,7 +627,8 @@
         tablaSimple(AYUDA_COLUMNAS[0], AYUDA_COLUMNAS.slice(1))
       ]));
       zonaImport.appendChild(el('label', null, ['Archivo Excel (.xlsx) con la hoja «Importar»', entrada]));
-      zonaImport.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Plantilla versión 3 (nombre completo en una columna). Columnas: ' + COLUMNAS.join(', ') + '. La cédula es la contraseña del estudiante y el sexo es Femenino o Masculino. El correo y el estado son opcionales (sin estado se usa «activo»).' }));
+      zonaImport.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Plantilla versión 4 (nombre completo en una columna). Columnas: ' + COLUMNAS.join(', ') + '. La cédula es la contraseña del estudiante y el sexo es Femenino o Masculino. El correo y el estado son opcionales (sin estado se usa «activo»).' }));
+      zonaImport.appendChild(el('label',null,['Seleccionar fotografías del Excel (opcional)',fotosExcel]));
       zonaImport.appendChild(vista);
       zonaImport.appendChild(confirmar);
     }
@@ -802,6 +853,7 @@
     }
 
     await cargarBase();
+    registroIndividual();
     dibujarImportacion();
     zonaAccesos.appendChild(dibujarAccesos());
     await dibujarLista();
