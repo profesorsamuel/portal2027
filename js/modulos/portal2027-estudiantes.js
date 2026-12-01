@@ -11,7 +11,7 @@
   var db = P.db;
 
   var COLUMNAS = ['codigo_estudiante', 'nombres', 'cedula', 'sexo', 'grado', 'seccion', 'anio_lectivo',
-    'correo_estudiante', 'nombre_acudiente', 'telefono_acudiente', 'estado', 'foto'];
+    'correo_estudiante', 'nombre_acudiente', 'telefono_acudiente', 'estado', 'foto', 'telefono_estudiante'];
   // La cédula nunca viaja a la función de importación de la base: solo va a la función de accesos.
   // Lo que recibe la base: sin cédula y con los apellidos ya separados del nombre.
   var COLUMNAS_BD = COLUMNAS.filter(function (c) { return c !== 'cedula' && c !== 'foto'; }).concat(['apellidos']);
@@ -245,7 +245,7 @@
     async function cargarBase() {
       var r = await Promise.all([
         consultar(db.from('portal2027_anios').select('id,anio,activo').order('anio', { ascending: false })),
-        todas(function () { return db.from('portal2027_estudiantes').select('id,codigo,nombres,apellidos,correo_estudiante,nombre_acudiente,telefono_acudiente,usuario_id,sexo').order('id'); }),
+        todas(function () { return db.from('portal2027_estudiantes').select('id,codigo,nombres,apellidos,correo_estudiante,telefono_estudiante,nombre_acudiente,telefono_acudiente,usuario_id,sexo').order('id'); }),
         todas(function () { return db.from('portal2027_matriculas').select('estudiante_id,anio_id,estado,salon_id').order('id'); }),
         consultar(db.from('portal2027_salones').select('id,anio_id,nombre'))
       ]);
@@ -291,13 +291,13 @@
     function registroIndividual() {
       var panel = el('details', {open:true}, [el('summary',{texto:'Registrar estudiante desde el celular'})]);
       var form = el('form'); var campos = {};
-      [['apellidos','Apellidos'],['nombres','Nombres'],['cedula','Cédula'],['sexo','Sexo (F o M)'],['correo_estudiante','Correo'],['nombre_acudiente','Nombre del acudiente'],['telefono_acudiente','Teléfonos del acudiente']].forEach(function(x,i){
-        var input = el('input',{type:i===4?'email':'text',required:i<4,autocomplete:'off'}); campos[x[0]]=input; form.appendChild(el('label',null,[x[1],input]));
+      [['apellidos','Apellidos'],['nombres','Nombres'],['cedula','Cédula'],['sexo','Sexo (F o M)'],['correo_estudiante','Correo'],['nombre_acudiente','Nombre del acudiente'],['telefono_acudiente','Teléfonos del acudiente'],['telefono_estudiante','Teléfono del estudiante (opcional)']].forEach(function(x,i){
+        var input = el('input',{type:i===4?'email':x[0].startsWith('telefono_')?'tel':'text',required:i<4,autocomplete:'off'}); campos[x[0]]=input; form.appendChild(el('label',null,[x[1],input]));
       });
       var grupo = el('select',{required:true}, existentes.salones.filter(function(g){return anios.some(function(a){return a.id===g.anio_id && a.anio===2027;});}).map(function(g){return el('option',{value:g.nombre,texto:g.nombre});}));
       var foto = el('input',{type:'file',accept:'image/*'}); var cam = el('input',{type:'file',accept:'image/*',capture:'user'});
-      var permiso = el('input',{type:'checkbox',required:true}); var boton = el('button',{type:'submit',clase:'boton',texto:'Guardar estudiante'}); var mensaje = crearAviso();
-      form.appendChild(el('label',null,['Salón 2027',grupo])); form.appendChild(el('label',null,['Foto de galería',foto])); form.appendChild(el('label',null,['Tomar foto',cam])); form.appendChild(el('label',null,[permiso,' Autorización del acudiente verificada por el administrador'])); form.appendChild(boton); form.appendChild(mensaje);
+      var boton = el('button',{type:'submit',clase:'boton',texto:'Guardar estudiante'}); var mensaje = crearAviso();
+      form.appendChild(el('label',null,['Salón 2027',grupo])); form.appendChild(el('label',null,['Foto de galería',foto])); form.appendChild(el('label',null,['Tomar foto',cam])); form.appendChild(boton); form.appendChild(mensaje);
       var codigo = null; var guardado = false;
       form.addEventListener('submit',async function(ev){ev.preventDefault(); boton.disabled=true;
         try {
@@ -328,6 +328,7 @@
             revisar.onclick=async function(){revisar.disabled=true;try{
               var x=await consultar(db.rpc('portal2027_inscripcion_detalle',{p_id:r.id}));
               var img=el('img',{src:x.foto,alt:'Foto de inscripción',width:'120'});fila.appendChild(img);
+              fila.appendChild(el('p',{texto:'Teléfono del estudiante: '+(d.telefono_estudiante||'Sin teléfono')}));
               fila.appendChild(el('p',{texto:'Acudiente: '+d.nombre_acudiente+' / '+d.telefono_acudiente+' / '+(d.correo_estudiante||'Sin correo')}));
               var aprobar=el('button',{type:'button',clase:'boton',texto:'Aprobar'});fila.appendChild(aprobar);
               aprobar.onclick=async function(){if(!await P.confirmar('Aprobar inscripción','Confirme que verificó identidad y que no existe una matrícula duplicada.','Aprobar'))return;aprobar.disabled=true;try{
@@ -444,7 +445,8 @@
               && (!f.sexo || ex.sexo === f.sexo)
               && (!f.correo_estudiante || (ex.correo_estudiante || '').toLowerCase() === correo)
               && (!f.nombre_acudiente || ex.nombre_acudiente === f.nombre_acudiente)
-              && (!f.telefono_acudiente || ex.telefono_acudiente === f.telefono_acudiente);
+              && (!f.telefono_acudiente || ex.telefono_acudiente === f.telefono_acudiente)
+              && (!f.telefono_estudiante || ex.telefono_estudiante === f.telefono_estudiante);
             f.accion = igual ? 'Sin cambios' : 'Se actualiza';
           } else { f.accion = 'Existe; matrícula nueva'; }
         }
@@ -601,6 +603,7 @@
         ['E0003', 'Castillo Ruiz, María José', 'E-8-123456', 'Femenino', '10', 'A', '2027', '', 'Rosa Ruiz', '6000-0003', 'activo'],
         ['E0004', 'Santos Vega, Pedro', 'PE-12-345', 'Masculino', '7', 'B', '2027', '', '', '', '']
       ];
+      EJEMPLO.forEach(function(f,i){ f.push('',i===0?'6000-0010':''); });
       var AYUDA_COLUMNAS = [
         ['Columna', '¿Obligatoria?', 'Qué escribir', 'Ejemplo'],
         ['codigo_estudiante', 'Sí', 'Código único del estudiante. No se repite. Es la llave para reimportar: no lo cambie después.', 'E0001'],
@@ -614,6 +617,7 @@
         ['nombre_acudiente', 'No', 'Nombre del acudiente.', 'Carmen Gómez'],
         ['telefono_acudiente', 'No', 'Uno o varios teléfonos en la misma celda, separados por « / » o «; ».', '6000-0001 / 6500-0002'],
         ['estado', 'No', 'Estado de la matrícula. Vacío = activo.', 'activo'],
+        ['telefono_estudiante','No','Teléfono propio del estudiante.','6000-0010'],
         ['foto','No','Nombre exacto del archivo JPG o PNG. Seleccione las fotos junto al Excel. No incruste imágenes en celdas.','E0001.jpg']
       ];
 
@@ -629,7 +633,7 @@
         if (!window.XLSX) { aviso.mostrar('No se cargó la biblioteca de Excel. Recargue la página e intente de nuevo.', 'error'); return; }
         var libro = XLSX.utils.book_new();
         var hojaImportar = XLSX.utils.aoa_to_sheet([COLUMNAS].concat(EJEMPLO));
-        hojaImportar['!cols'] = [18, 34, 16, 12, 8, 10, 13, 34, 22, 32, 10, 24].map(function (w) { return { wch: w }; });
+        hojaImportar['!cols'] = [18, 34, 16, 12, 8, 10, 13, 34, 22, 32, 10, 24, 22].map(function (w) { return { wch: w }; });
         // Columna cedula como texto, para que Excel no quite guiones ni ceros.
         var colCed = COLUMNAS.indexOf('cedula');
         for (var rr = 1; rr <= 300; rr++) {
@@ -660,7 +664,7 @@
         tablaSimple(AYUDA_COLUMNAS[0], AYUDA_COLUMNAS.slice(1))
       ]));
       zonaImport.appendChild(el('label', null, ['Archivo Excel (.xlsx) con la hoja «Importar»', entrada]));
-      zonaImport.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Plantilla versión 4 (nombre completo en una columna). Columnas: ' + COLUMNAS.join(', ') + '. La cédula es la contraseña del estudiante y el sexo es Femenino o Masculino. El correo y el estado son opcionales (sin estado se usa «activo»).' }));
+      zonaImport.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Plantilla versión 5 (nombre completo en una columna). Columnas: ' + COLUMNAS.join(', ') + '. La cédula es la contraseña del estudiante y el sexo es Femenino o Masculino. El correo y el estado son opcionales (sin estado se usa «activo»).' }));
       zonaImport.appendChild(el('label',null,['Seleccionar fotografías del Excel (opcional)',fotosExcel]));
       zonaImport.appendChild(vista);
       zonaImport.appendChild(confirmar);
