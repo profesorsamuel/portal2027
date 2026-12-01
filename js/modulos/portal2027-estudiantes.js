@@ -867,6 +867,44 @@
               invitar.disabled = false;
             } finally { invitacionPendiente = false; }
           });
+          var editar = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Editar', onclick: function () {
+            detalle.textContent = '';
+            detalle.appendChild(el('h3', { texto: 'Editar datos de ' + nombreEst(e) }));
+            var form = el('form', { style: 'display:grid;gap:12px;max-width:760px;padding:12px' });
+            var campos = {};
+            var rejilla = el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px' });
+            [['apellidos','Apellidos','text'],['nombres','Nombres','text'],['sexo','Sexo','select'],['correo_estudiante','Correo electrónico','email'],['telefono_estudiante','Teléfono del estudiante','tel'],['nombre_acudiente','Nombre del acudiente','text'],['telefono_acudiente','Teléfonos del acudiente','tel'],['direccion','Dirección','text']].forEach(function (c) {
+              var control = c[2] === 'select' ? el('select', null, [el('option',{value:'',texto:'Sin especificar'}),el('option',{value:'F',texto:'Femenino'}),el('option',{value:'M',texto:'Masculino'})]) : el('input',{type:c[2],maxlength: c[0]==='direccion'?500:200});
+              control.value = e[c[0]] || '';
+              control.required = c[0] === 'nombres' || c[0] === 'apellidos';
+              campos[c[0]] = control;
+              rejilla.appendChild(el('label', {style:'display:grid;gap:5px'}, [c[1],control]));
+            });
+            form.appendChild(rejilla);
+            form.appendChild(el('p',{clase:'bloque-ayuda',texto:'Salón: '+grupoDe(m)+'. Se conservan la matrícula, cuenta, notas y asistencias. Para cambiar la cédula use la sección Accesos de estudiantes con cédula.'}));
+            var guardar = el('button',{type:'submit',clase:'boton',texto:'Guardar cambios'});
+            var cancelar = el('button',{type:'button',clase:'boton boton-secundario',texto:'Cancelar',onclick:function(){detalle.textContent='';}});
+            var mensaje = el('p',{role:'status','aria-live':'polite'});
+            form.appendChild(el('div',{clase:'cabecera-acciones'},[guardar,cancelar]));
+            form.appendChild(mensaje);
+            form.addEventListener('submit',async function(ev){
+              ev.preventDefault();
+              if(guardar.disabled) return;
+              var datos = {};
+              Object.keys(campos).forEach(function(k){datos[k]=campos[k].value.trim() || null;});
+              if(!datos.nombres || !datos.apellidos){mensaje.textContent='Complete nombres y apellidos.';return;}
+              if(datos.correo_estudiante) datos.correo_estudiante=datos.correo_estudiante.toLowerCase();
+              guardar.disabled=true; cancelar.disabled=true;
+              try {
+                await consultar(db.from('portal2027_estudiantes').update(datos).eq('id',e.id).select('id').single());
+                await cargarBase();
+                await dibujarLista();
+                aviso.mostrar('Datos del estudiante actualizados.','ok');
+              } catch(err){mensaje.textContent=P.traducirError(err);guardar.disabled=false;cancelar.disabled=false;}
+            });
+            detalle.appendChild(form);
+            detalle.scrollIntoView({behavior:'smooth',block:'nearest'});
+          } });
           var ver = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Foto', onclick: function () {
             detalle.textContent = '';
             detalle.appendChild(el('h3', { texto: 'Foto de ' + nombreEst(e) }));
@@ -879,7 +917,7 @@
             el('td', null, [el('div', { texto: e.correo_estudiante || 'Sin correo' }), el('small', { texto: e.telefono_estudiante || 'Sin teléfono' })]),
             el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), el('small', { texto: e.telefono_acudiente || 'Sin teléfono' })]),
             el('td', { texto: cuenta + (e.foto_ruta ? ' · con foto' : '') }),
-            el('td', null, [el('div', { clase: 'cabecera-acciones' }, [ver, invitar])])
+            el('td', null, [el('div', { clase: 'cabecera-acciones' }, [editar, ver, invitar])])
           ]);
         });
         cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cuenta', ''], filas,
