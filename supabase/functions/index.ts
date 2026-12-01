@@ -1,30 +1,22 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
-import { comprobarSolicitudPortal, responderPortal as responder } from '../_shared/portal2027-seguridad.ts';
-import { consumirIntentoPortal } from '../_shared/portal2027-intentos.ts';
+import { comprobarSolicitudPortal, comprobarAdministradorPortal, responderPortal as responder } from '../_shared/portal2027-seguridad.ts';
 Deno.serve(async req => {
  const rechazo=comprobarSolicitudPortal(req); if(rechazo)return rechazo;
  const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
- const ip=(req.headers.get('x-forwarded-for')||'').split(',').pop()?.trim();
- if(!ip || !/^[0-9a-f:.]+$/i.test(ip))return responder({error:'Conexión no verificable'},503);
- const limite=await consumirIntentoPortal(db,'buscar_ip','inscripcion:'+ip);if(limite)return limite;
- let id:string|undefined, uid:string|undefined; let subida=false; let finalizando=false;
+ const permiso=await comprobarAdministradorPortal(req,db); if(permiso.respuesta)return permiso.respuesta;
+ if(!permiso.usuario)return responder({error:'Inicie sesión'},401);
  try {
- const raw=await req.text();if(raw.length>710000)return responder({error:'Solicitud demasiado grande'},400);
- const b=JSON.parse(raw);const ced=String(b.p_cedula||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
- const reserva=await db.rpc('portal2027_inscripcion_reservar',{p_datos:b.p_datos,p_cedula:ced,p_foto:b.p_foto});
- if(reserva.error)return responder({error:reserva.error.message},400);id=reserva.data;
- if(!id)throw Error('Reserva no disponible');
- const foto=Uint8Array.from(atob(b.p_foto.split(',')[1]),c=>c.charCodeAt(0));
- const f=await db.storage.from('portal2027-fotos').upload(id+'/foto',foto,{contentType:'image/jpeg',upsert:false});if(f.error)throw f.error;subida=true;
- const u=await db.auth.admin.createUser({email:('REG2027-'+id).toLowerCase().replace(/[^a-z0-9]/g,'')+'@estudiantes.portal2027.app',password:ced,email_confirm:true,user_metadata:{nombres:b.p_datos.nombres,apellidos:b.p_datos.apellidos}});
- if(u.error||!u.data.user)throw Error('No se pudo crear acceso');uid=u.data.user.id;
- finalizando=true;
- const fin=await db.rpc('portal2027_inscripcion_finalizar',{p_id:id,p_uid:uid});
- if(fin.error){if(fin.error.code && /^[0-9A-Z]{5}$/.test(fin.error.code))finalizando=false;throw fin.error;}
- return responder({ok:true});
- }catch(_e){
- // Ante resultado incierto de la transacción, no borrar una cuenta posiblemente matriculada.
- if(!finalizando){if(uid)await db.auth.admin.deleteUser(uid);if(subida&&id)await db.storage.from('portal2027-fotos').remove([id+'/foto']);if(id)await db.from('portal2027_inscripciones').delete().eq('id',id);}
- return responder({error:'No se pudo completar la inscripción. Consulte al administrador antes de repetir.'},500);
- }
+  const raw=await req.text(); if(raw.length>2000)return responder({error:'Solicitud inválida'},400);
+  const b=JSON.parse(raw); const id=String(b.estudiante_id||''); const ced=String(b.cedula||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||!/^[A-Z0-9]{6,30}$/.test(ced))return responder({error:'Datos inválidos'},400);
+  const {data:f,error:ef}=await db.from('portal2027_estudiantes').select('usuario_id').eq('id',id).single();
+  if(ef||!f?.usuario_id)return responder({error:'Estudiante sin cuenta vinculada'},400);
+  const {data:roles,error:er}=await db.from('portal2027_roles_usuario').select('rol').eq('usuario_id',f.usuario_id);
+  if(er||!roles?.length||roles.some(r=>r.rol!=='estudiante'))return responder({error:'La cuenta no es exclusivamente estudiantil'},403);
+  const reserva=await db.rpc('portal2027_reservar_cedula_corregida',{p_id:id,p_cedula:ced});
+  if(reserva.error)return responder({error:'No se pudo reservar la cédula. Compruebe si está duplicada o si se ejecutó el SQL.'},400);
+  const cambio=await db.auth.admin.updateUserById(f.usuario_id,{password:ced});
+  if(cambio.error)return responder({error:'No se pudo cambiar la contraseña. La cédula queda reservada para este estudiante; puede reintentar.'},500);
+  return responder({ok:true});
+ }catch{return responder({error:'No se pudo confirmar el cambio de acceso'},500);}
 });
