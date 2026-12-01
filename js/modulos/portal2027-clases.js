@@ -1309,6 +1309,8 @@
       if (!S.asig) { errorPantalla('No se encontró esta clase o no tiene acceso a ella.'); return; }
       S.trimestres = await consultar(db.from('portal2027_trimestres').select('id,numero').eq('anio_id', S.asig.salon.anio_id).order('numero'));
       S.trimestreId = S.trimestres[0] ? S.trimestres[0].id : null;
+      var trimPedido = params.get('trimestre');
+      if (trimPedido && S.trimestres.some(function (t) { return t.id === trimPedido; })) { S.trimestreId = trimPedido; }
       if (!S.trimestreId) { errorPantalla('Este año no tiene trimestres.'); return; }
 
       contenido.appendChild(el('header', { clase: 'panel-cabecera' }, [
@@ -1329,6 +1331,9 @@
       await cargar();
       S.claseId = S.plan[0] ? S.plan[0].id : null;
       S.vistaClase = false;
+      // Si llega desde el calendario de Planificación, abrir esa clase directamente.
+      var clasePedida = params.get('clase');
+      if (clasePedida && S.plan.some(function (c) { return c.id === clasePedida; })) { S.claseId = clasePedida; S.vistaClase = true; }
       dibujar();
     } catch (e) {
       errorPantalla('No se pudo abrir la pantalla. ' + C.textoError(e));

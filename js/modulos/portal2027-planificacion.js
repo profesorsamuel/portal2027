@@ -407,7 +407,14 @@
       var completa = cursor >= t.fecha_inicio && fin <= t.fecha_fin;
       var tipo = !completa ? 'fuera' : (c ? 'ocupada' : 'libre');
       if (completa) { if (c) ocupadas++; else libres++; }
-      var tarjeta = el('div', { clase: 'plan-cal-semana plan-cal-' + tipo + (c ? ' plan-cal-color-' + (c.numero % 5) : '') }, [
+      var datosTarjeta = { clase: 'plan-cal-semana plan-cal-' + tipo + (c ? ' plan-cal-color-' + (c.numero % 5) : '') };
+      // Semana con clase: un clic abre la clase para armarla o corregirla.
+      if (c) {
+        datosTarjeta.href = P.raiz + 'pages/portal2027-clases.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(c.id);
+        datosTarjeta.title = 'Abrir Clase ' + c.numero + ' para armarla o corregirla';
+        datosTarjeta.clase += ' plan-cal-enlace';
+      }
+      var tarjeta = el(c ? 'a' : 'div', datosTarjeta, [
         el('strong', { texto: 'Semana ' + n }),
         el('span', { texto: fechaTexto(cursor) + ' — ' + fechaTexto(fin) }),
         el('span', { texto: !completa ? 'Fuera del período' : (c ? 'Clase ' + c.numero + ': ' + c.tema : 'Disponible') })
