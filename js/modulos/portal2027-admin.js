@@ -31,6 +31,18 @@
     return r.data;
   }
 
+  async function todas(fabrica) {
+    var salida = [], desde = 0;
+    for (;;) {
+      var lote = await consultar(fabrica().range(desde, desde + 999));
+      salida = salida.concat(lote);
+      if (lote.length < 1000) return salida;
+      desde += 1000;
+    }
+  }
+  function matriculado2027(p) {
+    return datos.matriculados.has(p.id);
+  }
   async function cargar() {
     var r = await Promise.all([
       consultar(db.from('portal2027_perfiles').select('id,nombres,apellidos,correo,telefono,activo').order('apellidos').order('correo')),
@@ -39,9 +51,10 @@
       consultar(db.from('portal2027_salones').select('id,nombre,anio_id,anio:portal2027_anios(anio)').order('nombre')),
       consultar(db.from('portal2027_materias').select('id,nombre').order('nombre')),
       consultar(db.from('portal2027_asignaciones').select('id,salon_id,materia_id,profesor_id,salon:portal2027_salones(nombre,anio:portal2027_anios(anio)),materia:portal2027_materias(nombre),profesor:portal2027_perfiles(nombres,apellidos,correo)')),
-      consultar(db.from('portal2027_consejeros_salon').select('salon_id,consejero_id'))
+      consultar(db.from('portal2027_consejeros_salon').select('salon_id,consejero_id')),
+      todas(function(){return db.from('portal2027_matriculas').select('anio_id,estado,estudiante:portal2027_estudiantes(usuario_id)').order('id');})
     ]);
-    datos = { perfiles: r[0], roles: r[1], anios: r[2], salones: r[3], materias: r[4], asignaciones: r[5], consejerias: r[6] };
+    datos = { perfiles: r[0], roles: r[1], anios: r[2], salones: r[3], materias: r[4], asignaciones: r[5], consejerias: r[6], matriculados: new Set(r[7].filter(function(m){return r[2].some(function(a){return Number(a.anio) === 2027 && a.id === m.anio_id;}) && m.estudiante && m.estudiante.usuario_id;}).map(function(m){return m.estudiante.usuario_id;})) };
   }
 
   async function ejecutar(accion, textoOk) {
@@ -102,10 +115,10 @@
   function seccionPersonas() {
     var zonaAsignar = el('div', { clase: 'editor-docente', hidden: true });
     
-    var grupos = {personal: [], estudiantes: [], otros: [], inactivos: []};
-    datos.perfiles.forEach(function(p){ grupos[p.activo === false ? 'inactivos' : esPersonal(p) ? 'personal' : esEstudiante(p) ? 'estudiantes' : 'otros'].push(p); });
+    var grupos = {personal: [], estudiantes: [], antiguas: [], otros: [], inactivos: []};
+    datos.perfiles.forEach(function(p){ grupos[p.activo === false ? 'inactivos' : esPersonal(p) ? 'personal' : (esEstudiante(p) || matriculado2027(p)) ? (matriculado2027(p) ? 'estudiantes' : 'antiguas') : 'otros'].push(p); });
     var filtros = el('div',{clase:'personas-filtros'}, Object.keys(grupos).map(function(k){
-      var etiquetas = {personal:'Personal docente y administrativo',estudiantes:'Cuentas estudiantiles',otros:'Sin clasificar',inactivos:'Archivados'};
+      var etiquetas = {personal:'Personal docente y administrativo',estudiantes:'Matriculados 2027',antiguas:'Sin matrícula 2027',otros:'Sin clasificar',inactivos:'Archivados'};
       return el('button',{type:'button',clase:'boton '+(tipoPersonas===k?'personas-activo':'boton-secundario'),texto:etiquetas[k]+' · '+grupos[k].length,'aria-pressed':String(tipoPersonas===k),onclick:function(){tipoPersonas=k;busquedaPersonas='';dibujar();}});
     }));
     var filas = grupos[tipoPersonas].map(function (p) {
@@ -175,7 +188,7 @@
         });
         accionesBaja.push(retirar);
       }
-      if (!esPersonal(p) && p.activo !== false) {
+      if (!esPersonal(p) && !matriculado2027(p) && p.activo !== false) {
         var archivar = el('button',{type:'button',clase:'boton boton-secundario boton-peligro',texto:'Archivar cuenta',onclick:async function(){
           await confirmarCambio(archivar,'Archivar cuenta','¿Archivar a '+P.nombreCompleto(p)+'? Se desactivará su acceso. Se conservan matrícula, notas e historial.','Archivar',async function(){
             await consultar(db.from('portal2027_perfiles').update({activo:false}).eq('id',p.id));
@@ -215,8 +228,16 @@
     filtrarPersonas();
     return el('section', { clase: 'bloque listado-profesores' }, [
       el('h2', { texto: 'Profesores y materias que imparten' }),
-      el('div', { clase: 'personas-intro' }, [el('h3', { texto: 'Gestión de personas' }), el('p', { texto: 'Seleccione una categoría. Para retirar estudiantes antiguos, abra Cuentas estudiantiles y use Archivar cuenta. El historial se conserva.' })]),
+      el('div', { clase: 'personas-intro' }, [el('h3', { texto: 'Gestión de personas' }), el('p', { texto: 'Matriculados 2027 coincide con las cuentas vinculadas a las matrículas de ese año. Las cuentas antiguas están separadas; puede archivarlas sin borrar el historial.' })]),
       filtros,
+      tipoPersonas === 'antiguas' && grupos.antiguas.length ? el('button', {type:'button', clase:'boton boton-peligro', texto:'Archivar todas las cuentas sin matrícula 2027 ('+grupos.antiguas.length+')', onclick: async function(evento){
+        var boton = evento.currentTarget;
+        await confirmarCambio(boton, 'Archivar cuentas antiguas', 'Se desactivarán las cuentas estudiantiles sin matrícula 2027. No se borrarán datos ni profesores.', 'Archivar cuentas', async function(){
+          await cargar();
+          var ids = datos.perfiles.filter(function(p){return p.activo !== false && !esPersonal(p) && esEstudiante(p) && !matriculado2027(p);}).map(function(p){return p.id;});
+          if(ids.length) await consultar(db.from('portal2027_perfiles').update({activo:false}).in('id',ids));
+        }, 'Cuentas antiguas archivadas.');
+      }}) : el('span',{hidden:true}),
       el('div', { clase: 'herramientas-profesores' }, [buscar, contador]),
       tabla(cab, filas, 'No hay cuentas en esta categoría.'),
       zonaAsignar
