@@ -495,7 +495,7 @@
     btn.disabled = true;
     try {
       var t = S.trimestres.find(function(x){return x.id === S.trimestreId;});
-      var grupos = [S.asig].concat(S.hermanas || []);
+      var grupos = [S.asig]; // Crear primero en el grupo seleccionado, sin depender de permisos de otros grupos.
       var creados = 0;
       for (var g of grupos) {
         var cierre = await consultar(db.from('portal2027_cierres').select('cerrado').eq('asignacion_id',g.id).eq('trimestre_id',t.id).maybeSingle());
@@ -509,9 +509,14 @@
           await rpc('portal2027_crear_evaluacion',{p_asignacion:g.id,p_trimestre:t.id,p_categoria:'ejercicio_escrito',p_tema:tema,p_tipo:'Ejercicio escrito'});
           creados++;
         }
+        if (!existentes.some(function(e){return e.categoria==='examen';})) {
+          await rpc('portal2027_crear_evaluacion',{p_asignacion:g.id,p_trimestre:t.id,p_categoria:'examen',p_tema:'Examen trimestral',p_tipo:''});
+          creados++;
+        }
       }
-      aviso('Columnas de ejercicios creadas: '+creados+'. Revise la libreta.','ok');
-    } catch(e) { aviso('No se completó la creación: '+textoError(e),'error'); }
+      aviso('Columnas de evaluación creadas: '+creados+'. Revise la libreta.','ok');
+      window.alert('Columnas de evaluación creadas: '+creados+'. Si ya existían, no se duplicaron.');
+    } catch(e) { var detalle = (e && e.message) || textoError(e); aviso('No se completó la creación: '+detalle,'error'); window.alert('No se completó la creación: '+detalle); }
     finally { btn.disabled = S.cerrado; }
   }
   function dibujar() {
@@ -527,7 +532,7 @@
         el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Recargar', onclick: function () { recargar('Planificación recargada.'); } })
       ]), S.cerrado ? el('p', { clase: 'mensaje info', texto: 'Este trimestre está cerrado: la planificación no se puede cambiar.' }) : null]),
       navegacionPlan(),
-      el('button', {type:'button', clase:'boton boton-secundario', disabled:S.cerrado, texto:'Crear columnas de ejercicios en libreta', onclick:function(e){prepararEjercicios(e.currentTarget);}}),
+      el('button', {type:'button', clase:'boton boton-secundario', disabled:S.cerrado, texto:'Crear ejercicios y examen en libreta', onclick:function(e){prepararEjercicios(e.currentTarget);}}),
       pestañaPlan === 'clases' ? calendarioSeguro() : null,
       pestañaPlan === 'clases' ? dibujarActiva() : null,
       pestañaPlan === 'clases' ? dibujarTabla() : null,
