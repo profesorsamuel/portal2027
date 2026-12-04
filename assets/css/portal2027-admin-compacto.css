@@ -107,3 +107,50 @@ body[data-rol="administrador"] .zona-lista td:last-child{min-width:76px}
 .registro-individual .registro-grid input:focus,.registro-individual .registro-grid select:focus {outline:2px solid #2685ad;outline-offset:1px;}
 .registro-individual .registro-form > button {justify-self:end;background:#17688a!important;color:white!important;border-radius:8px!important;padding:12px 24px!important;min-height:44px;font-weight:700;}
 @media(max-width:650px){.registro-individual .registro-grid{grid-template-columns:minmax(0,1fr);padding:12px;}.registro-individual .registro-form{padding:10px!important;}.registro-individual .registro-form > button{width:100%;}}
+
+/* Administración 2027 — renovación visual integral, sin cambios de permisos. */
+body[data-rol="administrador"]{--tinta:#163c62;--texto:#24374d;--texto-suave:#52677e;--papel:#f1f5fa;--linea:#d8e3ef;--fuente-titulo:var(--fuente-texto);background:var(--papel);font-size:16px;line-height:1.55}
+body[data-rol="administrador"] .identidad-panel{max-width:none;padding:18px max(24px,calc((100% - 1400px)/2));background:#123b63;color:white;gap:20px}
+body[data-rol="administrador"] .identidad-panel img{background:white;border-radius:10px;padding:7px;width:125px}
+body[data-rol="administrador"] .identidad-panel strong{font-size:23px;color:white;letter-spacing:-.03em}
+body[data-rol="administrador"] .identidad-panel p{color:#d5e7fa;font-size:14px}
+body[data-rol="administrador"] .portal{max-width:1440px;padding:22px 18px 40px;width:100%}
+body[data-rol="administrador"] .panel-cabecera{padding:20px 24px;background:white;border:1px solid #dce6f0;border-radius:18px;box-shadow:0 5px 20px #183b6210;margin-bottom:20px}
+body[data-rol="administrador"] .panel-cabecera h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.035em}
+body[data-rol="administrador"] .navegacion-admin{background:var(--papel);padding:8px 0;margin:0 0 16px}
+body[data-rol="administrador"] .menu-secciones{padding:8px;gap:7px;background:white;border-radius:15px;box-shadow:0 4px 16px #173b6010}
+body[data-rol="administrador"] .menu-secciones button,body[data-rol="administrador"] .menu-subsecciones button{font-size:14px;min-height:44px;padding:10px 15px;border-radius:10px}
+body[data-rol="administrador"] .menu-secciones button.activa,body[data-rol="administrador"] .menu-subsecciones button.activa{background:#1767a0;color:white}
+body[data-rol="administrador"] section.bloque,body[data-rol="administrador"] .secciones-admin>section{padding:24px;border-radius:18px;margin:12px 0;box-shadow:0 5px 22px #183b620c;min-width:0}
+body[data-rol="administrador"] section.bloque>h2{font-size:25px;letter-spacing:-.025em;padding-bottom:13px;margin-bottom:12px;border-bottom:1px solid #e0e9f2}
+body[data-rol="administrador"] section.bloque h3{font-size:18px;margin:18px 0 12px;color:#194c77}
+body[data-rol="administrador"] .bloque-ayuda{font-size:14px;line-height:1.6;color:#52677e;margin:8px 0 14px}
+body[data-rol="administrador"] .admin-herramienta,body[data-rol="administrador"] .registro-individual{border:1px solid #d7e4ef!important;border-radius:14px;margin:12px 0!important;padding:0!important;background:white;overflow:hidden}
+body[data-rol="administrador"] .admin-herramienta>summary,body[data-rol="administrador"] .registro-individual>summary{display:flex;align-items:center;gap:12px;cursor:pointer;padding:17px 20px!important;font-size:16px!important;font-weight:750;color:#164e7a;background:#edf5fc;list-style:none}
+body[data-rol="administrador"] .admin-herramienta>summary::-webkit-details-marker,body[data-rol="administrador"] .registro-individual>summary::-webkit-details-marker{display:none}
+body[data-rol="administrador"] .admin-herramienta>summary::after,body[data-rol="administrador"] .registro-individual>summary::after{content:'+';margin-left:auto;font-size:23px;line-height:1}
+body[data-rol="administrador"] .admin-herramienta[open]>summary::after,body[data-rol="administrador"] .registro-individual[open]>summary::after{content:'−'}
+body[data-rol="administrador"] .admin-herramienta> :not(summary){margin:14px 20px;max-width:calc(100% - 40px)}
+body[data-rol="administrador"] .admin-accesos>.zona-importar{border:0;background:white;padding:0}
+body[data-rol="administrador"] .zona-importar label,body[data-rol="administrador"] label{font-size:14px;font-weight:650}
+body[data-rol="administrador"] .zona-importar details{font-size:14px}
+body[data-rol="administrador"] input:not([type=checkbox]):not([type=radio]),body[data-rol="administrador"] select,body[data-rol="administrador"] textarea{font-size:16px;min-height:44px;border-radius:9px;border-color:#b9ccdd;max-width:100%}
+body[data-rol="administrador"] input[type=file]{display:block;width:100%;padding:10px;background:#f7faff;border:1px dashed #92b4d2;white-space:normal}
+body[data-rol="administrador"] input[type=file]::file-selector-button{border:0;border-radius:7px;background:#dcecf9;color:#164e7a;font:inherit;font-size:14px;font-weight:700;padding:9px 12px;margin-right:10px;cursor:pointer}
+body[data-rol="administrador"] .boton,body[data-rol="administrador"] button.boton{font-size:14px;min-height:40px;padding:9px 15px;border-radius:9px}
+body[data-rol="administrador"] .zona-lista{padding:18px;background:#f7faff;border:1px solid #dce7f2;border-radius:14px}
+body[data-rol="administrador"] .zona-lista>.formulario-fila{display:grid;grid-template-columns:minmax(110px,160px) minmax(0,1fr);gap:14px;margin:0}
+body[data-rol="administrador"] .zona-lista>.formulario-fila input,body[data-rol="administrador"] .zona-lista>.formulario-fila select{width:100%;min-width:0}
+body[data-rol="administrador"] .zona-lista .pestanas{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:9px;margin:18px 0}
+body[data-rol="administrador"] .zona-lista .pestanas button{border:1px solid #c5d9eb;background:white;color:#24567d;border-radius:10px;min-height:52px;font-size:15px;font-weight:750;cursor:pointer}
+body[data-rol="administrador"] .zona-lista .pestanas button.activa{background:#1767a0;color:white;border-color:#1767a0}
+body[data-rol="administrador"] .tabla-contenedor{border:1px solid #dce7f2;border-radius:12px;background:white}
+body[data-rol="administrador"] .tabla-datos,body[data-rol="administrador"] .zona-lista table,body[data-rol="administrador"] .listado-profesores .tabla-datos{font-size:14px;line-height:1.5}
+body[data-rol="administrador"] .tabla-datos th,body[data-rol="administrador"] .zona-lista th,body[data-rol="administrador"] .listado-profesores .tabla-datos th{background:#194e79;color:white;font-size:12px;padding:12px 10px}
+body[data-rol="administrador"] .tabla-datos td,body[data-rol="administrador"] .zona-lista td,body[data-rol="administrador"] .listado-profesores .tabla-datos td{padding:10px;border-bottom:1px solid #e1eaf2}
+body[data-rol="administrador"] .zona-lista td .boton,body[data-rol="administrador"] .zona-lista td button,body[data-rol="administrador"] .listado-profesores .tabla-datos .boton{font-size:13px;min-height:36px;padding:7px 10px}
+body[data-rol="administrador"] .registro-individual .registro-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-rol="administrador"] .registro-individual .registro-grid:nth-child(3),body[data-rol="administrador"] .registro-individual .registro-form>button,body[data-rol="administrador"] .registro-individual .registro-form>.mensaje{grid-column:1/-1}
+body[data-rol="administrador"] [hidden]{display:none!important}
+@media(max-width:850px){body[data-rol="administrador"] .registro-individual .registro-form{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){body[data-rol="administrador"] .portal{padding:12px 10px 24px}body[data-rol="administrador"] .identidad-panel{padding:14px;gap:12px}body[data-rol="administrador"] .identidad-panel img{width:95px}body[data-rol="administrador"] .identidad-panel strong{font-size:19px}body[data-rol="administrador"] .panel-cabecera,body[data-rol="administrador"] section.bloque,body[data-rol="administrador"] .secciones-admin>section{padding:15px}body[data-rol="administrador"] .menu-secciones{flex-wrap:nowrap;overflow-x:auto}body[data-rol="administrador"] .menu-secciones button{flex:0 0 auto}body[data-rol="administrador"] .zona-lista{padding:12px}body[data-rol="administrador"] .zona-lista>.formulario-fila{grid-template-columns:1fr}body[data-rol="administrador"] .admin-herramienta> :not(summary){margin:12px;max-width:calc(100% - 24px)}body[data-rol="administrador"] .admin-herramienta>summary{padding:14px!important}}
