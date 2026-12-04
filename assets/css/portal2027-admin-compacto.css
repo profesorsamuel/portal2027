@@ -187,3 +187,21 @@ body[data-rol="administrador"] :focus-visible{outline:3px solid #3888ca;outline-
 @media(min-width:761px){body[data-rol="administrador"] .zona-lista table{min-width:1050px;}}
 @media(max-width:760px){body[data-rol="administrador"] .zona-lista>.formulario-fila{grid-template-columns:1fr;}body[data-rol="administrador"] .zona-lista .pestanas{grid-template-columns:repeat(3,minmax(0,1fr));}body[data-rol="administrador"] .zona-lista table.tabla-tarjetas{min-width:0;}body[data-rol="administrador"] .zona-lista td.codigo-estudiante{max-width:none;}body[data-rol="administrador"] .menu-secciones .pestana{font-size:14px;}}
 @media print{body[data-rol="administrador"] .identidad-panel{display:none;}}
+
+/* Gestión de personas: filtros y fichas adaptables */
+body[data-rol="administrador"] .personas-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0}
+body[data-rol="administrador"] .personas-filtros .boton{min-height:56px;white-space:normal;border-radius:12px;font-size:14px;font-weight:700;background:#edf5fb;color:#164b76}
+body[data-rol="administrador"] .personas-filtros .personas-activo{background:#1767a0;color:white}
+body[data-rol="administrador"] .herramientas-profesores input[type="search"]{max-width:none;min-height:44px;font-size:15px}
+body[data-rol="administrador"] .listado-profesores .tabla-datos input:not([type="checkbox"]){min-width:0!important;max-width:none;font-size:14px}
+body[data-rol="administrador"] .listado-profesores .tabla-datos .boton{min-height:40px;font-size:13px}
+@media(max-width:760px){
+body[data-rol="administrador"] .listado-profesores .tabla-datos{min-width:0;width:100%;display:block}
+body[data-rol="administrador"] .listado-profesores .tabla-datos thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body[data-rol="administrador"] .listado-profesores .tabla-datos tbody{display:grid;gap:12px;padding:8px}
+body[data-rol="administrador"] .listado-profesores .tabla-datos tr{display:grid;border:1px solid #d5e4ef;border-radius:14px;padding:12px;background:white}
+body[data-rol="administrador"] .listado-profesores .tabla-datos tr[hidden]{display:none}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(n){display:block;width:100%;min-width:0;padding:8px 0;box-sizing:border-box}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:last-child{border:0}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td .boton{width:100%;min-height:44px}
+}
