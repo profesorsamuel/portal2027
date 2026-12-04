@@ -6,8 +6,9 @@ const assert = require('node:assert/strict');
 class Elemento {
   constructor(tag, props = {}, hijos = []) {
     this.tag = tag; Object.assign(this, props); this.children = hijos.filter(Boolean);
-    this.events = {}; this.disabled = !!props.disabled; this.value = props.value || ''; this.texto = props.texto || '';
+    this.classList = { add() {} }; this.events = {}; this.disabled = !!props.disabled; this.value = props.value || ''; this.texto = props.texto || '';
   }
+  requestSubmit() { this.pendiente = this.events.submit({ preventDefault() {} }); }
   addEventListener(nombre, fn) { this.events[nombre] = fn; }
   appendChild(hijo) { this.children.push(hijo); hijo.parentNode = this; return hijo; }
   set textContent(texto) { this.texto = texto; this.children = []; }
@@ -44,7 +45,7 @@ async function entorno(entrega = null) {
     }
   };
   const C = {
-    BUCKET_ENTREGAS: 'entregas', ACEPTAR: '.jpg,.jpeg,.png,.pdf',
+    esVideo: nombre => /\.(mp4|mov|webm)$/i.test(nombre), BUCKET_ENTREGAS: 'entregas', ACEPTAR: '.jpg,.jpeg,.png,.pdf',
     reducirImagen: async archivo => { registro.reducir.push(archivo.name); return archivo; },
     validar: a => { const problema = contexto.window.portal2027.archivos.errorTamano(a, 'entregas'); return problema ? { error: problema } : { tipo: a.type }; },
     nombreSeguro: s => s, fechaHora: () => '', abrir: async () => {}
@@ -68,7 +69,7 @@ const esperar = async () => { for (let i = 0; i < 25; i++) await new Promise(r =
   assert.equal(archivo.multiple, true);
   archivo.files = [foto('a.jpg'), foto('b.jpg'), foto('c.jpg')];
   await archivo.events.change();
-  await form.events.submit({ preventDefault() {} });
+  await form.pendiente;
   assert.equal(e.registro.uploads.length, 3, 'Continúa tras fallo de subida');
   assert.equal(e.registro.rpc.length, 0, 'No registra una tanda incompleta');
   e.conectar(); await form.events.submit({ preventDefault() {} });
@@ -85,7 +86,7 @@ const esperar = async () => { for (let i = 0; i < 25; i++) await new Promise(r =
   assert.equal(e.registro.reducir.length, 0, 'Rechaza mezcla de documento y fotos');
   const pdf = { name: 'guia.pdf', type: 'application/pdf', size: 12 * 1024 * 1024 };
   archivo.files = [pdf]; await archivo.events.change();
-  await e.buscar(x => x.tag === 'form').events.submit({ preventDefault() {} });
+  await e.buscar(x => x.tag === 'form').pendiente;
   assert.equal(e.registro.rpc[0].args.p_archivos[0].nombre, 'guia.pdf');
   assert.equal(e.registro.rpc[0].args.p_version, null);
 
@@ -100,7 +101,7 @@ const esperar = async () => { for (let i = 0; i < 25; i++) await new Promise(r =
   e = await entorno({ version: 2, estado: 'revisada', archivos: [{ ruta: 'uno', nombre: 'a.jpg' }, { ruta: 'dos', nombre: 'b.jpg' }] });
   assert.equal(e.buscar(x => x.tag === 'form'), undefined, 'No modifica una entrega revisada');
   assert.equal(e.zona.todos().filter(x => x.tag === 'button' && /^Abrir /.test(x.texto)).length, 2);
-  const profesor = { el, F: {}, S: { notas: {} }, C: { fechaHora: () => '', abrir: async () => {} },
+  const profesor = { el, F: {}, S: { notas: {}, mats: [{id: "mat"}] }, entregaDe: () => true, db: {storage: {from: () => ({createSignedUrl: async () => ({error: true})})}}, C: { esVideo: nombre => /\.(mp4|mov|webm)$/i.test(nombre), fechaHora: () => '', abrir: async () => {} },
     nombreEst: () => 'Alumno', campo: (texto, control) => el('label', {}, [control]),
     boton: (texto, onclick) => el('button', { texto, onclick }), console, aviso() {} };
   const fuenteProfesor = fs.readFileSync(path.join(raiz, 'js/modulos/portal2027-clases.js'), 'utf8');

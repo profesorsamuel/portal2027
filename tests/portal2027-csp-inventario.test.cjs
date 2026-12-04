@@ -19,8 +19,9 @@ const rel = (f) => path.relative(raiz, f).split(path.sep).join('/');
 const paginas = listar(raiz, '.html');
 const scriptsJs = listar(path.join(raiz, 'js'), '.js');
 
-test('Hay 15 páginas HTML (si cambia, revise la CSP de la página nueva)', () => {
-  assert.equal(paginas.length, 15, paginas.map(rel).join(', '));
+test('Hay 19 páginas HTML (si cambia, revise la CSP de la página nueva)', () => {
+  assert.equal(paginas.length, 19, paginas.map(rel).join(', '));
+  for (const p of paginas) { const t = fs.readFileSync(p, 'utf8'); assert.match(t, /Content-Security-Policy/i, rel(p)); assert.match(t, /script-src[^;]*'self'/i, rel(p)); assert.doesNotMatch(t, /script-src[^;]*'unsafe-inline'/i, rel(p)); }
 });
 
 test('Ninguna página tiene <script> en línea', () => {

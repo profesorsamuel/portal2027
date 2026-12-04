@@ -12,6 +12,7 @@ class Nodo {
   addEventListener(k, fn) { this.events[k] = fn; }
   set textContent(t) { this.texto = t; this.children = []; }
   todos() { return [this, ...this.children.flatMap(c => typeof c === 'object' ? c.todos() : [])]; }
+  dispatchEvent(e) { return this.events[e.type]?.(e); }
   click() { this.clicked = true; }
 }
 const el = (tag, props, hijos) => new Nodo(tag, props || {}, hijos || []);
@@ -19,7 +20,7 @@ const logs = [], entradas = [], avisos = [], confirmaciones = [];
 let subidas = 0;
 const db = { storage: { from: () => ({ upload: async () => { subidas++; return {}; } }) }, rpc: async () => ({}) };
 const P = { el, db };
-const c = { window: { portal2027: P }, console: { error: (...args) => logs.push(args) },
+const c = { Event: class Event { constructor(type) { this.type = type; } preventDefault() {} }, window: { portal2027: P }, console: { error: (...args) => logs.push(args) },
   document: { createElement: tag => { const n = el(tag); entradas.push(n); return n; } } };
 vm.createContext(c);
 function cargar(rel) { vm.runInContext(fs.readFileSync(path.join(raiz, rel), 'utf8'), c); }
@@ -67,12 +68,12 @@ const pdf = size => ({ name: 'guia.pdf', type: 'application/pdf', size });
   const formulario = c.material();
   const archivo = formulario.todos().find(n => n.type === 'file');
   formulario.todos().find(n => n.type === 'text').value = 'Guía';
-  archivo.files = [pdf(55 * MB)]; archivo.events.change();
-  await formulario.events.submit({ preventDefault() {} });
+  archivo.files = [pdf(55 * MB)]; await archivo.events.change();
+  await new Promise(r => setImmediate(r));
   assert.equal(subidas, 0);
   assert(avisos.at(-1).includes('Pesa 55 MB'));
-  archivo.files = [pdf(12 * MB)]; archivo.events.change();
-  await formulario.events.submit({ preventDefault() {} });
+  archivo.files = [pdf(12 * MB)]; await archivo.events.change();
+  await new Promise(r => setImmediate(r));
   assert.equal(subidas, 1, 'Sube PDF entre 10 y 15 MB');
 
   // Planificación: revisar nombre y peso antes de confirmar incluso una primera subida.
