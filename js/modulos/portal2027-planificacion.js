@@ -423,8 +423,8 @@
         el('span', { texto: !completa ? 'Fuera del período' : (c ? 'Clase ' + c.numero + ': ' + c.tema : 'Disponible') })
       ]);
       if (completa) {
-        var etiqueta = n === 1 ? 'Repaso y actualización de datos' : n === totalSemanas ? 'Examen trimestral' : n === totalSemanas - 1 ? 'Repaso general' : n >= 4 && n % 2 === 0 ? 'Ejercicio ' + ((n - 2) / 2) + ' · ' + fechaConDia(cursor) : '';
-        if (etiqueta) tarjeta.appendChild(el('span', { clase: 'plan-cal-evaluacion' + (n >= 4 && n % 2 === 0 && n < totalSemanas - 1 ? ' plan-cal-ejercicio' : ''), texto: etiqueta }));
+        var etiqueta = n === 1 ? 'Repaso y actualización de datos' : n === totalSemanas ? 'Examen trimestral' : n === totalSemanas - 1 ? 'Repaso general · Ejercicio ' + Math.floor((n - 2) / 2) + ' · ' + fechaConDia(cursor) : n >= 4 && n % 2 === 0 ? 'Ejercicio ' + ((n - 2) / 2) + ' · ' + fechaConDia(cursor) : '';
+        if (etiqueta) tarjeta.appendChild(el('span', { clase: 'plan-cal-evaluacion' + (n >= 4 && n % 2 === 0 && n < totalSemanas ? ' plan-cal-ejercicio' : ''), texto: etiqueta }));
       }
       cuadricula.appendChild(tarjeta);
       cursor = moverDias(cursor, 7);

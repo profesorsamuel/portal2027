@@ -163,6 +163,10 @@
     var volver = boton('⬅ Todas las clases', function() { S.vistaClase = false; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); });
     return el('section', { clase: 'bloque clase-cabecera' }, [
       el('div', { clase: 'clase-cabecera-fila' }, [volver, el('div', { clase: 'clase-cabecera-nav' }, [ant, sig])]),
+      actual ? el('div', { clase: 'clase-cabecera-nav' }, [
+        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(actual.id), texto: 'Asistencia y comportamiento' }),
+        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&semana=' + actual.numero, texto: 'Participación y notas de la clase' })
+      ]) : null,
       el('h2', { clase: 'clase-actual', texto: actual ? 'Clase ' + actual.numero + ' · ' + actual.tema : 'Sin clase asignada' }),
       actual && actual.fecha_inicio ? el('p', { clase: 'bloque-ayuda', texto: '📅 Semana del ' + actual.fecha_inicio + ' al ' + actual.fecha_fin }) : el('p', { clase: 'bloque-ayuda', texto: 'Recursos y tareas sin clase. Use «Mover a clase» en cada uno para ubicarlos.' })
     ]);
