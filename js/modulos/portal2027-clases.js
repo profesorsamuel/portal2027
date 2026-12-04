@@ -763,7 +763,7 @@
     function pintarAmbito() {
       [[btnSalon, 'salon', '#1d4ed8;background:#dbeafe;color:#1e3a8a'], [btnCasa, 'casa', '#b45309;background:#fef3c7;color:#78350f']].forEach(function (x) {
         var activo = ambito === x[1];
-        x[0].style.cssText = 'flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? x[2] : '#cbd5e1;background:white;color:#334155');
+        ('flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? x[2] : '#cbd5e1;background:white;color:#334155')).split(';').forEach(function (regla) { var i = regla.indexOf(':'); if (i > 0) x[0].style.setProperty(regla.slice(0,i), regla.slice(i+1)); });
         x[0].setAttribute('aria-pressed', String(activo));
       });
     }
@@ -790,7 +790,7 @@
       function actualizarBotonesNota() {
         botonesNota.forEach(function (x) {
           var activo = vinculo.value === x.valor;
-          x.boton.style.cssText = 'flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? x.estilo : '#cbd5e1;background:white;color:#334155');
+          ('flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? x.estilo : '#cbd5e1;background:white;color:#334155')).split(';').forEach(function (regla) { var i = regla.indexOf(':'); if (i > 0) x.boton.style.setProperty(regla.slice(0,i), regla.slice(i+1)); });
           x.boton.setAttribute('aria-pressed', String(activo));
         });
       }
