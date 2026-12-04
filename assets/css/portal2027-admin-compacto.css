@@ -95,3 +95,15 @@ body[data-rol="administrador"] .zona-lista td:nth-child(1){color:#17658d;font-we
 body[data-rol="administrador"] .zona-lista td:nth-child(5){color:#16714c}
 body[data-rol="administrador"] .zona-lista td:last-child{min-width:76px}
 @media(max-width:750px){body[data-rol="administrador"] .portal{width:calc(100% - 12px)}body[data-rol="administrador"] section.bloque{padding:10px}body[data-rol="administrador"] .zona-importar{padding:8px}body[data-rol="administrador"] .zona-lista table{min-width:750px}}
+
+/* Registro individual: diseño adaptable */
+.registro-individual {margin:14px 0!important;border:1px solid #cbdbe4!important;border-radius:12px;background:#f5f8fb;padding:0!important;overflow:hidden;}
+.registro-individual > summary {padding:16px 20px!important;background:#e6eff6;color:#174b65;font-size:16px!important;font-weight:700;cursor:pointer;}
+.registro-individual .registro-form {display:grid!important;gap:14px!important;padding:16px!important;max-width:none!important;}
+.registro-individual .registro-grid {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;padding:16px;background:white;border:1px solid #dce5ed;border-radius:10px;}
+.registro-individual .registro-grid h3 {grid-column:1/-1;margin:0 0 4px!important;color:#175675;font-size:15px!important;border-bottom:1px solid #e4ebf0;padding-bottom:10px;}
+.registro-individual .registro-grid label {display:flex!important;flex-direction:column;gap:6px;margin:0!important;min-width:0;font-size:13px!important;font-weight:600;color:#34475a;}
+.registro-individual .registro-grid input,.registro-individual .registro-grid select {box-sizing:border-box;width:100%!important;min-width:0;min-height:44px!important;margin:0!important;padding:9px 12px!important;border:1px solid #b9cbd9!important;border-radius:8px!important;background:#fff;font-size:16px!important;}
+.registro-individual .registro-grid input:focus,.registro-individual .registro-grid select:focus {outline:2px solid #2685ad;outline-offset:1px;}
+.registro-individual .registro-form > button {justify-self:end;background:#17688a!important;color:white!important;border-radius:8px!important;padding:12px 24px!important;min-height:44px;font-weight:700;}
+@media(max-width:650px){.registro-individual .registro-grid{grid-template-columns:minmax(0,1fr);padding:12px;}.registro-individual .registro-form{padding:10px!important;}.registro-individual .registro-form > button{width:100%;}}
