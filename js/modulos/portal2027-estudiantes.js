@@ -833,7 +833,7 @@
       try {
         matAnio = await todas(function () {
           return db.from('portal2027_matriculas')
-            .select('estado, salon:portal2027_salones(nombre), estudiante:portal2027_estudiantes(id,codigo,nombres,apellidos,sexo,correo_estudiante,telefono_estudiante,nombre_acudiente,telefono_acudiente,direccion,usuario_id,invitado_en,foto_ruta)')
+            .select('estado, salon:portal2027_salones(nombre), estudiante:portal2027_estudiantes(id,codigo,nombres,apellidos,sexo,correo_estudiante,telefono_estudiante,nombre_acudiente,telefono_acudiente,direccion,fecha_nacimiento,usuario_id,invitado_en,foto_ruta)')
             .eq('anio_id', anioElegido).order('id');
         });
       } catch (e) { cuerpo.appendChild(el('p', { clase: 'mensaje error', texto: P.traducirError(e) })); return; }
@@ -897,9 +897,10 @@
             var form = el('form', {clase:'edicion-form'});
             var campos = {};
             var rejilla = el('div', {clase:'edicion-rejilla'});
-            [['apellidos','Apellidos','text'],['nombres','Nombres','text'],['sexo','Sexo','select'],['correo_estudiante','Correo electrónico','email'],['telefono_estudiante','Teléfono del estudiante','tel'],['nombre_acudiente','Nombre del acudiente','text'],['telefono_acudiente','Teléfonos del acudiente','tel'],['direccion','Dirección','text']].forEach(function (c) {
+            [['apellidos','Apellidos','text'],['nombres','Nombres','text'],['sexo','Sexo','select'],['fecha_nacimiento','Fecha de nacimiento','date'],['correo_estudiante','Correo electrónico','email'],['telefono_estudiante','Teléfono del estudiante','tel'],['nombre_acudiente','Nombre del acudiente','text'],['telefono_acudiente','Teléfonos del acudiente','tel'],['direccion','Dirección','text']].forEach(function (c) {
               var control = c[2] === 'select' ? el('select', null, [el('option',{value:'',texto:'Sin especificar'}),el('option',{value:'F',texto:'Femenino'}),el('option',{value:'M',texto:'Masculino'})]) : el('input',{type:c[2],maxlength: c[0]==='direccion'?500:200});
               control.value = e[c[0]] || '';
+              if(c[0]==='fecha_nacimiento') control.max=new Date().toLocaleDateString('en-CA');
               control.required = c[0] === 'nombres' || c[0] === 'apellidos';
               campos[c[0]] = control;
               if(c[0]==='apellidos' || c[0]==='nombre_acudiente') rejilla.appendChild(el('h4',{clase:'edicion-seccion',texto:c[0]==='apellidos'?'Datos del estudiante':'Datos del acudiente'}));
@@ -919,6 +920,27 @@
             acceso.appendChild(el('label',{clase:'edicion-campo'},['Nueva cédula o cédula corregida',cedula]));
             acceso.appendChild(el('p',{clase:'bloque-ayuda',texto:'Si no aparece una cédula, debe registrarla nuevamente. Esta acción cambia la contraseña de acceso de la cuenta vinculada. No modifica los otros campos.'}));
             acceso.appendChild(cambiar); acceso.appendChild(estadoCed); form.appendChild(acceso);
+            if(grupoDe(m)==='9B' && m.estado==='activo' && anios.some(function(a){return a.id===anioElegido && Number(a.anio)===2027;})) {
+              var documentos=el('section',{clase:'edicion-acceso'});
+              documentos.appendChild(el('h4',{texto:'Fotografías privadas de la cédula · 9B'}));
+              documentos.appendChild(el('p',{clase:'bloque-ayuda',texto:'JPG, PNG o WebP, máximo 10 MB por cara. Solo administración. Cada foto se guarda por separado.'}));
+              ['delante','detras'].forEach(function(lado){
+                var ruta=e.id+'/'+lado;
+                var bucket=db.storage.from('portal2027-cedulas-9b');
+                var archivo=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'});
+                var estado=el('p',{role:'status','aria-live':'polite'});
+                var subir=el('button',{type:'button',clase:'boton',texto:'Guardar foto'});
+                var verFoto=el('button',{type:'button',clase:'boton boton-secundario',texto:'Ver foto guardada'});
+                var vista=el('img',{alt:'Cédula '+lado}); vista.hidden=true; vista.style.maxWidth='100%'; vista.style.maxHeight='300px';
+                documentos.appendChild(el('div',{clase:'edicion-campo'},[el('label',null,[lado==='delante'?'Cédula por delante':'Cédula por detrás',archivo]),el('div',{clase:'cabecera-acciones'},[subir,verFoto]),estado,vista]));
+                subir.addEventListener('click',async function(){
+                  var f=archivo.files[0]; if(!f || !['image/jpeg','image/png','image/webp'].includes(f.type) || f.size>10485760){estado.textContent='Seleccione una imagen válida de hasta 10 MB.';return;}
+                  subir.disabled=true; try{var r=await bucket.upload(ruta,f,{upsert:true,contentType:f.type});if(r.error)throw r.error;archivo.value='';vista.hidden=true;vista.removeAttribute('src');estado.textContent='Foto guardada correctamente.';}catch(err){estado.textContent=err.message||'No se pudo guardar.';}finally{subir.disabled=false;}
+                });
+                verFoto.addEventListener('click',async function(){try{var r=await bucket.createSignedUrl(ruta,60);if(r.error)throw r.error;vista.src=r.data.signedUrl;vista.hidden=false;estado.textContent='Vista privada temporal.';}catch(err){estado.textContent='No se pudo abrir la foto: '+(err.message||'');}});
+              });
+              form.appendChild(documentos);
+            }
             cambiar.addEventListener('click',async function(){
               var clave=normCedula(cedula.value);
               if(clave.length<6 || clave.length>30){estadoCed.textContent='Ingrese una cédula de 6 a 30 letras o números.';return;}
