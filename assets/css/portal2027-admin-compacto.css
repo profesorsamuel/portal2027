@@ -205,3 +205,11 @@ body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(n){
 body[data-rol="administrador"] .listado-profesores .tabla-datos td:last-child{border:0}
 body[data-rol="administrador"] .listado-profesores .tabla-datos td .boton{width:100%;min-height:44px}
 }
+
+/* Gestión de personas: categorías visibles y controles accesibles. */
+body[data-rol="administrador"] .personas-intro{background:linear-gradient(120deg,#153b60,#176c99);color:#fff;padding:18px;border-radius:14px;margin:12px 0} 
+body[data-rol="administrador"] .personas-intro h3,body[data-rol="administrador"] .personas-intro p{color:#fff;margin:0 0 6px} 
+body[data-rol="administrador"] .personas-filtros{grid-template-columns:repeat(4,minmax(0,1fr))} 
+body[data-rol="administrador"] .personas-filtros .boton{min-height:64px;padding:10px} 
+body[data-rol="administrador"] .listado-profesores tr[hidden]{display:none!important} 
+@media(max-width:760px){body[data-rol="administrador"] .personas-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}}
