@@ -1,0 +1,5 @@
+ACTUALIZACIÓN PARCIAL — Portal 2027
+Reemplazar los dos JS en js/modulos/ de GitHub. No requiere SQL.
+Se añade ejercicio 5 al calendario de 13 semanas y accesos desde cada clase a asistencia, conducta y desglose de apreciación existente.
+Para participación, usar Agregar registro en el desglose y registrar una nota. El sistema existente promedia registros, no cinco categorías ponderadas.
+No se fusionan las clases existentes ni se crean automáticamente columnas de ejercicios. No se modifican datos existentes.
