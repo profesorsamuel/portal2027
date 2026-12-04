@@ -36,3 +36,43 @@ body[data-rol="administrador"] .listado-profesores .tabla-datos td{font-size:14p
 body[data-rol="administrador"] .listado-profesores .tabla-datos input:not([type=checkbox]){min-width:130px}
 @media(max-width:650px){body:not([data-rol="administrador"]) .identidad-panel{padding:14px;gap:12px}body:not([data-rol="administrador"]) .identidad-panel img{width:92px}body:not([data-rol="administrador"]) .panel-cabecera .cabecera-acciones{flex-wrap:wrap}body:not([data-rol="administrador"]) .portal{padding:12px} }
 }
+
+/* Ajustes específicos de estudiante y clases: contraste y uso táctil. */
+@media screen {
+body[data-rol="estudiante"] .panel-cabecera,
+body.pagina-clases .panel-cabecera {background:linear-gradient(115deg,#102e50,#176da0);color:#fff;border:0;align-items:center;}
+body[data-rol="estudiante"] .panel-cabecera :is(h1,.panel-centro,.panel-datos),
+body.pagina-clases .panel-cabecera :is(h1,.panel-centro,.panel-datos){color:#fff;overflow-wrap:anywhere;}
+body[data-rol="estudiante"] .panel-cabecera .boton-secundario,
+body.pagina-clases .panel-cabecera .boton-secundario{background:#fff;color:#153e65;border:1px solid #d6e2ee;min-height:44px;}
+body[data-rol="estudiante"] .panel-cabecera .boton-secundario:hover,
+body.pagina-clases .panel-cabecera .boton-secundario:hover{background:#dbeafe;color:#153e65;}
+body[data-rol="estudiante"] .portal,body.pagina-clases .portal{width:100%;max-width:1440px;margin-inline:auto;padding:clamp(12px,3vw,32px);box-sizing:border-box;}
+body[data-rol="estudiante"] .menu-estudiante:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+body[data-rol="estudiante"] .menu-estudiante .tarjeta-menu{display:grid;grid-template-columns:1fr;align-content:start;gap:8px;padding:clamp(14px,2vw,24px);min-height:150px;border:1px solid #cbdbea;border-radius:18px;background:linear-gradient(145deg,#fff,var(--ms,#edf4fa));overflow-wrap:anywhere;}
+body[data-rol="estudiante"] .tarjeta-titulo{font-size:clamp(16px,1.6vw,21px);color:#153e65;}
+body[data-rol="estudiante"] .tarjeta-texto{font-size:14px;color:#40566d;}
+body[data-rol="estudiante"] .tarjeta-icono{width:48px;height:48px;}
+body.pagina-clases .secciones{grid-template-columns:minmax(0,1fr);align-items:start;}
+body.pagina-clases .secciones > *{min-width:0;}
+body.pagina-clases .bloque :is(h2,h3){overflow-wrap:anywhere;}
+body.pagina-clases .bloque > .cabecera-acciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;}
+body.pagina-clases .bloque > .cabecera-acciones > :is(button,a){min-height:46px;white-space:normal;text-align:center;justify-content:center;margin:0;}
+body.pagina-clases .boton-chico,body[data-rol="estudiante"] .boton{min-height:44px;white-space:normal;}
+body.pagina-clases .formulario-clases :is(input,select,textarea),body[data-rol="estudiante"] :is(input,select,textarea){max-width:100%;min-width:0;}
+body.pagina-clases .clases-cuadricula{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));}
+@media(min-width:1100px){
+body[data-rol="estudiante"] .menu-estudiante:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));}
+body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas){grid-template-columns:minmax(0,2fr) minmax(0,3fr);}
+body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas)> :not(.bloque-materiales):not(.bloque-tareas){grid-column:1/-1;}
+}
+@media(max-width:650px){
+body[data-rol="estudiante"] .panel-cabecera,body.pagina-clases .panel-cabecera{padding:16px;}
+body[data-rol="estudiante"] .panel-cabecera .cabecera-acciones,body.pagina-clases .panel-cabecera .cabecera-acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px;}
+body[data-rol="estudiante"] .panel-cabecera .cabecera-acciones .boton,body.pagina-clases .panel-cabecera .cabecera-acciones .boton{font-size:14px;text-align:center;white-space:normal;padding:9px 6px;}
+body.pagina-clases .bloque{padding:14px;}
+body.pagina-clases .clases-cuadricula{grid-template-columns:repeat(2,minmax(0,1fr));}
+body.pagina-clases .formulario-clases :is(input,select,textarea),body[data-rol="estudiante"] :is(input,select,textarea){font-size:16px;}
+}
+@media(max-width:360px){body[data-rol="estudiante"] .menu-estudiante:not([hidden]){grid-template-columns:1fr;}body.pagina-clases .clases-cuadricula{grid-template-columns:1fr;}}
+}
