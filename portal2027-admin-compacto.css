@@ -1,0 +1,109 @@
+/* Administración: asignaciones docentes compactas. Solo presentación. */
+.admin-asig-tabla {max-width:100%;}
+.admin-asig-tabla .tabla-contenedor {overflow-x:auto; border:1px solid #d5e3e8; border-radius:12px;}
+.admin-asig-tabla .tabla-datos {width:100%; border-collapse:separate; border-spacing:0; font-size:12px; line-height:1.35;}
+.admin-asig-tabla .tabla-datos th {background:#153b49; color:white; font-size:11px; letter-spacing:.03em; padding:10px 9px; position:sticky; top:0; z-index:1;}
+.admin-asig-tabla .tabla-datos td {padding:8px 9px; vertical-align:middle; border-bottom:1px solid #dce8ed;}
+.admin-asig-tabla .tabla-datos tbody tr:nth-child(odd) {background:#f5fafd;}
+.admin-asig-tabla .tabla-datos tbody tr:nth-child(even) {background:#fff;}
+.admin-asig-tabla .tabla-datos tbody tr:hover {background:#e9f5fc;}
+.admin-asig-tabla .tabla-datos tbody tr.admin-asig-es-consejero {background:#e9f8f0;}
+.admin-asig-tabla .tabla-datos td:first-child {font-weight:800; color:#0e627f; white-space:nowrap;}
+.admin-asig-tabla .tabla-datos td:nth-child(2) {font-weight:650; min-width:105px;}
+.admin-asig-tabla .tabla-datos td:nth-child(3) {white-space:nowrap; color:#526676;}
+.admin-asig-tabla .cabecera-acciones {display:flex; flex-wrap:wrap; gap:4px; align-items:center;}
+.admin-asig-tabla .admin-asig-materia {margin-bottom:5px;}
+.admin-asig-tabla .admin-asig-materia strong {width:100%; color:#0f5268; font-size:12px;}
+.admin-asig-tabla .boton {min-height:28px; padding:5px 8px; border-radius:7px; font-size:11px; line-height:1.2; white-space:nowrap;}
+.admin-asig-tabla a.boton[href*="libreta"] {background:#e8f4ff; color:#1358a0; border-color:#b9d9fa;}
+.admin-asig-tabla a.boton[href*="planificacion"] {background:#f1eaff; color:#6436a0; border-color:#d8c5fb;}
+.admin-asig-tabla a.boton[href*="asistencia"] {background:#e8f7ee; color:#176c3b; border-color:#b9e4c9;}
+.admin-asig-tabla a.boton[href*="clases"] {background:#fff2dd; color:#915300; border-color:#f5d6a0;}
+.admin-asig-tabla a.boton[href*="ejercicios"] {background:#e8f7fa; color:#096778; border-color:#b9e3eb;}
+.admin-asig-tabla .admin-cons-si strong {background:#d1f5df; color:#13683a; padding:4px 8px; border-radius:99px;}
+.admin-asig-tabla .admin-cons-no span {color:#687d88;}
+.admin-asig-tabla .boton-peligro {color:#ae2c34; border-color:#e9b4b8;}
+@media(max-width:720px){.admin-asig-tabla .tabla-datos {min-width:660px;} .admin-asig-tabla .tabla-datos td {padding:6px;} }
+
+/* Rediseño 2027: navegación y las tres vistas de Personas. */
+body[data-rol="administrador"] .portal{max-width:1320px;width:min(96%,1320px)}
+body[data-rol="administrador"] .navegacion-admin{margin:12px 0 14px}
+body[data-rol="administrador"] .menu-secciones{display:flex;flex-wrap:wrap;gap:7px;padding:9px;background:#eaf2f8;border:1px solid #d7e5f1;border-radius:14px}
+body[data-rol="administrador"] .menu-secciones button{border-radius:9px;padding:8px 12px;min-height:35px;font-size:12px;font-weight:700;border:1px solid #cbdde9;background:#fff;color:#24506c;box-shadow:none}
+body[data-rol="administrador"] .menu-secciones button.activa{background:#155e83;color:#fff;border-color:#155e83}
+body[data-rol="administrador"] .menu-subsecciones{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 12px;padding:5px;background:#f2f6fc;border-radius:11px;border:1px solid #e0e8f1}
+body[data-rol="administrador"] .menu-subsecciones button{flex:1 1 160px;min-height:37px;border-radius:8px;border:1px solid transparent;background:transparent;color:#38536b;font-size:12px;font-weight:700;padding:7px 11px;white-space:normal}
+body[data-rol="administrador"] .menu-subsecciones button.activa{background:#176a94;color:#fff;box-shadow:0 2px 7px #173c5726}
+body[data-rol="administrador"] .menu-subsecciones button:focus-visible,body[data-rol="administrador"] .menu-secciones button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+body[data-rol="administrador"] .listado-profesores{padding:14px 16px;border:1px solid #d6e4ef;border-radius:13px;background:#fff}
+body[data-rol="administrador"] .listado-profesores h2{font-size:18px;margin:0 0 7px;color:#145a7a}
+body[data-rol="administrador"] .listado-profesores>p.bloque-ayuda{font-size:12px;line-height:1.45;margin:4px 0 10px}
+body[data-rol="administrador"] .herramientas-profesores{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 11px;background:#eef7fc;border:1px solid #d8e9f4;border-radius:10px;margin:9px 0}
+body[data-rol="administrador"] .herramientas-profesores input[type="search"]{flex:1 1 240px;min-width:0;max-width:460px;margin:0;min-height:35px;padding:6px 10px;background:#fff}
+body[data-rol="administrador"] .herramientas-profesores .bloque-ayuda{margin:0;font-size:12px}
+body[data-rol="administrador"] .listado-profesores>.tabla-contenedor{overflow-x:auto;border:1px solid #d8e4ef;border-radius:10px}
+body[data-rol="administrador"] .listado-profesores .tabla-datos{width:100%;font-size:12px;line-height:1.3}
+body[data-rol="administrador"] .listado-profesores .tabla-datos th{background:#185879;color:#fff;padding:9px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.035em}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td{padding:7px 8px;border-bottom:1px solid #e1eaf1;vertical-align:middle;overflow-wrap:anywhere}
+body[data-rol="administrador"] .listado-profesores .tabla-datos tbody tr:nth-child(even){background:#f3f8fc}
+body[data-rol="administrador"] .listado-profesores .tabla-datos tbody tr:hover{background:#e8f4fd}
+body[data-rol="administrador"] .listado-profesores .tabla-datos input:not([type="checkbox"]){width:100%;min-width:105px;max-width:190px;padding:6px 8px;min-height:32px;margin:0 0 4px;font-size:12px}
+body[data-rol="administrador"] .listado-profesores .tabla-datos .boton{padding:5px 8px;min-height:29px;font-size:11px;line-height:1.2;border-radius:7px;margin:2px 0;white-space:normal}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(3) .boton{background:#e4f3ff;color:#125b91;border-color:#a7d2ef;font-weight:700}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(4) details{max-width:190px;font-size:11px}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(4) summary{cursor:pointer;color:#155b7c;font-weight:700}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(5) .boton-peligro{background:#fff1f1;color:#a32929;border-color:#efbcbc}
+body[data-rol="administrador"] .listado-profesores .contacto-docente{font-size:11px;color:#3d5870}
+body[data-rol="administrador"] .listado-profesores .contacto-docente small{color:#617789}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(1){min-width:145px;width:19%}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(2){width:23%}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(3){width:27%}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(4){width:16%}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td:nth-child(5){width:15%}
+body[data-rol="administrador"] .menu-subsecciones~section,body[data-rol="administrador"] .secciones-admin>section{border-radius:12px}
+@media(max-width:760px){body[data-rol="administrador"] .portal{width:98%}body[data-rol="administrador"] .menu-secciones{gap:5px;padding:6px}body[data-rol="administrador"] .menu-secciones button{flex:1 1 auto;padding:7px 9px;font-size:11px}body[data-rol="administrador"] .menu-subsecciones button{flex:1 1 100%;min-height:32px}body[data-rol="administrador"] .listado-profesores{padding:10px}body[data-rol="administrador"] .listado-profesores .tabla-datos{min-width:720px}body[data-rol="administrador"] .herramientas-profesores input[type="search"]{max-width:none}}
+
+/* Panel administrativo compacto 2027 — solo estilos, sin alterar datos ni acciones */
+body[data-rol="administrador"]{background:#f2f6fb;color:#20374b}
+body[data-rol="administrador"] .portal{max-width:1480px;width:calc(100% - 24px)}
+body[data-rol="administrador"] .menu-secciones{gap:5px;padding:6px;background:#e5edf8;border-color:#cbdbea;box-shadow:0 3px 12px #183d6010}
+body[data-rol="administrador"] .menu-secciones button{padding:7px 11px;min-height:32px;font-size:11px;border-radius:8px;transition:background .15s,transform .15s}
+body[data-rol="administrador"] .menu-secciones button:hover{background:#d7eafa;transform:translateY(-1px)}
+body[data-rol="administrador"] .menu-secciones button.activa{background:linear-gradient(125deg,#14628d,#2282ad);color:white}
+body[data-rol="administrador"] .menu-subsecciones{padding:4px;gap:4px;margin:6px 0 9px}
+body[data-rol="administrador"] .menu-subsecciones button{min-height:31px;padding:5px 9px;font-size:11px}
+body[data-rol="administrador"] .secciones-admin>section,body[data-rol="administrador"] section.bloque{padding:13px 15px;margin:8px 0;border:1px solid #dce6ef;background:#fff;box-shadow:0 3px 12px #17334e0b}
+body[data-rol="administrador"] section.bloque>h2{font-size:18px;color:#155d85;margin:0 0 7px;padding-bottom:7px;border-bottom:2px solid #dcebf7}
+body[data-rol="administrador"] section.bloque h3{font-size:14px;color:#17638b;margin:12px 0 7px}
+body[data-rol="administrador"] .bloque-ayuda{font-size:11px;line-height:1.45;margin:5px 0 8px;color:#536a7c}
+body[data-rol="administrador"] .zona-importar{background:#f5f9ff;border:1px solid #dbe9f7;border-left:3px solid #2584ba;border-radius:10px;padding:10px 12px;margin:9px 0}
+body[data-rol="administrador"] .zona-importar details{margin:5px 0;font-size:11px}
+body[data-rol="administrador"] .zona-importar summary{color:#176a96;font-weight:700;cursor:pointer}
+body[data-rol="administrador"] .zona-importar label{font-size:11px;font-weight:650;display:block;margin:6px 0}
+body[data-rol="administrador"] input[type="file"]{max-width:100%;font-size:11px;padding:6px;background:#fff;border:1px dashed #b8d2e6;border-radius:8px}
+body[data-rol="administrador"] .boton,body[data-rol="administrador"] button{transition:background .15s,box-shadow .15s}
+body[data-rol="administrador"] .boton{padding:6px 10px;min-height:30px;font-size:11px;border-radius:8px}
+body[data-rol="administrador"] .zona-lista .tabla-contenedor{max-width:100%;overflow-x:auto;border:1px solid #d8e5ed;border-radius:10px}
+body[data-rol="administrador"] .zona-lista table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.35}
+body[data-rol="administrador"] .zona-lista th{background:#185e83;color:#fff;font-size:10px;letter-spacing:.025em;padding:8px 7px;text-align:left;white-space:normal}
+body[data-rol="administrador"] .zona-lista td{padding:6px 7px;border-bottom:1px solid #e0e9f0;vertical-align:middle;overflow-wrap:anywhere}
+body[data-rol="administrador"] .zona-lista tbody tr:nth-child(even){background:#f0f7fc}
+body[data-rol="administrador"] .zona-lista tbody tr:hover{background:#e3f2ff}
+body[data-rol="administrador"] .zona-lista td .boton,body[data-rol="administrador"] .zona-lista td button{min-height:27px;padding:4px 8px;font-size:10px;margin:2px;border-radius:7px}
+body[data-rol="administrador"] .zona-lista td small{font-size:10px;color:#617587}
+body[data-rol="administrador"] .zona-lista td:nth-child(1){color:#17658d;font-weight:700;white-space:nowrap}
+body[data-rol="administrador"] .zona-lista td:nth-child(5){color:#16714c}
+body[data-rol="administrador"] .zona-lista td:last-child{min-width:76px}
+@media(max-width:750px){body[data-rol="administrador"] .portal{width:calc(100% - 12px)}body[data-rol="administrador"] section.bloque{padding:10px}body[data-rol="administrador"] .zona-importar{padding:8px}body[data-rol="administrador"] .zona-lista table{min-width:750px}}
+
+/* Registro individual: diseño adaptable */
+.registro-individual {margin:14px 0!important;border:1px solid #cbdbe4!important;border-radius:12px;background:#f5f8fb;padding:0!important;overflow:hidden;}
+.registro-individual > summary {padding:16px 20px!important;background:#e6eff6;color:#174b65;font-size:16px!important;font-weight:700;cursor:pointer;}
+.registro-individual .registro-form {display:grid!important;gap:14px!important;padding:16px!important;max-width:none!important;}
+.registro-individual .registro-grid {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;padding:16px;background:white;border:1px solid #dce5ed;border-radius:10px;}
+.registro-individual .registro-grid h3 {grid-column:1/-1;margin:0 0 4px!important;color:#175675;font-size:15px!important;border-bottom:1px solid #e4ebf0;padding-bottom:10px;}
+.registro-individual .registro-grid label {display:flex!important;flex-direction:column;gap:6px;margin:0!important;min-width:0;font-size:13px!important;font-weight:600;color:#34475a;}
+.registro-individual .registro-grid input,.registro-individual .registro-grid select {box-sizing:border-box;width:100%!important;min-width:0;min-height:44px!important;margin:0!important;padding:9px 12px!important;border:1px solid #b9cbd9!important;border-radius:8px!important;background:#fff;font-size:16px!important;}
+.registro-individual .registro-grid input:focus,.registro-individual .registro-grid select:focus {outline:2px solid #2685ad;outline-offset:1px;}
+.registro-individual .registro-form > button {justify-self:end;background:#17688a!important;color:white!important;border-radius:8px!important;padding:12px 24px!important;min-height:44px;font-weight:700;}
+@media(max-width:650px){.registro-individual .registro-grid{grid-template-columns:minmax(0,1fr);padding:12px;}.registro-individual .registro-form{padding:10px!important;}.registro-individual .registro-form > button{width:100%;}}
