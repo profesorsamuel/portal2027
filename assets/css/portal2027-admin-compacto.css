@@ -213,3 +213,6 @@ body[data-rol="administrador"] .personas-filtros{grid-template-columns:repeat(4,
 body[data-rol="administrador"] .personas-filtros .boton{min-height:64px;padding:10px} 
 body[data-rol="administrador"] .listado-profesores tr[hidden]{display:none!important} 
 @media(max-width:760px){body[data-rol="administrador"] .personas-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+body[data-rol="administrador"] .personas-filtros{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+@media(max-width:760px){body[data-rol="administrador"] .personas-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}}
