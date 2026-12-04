@@ -121,8 +121,34 @@
     });
     return sel;
   }
+  function planPorBloques() {
+    return S.plan.length === 13 && S.plan.every(function(c,i){ return c.numero === i+1; });
+  }
+  function nombreBloque(n) {
+    if (!planPorBloques()) return 'Clase ' + n;
+    return n === 1 ? 'Introducción' : n === 12 ? 'Repaso general' : n === 13 ? 'Examen trimestral' : 'Clase ' + Math.floor(n/2);
+  }
+  function abrirSemana(id) {
+    S.claseId=id; S.vistaClase=true; S.tipoMaterial=null; S.editando=null; S.nuevaTarea=false; S.abierta=null; S.revisando=null; dibujar(); window.scrollTo(0,0);
+  }
+  function tarjetasBloques() {
+    var grupos=[[1],[2,3],[4,5],[6,7],[8,9],[10,11],[12],[13]];
+    return el('div',{clase:'clases-cuadricula'},grupos.map(function(nums){
+      var cs=S.plan.filter(function(c){return nums.indexOf(c.numero)>=0;});
+      var n=nums[0], ids=cs.map(function(c){return c.id;});
+      var nt=S.tareas.filter(function(t){return ids.indexOf(t.clase_id)>=0 && !t.eliminada_en;}).length;
+      var nm=S.materiales.filter(function(m){return ids.indexOf(m.clase_id)>=0 && !m.eliminado_en;}).length;
+      var etiqueta=n===1?'Apreciación 1':n===12?'Repaso · aplicación E5':n===13?'Examen trimestral':'Apreciación '+(n/2+1)+' · Ejercicio '+(n/2);
+      return el('div',{clase:'clase-control-visibilidad'},[
+        el('button',{type:'button',clase:'clase-selector',onclick:function(){abrirSemana(cs[0].id);}},[
+          el('span',{clase:'clase-num',texto:nombreBloque(n)}),el('strong',{texto:'Semana'+(nums.length>1?'s ':' ')+nums.join(' y ')}),
+          el('small',{texto:cs.map(function(c){return c.tema;}).join(' / ')}),el('small',{texto:cs[0].fecha_inicio+' → '+cs[cs.length-1].fecha_fin}),el('strong',{texto:etiqueta}),el('span',{texto:'📎 '+nm+' · ✏️ '+nt})]),
+        el('div',{clase:'clase-cabecera-nav'},cs.map(function(c){return boton('Semana '+c.numero,function(){abrirSemana(c.id);});}))]);
+    }).concat([boton('Sin clase asignada',function(){abrirSemana(null);})]));
+  }
   function navegacionClases() {
     var sec = el('section', { clase: 'bloque clases-navegacion' }, [el('h2', { texto: '📚 Clases del trimestre' }), el('p', { clase: 'bloque-ayuda', texto: 'Seleccione una clase para agregar su PDF, imágenes, enlaces y tareas.' })]);
+    if (planPorBloques()) { sec.appendChild(tarjetasBloques()); return sec; }
     var opciones = S.plan.concat([{ id: null, numero: null, tema: 'Sin clase asignada' }]);
     sec.appendChild(el('div', { clase: 'clases-cuadricula' }, opciones.map(function(c) {
       var nm = S.materiales.filter(function(m) { return (m.clase_id || null) === c.id && !m.eliminado_en; }).length;
@@ -163,11 +189,12 @@
     var volver = boton('⬅ Todas las clases', function() { S.vistaClase = false; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); });
     return el('section', { clase: 'bloque clase-cabecera' }, [
       el('div', { clase: 'clase-cabecera-fila' }, [volver, el('div', { clase: 'clase-cabecera-nav' }, [ant, sig])]),
+      actual && planPorBloques() && actual.numero >= 2 && actual.numero <= 11 ? el('div', {clase:'clase-cabecera-nav'}, S.plan.filter(function(c){return Math.floor(c.numero/2)===Math.floor(actual.numero/2);}).map(function(c){return boton('Semana '+c.numero,function(){ir(c.id);});})) : null,
       actual ? el('div', { clase: 'clase-cabecera-nav' }, [
         el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(actual.id), texto: 'Asistencia y comportamiento' }),
-        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&semana=' + actual.numero, texto: 'Participación y notas de la clase' })
+        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&semana=' + (planPorBloques() && actual.numero >= 2 && actual.numero <= 11 ? Math.floor(actual.numero/2)*2 : actual.numero), texto: 'Participación y notas de la clase' })
       ]) : null,
-      el('h2', { clase: 'clase-actual', texto: actual ? 'Clase ' + actual.numero + ' · ' + actual.tema : 'Sin clase asignada' }),
+      el('h2', { clase: 'clase-actual', texto: actual ? nombreBloque(actual.numero) + ' · Semana ' + actual.numero + ' · ' + actual.tema : 'Sin clase asignada' }),
       actual && actual.fecha_inicio ? el('p', { clase: 'bloque-ayuda', texto: '📅 Semana del ' + actual.fecha_inicio + ' al ' + actual.fecha_fin }) : el('p', { clase: 'bloque-ayuda', texto: 'Recursos y tareas sin clase. Use «Mover a clase» en cada uno para ubicarlos.' })
     ]);
   }

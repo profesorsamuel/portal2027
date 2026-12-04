@@ -400,6 +400,7 @@
     var cursor = t.fecha_inicio, dia = diaSemana(cursor);
     if (dia !== 1) cursor = moverDias(cursor, -(dia === 0 ? 6 : dia - 1));
     var n = 0, ocupadas = 0, libres = 0;
+    function bloque(n) { return n===1?'Introducción':n===12?'Repaso general':n===13?'Examen trimestral':'Clase '+Math.floor(n/2); }
     var totalSemanas = 0, cuenta = cursor;
     while (cuenta <= t.fecha_fin && totalSemanas < 55) { totalSemanas++; cuenta = moverDias(cuenta, 7); }
     sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Semana 1: repaso y actualización. Ejercicios cada dos semanas de contenido, desde la semana 4. Penúltima semana: repaso general. Última semana: examen trimestral.' }));
@@ -410,7 +411,7 @@
       var completa = cursor >= t.fecha_inicio && fin <= t.fecha_fin;
       var tipo = !completa ? 'fuera' : (c ? 'ocupada' : 'libre');
       if (completa) { if (c) ocupadas++; else libres++; }
-      var datosTarjeta = { clase: 'plan-cal-semana plan-cal-' + tipo + (c ? ' plan-cal-color-' + (c.numero % 5) : '') };
+      var datosTarjeta = { clase: 'plan-cal-semana plan-cal-' + tipo + (c ? ' plan-cal-color-' + ((totalSemanas === 13 ? Math.floor(n/2) : c.numero) % 5) : '') };
       // Semana con clase: un clic abre la clase para armarla o corregirla.
       if (c) {
         datosTarjeta.href = P.raiz + 'pages/portal2027-clases.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(c.id);
@@ -420,7 +421,7 @@
       var tarjeta = el(c ? 'a' : 'div', datosTarjeta, [
         el('strong', { texto: 'Semana ' + n }),
         el('span', { texto: fechaTexto(cursor) + ' — ' + fechaTexto(fin) }),
-        el('span', { texto: !completa ? 'Fuera del período' : (c ? 'Clase ' + c.numero + ': ' + c.tema : 'Disponible') })
+        el('span', { texto: !completa ? 'Fuera del período' : (c ? (totalSemanas===13?bloque(n):'Clase '+c.numero) + ': ' + c.tema : 'Disponible') })
       ]);
       if (completa) {
         var etiqueta = n === 1 ? 'Repaso y actualización de datos' : n === totalSemanas ? 'Examen trimestral' : n === totalSemanas - 1 ? 'Repaso general · Ejercicio ' + Math.floor((n - 2) / 2) + ' · ' + fechaConDia(cursor) : n >= 4 && n % 2 === 0 ? 'Ejercicio ' + ((n - 2) / 2) + ' · ' + fechaConDia(cursor) : '';
