@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0084`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0085`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -34,7 +34,7 @@ Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `004
 | 0050 | Adjuntos de tareas (PDF, imágenes y enlaces). Instálela después de 0049 y antes de publicar la pantalla de clases con adjuntos. |
 | 0051 | Orden fijo de las tareas (Tarea 1, Tarea 2…) por orden de creación. Instálela después de 0050 y antes de publicar los módulos web. |
 
-Las migraciones 0052–0084 ya existen en el repositorio. Revise su finalidad y dependencias antes de aplicarlas; hay números repetidos (0058 y 0065) y scripts de reparación o limpieza que requieren revisión individual. No ejecute limpiezas de prueba sobre datos reales.
+Las migraciones 0052–0085 ya existen en el repositorio. Revise su finalidad y dependencias antes de aplicarlas; hay números repetidos (0058 y 0065) y scripts de reparación o limpieza que requieren revisión individual. No ejecute limpiezas de prueba sobre datos reales.
 
 `supabase/migrations/PRUEBA_MANUAL.sql` **no es una migración**: es una prueba para ejecutar a mano **después de 0049**, que termina con `rollback`. No la incluya al aplicar las migraciones en lote.
 
@@ -118,3 +118,6 @@ En Linux, si Chromium pide bibliotecas del sistema: `npx playwright install-deps
 - Seguridad pendiente de verificar: [REVISION_SEGURIDAD_0047_0049.md](docs/REVISION_SEGURIDAD_0047_0049.md), [ESTADO_REAL_SEGURIDAD_Y_SIGUIENTES_PASOS.md](docs/ESTADO_REAL_SEGURIDAD_Y_SIGUIENTES_PASOS.md), [REVISION_HTML_Y_CSP.md](docs/historico/REVISION_HTML_Y_CSP.md).
 
 Documentación: [vigente e histórica](docs/INDICE.md). Las etapas anteriores están en `docs/historico/`.
+
+### Fecha de nacimiento y cédulas 9B
+En instalaciones existentes aplique únicamente la migración nueva `0085_nacimiento_cedulas_9b.sql` antes de publicar esta actualización. Las imágenes son privadas y solo administración puede acceder a ellas mientras exista matrícula activa en 9B de 2027.
