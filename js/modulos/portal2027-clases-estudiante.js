@@ -351,6 +351,11 @@
       box.append(cuerpo,iniciar,detener,estado,guardar);return box;
     }
     function tarjetaTarea(t, matriculaId) {
+      if (/^FICHA2027:/.test(t.instrucciones || '')) {
+        var b=el('button',{type:'button',clase:'boton',texto:'Completar mi información'});
+        b.addEventListener('click',function(){window.location.hash='apartado-0';window.dispatchEvent(new Event('popstate'));});
+        return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'Tarea '+t._n+' · '+t.titulo}),el('p',{texto:'Apreciación 1 · '+(t.notaFicha==null?'Pendiente':Number(t.notaFicha).toFixed(1)+' / 5')}),el('p',{texto:t.instrucciones.replace(/^FICHA2027: /,'')}),b]);
+      }
       var en = t.entrega, est = estadoTarea(en), plazo = plazoInfo(t, !!en);
       if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 '+t.titulo}), en ? el('p',{texto:en.comentario || 'Lectura entregada'}) : lecturaEvaluada(t)]);
       var hijos = [
@@ -451,6 +456,12 @@
       try {
         var r = await db.rpc('portal2027_mis_clases', { p_trimestre: sel.value });
         if (r.error) { throw r.error; }
+        for (var materia of (r.data.materias || [])) for (var tarea of materia.tareas) if (/^FICHA2027:/.test(tarea.instrucciones || '')) {
+          var nf=await db.rpc('portal2027_mi_nota_ficha',{p_tarea:tarea.id});
+          if(nf.error) throw nf.error;
+          tarea.notaFicha=nf.data;
+          if(Number(nf.data)===5) tarea.entrega={estado:'revisada'};
+        }
         dibujar(r.data);
         return true;
       } catch (e) {
@@ -461,6 +472,7 @@
       }
     }
     sel.addEventListener('change', function () { aviso('', 'info'); cargar(); });
+    window.addEventListener('portal2027-ficha-actualizada', function(){ cargar(); });
     cont.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
     await cargar();
   };

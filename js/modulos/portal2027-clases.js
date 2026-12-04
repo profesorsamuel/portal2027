@@ -90,7 +90,8 @@
     if (S.claseId && !S.plan.some(function(c) { return c.id === S.claseId; })) S.claseId = null;
     S.materiales = r[0]; S.tareas = r[1]; S.evals = r[2];
     S.mats = r[3].sort(function (x, y) { return nombreEst(x).localeCompare(nombreEst(y), 'es'); });
-    S.entregas = []; S.adjuntos = []; S.notas = {};
+    S.entregas = []; S.adjuntos = []; S.notas = {}; S.notasFicha = {};
+    for (var ft of S.tareas.filter(function(t){return /^FICHA2027:/.test(t.instrucciones || "");})) { S.notasFicha[ft.id] = await consultar(db.rpc("portal2027_notas_ficha_docente", {p_tarea:ft.id})); }
     var ids = S.tareas.map(function (x) { return x.id; });
     if (ids.length) {
       S.entregas = await consultar(db.from('portal2027_entregas').select('*').in('tarea_id', ids));
@@ -939,6 +940,16 @@
   }
 
   function tarjetaTarea(t, numero) {
+    if (/^FICHA2027:/.test(t.instrucciones || '')) {
+      var notas = S.notasFicha[t.id] || [];
+      return el('li',{clase:'tarjeta-clase tarjeta-columna tarjeta-tarea'},[
+        el('h3',{texto:'Tarea '+numero+' · '+t.titulo}),
+        chip('Apreciación 1 · automática','verde'),
+        el('p',{texto:t.instrucciones.replace(/^FICHA2027: /,'')}),
+        el('p',{texto:'No requiere archivos. La nota se actualiza al guardar la ficha.'}),
+        el('ul',null,S.mats.map(function(m){var n=notas.find(function(x){return x.matricula_id===m.id;});return el('li',{texto:nombreEst(m)+' · '+(n && n.valor!=null ? Number(n.valor).toFixed(1)+' / 5'+(Number(n.valor)===5?' · Completa':' · Pendiente'):'Pendiente')});}))
+      ]);
+    }
     var enPapelera = !!t.eliminada_en;
     var ev = t.evaluacion_id ? evalPorId(t.evaluacion_id) : null;
     var nAdj = adjuntosDeTarea(t.id).length;

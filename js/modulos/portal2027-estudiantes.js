@@ -1065,7 +1065,7 @@
     var sec = el('section', { clase: 'bloque' }, [el('h2', { texto: 'Mi información' })]);
     zona.appendChild(sec);
     var fichas = await consultar(db.from('portal2027_estudiantes')
-      .select('id,codigo,nombres,apellidos,correo_estudiante,telefono_estudiante,nombre_acudiente,telefono_acudiente,direccion,foto_ruta,matriculas:portal2027_matriculas(estado, salon:portal2027_salones(nombre), anio:portal2027_anios(anio))')
+      .select('id,codigo,nombres,apellidos,fecha_nacimiento,correo_estudiante,telefono_estudiante,nombre_acudiente,telefono_acudiente,direccion,foto_ruta,matriculas:portal2027_matriculas(estado, salon:portal2027_salones(nombre), anio:portal2027_anios(anio))')
       .eq('usuario_id', info.sesion.user.id));
     if (fichas.length === 0) {
       sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Su cuenta está activa, pero todavía no está vinculada a una ficha de estudiante. Consulte con la administración.' }));
@@ -1080,11 +1080,12 @@
     sec.appendChild(el('h3', { texto: 'Completar mis datos de contacto' }));
     sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Complete los datos pendientes o actualice sus contactos. El correo de contacto no cambia su contraseña ni su forma de entrar. El nombre, código y grupo los administra la escuela.' }));
     var campos = [
+      ['fecha_nacimiento', 'Fecha de nacimiento', 'date', 10],
       ['correo_estudiante', 'Mi correo (opcional)', 'email', 254],
       ['telefono_estudiante', 'Mi teléfono (opcional)', 'tel', 100],
       ['nombre_acudiente', 'Nombre completo del acudiente', 'text', 150],
       ['telefono_acudiente', 'Teléfono(s) del acudiente', 'tel', 200],
-      ['direccion', 'Dirección o comunidad (opcional)', 'text', 500]
+      ['direccion', 'Dirección o comunidad', 'text', 500]
     ];
     var controles = {};
     var avisoContacto = crearAviso();
@@ -1110,13 +1111,16 @@
           p_direccion: controles.direccion.value.trim()
         });
         if (r.error) { throw r.error; }
-        avisoContacto.mostrar('Sus datos se guardaron. Si está activa la evaluación de la semana 1, se registrará la nota de 5.0 en Apreciación.', 'ok');
+        var fecha = await db.rpc('portal2027_mi_fecha_nacimiento', {p_fecha: controles.fecha_nacimiento.value || null});
+        if (fecha.error) throw fecha.error;
+        avisoContacto.mostrar('Datos guardados. La nota de la ficha se recalcula automáticamente. Recarga para ver la nota actualizada.', 'ok');
+        window.dispatchEvent(new Event('portal2027-ficha-actualizada'));
       } catch (e) { avisoContacto.mostrar(P.traducirError(e), 'error'); }
       guardarContacto.disabled = false;
     });
     sec.appendChild(formContacto);
     sec.appendChild(el('h3', { texto: 'Mi foto' }));
-    sec.appendChild(tarjetaFoto(f, null));
+    sec.appendChild(tarjetaFoto(f, function(){window.dispatchEvent(new Event('portal2027-ficha-actualizada'));}));
   }
 
   P.renderEstudiantesAdmin = renderAdmin;
