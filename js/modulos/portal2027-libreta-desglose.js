@@ -270,6 +270,20 @@
           });
         };
         zonaAgregar.appendChild(botonAgregar);
+        ['Pregunta', 'Tarea en salón', 'Tarea en casa'].forEach(function(tipo) {
+          var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'desglose-agregar-btn'; btn.textContent = '+ ' + tipo; btn.disabled = bloqueado;
+          btn.onclick = async function () {
+            var descripcion = await P.pedirTexto(tipo, 'Fecha y descripción de la actividad:', new Date().toLocaleDateString('en-CA'));
+            if (descripcion === null || descripcion.length > 120) return;
+            btn.disabled = true;
+            try {
+              var q = await db.rpc('portal2027_crear_columna_registro_semana', {p_evaluacion: ev.id, p_tipo: tipo, p_descripcion: descripcion, p_grupo: nuevoGrupoId()});
+              if (q.error) throw q.error;
+              await pintar();
+            } catch(e) { P.aviso(P.traducirError(e), 'error'); btn.disabled = false; }
+          };
+          zonaAgregar.appendChild(btn);
+        });
 
         // Conducta de la semana: suma asistencia y comportamiento entre las fechas de la semana y la agrega como registro «Conducta».
         var botonConducta = document.createElement('button');
@@ -380,6 +394,15 @@
       var reg = g.porMat[mat.id] || null;
       inp.value = reg && reg.valor !== null ? reg.valor : '';
       caja.appendChild(inp);
+      if (g.tipo === 'Pregunta') {
+        inp.readOnly = true;
+        [[ '✓', '5'], ['✗', '0'], ['—', '']].forEach(function(op) {
+          var b = document.createElement('button'); b.type = 'button'; b.textContent = op[0]; b.disabled = bloqueado;
+          b.setAttribute('aria-label', op[0] === '✓' ? 'Correcta' : op[0] === '✗' ? 'Incorrecta' : 'Sin evaluar');
+          b.onclick = function () { inp.value = op[1]; guardar(); };
+          caja.appendChild(b);
+        });
+      }
 
       var borrar = null;
       if (reg) { caja.appendChild(botonBorrar()); }
