@@ -11,6 +11,7 @@
   var zona = null;
   var estado = null;
   var mostrarInactivos = false;
+  var busquedaPersonas = '';
   var tipoPersonas = 'personal';
   function esPersonal(p) {
     return p.id === yo.sesion.user.id || ['administrador','profesor','consejero'].some(function (r) { return tieneRol(p.id,r); }) || datos.asignaciones.some(function(a){return a.profesor_id === p.id;}) || datos.consejerias.some(function(a){return a.consejero_id === p.id;});
@@ -100,13 +101,12 @@
   /* ---------- Personas y roles ---------- */
   function seccionPersonas() {
     var zonaAsignar = el('div', { clase: 'editor-docente', hidden: true });
-    var verInactivos = el('input', { type: 'checkbox', checked: mostrarInactivos });
-    verInactivos.addEventListener('change', function () { mostrarInactivos = verInactivos.checked; dibujar(); });
+    
     var grupos = {personal: [], estudiantes: [], otros: [], inactivos: []};
     datos.perfiles.forEach(function(p){ grupos[p.activo === false ? 'inactivos' : esPersonal(p) ? 'personal' : esEstudiante(p) ? 'estudiantes' : 'otros'].push(p); });
     var filtros = el('div',{clase:'personas-filtros'}, Object.keys(grupos).map(function(k){
       var etiquetas = {personal:'Personal docente y administrativo',estudiantes:'Cuentas estudiantiles',otros:'Sin clasificar',inactivos:'Archivados'};
-      return el('button',{type:'button',clase:'boton '+(tipoPersonas===k?'personas-activo':'boton-secundario'),texto:etiquetas[k]+' · '+grupos[k].length,'aria-pressed':String(tipoPersonas===k),onclick:function(){tipoPersonas=k;dibujar();}});
+      return el('button',{type:'button',clase:'boton '+(tipoPersonas===k?'personas-activo':'boton-secundario'),texto:etiquetas[k]+' · '+grupos[k].length,'aria-pressed':String(tipoPersonas===k),onclick:function(){tipoPersonas=k;busquedaPersonas='';dibujar();}});
     }));
     var filas = grupos[tipoPersonas].map(function (p) {
       var nombreOriginal = ((p.nombres || '') + ' ' + (p.apellidos || '')).trim();
@@ -199,9 +199,10 @@
     });
 
     var cab = ['Nombre', 'Contacto', 'Materias y salones', 'Permisos', 'Estado'];
-    var buscar = el('input', { type: 'search', placeholder: 'Buscar nombre, correo, materia o salón…', 'aria-label': 'Buscar profesor, materia o salón' });
+    var buscar = el('input', { type: 'search', value: busquedaPersonas, placeholder: 'Buscar nombre, correo, materia o salón…', 'aria-label': 'Buscar profesor, materia o salón' });
     var contador = el('span', { clase: 'bloque-ayuda', texto: filas.length + ' cuenta(s)' });
-    buscar.addEventListener('input', function () {
+    function filtrarPersonas() {
+      busquedaPersonas = buscar.value;
       var termino = buscar.value.trim().toLocaleLowerCase('es');
       var total = 0;
       filas.forEach(function (fila) {
@@ -209,12 +210,14 @@
         if (!fila.hidden) { total++; }
       });
       contador.textContent = total + ' de ' + filas.length + ' cuenta(s)';
-    });
+    }
+    buscar.addEventListener('input', filtrarPersonas);
+    filtrarPersonas();
     return el('section', { clase: 'bloque listado-profesores' }, [
       el('h2', { texto: 'Profesores y materias que imparten' }),
-      el('p', { clase: 'bloque-ayuda', texto: 'Consulte qué materias imparte cada profesor y qué salones atiende. Use «Asignar materias y salones» para agregar varias materias y grupos; abra «Permisos de la cuenta» para cambiar sus roles.' }),
-      el('div', { clase: 'herramientas-profesores' }, [buscar, contador]),
+      el('div', { clase: 'personas-intro' }, [el('h3', { texto: 'Gestión de personas' }), el('p', { texto: 'Seleccione una categoría. Para retirar estudiantes antiguos, abra Cuentas estudiantiles y use Archivar cuenta. El historial se conserva.' })]),
       filtros,
+      el('div', { clase: 'herramientas-profesores' }, [buscar, contador]),
       tabla(cab, filas, 'No hay cuentas en esta categoría.'),
       zonaAsignar
     ]);
