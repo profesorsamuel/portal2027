@@ -747,8 +747,8 @@
       var sinNota = el('button', { type: 'button', texto: '○ Sin nota' });
       function actualizarBotonesNota() {
         var activo = vinculo.value === '__crear_apreciacion__';
-        conNota.style.cssText = 'flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? '#15803d;background:#dcfce7;color:#166534' : '#cbd5e1;background:white;color:#334155');
-        sinNota.style.cssText = 'flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (!activo ? '#475569;background:#e2e8f0;color:#334155' : '#cbd5e1;background:white;color:#334155');
+        ('flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? '#15803d;background:#dcfce7;color:#166534' : '#cbd5e1;background:white;color:#334155')).split(';').forEach(function (regla) { var i = regla.indexOf(':'); if (i > 0) conNota.style.setProperty(regla.slice(0,i), regla.slice(i+1)); });
+        ('flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (!activo ? '#475569;background:#e2e8f0;color:#334155' : '#cbd5e1;background:white;color:#334155')).split(';').forEach(function (regla) { var i = regla.indexOf(':'); if (i > 0) sinNota.style.setProperty(regla.slice(0,i), regla.slice(i+1)); });
         conNota.setAttribute('aria-pressed', String(activo));
         sinNota.setAttribute('aria-pressed', String(!activo));
       }
