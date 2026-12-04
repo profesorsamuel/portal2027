@@ -11,6 +11,12 @@
   var zona = null;
   var estado = null;
   var mostrarInactivos = false;
+  var tipoPersonas = 'personal';
+  function esPersonal(p) {
+    return p.id === yo.sesion.user.id || ['administrador','profesor','consejero'].some(function (r) { return tieneRol(p.id,r); }) || datos.asignaciones.some(function(a){return a.profesor_id === p.id;}) || datos.consejerias.some(function(a){return a.consejero_id === p.id;});
+  }
+  function esEstudiante(p) { return tieneRol(p.id,'estudiante') || /@estudiantes\.portal2027\.app$/i.test(p.correo || ''); }
+
 
   function aviso(texto, tipo) {
     estado.textContent = texto;
@@ -96,7 +102,13 @@
     var zonaAsignar = el('div', { clase: 'editor-docente', hidden: true });
     var verInactivos = el('input', { type: 'checkbox', checked: mostrarInactivos });
     verInactivos.addEventListener('change', function () { mostrarInactivos = verInactivos.checked; dibujar(); });
-    var filas = datos.perfiles.filter(function (p) { return mostrarInactivos || p.activo !== false; }).map(function (p) {
+    var grupos = {personal: [], estudiantes: [], otros: [], inactivos: []};
+    datos.perfiles.forEach(function(p){ grupos[p.activo === false ? 'inactivos' : esPersonal(p) ? 'personal' : esEstudiante(p) ? 'estudiantes' : 'otros'].push(p); });
+    var filtros = el('div',{clase:'personas-filtros'}, Object.keys(grupos).map(function(k){
+      var etiquetas = {personal:'Personal docente y administrativo',estudiantes:'Cuentas estudiantiles',otros:'Sin clasificar',inactivos:'Archivados'};
+      return el('button',{type:'button',clase:'boton '+(tipoPersonas===k?'personas-activo':'boton-secundario'),texto:etiquetas[k]+' · '+grupos[k].length,'aria-pressed':String(tipoPersonas===k),onclick:function(){tipoPersonas=k;dibujar();}});
+    }));
+    var filas = grupos[tipoPersonas].map(function (p) {
       var nombreOriginal = ((p.nombres || '') + ' ' + (p.apellidos || '')).trim();
       var nombres = el('input', { type: 'text', value: nombreOriginal, style: 'min-width:240px', 'aria-label': 'Nombre completo de ' + P.nombreCompleto(p) });
       var guardar = el('button', {
@@ -163,13 +175,20 @@
         });
         accionesBaja.push(retirar);
       }
+      if (!esPersonal(p) && p.activo !== false) {
+        var archivar = el('button',{type:'button',clase:'boton boton-secundario boton-peligro',texto:'Archivar cuenta',onclick:async function(){
+          await confirmarCambio(archivar,'Archivar cuenta','¿Archivar a '+P.nombreCompleto(p)+'? Se desactivará su acceso. Se conservan matrícula, notas e historial.','Archivar',async function(){
+            await consultar(db.from('portal2027_perfiles').update({activo:false}).eq('id',p.id));
+          },'Cuenta archivada. Puede reactivarla en Archivados.');
+        }}); accionesBaja.push(archivar);
+      }
       var fila = el('tr', null, [
         el('td', null, [nombres, guardar]),
         el('td', { clase: 'contacto-docente' }, [el('div', { texto: p.correo || 'Sin correo' }), el('small', { texto: p.telefono || 'Sin teléfono' })]),
-        el('td', null, [resumenAsignaciones(p.id), el('button', {
+        el('td', null, esPersonal(p) ? [resumenAsignaciones(p.id), el('button', {
           clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Asignar materias y salones',
           onclick: function () { abrirAsignacionesDocente(zonaAsignar, p); }
-        })]),
+        })] : [el('span',{texto:'Sin asignaciones docentes'})]),
         el('td', null, [el('details', { clase: 'roles-docente' }, [
           el('summary', { texto: 'Permisos de la cuenta' })
         ].concat(celdasRoles))]),
@@ -179,8 +198,8 @@
       return fila;
     });
 
-    var cab = ['Profesor', 'Contacto', 'Materias y salones', 'Permisos', 'Estado'];
-    var buscar = el('input', { type: 'search', placeholder: 'Buscar profesor, materia o salón…', 'aria-label': 'Buscar profesor, materia o salón' });
+    var cab = ['Nombre', 'Contacto', 'Materias y salones', 'Permisos', 'Estado'];
+    var buscar = el('input', { type: 'search', placeholder: 'Buscar nombre, correo, materia o salón…', 'aria-label': 'Buscar profesor, materia o salón' });
     var contador = el('span', { clase: 'bloque-ayuda', texto: filas.length + ' cuenta(s)' });
     buscar.addEventListener('input', function () {
       var termino = buscar.value.trim().toLocaleLowerCase('es');
@@ -194,8 +213,9 @@
     return el('section', { clase: 'bloque listado-profesores' }, [
       el('h2', { texto: 'Profesores y materias que imparten' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Consulte qué materias imparte cada profesor y qué salones atiende. Use «Asignar materias y salones» para agregar varias materias y grupos; abra «Permisos de la cuenta» para cambiar sus roles.' }),
-      el('div', { clase: 'herramientas-profesores' }, [buscar, contador, el('label', { clase: 'bloque-ayuda' }, [verInactivos, ' Mostrar cuentas dadas de baja'])]),
-      tabla(cab, filas, 'No hay cuentas activas. Marque «Mostrar cuentas dadas de baja» para verlas.'),
+      el('div', { clase: 'herramientas-profesores' }, [buscar, contador]),
+      filtros,
+      tabla(cab, filas, 'No hay cuentas en esta categoría.'),
       zonaAsignar
     ]);
   }
@@ -582,7 +602,7 @@
   function seccionAsignaciones() {
     // Se ofrecen todas las cuentas activas que no sean solo de estudiante; al asignar se les da el rol Profesor si no lo tienen.
     var profesores = datos.perfiles.filter(function (p) {
-      return p.activo !== false && (tieneRol(p.id, 'profesor') || !tieneRol(p.id, 'estudiante'));
+      return p.activo !== false && esPersonal(p);
     });
     // La misma persona no debe aparecer dos veces (p. ej. «samuel ortega» y «Samuel Ortega»).
     // Se compara el nombre sin tildes, sin mayúsculas y con espacios simples. De cada grupo se
