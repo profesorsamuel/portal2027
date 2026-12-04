@@ -96,7 +96,7 @@
       var sel = el('select', { clase: 'tipo-select', 'aria-label': 'Tipo de nota de apreciación', disabled: ev.bloqueada || S.cerrado }, opciones);
       sel.value = ev.tipo || '';
       sel.addEventListener('change', function () { cambiarTipo(ev, sel); });
-      rotulo = ev.semana ? el('div', { clase: 'col-rotulo', texto: 'Apreciación ' + ev.semana + (semanaActiva(ev) ? ' ✓' : ''), title: semanaActiva(ev) ? 'Semana activa: hoy cae dentro de sus fechas' : null }) : sel;
+      rotulo = ev.semana ? el('div', { clase: 'col-rotulo', texto: 'Apreciación ' + ((S.evals.filter(function(x){return x.categoria==='apreciacion' && x.semana && !x.eliminada_en;}).findIndex(function(x){return x.id===ev.id;}))+1) + (semanaActiva(ev) ? ' ✓' : ''), title: semanaActiva(ev) ? 'Semana activa: hoy cae dentro de sus fechas' : null }) : sel;
     }
     return el('th', { scope: 'col', title: rotuloTema(), clase: 'col-eval' + (ev.oculta ? ' col-oculta' : '') }, [
       rotulo,

@@ -103,7 +103,7 @@
     // Cada clase de la planificación debe tener su columna de apreciación (la restaura o la crea si falta).
     {
       var asg = await db.rpc('portal2027_asegurar_semanas_plan', { p_asignacion: asigId, p_trimestre: trId });
-      if (asg.error) { console.warn('No se pudieron asegurar las semanas de la planificación (¿falta ejecutar 0041/0042?):', asg.error.message); }
+      if (asg.error) { throw asg.error; }
     }
     var r = await Promise.all([
       todas(function () {
@@ -140,7 +140,7 @@
     try {
       var pl = await todas(function () { return db.from('portal2027_plan_clases').select('evaluacion_id,numero').eq('asignacion_id', asigId).eq('trimestre_id', trId).is('eliminada_en', null).order('id'); });
       plSemanasActivas = pl;
-      pl.forEach(function (p) { if (p.evaluacion_id) { S.planEv[p.evaluacion_id] = p.numero; } });
+      pl.forEach(function (p) { if (p.evaluacion_id) { if (!S.planEv[p.evaluacion_id]) S.planEv[p.evaluacion_id] = p.numero; } });
     } catch (e) { /* si la planificación no está instalada, no hay columnas ligadas */ }
     // La planificación es la fuente de verdad para las apreciaciones semanales.
     // No mostrar columnas semanales heredadas, duplicadas o sin clase activa.
@@ -535,7 +535,7 @@
       // Desde la Planificación: abre directamente el desglose de la semana pedida.
       var semPedida = Number(params.get('semana'));
       if (semPedida) {
-        var evSem = S.evals.filter(function (e) { return e.categoria === 'apreciacion' && e.semana === semPedida && !e.eliminada_en; })[0];
+        var evSem = S.evals.filter(function (e) { return e.categoria === 'apreciacion' && (e.semana === semPedida || S.planEv[e.id] === semPedida || (semPedida >= 3 && semPedida <= 11 && semPedida % 2 === 1 && e.semana === semPedida-1)) && !e.eliminada_en; })[0];
         if (evSem) { abrirDesglose(evSem); }
         else { aviso('La apreciación de la Clase ' + semPedida + ' no está en esta libreta.', 'error'); }
       }

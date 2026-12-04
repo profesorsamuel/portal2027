@@ -78,7 +78,7 @@
       grupo.appendChild(el('strong', { texto: M.ETIQUETAS[c] + ':' }));
       evals.forEach(function(e, i) {
         var visible = estaVisible(e);
-        var nombre = c === 'apreciacion' ? 'A' + (e.semana || i + 1) : c === 'ejercicio_escrito' ? 'E' + (i + 1) : 'Ex' + (i + 1);
+        var nombre = c === 'apreciacion' ? 'A' + (i + 1) : c === 'ejercicio_escrito' ? 'E' + (i + 1) : 'Ex' + (i + 1);
         var check = el('input', { type: 'checkbox', checked: visible, 'aria-label': 'Mostrar columna ' + nombre });
         check.addEventListener('change', function() {
           if (check.checked && e.oculta) { S.verOcultas = true; }
