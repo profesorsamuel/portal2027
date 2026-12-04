@@ -498,6 +498,7 @@
 
     function dibujarImportacion() {
       zonaImport.textContent = '';
+      zonaImport.appendChild(el('summary', { texto: 'Importar estudiantes desde Excel' }));
       var entrada = el('input', { type: 'file', accept: '.xlsx,.xls,.csv', 'aria-label': 'Archivo de Excel' });
       var fotosExcel = el('input',{type:'file',accept:'image/*',multiple:true});
       var vista = el('div', { clase: 'vista-previa' });
@@ -848,7 +849,7 @@
       var botonesSalones = [];
       gruposLista.forEach(function (g) {
         var total = matAnio.filter(function (m) { return grupoDe(m) === g; }).length;
-        var boton = el('button', { type: 'button', role: 'tab', clase: 'pestana', texto: g + ' (' + total + ')', 'aria-selected': 'false' });
+        var boton = el('button', { type: 'button', role: 'tab', clase: 'pestana', 'aria-selected': 'false' }, [el('strong', { texto: g }), el('small', { texto: total + (total === 1 ? ' estudiante' : ' estudiantes') })]);
         boton.addEventListener('click', function () { salonElegido = g; detalle.textContent = ''; pintar(); });
         botonesSalones.push({ grupo: g, boton: boton });
         pestanasSalones.appendChild(boton);
@@ -961,7 +962,7 @@
             detalle.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           } });
           return el('tr', null, [
-            el('td', { texto: e.codigo }), el('td', { texto: nombreEst(e) }), el('td', { texto: textoSexo(e.sexo) }),
+            el('td', { clase: 'codigo-estudiante', title: e.codigo, texto: e.codigo }), el('td', { texto: nombreEst(e) }), el('td', { texto: textoSexo(e.sexo) }),
             el('td', { texto: m.salon ? m.salon.nombre : '' }), el('td', { texto: m.estado }),
             el('td', null, [el('div', { texto: e.correo_estudiante || 'Sin correo' }), el('small', { texto: e.telefono_estudiante || 'Sin teléfono' })]),
             el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), el('small', { texto: e.telefono_acudiente || 'Sin teléfono' })]),
@@ -1025,7 +1026,7 @@
       var e = m.estudiante;
       return el('tr', null, [
         el('td', { texto: String(m.salon.anio ? m.salon.anio.anio : '') }), el('td', { texto: m.salon.nombre }),
-        el('td', { texto: e.codigo }), el('td', { texto: nombreEst(e) }),
+        el('td', { clase: 'codigo-estudiante', title: e.codigo, texto: e.codigo }), el('td', { texto: nombreEst(e) }),
         el('td', null, [el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Foto', onclick: function () {
           detalle.textContent = '';
           detalle.appendChild(el('h3', { texto: 'Foto de ' + nombreEst(e) }));
