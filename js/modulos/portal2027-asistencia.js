@@ -13,7 +13,7 @@
   var S = {
     info: null, asig: null, trimestres: [], trimestreId: null,
     estados: [], sesiones: [], mats: [], asist: {},   // asist: sesionId|matId -> {estado, version}
-    buscar: '', plan: [], claseSel: null, horarioDias: [], horarioAviso: '', calendarioSemana: null
+    buscar: '', plan: [], semanasPlan: [], claseSel: null, horarioDias: [], horarioAviso: '', calendarioSemana: null
   };
   var barra = null;
   var zonaTabla = null;
@@ -63,7 +63,17 @@
   function sesionPorId(id) { return S.sesiones.filter(function (s) { return s.id === id; })[0]; }
   function estadoPorCodigo(c) { return S.estados.filter(function (e) { return e.codigo === c; })[0]; }
   // Con una clase de la planificación elegida solo cuentan las sesiones cuya fecha cae dentro de sus fechas.
-  function claseDePlan(id) { return S.plan.filter(function (c) { return c.id === id; })[0] || null; }
+  function agruparPlan(semanas) {
+    var completo = semanas.length === 13 && semanas.every(function(c,i){return Number(c.numero)===i+1;});
+    if (!completo) return semanas.map(function(c){return Object.assign({},c,{etiqueta:'Semana '+c.numero,semanas:[c]});});
+    return [[1],[2,3],[4,5],[6,7],[8,9],[10,11],[12],[13]].map(function(nums,i){
+      var filas=nums.map(function(n){return semanas[n-1];}), primero=filas[0];
+      return Object.assign({},primero,{semanas:filas,fecha_fin:filas[filas.length-1].fecha_fin,
+        etiqueta:i<6?'Apreciación '+(i+1)+' · Semana'+(nums.length>1?'s ':' ')+nums.join(' y '):i===6?'Repaso general · Semana 12':'Examen trimestral · Semana 13',
+        tema:filas.map(function(c){return c.tema;}).join(' / '), sinApreciacion:i>=6});
+    });
+  }
+  function claseDePlan(id) { return S.plan.find(function(c){return c.id===id || c.semanas.some(function(w){return w.id===id;});}) || null; }
   function claseSeleccionada() { return claseDePlan(S.claseSel); }
   function claseDeHoy() { var h = hoy(); return S.plan.filter(function (c) { return h >= c.fecha_inicio && h <= c.fecha_fin; })[0] || null; }
   function activas() {
@@ -127,6 +137,8 @@
       S.plan = await consultar(db.from('portal2027_plan_clases').select('id,numero,tema,fecha_inicio,fecha_fin')
         .eq('asignacion_id', S.asig.id).eq('trimestre_id', S.trimestreId).is('eliminada_en', null).order('fecha_inicio').order('numero'));
     } catch (e) { S.plan = []; }   // sin la migración 0029 la asistencia funciona completa, sin filtro por clase
+    S.semanasPlan = S.plan;
+    S.plan = agruparPlan(S.semanasPlan);
     if (S.claseSel !== 'todo' && !claseDePlan(S.claseSel)) {
       var hoyC = claseDeHoy();
       S.claseSel = hoyC ? hoyC.id : 'todo';
@@ -151,13 +163,17 @@
     var caja = el('section', { clase:'asis-calendario' });
     var titulo = el('strong', { texto:'Calendario de asistencia · días de la materia' });
     var subtitulo = el('p', { clase:'asis-cal-ayuda', texto:S.horarioAviso || 'Seleccione un día de clase para completar la fecha de la nueva sesión. No se guarda hasta pulsar Agregar sesión.' });
-    var semana = S.calendarioSemana || lunesDe(hoy());
+    var semana = S.calendarioSemana || lunesDe(inputFecha.value || hoy());
+    if (clase && (sumarDias(semana,4)<clase.fecha_inicio || semana>clase.fecha_fin)) semana=lunesDe(clase.fecha_inicio);
     var dias = el('div', { clase:'asis-cal-dias' });
     var rango = el('span');
     var anterior = el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'← Anterior',onclick:function(){semana=sumarDias(semana,-7);S.calendarioSemana=semana;pintar();}});
     var siguiente = el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'Siguiente →',onclick:function(){semana=sumarDias(semana,7);S.calendarioSemana=semana;pintar();}});
     var botonHoy = el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'Hoy',onclick:function(){semana=lunesDe(hoy());S.calendarioSemana=semana;pintar();}});
     function pintar() {
+      anterior.disabled=!!clase && sumarDias(semana,-3)<clase.fecha_inicio;
+      siguiente.disabled=!!clase && sumarDias(semana,7)>clase.fecha_fin;
+      botonHoy.disabled=!!clase && (hoy()<clase.fecha_inicio || hoy()>clase.fecha_fin);
       dias.textContent=''; rango.textContent=fechaTexto(semana)+' al '+fechaTexto(sumarDias(semana,4));
       ['Lunes','Martes','Miércoles','Jueves','Viernes'].forEach(function(nombre,i){
         var fecha=sumarDias(semana,i), bloques=S.horarioDias.filter(function(h){return Number(h.dia)===i+1;});
@@ -598,7 +614,7 @@
     var selTrim = el('select', { 'aria-label': 'Trimestre' }, S.trimestres.map(function (t) {
       return el('option', { value: t.id, texto: 'Trimestre ' + t.numero, selected: t.id === S.trimestreId });
     }));
-    selTrim.addEventListener('change', function () { S.trimestreId = selTrim.value; S.claseSel = null; recargar(); });
+    selTrim.addEventListener('change', function () { S.trimestreId = selTrim.value; S.claseSel = null; S.calendarioSemana = null; recargar(); });
     var trimestreActual = S.trimestres.find(function (t) { return t.id === S.trimestreId; });
     var textoPeriodo = trimestreActual && trimestreActual.fecha_inicio && trimestreActual.fecha_fin
       ? 'Trimestre ' + trimestreActual.numero + ' · Comienza: ' + fechaTexto(trimestreActual.fecha_inicio) + ' · Termina: ' + fechaTexto(trimestreActual.fecha_fin)
@@ -615,33 +631,36 @@
     // Clase de la planificación (filtra las sesiones por sus fechas)
     var cSel = claseSeleccionada();
     var hoyTxt = hoy();
-    var selClase = el('select', { 'aria-label': 'Clase' }, [el('option', { value: 'todo', texto: 'Todo el trimestre', selected: !cSel })].concat(S.plan.map(function (c) {
+    var selClase = el('select', { 'aria-label': 'Apreciación o período' }, [el('option', { value: 'todo', texto: 'Todo el trimestre', selected: !cSel })].concat(S.plan.map(function (c) {
       var act = hoyTxt >= c.fecha_inicio && hoyTxt <= c.fecha_fin;
       return el('option', { value: c.id, selected: !!cSel && cSel.id === c.id,
-        texto: (act ? '✓ ' : '') + 'Clase ' + c.numero + ' · ' + c.tema + ' (' + fechaTexto(c.fecha_inicio).slice(0, 5) + ' al ' + fechaTexto(c.fecha_fin).slice(0, 5) + ')' });
+        texto: (act ? '✓ ' : '') + c.etiqueta + ' (' + fechaTexto(c.fecha_inicio).slice(0, 5) + ' al ' + fechaTexto(c.fecha_fin).slice(0, 5) + ')' });
     })));
-    selClase.addEventListener('change', function () { S.claseSel = selClase.value; dibujar(); });
+    selClase.addEventListener('change', function () { S.claseSel = selClase.value; S.calendarioSemana = null; dibujar(); });
     var banner = null;
     if (cSel) {
       var esActiva = hoyTxt >= cSel.fecha_inicio && hoyTxt <= cSel.fecha_fin;
       var totalSes = S.sesiones.filter(function (s) { return !s.eliminada_en; }).length;
       banner = el('p', { clase: 'mensaje ok' }, [
-        (esActiva ? '✓ ' : '') + 'Clase ' + cSel.numero + ' · ' + cSel.tema + ' · del ' + fechaTexto(cSel.fecha_inicio) + ' al ' + fechaTexto(cSel.fecha_fin) +
-          '. Se muestran ' + activas().length + ' de ' + totalSes + ' sesiones y los conteos son solo de esta clase. ',
-        el('a', { href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&semana=' + cSel.numero, texto: 'Apreciación de esta semana' }),
+        (esActiva ? '✓ ' : '') + cSel.etiqueta + ' · ' + cSel.tema + ' · del ' + fechaTexto(cSel.fecha_inicio) + ' al ' + fechaTexto(cSel.fecha_fin) +
+          '. Se muestran ' + activas().length + ' de ' + totalSes + ' sesiones y los conteos son solo de este período. ',
+        cSel.sinApreciacion ? null : el('a', { href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&semana=' + cSel.numero, texto: 'Apreciación del bloque' }),
         ' · ',
         el('a', { href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId), texto: 'Planificación' })
       ]);
     } else if (S.plan.length) {
-      banner = el('p', { clase: 'mensaje info', texto: 'Se muestran todas las sesiones del trimestre. Elija una clase para ver solo su semana.' });
+      banner = el('p', { clase: 'mensaje info', texto: 'Se muestran todas las sesiones del trimestre. Elija una apreciación o período para filtrar las sesiones.' });
     }
 
     // Nueva sesión
     var fechaIni = hoyTxt;
     if (cSel && !(hoyTxt >= cSel.fecha_inicio && hoyTxt <= cSel.fecha_fin)) { fechaIni = cSel.fecha_inicio; }
+    if(cSel && S.calendarioSemana){var wActual=cSel.semanas.find(function(w){return sumarDias(S.calendarioSemana,4)>=w.fecha_inicio && S.calendarioSemana<=w.fecha_fin;}); if(wActual) fechaIni=wActual.fecha_inicio;}
     var inFecha = el('input', { type: 'date', value: fechaIni, min: cSel && cSel.fecha_inicio, max: cSel && cSel.fecha_fin, required: true });
+    var selSemana = el('select', {'aria-label':'Semana'}, (cSel ? cSel.semanas : []).map(function(w){return el('option',{value:w.id,texto:'Semana '+w.numero+' · '+w.tema,selected:fechaIni>=w.fecha_inicio && fechaIni<=w.fecha_fin});}));
+    selSemana.addEventListener('change',function(){var w=cSel.semanas.find(function(x){return x.id===selSemana.value;}); if(w){S.calendarioSemana=lunesDe(w.fecha_inicio); dibujar();}});
     var inBloque = el('input', { type: 'number', min: '1', max: '12', value: '1', 'aria-label': 'Bloque' });
-    var inDesc = el('input', { type: 'text', maxlength: '120', placeholder: 'Descripción (opcional)', value: cSel ? cSel.tema : '' });
+    var inDesc = el('input', { type: 'text', maxlength: '120', placeholder: 'Descripción (opcional)', value: cSel ? (cSel.semanas.find(function(w){return fechaIni>=w.fecha_inicio && fechaIni<=w.fecha_fin;}) || cSel).tema.slice(0,120) : '' });
     var formNueva = el('form', { clase: 'formulario-fila', novalidate: true }, [
       el('label', null, ['Fecha', inFecha]), el('label', null, ['Bloque', inBloque]), el('label', null, ['Descripción', inDesc]),
       el('button', { clase: 'boton boton-secundario', type: 'submit', texto: 'Agregar sesión' })
@@ -651,7 +670,7 @@
       var bloque = Number(inBloque.value);
       if (!inFecha.value) { aviso('Elija la fecha de la sesión.', 'error'); return; }
       if (cSel && (inFecha.value < cSel.fecha_inicio || inFecha.value > cSel.fecha_fin)) {
-        aviso('La fecha debe estar dentro de la Clase ' + cSel.numero + ' (' + fechaTexto(cSel.fecha_inicio) + ' al ' + fechaTexto(cSel.fecha_fin) + '). Para otras fechas elija «Todo el trimestre».', 'error'); return;
+        aviso('La fecha debe estar dentro de ' + cSel.etiqueta + ' (' + fechaTexto(cSel.fecha_inicio) + ' al ' + fechaTexto(cSel.fecha_fin) + '). Para otras fechas elija «Todo el trimestre».', 'error'); return;
       }
       if (!(bloque >= 1 && bloque <= 12) || Math.floor(bloque) !== bloque) { aviso('El bloque debe ser un número de 1 a 12.', 'error'); return; }
       crearSesionConPresentes({ p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_fecha: inFecha.value, p_bloque: bloque, p_descripcion: inDesc.value });
@@ -698,7 +717,7 @@
     var cuerpo = el('div', { clase: 'asistencia-cuerpo secciones' }, [
       el('section', { clase: 'bloque' }, [
         el('h2', { texto: 'Nueva sesión' }),
-        el('div', { clase: 'formulario-fila' }, [el('label', null, ['Trimestre', selTrim]), el('label', null, ['Clase', selClase]), el('label', null, ['Estudiante', buscar]), btnHist, btnPap, btnRec]),
+        el('div', { clase: 'formulario-fila' }, [el('label', null, ['Trimestre', selTrim]), el('label', null, ['Apreciación o período', selClase]), cSel ? el('label', null, ['Semana', selSemana]) : null, el('label', null, ['Estudiante', buscar]), btnHist, btnPap, btnRec]),
         avisoPeriodo,
         banner,
         crearCalendarioAsistencia(inFecha, cSel),
