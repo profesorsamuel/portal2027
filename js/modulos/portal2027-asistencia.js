@@ -159,10 +159,10 @@
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   }
   function lunesDe(fecha) { var p=fecha.split('-').map(Number), d=new Date(p[0],p[1]-1,p[2]); return sumarDias(fecha,-((d.getDay()+6)%7)); }
-  function crearCalendarioAsistencia(inputFecha, clase) {
+  function crearCalendarioAsistencia(inputFecha, clase, abrirDia) {
     var caja = el('section', { clase:'asis-calendario' });
     var titulo = el('strong', { texto:'Calendario de asistencia · días de la materia' });
-    var subtitulo = el('p', { clase:'asis-cal-ayuda', texto:S.horarioAviso || 'Seleccione un día de clase para completar la fecha de la nueva sesión. No se guarda hasta pulsar Agregar sesión.' });
+    var subtitulo = el('p', { clase:'asis-cal-ayuda', texto:S.horarioAviso || 'Toque un día para abrir su asistencia. Si no existe sesión, se creará sin marcar estudiantes.' });
     var semana = S.calendarioSemana || lunesDe(inputFecha.value || hoy());
     if (clase && (sumarDias(semana,4)<clase.fecha_inicio || semana>clase.fecha_fin)) semana=lunesDe(clase.fecha_inicio);
     var dias = el('div', { clase:'asis-cal-dias' });
@@ -180,11 +180,11 @@
         var sesiones=S.sesiones.filter(function(s){return !s.eliminada_en && s.fecha===fecha;});
         var enClase=!clase || (fecha>=clase.fecha_inicio && fecha<=clase.fecha_fin);
         var estado=!bloques.length?'libre':sesiones.length?'registrada':fecha===hoy()?'hoy':fecha<hoy()?'atrasada':'pendiente';
-        var btn=el('button',{type:'button',clase:'asis-cal-dia asis-cal-'+estado,disabled:!bloques.length||!enClase,
+        var btn=el('button',{type:'button',clase:'asis-cal-dia asis-cal-'+estado,disabled:(!bloques.length && S.horarioDias.length>0 && !sesiones.length)||!enClase,
           title:!enClase?'Fuera de las fechas de la clase':nombre+' '+fechaTexto(fecha),
-          onclick:function(){inputFecha.value=fecha;inputFecha.dispatchEvent(new Event('change'));dias.querySelectorAll('.asis-cal-elegida').forEach(function(x){x.classList.remove('asis-cal-elegida');});btn.classList.add('asis-cal-elegida');}});
+          onclick:function(){inputFecha.value=fecha;inputFecha.dispatchEvent(new Event('change'));dias.querySelectorAll('.asis-cal-elegida').forEach(function(x){x.classList.remove('asis-cal-elegida');});btn.classList.add('asis-cal-elegida');abrirDia(fecha);}});
         btn.appendChild(el('span',{texto:nombre}));btn.appendChild(el('strong',{texto:fechaTexto(fecha).slice(0,5)}));
-        btn.appendChild(el('small',{texto:!bloques.length?'Sin clase':sesiones.length?sesiones.length+' registrada(s)':fecha===hoy()?'Hoy · pendiente':fecha<hoy()?'Sin registrar':bloques.length+' bloque(s)'}));
+        btn.appendChild(el('small',{texto:!bloques.length&&!S.horarioDias.length&&!sesiones.length?'Sin horario · abrir':!bloques.length&&!sesiones.length?'Sin clase':sesiones.length?sesiones.length+' registrada(s)':fecha===hoy()?'Hoy · pendiente':fecha<hoy()?'Sin registrar':bloques.length+' bloque(s)'}));
         if(inputFecha.value===fecha)btn.classList.add('asis-cal-elegida');
         dias.appendChild(btn);
       });
@@ -268,7 +268,7 @@
     function marca(tipo) { td.className = 'celda-asis' + (tipo ? ' asis-' + tipo : ''); }
     function pintar() {
       var texto = deseado === 'bien' ? 'Bien' : (deseado === 'mal' ? 'Mal' : null);
-      boton.textContent = texto || '—';
+      boton.textContent = deseado === 'bien' ? '5' : deseado === 'mal' ? '1' : '—';
       boton.className = 'asis-toque ' + (deseado ? 'est-' + deseado : 'est-vacio');
       boton.title = texto || 'Sin evaluar';
       boton.setAttribute('aria-label', 'Comportamiento de ' + nombreEst(mat.estudiante) + ' el ' + fechaTexto(ses.fecha) + ': ' + (texto || 'sin evaluar') + '.');
@@ -447,7 +447,7 @@
     var k = clave(ses.id, mat.id);
     var reg = S.asist[k];
     var deseado = reg ? reg.estado : null;
-    var ciclo = S.estados.filter(function (e) { return e.activo; }).map(function (e) { return e.codigo; });
+    var ciclo = ['presente','ausente','tardanza','justificada'].filter(function(c){return S.estados.some(function(e){return e.activo && e.codigo===c;});}); ciclo.push(null);
     var boton = el('button', { type: 'button', clase: 'asis-toque', disabled: ses.bloqueada });
     var td = el('div', { clase: 'celda-asis' }, [boton]);
     var temporizador = null, ocupado = false;
@@ -712,7 +712,7 @@
       return el('span', null, [el('strong', { texto: e.abreviatura }), ' = ' + e.etiqueta]);
     }));
 
-    leyenda.appendChild(el('span', { clase: 'leyenda-toque', texto: 'Casilla izquierda = asistencia (toque: P → A → T → J → P). Casilla derecha = comportamiento (toque: — → Bien → Mal → —; teclado: B, M, Supr, Enter baja, flechas). Las fechas nuevas empiezan con todos Presente y todos en Bien: solo toque a quien se porte mal.' }));
+    leyenda.appendChild(el('span', { clase: 'leyenda-toque', texto: 'Casilla izquierda = asistencia (toque: — → P → A → T → J → —). Casilla derecha = comportamiento (toque: — → Bien → Mal → —; teclado: B, M, Supr, Enter baja, flechas). Al abrir un día desde el calendario, las casillas comienzan sin marcar.' }));
 
     var cuerpo = el('div', { clase: 'asistencia-cuerpo secciones' }, [
       el('section', { clase: 'bloque' }, [
@@ -720,7 +720,19 @@
         el('div', { clase: 'formulario-fila' }, [el('label', null, ['Trimestre', selTrim]), el('label', null, ['Apreciación o período', selClase]), cSel ? el('label', null, ['Semana', selSemana]) : null, el('label', null, ['Estudiante', buscar]), btnHist, btnPap, btnRec]),
         avisoPeriodo,
         banner,
-        crearCalendarioAsistencia(inFecha, cSel),
+        crearCalendarioAsistencia(inFecha, cSel, async function(fecha){
+          if (S.abriendoDia) return;
+          var existe=S.sesiones.some(function(s){return !s.eliminada_en && s.fecha===fecha;});
+          if(existe){zonaTabla.scrollIntoView({block:'nearest'});return;}
+          if(fecha>hoy()){aviso('Fecha futura: puede preparar la sesión con Agregar sesión, pero no registrar asistencia todavía.','info');return;}
+          S.abriendoDia=true;
+          try {
+            var w=cSel && cSel.semanas.find(function(x){return fecha>=x.fecha_inicio && fecha<=x.fecha_fin;});
+            var r=await db.rpc('portal2027_crear_sesion',{p_asignacion:S.asig.id,p_trimestre:S.trimestreId,p_fecha:fecha,p_bloque:1,p_descripcion:w?w.tema.slice(0,120):''});
+            if(r.error)throw r.error;
+            await cargarAsistencia();dibujar();zonaTabla.scrollIntoView({block:'nearest'});
+          }catch(e){aviso('No se pudo abrir el día. '+textoError(e),'error');}finally{S.abriendoDia=false;}
+        }),
         formNueva
       ]),
       el('section', { clase: 'bloque' }, [
