@@ -400,6 +400,9 @@
     var cursor = t.fecha_inicio, dia = diaSemana(cursor);
     if (dia !== 1) cursor = moverDias(cursor, -(dia === 0 ? 6 : dia - 1));
     var n = 0, ocupadas = 0, libres = 0;
+    var totalSemanas = 0, cuenta = cursor;
+    while (cuenta <= t.fecha_fin && totalSemanas < 55) { totalSemanas++; cuenta = moverDias(cuenta, 7); }
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Semana 1: repaso y actualización. Ejercicios cada dos semanas de contenido, desde la semana 4. Penúltima semana: repaso general. Última semana: examen trimestral.' }));
     while (cursor <= t.fecha_fin && n < 55) {
       n++;
       var fin = moverDias(cursor, 4);
@@ -419,6 +422,10 @@
         el('span', { texto: fechaTexto(cursor) + ' — ' + fechaTexto(fin) }),
         el('span', { texto: !completa ? 'Fuera del período' : (c ? 'Clase ' + c.numero + ': ' + c.tema : 'Disponible') })
       ]);
+      if (completa) {
+        var etiqueta = n === 1 ? 'Repaso y actualización de datos' : n === totalSemanas ? 'Examen trimestral' : n === totalSemanas - 1 ? 'Repaso general' : n >= 4 && n % 2 === 0 ? 'Ejercicio ' + ((n - 2) / 2) + ' · ' + fechaConDia(cursor) : '';
+        if (etiqueta) tarjeta.appendChild(el('span', { clase: 'plan-cal-evaluacion' + (n >= 4 && n % 2 === 0 && n < totalSemanas - 1 ? ' plan-cal-ejercicio' : ''), texto: etiqueta }));
+      }
       cuadricula.appendChild(tarjeta);
       cursor = moverDias(cursor, 7);
     }
