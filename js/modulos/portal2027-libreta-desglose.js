@@ -134,7 +134,7 @@
         p_tardanza: n.descuento_tardanza, p_bono: n.bono_bien, p_minimo: n.minimo
       });
       if (r.error) { aviso('No se guardó. ' + P.traducirError(r.error), 'error'); guardar.disabled = false; return; }
-      var semanas = S.evals.filter(function (e) {
+      var semanas = (S.evals || []).filter(function (e) {
         return e.categoria === 'apreciacion' && e.semana_inicio && e.semana_fin && !e.bloqueada && !e.eliminada_en;
       });
       var actualizadas = 0, errores = [];
