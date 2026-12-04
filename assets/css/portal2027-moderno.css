@@ -1,0 +1,38 @@
+/* Tema institucional compartido. No modifica permisos ni datos. */
+@media screen {
+body:not([data-rol="administrador"]) {--tinta:#153e65;--tinta-suave:#1767a0;--papel:#eef3f9;--linea:#d6e2ee;--texto:#24364b;--texto-suave:#52677e;--foco:#1767a0;--radio:14px;--fuente-titulo:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--papel);font-family:var(--fuente-titulo);}
+body:not([data-rol="administrador"]) .identidad-panel{max-width:none;width:100%;padding:18px clamp(16px,4vw,56px);background:linear-gradient(115deg,#102e50,#176da0);color:white;gap:18px;min-height:90px}
+body:not([data-rol="administrador"]) .identidad-panel img{width:120px;height:auto;background:white;border-radius:10px;padding:7px}
+body:not([data-rol="administrador"]) .identidad-panel strong{color:white;font-size:clamp(20px,3vw,28px)}
+body:not([data-rol="administrador"]) .identidad-panel p{color:#dbeafe}
+body:not([data-rol="administrador"]) .portal{max-width:1500px;width:100%;padding:clamp(12px,2vw,28px);min-width:0}
+body:not([data-rol="administrador"]) .panel-cabecera{background:white;border:1px solid #d6e2ee;border-radius:16px;padding:clamp(15px,2vw,24px);margin-bottom:20px;box-shadow:0 5px 20px #183b6210}
+body:not([data-rol="administrador"]) :is(h1,h2,h3){font-family:var(--fuente-titulo)}
+body:not([data-rol="administrador"]) .bloque{border-radius:16px;border:1px solid #d6e2ee;box-shadow:0 4px 18px #183b620d;padding:clamp(14px,2vw,24px);min-width:0}
+body:not([data-rol="administrador"]) .bloque>h2{font-size:clamp(19px,2vw,25px);letter-spacing:-.025em;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #dce6ef}
+body:not([data-rol="administrador"]) .boton{border-radius:9px;min-height:40px;line-height:1.35}
+body:not([data-rol="administrador"]) .boton-secundario{border-color:#b5cde1;background:#f0f6fc;color:#174b73}
+body:not([data-rol="administrador"]) .boton-secundario:hover{background:#dcecf9}
+body:not([data-rol="administrador"]) .boton-principal{background:#1767a0;color:white}
+body:not([data-rol="administrador"]) .tabla-contenedor{overflow-x:auto;border:1px solid #d6e2ee;border-radius:12px;max-width:100%}
+body:not([data-rol="administrador"]) .tabla-datos th{background:#174b73;color:white;padding:12px 10px}
+body:not([data-rol="administrador"]) .tabla-datos td{border-bottom-color:#dce6ef;padding:10px}
+body:not([data-rol="administrador"]) .tabla-datos tbody tr:hover{background:#e8f2fc}
+body:not([data-rol="administrador"]) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){border-radius:9px;border-color:#b9ccdd;max-width:100%}
+body:not([data-rol="administrador"]) .acceso{border-radius:20px;box-shadow:0 12px 40px #183b621a}
+body:not([data-rol="administrador"]) .acceso-marca{background:linear-gradient(135deg,#102e50,#176da0)}
+body .registro-card{border-radius:18px;box-shadow:0 10px 35px #183b621a;overflow:hidden}
+body .registro-card .cabecera{background:linear-gradient(115deg,#102e50,#176da0);color:white;border-radius:12px;padding:20px}
+body .registro-card .cabecera :is(h1,h2,p){color:white}
+body .registro-card .seccion{border-radius:12px;border-color:#d6e2ee}
+.grupos-docente{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.grupo-docente{border:1px solid #d6e2ee;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #183b620b;min-width:0}
+.grupo-docente-cabecera{background:linear-gradient(115deg,#153e65,#176da0);color:white;padding:18px;display:grid;gap:4px}
+.grupo-docente-cabecera h3{color:white;font-size:26px;margin:0}
+.grupo-docente-cabecera p{color:#e5f1ff;overflow-wrap:anywhere}
+.grupo-docente-acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:14px}
+.grupo-docente-acciones .boton{display:flex;align-items:center;justify-content:center;white-space:normal;min-width:0;margin:0;padding:10px 6px}
+body[data-rol="administrador"] .listado-profesores .tabla-datos td{font-size:14px;vertical-align:middle;padding:14px 10px}
+body[data-rol="administrador"] .listado-profesores .tabla-datos input:not([type=checkbox]){min-width:130px}
+@media(max-width:650px){body:not([data-rol="administrador"]) .identidad-panel{padding:14px;gap:12px}body:not([data-rol="administrador"]) .identidad-panel img{width:92px}body:not([data-rol="administrador"]) .panel-cabecera .cabecera-acciones{flex-wrap:wrap}body:not([data-rol="administrador"]) .portal{padding:12px} }
+}
