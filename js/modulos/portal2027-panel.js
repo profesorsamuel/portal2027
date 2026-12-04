@@ -66,20 +66,17 @@
       sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Aún no tiene grupos asignados. Pida a la administración que se los asigne.' }));
       return sec;
     }
-    var tabla = el('table', { clase: 'tabla-datos' }, [
-      el('thead', null, [el('tr', null, ['Año', 'Grupo', 'Materia', ''].map(function (t) { return el('th', { scope: 'col', texto: t }); }))]),
-      el('tbody', null, filas.map(function (f) {
-        return el('tr', null, [el('td', { texto: String(f.anio) }), el('td', { texto: f.grupo }), el('td', { texto: f.materia + (f.profesor ? ' · ' + f.profesor : '') }),
-          el('td', null, [el('div', { clase: 'cabecera-acciones' }, [
+    sec.appendChild(el('div', { clase: 'grupos-docente' }, filas.map(function (f) {
+      return el('article', { clase: 'grupo-docente' }, [
+        el('header', { clase: 'grupo-docente-cabecera' }, [el('h3', { texto: f.grupo }), el('p', { texto: f.materia + ' · ' + f.anio + (f.profesor ? ' · ' + f.profesor : '') })]),
+        el('div', { clase: 'grupo-docente-acciones' }, [
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-horario.html', texto: 'Horario' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(f.id), texto: 'Libreta' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(f.id), texto: 'Planificación' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(f.id), texto: 'Asistencia' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-clases.html?asignacion=' + encodeURIComponent(f.id), texto: 'Clases' }),
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-seguimiento.html?asignacion=' + encodeURIComponent(f.id), texto: 'Seguimiento' })])])]);
-      }))
-    ]);
-    sec.appendChild(el('div', { clase: 'tabla-contenedor' }, [tabla]));
+            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-seguimiento.html?asignacion=' + encodeURIComponent(f.id), texto: 'Seguimiento' }) ])]);
+    })));
     return sec;
   }
 
