@@ -490,6 +490,30 @@
       return el('button', { type: 'button', clase: 'plan-pestana' + (pestañaPlan === op[0] ? ' activa' : ''), 'aria-pressed': pestañaPlan === op[0] ? 'true' : 'false', texto: op[1], onclick: function () { cambiarPestañaPlan(op[0]); } });
     }));
   }
+  async function prepararEjercicios(btn) {
+    if (S.cerrado) return;
+    btn.disabled = true;
+    try {
+      var t = S.trimestres.find(function(x){return x.id === S.trimestreId;});
+      var grupos = [S.asig].concat(S.hermanas || []);
+      var creados = 0;
+      for (var g of grupos) {
+        var cierre = await consultar(db.from('portal2027_cierres').select('cerrado').eq('asignacion_id',g.id).eq('trimestre_id',t.id).maybeSingle());
+        if (cierre && cierre.cerrado) continue;
+        var existentes = await consultar(db.from('portal2027_evaluaciones').select('tema,categoria').eq('asignacion_id',g.id).eq('trimestre_id',t.id).is('eliminada_en',null));
+        for (var i=1;i<=5;i++) {
+          var fecha = moverDias(t.fecha_inicio, (2*i+1)*7);
+          if (fecha > moverDias(t.fecha_fin,-7)) break;
+          var tema = 'Ejercicio '+i+' · '+fecha;
+          if (existentes.some(function(e){return e.categoria==='ejercicio_escrito' && e.tema===tema;})) continue;
+          await rpc('portal2027_crear_evaluacion',{p_asignacion:g.id,p_trimestre:t.id,p_categoria:'ejercicio_escrito',p_tema:tema,p_tipo:'Ejercicio escrito'});
+          creados++;
+        }
+      }
+      aviso('Columnas de ejercicios creadas: '+creados+'. Revise la libreta.','ok');
+    } catch(e) { aviso('No se completó la creación: '+textoError(e),'error'); }
+    finally { btn.disabled = S.cerrado; }
+  }
   function dibujar() {
     var previo = contenido.querySelector('.plan-cuerpo');
     if (previo) { previo.remove(); }
@@ -503,6 +527,7 @@
         el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Recargar', onclick: function () { recargar('Planificación recargada.'); } })
       ]), S.cerrado ? el('p', { clase: 'mensaje info', texto: 'Este trimestre está cerrado: la planificación no se puede cambiar.' }) : null]),
       navegacionPlan(),
+      el('button', {type:'button', clase:'boton boton-secundario', disabled:S.cerrado, texto:'Crear columnas de ejercicios en libreta', onclick:function(e){prepararEjercicios(e.currentTarget);}}),
       pestañaPlan === 'clases' ? calendarioSeguro() : null,
       pestañaPlan === 'clases' ? dibujarActiva() : null,
       pestañaPlan === 'clases' ? dibujarTabla() : null,
