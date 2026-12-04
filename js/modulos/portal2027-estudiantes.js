@@ -289,15 +289,18 @@
       await consultar(db.rpc('portal2027_guardar_foto_ruta',{p_estudiante:id,p_ruta:ruta}));
     }
     function registroIndividual() {
-      var panel = el('details', {open:true}, [el('summary',{texto:'Registrar estudiante desde el celular'})]);
-      var form = el('form'); var campos = {};
+      var panel = el('details', {open:true,clase:'registro-individual'}, [el('summary',{texto:'Registrar nuevo estudiante'})]);
+      var form = el('form',{clase:'registro-form'}); var campos = {};
+      function seccionRegistro(t){var bloque=el('div',{clase:'registro-grid'},[el('h3',{texto:t})]);form.appendChild(bloque);return bloque;}
+      var bloque=seccionRegistro('01 · Datos personales');
       [['apellidos','Apellidos'],['nombres','Nombres'],['cedula','Cédula'],['sexo','Sexo (F o M)'],['correo_estudiante','Correo'],['nombre_acudiente','Nombre del acudiente'],['telefono_acudiente','Teléfonos del acudiente'],['telefono_estudiante','Teléfono del estudiante (opcional)']].forEach(function(x,i){
-        var input = el('input',{type:i===4?'email':x[0].startsWith('telefono_')?'tel':'text',required:i<4,autocomplete:'off'}); campos[x[0]]=input; form.appendChild(el('label',null,[x[1],input]));
+        if(i===4) bloque=seccionRegistro('02 · Información de contacto');
+        var input = el('input',{type:i===4?'email':x[0].startsWith('telefono_')?'tel':'text',required:i<4,autocomplete:'off'}); campos[x[0]]=input; bloque.appendChild(el('label',null,[x[1],input]));
       });
       var grupo = el('select',{required:true}, existentes.salones.filter(function(g){return anios.some(function(a){return a.id===g.anio_id && a.anio===2027;});}).map(function(g){return el('option',{value:g.nombre,texto:g.nombre});}));
       var foto = el('input',{type:'file',accept:'image/*'}); var cam = el('input',{type:'file',accept:'image/*',capture:'user'});
       var boton = el('button',{type:'submit',clase:'boton',texto:'Guardar estudiante'}); var mensaje = crearAviso();
-      form.appendChild(el('label',null,['Salón 2027',grupo])); form.appendChild(el('label',null,['Foto de galería',foto])); form.appendChild(el('label',null,['Tomar foto',cam])); form.appendChild(boton); form.appendChild(mensaje);
+      bloque=seccionRegistro('03 · Información escolar y fotografía'); bloque.appendChild(el('label',null,['Salón 2027',grupo])); bloque.appendChild(el('label',null,['Foto de galería',foto])); bloque.appendChild(el('label',null,['Tomar foto',cam])); form.appendChild(boton); form.appendChild(mensaje);
       var codigo = null; var guardado = false;
       form.addEventListener('submit',async function(ev){ev.preventDefault(); boton.disabled=true;
         try {
