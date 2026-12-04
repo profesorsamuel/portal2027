@@ -1,0 +1,1 @@
+Reemplazar js/modulos/portal2027-asistencia.js y agregar tests/portal2027-asistencia-bloques.test.cjs. No requiere SQL. Tras publicar, Ctrl+F5. Cambio limitado al selector y calendario de asistencia; no cambia cálculos ni datos. Pruebas locales seleccionadas: 5; sin prueba en Supabase o navegador.
