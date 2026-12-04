@@ -231,10 +231,10 @@
     ]);
     zona.appendChild(sec);
 
-    var zonaImport = el('div', { clase: 'zona-importar' });
+    var zonaImport = el('details', { clase: 'zona-importar admin-herramienta' }, [el('summary', { texto: 'Importar estudiantes desde Excel' })]);
     var zonaLista = el('div', { clase: 'zona-lista' });
     sec.appendChild(zonaImport);
-    var zonaAccesos = el('div');
+    var zonaAccesos = el('details', { clase: 'admin-herramienta admin-accesos' }, [el('summary', { texto: 'Gestionar accesos y cédulas' })]);
     sec.appendChild(zonaAccesos);
     sec.appendChild(el('h3', { texto: 'Lista de estudiantes' }));
     sec.appendChild(zonaLista);
@@ -289,7 +289,7 @@
       await consultar(db.rpc('portal2027_guardar_foto_ruta',{p_estudiante:id,p_ruta:ruta}));
     }
     function registroIndividual() {
-      var panel = el('details', {open:true,clase:'registro-individual'}, [el('summary',{texto:'Registrar nuevo estudiante'})]);
+      var panel = el('details', {clase:'registro-individual'}, [el('summary',{texto:'Registrar nuevo estudiante'})]);
       var form = el('form',{clase:'registro-form'}); var campos = {};
       function seccionRegistro(t){var bloque=el('div',{clase:'registro-grid'},[el('h3',{texto:t})]);form.appendChild(bloque);return bloque;}
       var bloque=seccionRegistro('01 · Datos personales');
@@ -317,7 +317,7 @@
       }); panel.appendChild(form); sec.insertBefore(panel,zonaImport);
     }
     function inscripcionesPublicas() {
-      var panel=el('details',{},[el('summary',{texto:'Inscripciones desde el portal público'})]);
+      var panel=el('details',{clase:'admin-herramienta admin-inscripciones'},[el('summary',{texto:'Inscripciones desde el portal público'})]);
       var estado=el('p'), lista=el('div'), avisoLocal=crearAviso();
       async function actualizar(accion) {
         try {
@@ -816,7 +816,7 @@
       }));
       var buscar = el('input', { type: 'search', placeholder: 'Buscar por código o nombre', value: texto, 'aria-label': 'Buscar estudiante' });
       zonaLista.appendChild(el('div', { clase: 'formulario-fila' }, [el('label', null, ['Año', selAnio]), el('label', null, ['Buscar', buscar])]));
-      var pestanasSalones = el('div', { clase: 'pestanas', role: 'tablist', 'aria-label': 'Salones de estudiantes', style: 'display:flex;flex-wrap:wrap;gap:6px;margin:12px 0' });
+      var pestanasSalones = el('div', { clase: 'pestanas', role: 'tablist', 'aria-label': 'Salones de estudiantes' });
       zonaLista.appendChild(pestanasSalones);
       var resumenSalon = el('p', { clase: 'bloque-ayuda', 'aria-live': 'polite' });
       zonaLista.appendChild(resumenSalon);
