@@ -47,3 +47,8 @@
 /* Fechas visibles del trimestre en asistencia */
 .asistencia-periodo-trimestre{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:#edf5ff;border:1px solid #a9c9eb;border-radius:8px;padding:11px 14px;margin:10px 0;color:#163e65;font-size:14px}
 .asistencia-periodo-trimestre strong{font-weight:700}
+
+/* Controles táctiles diarios */
+.celda-doble .asis-toque{min-width:48px;min-height:48px;font-size:1.15rem}
+.asistencia-cuerpo .col-nombre{position:sticky;left:0;background:#fff;z-index:2}
+.asistencia-cuerpo .libreta-scroll{overflow-x:auto}
