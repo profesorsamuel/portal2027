@@ -154,3 +154,36 @@ body[data-rol="administrador"] .registro-individual .registro-grid:nth-child(3),
 body[data-rol="administrador"] [hidden]{display:none!important}
 @media(max-width:850px){body[data-rol="administrador"] .registro-individual .registro-form{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){body[data-rol="administrador"] .portal{padding:12px 10px 24px}body[data-rol="administrador"] .identidad-panel{padding:14px;gap:12px}body[data-rol="administrador"] .identidad-panel img{width:95px}body[data-rol="administrador"] .identidad-panel strong{font-size:19px}body[data-rol="administrador"] .panel-cabecera,body[data-rol="administrador"] section.bloque,body[data-rol="administrador"] .secciones-admin>section{padding:15px}body[data-rol="administrador"] .menu-secciones{flex-wrap:nowrap;overflow-x:auto}body[data-rol="administrador"] .menu-secciones button{flex:0 0 auto}body[data-rol="administrador"] .zona-lista{padding:12px}body[data-rol="administrador"] .zona-lista>.formulario-fila{grid-template-columns:1fr}body[data-rol="administrador"] .admin-herramienta> :not(summary){margin:12px;max-width:calc(100% - 24px)}body[data-rol="administrador"] .admin-herramienta>summary{padding:14px!important}}
+
+/* Administración: presentación final, accesible y adaptable */
+body[data-rol="administrador"] {font-family:system-ui,-apple-system,"Segoe UI",sans-serif; font-size:16px; background:#eef3f9; color:#24364b;}
+body[data-rol="administrador"] :is(h1,h2,h3){font-family:inherit;}
+body[data-rol="administrador"] .identidad-panel{display:flex;box-sizing:border-box;min-height:100px;background:linear-gradient(115deg,#102e50,#176da0);padding:20px clamp(16px,4vw,56px);}
+body[data-rol="administrador"] .identidad-panel strong{font-size:clamp(22px,3vw,30px);color:white;}
+body[data-rol="administrador"] .portal{box-sizing:border-box;width:100%;max-width:1500px;}
+body[data-rol="administrador"] .menu-secciones .pestana{font-size:15px;padding:12px 16px;min-height:46px;border-radius:10px;}
+body[data-rol="administrador"] .menu-secciones .pestana.activa{background:#1767a0;color:white;}
+body[data-rol="administrador"] .bloque{border-radius:18px;}
+body[data-rol="administrador"] .bloque-ayuda{font-size:14px;}
+body[data-rol="administrador"] :is(.admin-herramienta,.registro-individual)>summary{background:#edf5fc;color:#164e7a;display:flex;align-items:center;gap:12px;min-height:58px;box-sizing:border-box;}
+body[data-rol="administrador"] :is(.admin-herramienta,.registro-individual)>summary::before{content:'+';display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#d6e8f8;color:#165b8d;font-size:22px;flex:none;}
+body[data-rol="administrador"] :is(.admin-herramienta,.registro-individual)[open]>summary::before{content:'−';}
+body[data-rol="administrador"] .zona-lista>.formulario-fila{display:grid;grid-template-columns:minmax(100px,150px) minmax(0,1fr);gap:16px;align-items:end;}
+body[data-rol="administrador"] .zona-lista>.formulario-fila :is(input,select){width:100%;max-width:none;min-height:46px;font-size:16px;}
+body[data-rol="administrador"] .zona-lista .pestanas{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;border:0;margin:20px 0;}
+body[data-rol="administrador"] .zona-lista .pestanas .pestana{display:grid;gap:4px;text-align:center;place-items:center;padding:14px 8px;border:1px solid #d2e1ef;border-radius:12px;background:#f2f7fc;color:#164e7a;min-height:76px;}
+body[data-rol="administrador"] .zona-lista .pestanas .pestana strong{font-size:20px;}
+body[data-rol="administrador"] .zona-lista .pestanas .pestana small{font-size:12px;color:inherit;}
+body[data-rol="administrador"] .zona-lista .pestanas .pestana.activa{background:#1767a0;color:white;border-color:#1767a0;}
+body[data-rol="administrador"] .zona-lista table{font-size:14px;line-height:1.5;}
+body[data-rol="administrador"] .zona-lista th{font-size:12px;padding:12px 10px;background:#174b73;}
+body[data-rol="administrador"] .zona-lista td{padding:12px 10px;white-space:normal;}
+body[data-rol="administrador"] .zona-lista td.codigo-estudiante{max-width:125px;white-space:normal;overflow-wrap:anywhere;font-size:11px;}
+body[data-rol="administrador"] .zona-lista td small{font-size:12px;}
+body[data-rol="administrador"] .zona-lista td button,body[data-rol="administrador"] .boton{font-size:14px;min-height:40px;padding:8px 12px;}
+body[data-rol="administrador"] .zona-importar label,body[data-rol="administrador"] input[type=file]{font-size:14px;}
+body[data-rol="administrador"] input[type=file]::file-selector-button{background:#e1edf8;color:#164e7a;border:0;border-radius:7px;padding:10px;margin-right:10px;cursor:pointer;}
+body[data-rol="administrador"] :focus-visible{outline:3px solid #3888ca;outline-offset:2px;}
+@media(min-width:761px){body[data-rol="administrador"] .zona-lista table{min-width:1050px;}}
+@media(max-width:760px){body[data-rol="administrador"] .zona-lista>.formulario-fila{grid-template-columns:1fr;}body[data-rol="administrador"] .zona-lista .pestanas{grid-template-columns:repeat(3,minmax(0,1fr));}body[data-rol="administrador"] .zona-lista table.tabla-tarjetas{min-width:0;}body[data-rol="administrador"] .zona-lista td.codigo-estudiante{max-width:none;}body[data-rol="administrador"] .menu-secciones .pestana{font-size:14px;}}
+@media print{body[data-rol="administrador"] .identidad-panel{display:none;}}
