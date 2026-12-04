@@ -472,7 +472,7 @@
       }
     }
     sel.addEventListener('change', function () { aviso('', 'info'); cargar(); });
-    window.addEventListener('portal2027-ficha-actualizada', function(){ cargar(); });
+    if (typeof window.addEventListener === 'function') window.addEventListener('portal2027-ficha-actualizada', function(){ cargar(); });
     cont.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
     await cargar();
   };
