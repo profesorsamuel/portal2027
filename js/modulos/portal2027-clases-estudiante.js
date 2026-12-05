@@ -338,8 +338,11 @@
       palabras.forEach(function(w){var sp=el('span',{texto:w+' '}); spans.push(sp); cuerpo.appendChild(sp);});
       var normal = function(w){return w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');};
       var guardar = el('button',{type:'button',clase:'boton',texto:'Reintentar guardar',hidden:true});
-      async function enviar(){guardar.disabled=true; try {var r=await db.rpc('portal2027_guardar_lectura',resultado); if(r.error)throw r.error; estado.textContent=r.data.detalle+' · Guardada en la libreta'; guardar.hidden=true; await cargar();}catch(e){estado.textContent='No se guardó: '+(e.message||e);guardar.hidden=false;}finally{guardar.disabled=false;}}
+      async function enviar(){guardar.disabled=true; try {var r=await db.rpc('portal2027_guardar_lectura',resultado); if(r.error)throw r.error; estado.textContent=r.data.detalle+' · Guardada en la libreta'; guardar.hidden=true; iniciar.disabled=true; abrir.disabled=true; cerrar.onclick=function(){dialogo.close();cargar();};}catch(e){estado.textContent='No se guardó: '+(e.message||e);guardar.hidden=false;}finally{guardar.disabled=false;}}
       guardar.onclick=enviar;
+      var dialogo=el('dialog',{clase:'lectura-pantalla'});
+      var abrir=el('button',{type:'button',clase:'boton boton-principal',texto:'🎤 Comenzar lectura'});
+      var cerrar=el('button',{type:'button',clase:'boton',texto:'Volver a tareas'});
       var iniciar=el('button',{type:'button',clase:'boton boton-principal',texto:'🎤 Comenzar lectura'});
       var detener=el('button',{type:'button',clase:'boton',texto:'Finalizar lectura',disabled:true});
       var leidas=0, correctas=0;
@@ -348,9 +351,13 @@
       iniciar.onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||!window.isSecureContext){estado.textContent='Abre el portal HTTPS en Chrome o Safari compatible.';return;} rec=new SR();rec.lang='es-PA';rec.continuous=true;rec.interimResults=true;inicio=0;leidas=0;correctas=0;activo=true;iniciar.disabled=true;detener.disabled=false;spans.forEach(function(s){s.style.background='';});
       rec.onresult=function(e){if(!activo)return;var voz=[];for(var i=0;i<e.results.length;i++)voz=voz.concat(e.results[i][0].transcript.trim().split(/\s+/));if(!inicio&&voz.length)inicio=Date.now();var p=0,c=0, marcas=[];voz.forEach(function(w){w=normal(w);if(!w||p>=palabras.length)return;for(var k=0;k<4&&p+k<palabras.length;k++){if(w===normal(palabras[p+k])){for(var j=0;j<k;j++)marcas[p+j]='red';p+=k;marcas[p++]='green';c++;return;}}});leidas=p;correctas=c;spans.forEach(function(s,i){s.style.background=marcas[i]==='green'?'#bbf7d0':marcas[i]==='red'?'#fecaca':'';});estado.textContent=p+' de '+palabras.length+' palabras reconocidas';if(p===palabras.length)finalizar();};
       rec.onerror=function(e){if(!activo)return;activo=false;iniciar.disabled=false;detener.disabled=true;estado.textContent='Micrófono: '+e.error+'. Intenta nuevamente.';};rec.onend=function(){if(activo){activo=false;iniciar.disabled=false;detener.disabled=true;estado.textContent='El reconocimiento se interrumpió. Intenta nuevamente.';}};try{rec.start();}catch(e){activo=false;iniciar.disabled=false;detener.disabled=true;estado.textContent=e.message;}};
-      box.append(cuerpo,iniciar,detener,estado,guardar);return box;
+      cerrar.onclick=function(){if(activo){activo=false;try{rec.abort();}catch(e){} iniciar.disabled=false;detener.disabled=true;}dialogo.close();};
+      dialogo.addEventListener('cancel',function(e){e.preventDefault();cerrar.click();});
+      abrir.onclick=function(){dialogo.showModal();iniciar.click();};
+      dialogo.append(el('header',{clase:'lectura-barra'},[cerrar,el('strong',{texto:t.titulo})]),cuerpo,el('footer',{clase:'lectura-controles'},[iniciar,detener,estado,guardar]));
+      box.append(abrir,dialogo);return box;
     }
-    function tarjetaTarea(t, matriculaId) {
+    function contenidoTarea(t, matriculaId) {
       if (/^FICHA2027:/.test(t.instrucciones || '')) {
         var b=el('button',{type:'button',clase:'boton',texto:'Completar mi información'});
         b.addEventListener('click',function(){window.location.hash='apartado-0';window.dispatchEvent(new Event('popstate'));});
@@ -371,6 +378,17 @@
       if (en) { hijos.push(vistaEntrega(en)); }
       if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId)); }
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
+    }
+
+    function tarjetaTarea(t, matriculaId) {
+      var contenido=contenidoTarea(t,matriculaId);
+      var estado=estadoTarea(t.entrega);
+      var detalle=el('details',{clase:'tarea-desplegable'},[
+        el('summary',null,[el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
+      ]);
+      var cuerpo=el('ul',{clase:'tarea-contenido'},[contenido]);
+      detalle.appendChild(cuerpo);
+      return el('li',{clase:'tarea-fila'},[detalle]);
     }
 
     function resumirPendientes(datos) {
