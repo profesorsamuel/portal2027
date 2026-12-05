@@ -263,3 +263,11 @@ input, select, textarea {
 .portal-aviso-cerrar { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: .4rem .6rem; border: 1px solid currentColor; border-radius: 7px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .portal-aviso-cerrar:is(:hover, :focus-visible, :active) { background: rgba(255, 255, 255, .6); }
 @media (max-width: 480px) { .portal-dialogo { padding: 1rem; } .portal-dialogo-acciones .boton { flex: 1 1 auto; } }
+
+/* Contactos y datos pendientes */
+.formulario-ficha label.ficha-pendiente { color: #b91c1c; }
+.formulario-ficha label.ficha-pendiente input { border: 2px solid #dc2626; background: #fff1f2; }
+.contacto-invalido { color: #b91c1c; font-weight: 600; }
+.contacto-linea { display: flex; flex-wrap: wrap; gap: .35rem; margin: .25rem 0; }
+.contacto-linea a { display: inline-block; padding: .35rem .5rem; border: 1px solid currentColor; border-radius: .4rem; color: #166534; text-decoration: none; }
+.contacto-linea a[href^="tel:"] { color: #17547a; }
