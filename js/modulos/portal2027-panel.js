@@ -210,7 +210,8 @@
   // Panel del estudiante: menú de botones grandes; solo se ve la sección que se toca.
   var MENU_ESTUDIANTE = [
     { titulo: 'Mi información', icono: '👤', texto: 'Mis datos de contacto y mi foto' },
-    { titulo: 'Mis notas y ejercicios', icono: '📊', texto: 'Notas, ejercicios virtuales y asistencia' },
+    { titulo: 'Mis notas y asistencia', icono: '📊', texto: 'Consulta tus calificaciones y asistencia' },
+    { titulo: 'Mi horario y actividades', icono: '📅', texto: 'Tu agenda y avisos escolares' },
     { titulo: 'Mis clases y tareas', icono: '📚', texto: 'Tareas y materiales de mis clases' }
   ];
 
@@ -264,7 +265,7 @@
       rejilla.hidden = true;
       barra.hidden = false;
       tituloActual.textContent = it.titulo;
-      if (empujar && P.actividad) { if(it.titulo === 'Mis notas y ejercicios') P.actividad.registrar('notas'); if(it.titulo === 'Mis clases y tareas') P.actividad.registrar('tareas'); }
+      if (empujar && P.actividad) { if(it.titulo === 'Mis notas y asistencia') P.actividad.registrar('notas'); if(it.titulo === 'Mis clases y tareas') P.actividad.registrar('tareas'); }
       if (empujar) { try { window.history.pushState({ est: id }, '', '#apartado-' + id); } catch (e) { /* sin historial */ } }
       window.scrollTo({ top: 0 });
     }
@@ -273,8 +274,11 @@
       if (m) { abrir(Number(m[1]), false); } else { mostrarMenu(); }
     }
     volver.addEventListener('click', function () {
-      if (/^#apartado-/.test(window.location.hash || '')) { window.history.back(); }
-      else { mostrarMenu(); }
+      try { window.history.pushState({}, '', window.location.pathname + window.location.search); } catch (e) { /* sin historial */ }
+      mostrarMenu();
+      window.scrollTo({ top: 0 });
+      var primero = rejilla.querySelector('button');
+      if (primero) primero.focus({ preventScroll: true });
     });
     window.addEventListener('popstate', desdeHash);
 

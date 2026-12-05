@@ -408,7 +408,7 @@
         m.materiales.concat(m.tareas).forEach(function (x) { var id = x.clase_id || 'sin'; if (!grupos[id]) { grupos[id] = { id: id, numero: x.clase_numero, tema: x.clase_tema }; } });
         if (!Object.keys(grupos).length) { grupos.sin = { id: 'sin' }; }
         // La clase más reciente va primero; se abren las que tienen tareas por entregar.
-        var ids = Object.keys(grupos).sort(function (a, b) { return (grupos[b].numero || -1) - (grupos[a].numero || -1); });
+        var ids = Object.keys(grupos).sort(function (a, b) { return (grupos[a].numero || -1) - (grupos[b].numero || -1); });
         ids.forEach(function (id, pos) {
           var g = grupos[id];
           var materiales = m.materiales.filter(function (x) { return (x.clase_id || 'sin') === id; });
