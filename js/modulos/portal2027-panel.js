@@ -15,7 +15,7 @@
     contenido.appendChild(el('a', { clase: 'boton boton-secundario', href: P.rutaInicio(), texto: 'Volver al inicio' }));
   }
 
-  function cabecera(info) {
+  function cabecera(info, nombreEstudiante) {
     var otros = info.roles.filter(function (r) { return r !== rol; }).map(function (r) {
       return el('a', { clase: 'boton boton-secundario boton-chico', href: P.rutaPanel(r), texto: 'Panel de ' + P.ROLES[r].etiqueta.toLowerCase() });
     });
@@ -23,7 +23,7 @@
     return el('header', { clase: 'panel-cabecera' }, [
       el('div', null, [
         el('p', { clase: 'panel-centro', texto: 'C.E.B.G. El Jiral' }),
-        el('h1', { texto: 'Hola, ' + P.nombreCompleto(info.perfil) }),
+        el('h1', { texto: rol === 'estudiante' ? (nombreEstudiante ? 'Hola, ' + nombreEstudiante : 'Bienvenido al portal') : 'Hola, ' + P.nombreCompleto(info.perfil) }),
         el('p', { clase: 'panel-datos', texto: 'Panel de ' + P.ROLES[rol].etiqueta.toLowerCase() })
       ]),
       el('div', { clase: 'cabecera-acciones' }, otros.concat([salir]))
@@ -288,8 +288,15 @@
     if (info === null) { return; }
     if (info.error) { errorPantalla(info.error); return; }
 
+    var nombreEstudiante = '';
+    if (rol === 'estudiante') {
+      try {
+        var ficha = await P.db.from('portal2027_estudiantes').select('nombres,apellidos').eq('usuario_id', info.sesion.user.id).maybeSingle();
+        if (!ficha.error && ficha.data) nombreEstudiante = [ficha.data.nombres, ficha.data.apellidos].filter(Boolean).join(' ').trim();
+      } catch (e) { /* Nunca mostrar el nombre del perfil de autenticación como sustituto. */ }
+    }
     limpiar();
-    contenido.appendChild(cabecera(info));
+    contenido.appendChild(cabecera(info, nombreEstudiante));
     var zona = el('div', { clase: 'secciones' });
     contenido.appendChild(zona);
 
@@ -315,7 +322,10 @@
       }
       else {
         if(P.actividad) P.actividad.registrar('ingreso');
-        await P.renderEstudianteFicha(zona, info);
+        await P.renderEstudianteFicha(zona, info, function (nombre) {
+          var saludo = contenido.querySelector('.panel-cabecera h1');
+          if (saludo && nombre) saludo.textContent = 'Hola, ' + nombre;
+        });
         await P.renderEstudianteAcademico(zona, info);
         await P.renderEstudianteClases(zona, info);
         menuEstudiante(zona);

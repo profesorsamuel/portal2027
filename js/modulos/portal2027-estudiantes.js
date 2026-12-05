@@ -1071,7 +1071,7 @@
   }
 
   /* ================= ESTUDIANTE ================= */
-  async function renderEstudiante(zona, info) {
+  async function renderEstudiante(zona, info, alCargarNombre) {
     var sec = el('section', { clase: 'bloque' }, [el('h2', { texto: 'Mi información' })]);
     zona.appendChild(sec);
     var fichas = await consultar(db.from('portal2027_estudiantes')
@@ -1082,6 +1082,7 @@
       return;
     }
     var f = fichas[0];
+    if (fichas.length === 1 && typeof alCargarNombre === 'function') alCargarNombre(nombreEst(f));
     var mats = (f.matriculas || []).slice().sort(function (a, b) { return (b.anio ? b.anio.anio : 0) - (a.anio ? a.anio.anio : 0); });
     sec.appendChild(el('p', null, [el('strong', { texto: nombreEst(f) }), ' · Código ' + f.codigo]));
     sec.appendChild(textoTabla(['Año', 'Grupo', 'Estado'], mats.map(function (m) {
