@@ -245,7 +245,7 @@
     async function cargarBase() {
       var r = await Promise.all([
         consultar(db.from('portal2027_anios').select('id,anio,activo').order('anio', { ascending: false })),
-        todas(function () { return db.from('portal2027_estudiantes').select('id,codigo,nombres,apellidos,correo_estudiante,telefono_estudiante,nombre_acudiente,telefono_acudiente,usuario_id,sexo').order('id'); }),
+        todas(function () { return db.from('portal2027_estudiantes').select('id,codigo,nombres,apellidos,correo_estudiante,telefono_estudiante,nombre_acudiente,telefono_acudiente,usuario_id,sexo,direccion,fecha_nacimiento,foto_ruta').order('id'); }),
         todas(function () { return db.from('portal2027_matriculas').select('estudiante_id,anio_id,estado,salon_id').order('id'); }),
         consultar(db.from('portal2027_salones').select('id,anio_id,nombre'))
       ]);
@@ -253,6 +253,9 @@
       existentes = { estudiantes: r[1], matriculas: r[2], salones: r[3] };
     }
 
+    async function validarCedulas(filas) {
+      await consultar(db.rpc('portal2027_validar_cedulas_admin',{p_filas:filas.filter(function(f){return normCedula(f.cedula);}).map(function(f){return {codigo:f.codigo_estudiante,cedula:normCedula(f.cedula)};})}));
+    }
     // Envía códigos y cédulas a la función de servidor, de 200 en 200. No guarda la cédula en ninguna tabla.
     async function crearAccesosEnLotes(filas, alAvanzar) {
       var res = { creados: 0, actualizados: 0, errores: [], claves: [] };
@@ -308,6 +311,7 @@
           if (!codigo) codigo='REG2027-'+crypto.randomUUID();
           f.codigo_estudiante=codigo; f.grado=grupo.value.replace(/[^0-9]/g,''); f.seccion=grupo.value.replace(/[0-9]/g,''); f.anio_lectivo='2027'; f.estado='activo'; f.foto='';
           await cargarBase(); var resultado=analizar([f]); f=resultado.filas[0]; if(f.errores.length) throw new Error(f.errores.join('; '));
+          await validarCedulas([f]);
           var envio={}; COLUMNAS_BD.forEach(function(k){envio[k]=f[k];});
           await consultar(db.rpc('portal2027_importar_estudiantes',{p_filas:[envio]})); guardado=true;
           var acc=await crearAccesosEnLotes([{codigo:codigo,cedula:f.cedula}]); if(acc.errores.length) throw new Error('No se creó el acceso: '+acc.errores[0].detalle);
@@ -547,6 +551,7 @@
           });
           var conCedula = datosImportar.filas.filter(function (f) { return normCedula(f.cedula); })
             .map(function (f) { return { codigo: f.codigo_estudiante, cedula: f.cedula }; });
+          await validarCedulas(datosImportar.filas);
           var r = await db.rpc('portal2027_importar_estudiantes', { p_filas: envio });
           if (r.error) { throw r.error; }
           var d = r.data;
@@ -784,7 +789,7 @@
 
     /* ----- lista, invitación y foto ----- */
     var anioElegido = null;
-    var salonElegido = '7A';
+    var salonElegido = 'TODOS';
     var texto = '';
 
     // Cédula visible para la administración: se descifra en la base (solo admin) y se muestra en la lista.
@@ -843,28 +848,33 @@
         return ga.localeCompare(gb, 'es', { numeric: true }) || a.estudiante.apellidos.localeCompare(b.estudiante.apellidos, 'es');
       });
 
-      var gruposLista = ['7A', '7B', '7C', '8A', '8B', '8C', '9A', '9B', '9C'];
+      var idsAnio = new Set(matAnio.map(function(m){return m.estudiante.id;}));
+      var matriculados = matAnio.length;
+      existentes.estudiantes.forEach(function(e){if(!idsAnio.has(e.id)) matAnio.push({estudiante:e,salon:null,estado:'Sin matrícula en este año'});});
+      zonaLista.insertBefore(el('p',{clase:'bloque-ayuda',texto:'Total de fichas: '+existentes.estudiantes.length+' · Matriculados en el año: '+matriculados+' · Sin matrícula en el año: '+(existentes.estudiantes.length-matriculados)}),pestanasSalones);
+      try { var auditoria=await consultar(db.rpc('portal2027_auditar_cedulas')); auditoria.forEach(function(a){zonaLista.insertBefore(el('p',{clase:'mensaje error',texto:a}),pestanasSalones);}); } catch(err){zonaLista.insertBefore(el('p',{clase:'mensaje error',texto:'No se pudo auditar cédulas: '+err.message}),pestanasSalones);}
+      var gruposLista = ['TODOS','7A', '7B', '7C', '8A', '8B', '8C', '9A', '9B', '9C'];
       function grupoDe(m) { return m.salon ? String(m.salon.nombre || '').trim().toUpperCase() : 'Sin salón'; }
       matAnio.forEach(function (m) { var g = grupoDe(m); if (gruposLista.indexOf(g) === -1) { gruposLista.push(g); } });
       var botonesSalones = [];
       gruposLista.forEach(function (g) {
-        var total = matAnio.filter(function (m) { return grupoDe(m) === g; }).length;
+        var total = matAnio.filter(function (m) { return g === 'TODOS' || grupoDe(m) === g; }).length;
         var boton = el('button', { type: 'button', role: 'tab', clase: 'pestana', 'aria-selected': 'false' }, [el('strong', { texto: g }), el('small', { texto: total + (total === 1 ? ' estudiante' : ' estudiantes') })]);
         boton.addEventListener('click', function () { salonElegido = g; detalle.textContent = ''; pintar(); });
         botonesSalones.push({ grupo: g, boton: boton });
         pestanasSalones.appendChild(boton);
       });
-      if (!matAnio.some(function (m) { return grupoDe(m) === salonElegido; }) && matAnio.length) { salonElegido = grupoDe(matAnio[0]); }
+      if (salonElegido !== 'TODOS' && !matAnio.some(function (m) { return grupoDe(m) === salonElegido; }) && matAnio.length) { salonElegido = grupoDe(matAnio[0]); }
       function pintar() {
         cuerpo.textContent = '';
         botonesSalones.forEach(function (b) { b.boton.classList.toggle('activa', b.grupo === salonElegido); b.boton.setAttribute('aria-selected', String(b.grupo === salonElegido)); });
         var q = texto.trim().toLowerCase();
         var lista = matAnio.filter(function (m) {
-          return grupoDe(m) === salonElegido && (!q || m.estudiante.codigo.toLowerCase().indexOf(q) !== -1 || nombreEst(m.estudiante).toLowerCase().indexOf(q) !== -1);
+          return (salonElegido === 'TODOS' || grupoDe(m) === salonElegido) && (!q || m.estudiante.codigo.toLowerCase().indexOf(q) !== -1 || nombreEst(m.estudiante).toLowerCase().indexOf(q) !== -1);
         });
-        var totalSalon = matAnio.filter(function (m) { return grupoDe(m) === salonElegido; }).length;
+        var totalSalon = matAnio.filter(function (m) { return salonElegido === 'TODOS' || grupoDe(m) === salonElegido; }).length;
         resumenSalon.textContent = 'Salón ' + salonElegido + ' · ' + totalSalon + ' estudiantes' + (q ? ' · ' + lista.length + ' encontrados' : '');
-        var filas = lista.slice(0, 200).map(function (m) {
+        var filas = lista.map(function (m) {
           var e = m.estudiante;
           var cuenta = e.usuario_id ? 'Vinculada' : (e.correo_estudiante ? 'Sin cuenta' : 'Sin correo');
           var invitar = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Invitar', disabled: !!e.usuario_id || !e.correo_estudiante });
@@ -990,12 +1000,12 @@
             el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), el('small', { texto: e.telefono_acudiente || 'Sin teléfono' })]),
             celdaCedula(e),
             el('td', { texto: cuenta + (e.foto_ruta ? ' · con foto' : '') }),
-            el('td', null, [el('div', { clase: 'cabecera-acciones' }, [editar, ver, invitar])])
+            el('td', null, [el('div', { clase: 'cabecera-acciones' }, [editar, ver, invitar, el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'Eliminar',onclick:async function(){if(!await P.confirmar('Eliminar estudiante','Eliminar definitivamente a '+nombreEst(e)+' y sus datos académicos asociados de todos los años. Esta acción no se puede deshacer.','Eliminar'))return;try{await consultar(db.from('portal2027_estudiantes').delete().eq('id',e.id).select('id').single());delete cacheCedulas[e.id];await cargarBase();await dibujarLista();aviso.mostrar('Estudiante eliminado.','ok');}catch(err){aviso.mostrar('No se pudo eliminar: '+err.message,'error');}}})])])
           ]);
         });
         cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cédula', 'Cuenta', ''], filas,
           anios.length ? (q ? 'No hay coincidencias en este salón.' : 'No hay estudiantes matriculados en el salón ' + salonElegido + ' para este año.') : 'Primero cree un año lectivo.', true));
-        if (lista.length > 200) { cuerpo.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Se muestran 200 de ' + lista.length + '. Use el buscador.' })); }
+
       }
       pintar();
     }
