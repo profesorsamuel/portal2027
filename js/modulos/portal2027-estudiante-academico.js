@@ -1,6 +1,6 @@
 /* portal2027-estudiante-academico.js — etapa 6: el estudiante ve su asistencia y sus notas (solo lectura).
    Los datos llegan por funciones de la base que solo devuelven lo del propio estudiante; las notas solo
-   de materias publicadas por el profesor. Los promedios los calcula el motor único (portal2027.evaluacion). */
+   propias, incluso antes de la publicación definitiva. Los promedios los calcula el motor único (portal2027.evaluacion). */
 (function () {
   'use strict';
 
@@ -47,9 +47,7 @@
     datos.materias.forEach(function (m) {
       var bloque = el('div', { clase: 'materia-notas' }, [el('h3', { texto: m.materia })]);
       if (!m.publicada) {
-        bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'El profesor aún no ha publicado las notas de esta materia en este trimestre.' }));
-        cont.appendChild(bloque);
-        return;
+        bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Notas provisionales: se actualizan conforme se registran las calificaciones.' }));
       }
       var evals = m.evaluaciones.filter(function (e) { return VISIBLES.indexOf(e.categoria) !== -1; });
       if (evals.length === 0) {
@@ -64,7 +62,7 @@
       // Apreciación: de qué se trata cada nota (ejercicio virtual, laboratorio…) y su tema.
       var filasApre = evals.filter(function (e) { return e.categoria === 'apreciacion'; }).map(function (e) {
         return el('tr', null, [
-          el('td', null, [el('span', { clase: 'etiqueta-tipo', texto: e.tipo || M.ETIQUETAS.apreciacion })]),
+          el('td', null, [el('span', { clase: 'etiqueta-tipo', texto: e.semana != null ? 'Apreciación · Semana ' + e.semana : (e.tipo || M.ETIQUETAS.apreciacion) })]),
           el('td', { clase: 'nota-tema', texto: e.tema || '—' }),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]);
@@ -85,7 +83,7 @@
       // Promedio final: solo aparece cuando ya hay al menos una nota.
       var conNota = r.final !== null;
       bloque.appendChild(el('div', { clase: 'promedio-final' + (conNota ? '' : ' sin-nota') }, [
-        el('span', { clase: 'pf-texto' }, ['Promedio final de ' + m.materia,
+        el('span', { clase: 'pf-texto' }, [(m.publicada ? 'Promedio final de ' : 'Promedio provisional de ') + m.materia,
           el('span', { clase: 'pf-ayuda', texto: conNota ? 'Promedio entre apreciación y ejercicio escrito' : 'Todavía no hay notas para calcularlo' })]),
         el('span', { clase: 'pf-numero', texto: conNota ? r.textoFinal : 'Sin promedio' })
       ]));
@@ -139,7 +137,7 @@
     window.addEventListener('afterprint', function () { document.body.classList.remove('solo-reporte'); document.title = tituloOriginal; });
     sec.appendChild(cabImpresion);
     sec.appendChild(el('div', { clase: 'formulario-fila' }, [el('label', null, ['Trimestre', sel]), btnImp]));
-    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Reporte informativo de las materias que su profesor ya publicó. Vacío no es cero. No incluye promedio anual ni criterios de honor.' }));
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Reporte informativo de notas registradas; las no publicadas son provisionales. Vacío no es cero. No incluye promedio anual ni criterios de honor.' }));
     sec.appendChild(msg);
     sec.appendChild(el('h3', { texto: 'Notas' }));
     sec.appendChild(zNotas);
