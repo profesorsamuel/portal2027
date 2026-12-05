@@ -1040,9 +1040,16 @@
         S.nuevaTarea ? boton('✖ Cancelar', function () { S.nuevaTarea = false; dibujar(); }) : null,
         S.nuevaTarea ? null : boton('➕ Tarea en el salón', function () { S.nuevaTarea = 'salon'; dibujar(); }, 'boton-relleno'),
         S.nuevaTarea ? null : boton('➕ Tarea en casa', function () { S.nuevaTarea = 'casa'; dibujar(); }, 'boton-relleno'),
-        S.nuevaTarea ? null : boton('🎤 Agregar lectura evaluada', function () { S.nuevaTarea = 'lectura'; dibujar(); }, 'boton-relleno'),
         botonCopiar('📋 Copiar lista de alumnos')
       ]),
+      (S.nuevaTarea === 'casa' || S.nuevaTarea === 'lectura') ? el('div', { clase: 'formulario-clases' }, [
+        el('h3', { texto: 'Nueva tarea en casa' }),
+        el('p', { texto: 'Seleccione el tipo de actividad antes de completar el formulario.' }),
+        el('div', { clase: 'cabecera-acciones' }, [
+          boton('📝 Tarea normal', function () { if (S.nuevaTarea !== 'casa' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'casa'; dibujar(); } }, S.nuevaTarea === 'casa' ? 'boton-relleno' : ''),
+          boton('🎤 Lectura evaluada', function () { if (S.nuevaTarea !== 'lectura' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'lectura'; dibujar(); } }, S.nuevaTarea === 'lectura' ? 'boton-relleno' : '')
+        ])
+      ]) : null,
       S.nuevaTarea ? formTarea(null) : null
     ]);
     if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay tareas en esta clase.' })); }
