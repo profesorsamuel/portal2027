@@ -1,6 +1,7 @@
 // Unifica la versión de caché (?v=AAAAMMDD) en todos los HTML y en el cargador de Excel.
 // Uso:  node scripts/portal2027-version.mjs 20261015
 // Sin argumento, solo muestra las versiones encontradas.
+// Con "auto", unifica todo a la versión más reciente que ya exista (la usa GitHub Actions).
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +21,20 @@ async function archivos(dir) {
 }
 
 const lista = [...await archivos(raiz), path.join(raiz, 'js/core/portal2027-excel.js')];
-const nueva = process.argv[2];
+let nueva = process.argv[2];
+if (nueva === 'auto') {
+  const todas = new Set();
+  for (const archivo of lista) {
+    const texto = await readFile(archivo, 'utf8');
+    for (const m of texto.match(patron) || []) {
+      const n = m.slice(3).match(/^\d{8}/);
+      if (n) todas.add(n[0]);
+    }
+  }
+  nueva = [...todas].sort().pop();
+  if (!nueva) { console.log('No hay versiones que unificar.'); process.exit(0); }
+  console.log('Modo auto: se usará la versión más reciente, ' + nueva);
+}
 if (nueva && !/^\d{8}$/.test(nueva)) {
   console.error('La versión debe tener 8 dígitos, por ejemplo 20261015.');
   process.exit(1);
