@@ -279,3 +279,16 @@ body.pagina-clases { background: #eef3f4; }
 .clase-cabecera-fila{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .clase-cabecera-nav{display:flex;gap:8px;flex-wrap:wrap}
 .clase-cabecera h2.clase-actual{margin:.4rem 0 0;padding:.55rem .9rem;border-left:5px solid #e8a317;background:#fff8e6;border-radius:0 10px 10px 0}
+
+/* Vista docente: formulario identificado y lectura compacta. */
+body.pagina-clases .portal{max-width:1440px;width:100%;box-sizing:border-box;}
+body.pagina-clases .formulario-nueva::before{content:none;}
+body.pagina-clases .tipo-tarea-nueva{grid-row:1;margin:0;padding:.7rem .85rem;background:#e8f1fa;color:#153d5c;border-radius:8px;font-size:1.1rem;}
+body.pagina-clases .formulario-clases{background:#fff;border-radius:12px;gap:.85rem;}
+body.pagina-clases .formulario-clases textarea{min-height:110px;}
+body.pagina-clases .tarea-instrucciones{border:1px solid #dbe5e7;border-radius:8px;padding:.65rem;}
+body.pagina-clases .tarea-instrucciones summary{cursor:pointer;font-weight:650;color:#17466d;}
+body.pagina-clases .tarea-instrucciones[open] summary{margin-bottom:.5rem;}
+body.pagina-clases .bloque-tareas .lista-clases>li{background:#fff;border-color:#dbe5e7;}
+@media(min-width:1100px){body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas){grid-template-columns:minmax(0,1fr) minmax(0,2fr)!important;}body.pagina-clases .secciones:has(.formulario-nueva){grid-template-columns:minmax(0,1fr)!important;}}
+@media(max-width:650px){body.pagina-clases .clase-cabecera-nav{width:100%;}body.pagina-clases .clase-cabecera-nav>*{flex:1;}}
