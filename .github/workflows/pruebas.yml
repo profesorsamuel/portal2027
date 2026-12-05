@@ -5,7 +5,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   pruebas:
@@ -17,6 +17,21 @@ jobs:
         with:
           node-version: 20
           cache: npm
+
+      # Si subiste archivos con versiones ?v= distintas, las unifica solas
+      # (a la más reciente) antes de probar, y guarda el arreglo en el repositorio.
+      - name: Unificar versión de caché
+        run: |
+          node scripts/portal2027-version.mjs auto
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Unificar versión de caché automáticamente"
+            if [ "${{ github.event_name }}" = "push" ]; then
+              git pull --rebase origin "${{ github.ref_name }}" && git push || echo "No se pudo guardar el arreglo; se probó igual en esta ejecución."
+            fi
+          fi
 
       - run: npm ci
 
