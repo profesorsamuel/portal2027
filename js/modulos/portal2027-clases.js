@@ -805,7 +805,7 @@
     var controlAmbito = el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;' }, [btnSalon, btnCasa]);
     var bloqueaVinculo = t && S.entregas.some(function (e) { return e.tarea_id === t.id && e.estado === 'revisada'; });
     if (bloqueaVinculo) { vinculo.disabled = true; }
-    var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : 'Crear tarea' });
+    var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : (lectura ? 'Guardar lectura' : (ambito === 'casa' ? 'Guardar tarea en casa' : 'Guardar tarea en el salón')) });
     var controlNota = vinculo;
     if (!t) {
       // Mantener el select como fuente del valor que usa el guardado, pero mostrar botones de un clic.
@@ -832,7 +832,7 @@
       ]);
       actualizarBotonesNota();
     }
-    var hijos = [lectura ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo('Dónde se hace', controlAmbito), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
+    var hijos = [lectura ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), t ? campo('Dónde se hace', controlAmbito) : el('h3', { clase: 'tipo-tarea-nueva', texto: lectura ? 'Nueva lectura evaluada' : (ambito === 'casa' ? 'Nueva tarea en casa' : 'Nueva tarea en el salón') }), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
       campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
     if (!lectura) { hijos.push(bloqueAdjuntos(t, pendientes)); }
@@ -1010,7 +1010,7 @@
     var hijos = [
       el('div', { clase: 'tarea-titulo-fila' }, [el('span', { clase: 'tarea-numero-prof', texto: (numero ? 'Tarea ' + numero : 'En papelera') }), el('strong', { clase: 'tarea-titulo-prof', texto: t.titulo })]),
       el('div', { clase: 'tarea-chips' }, chips),
-      t.instrucciones ? el('p', { clase: 'tarea-texto', texto: t.instrucciones }) : null,
+      t.instrucciones ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver instrucciones' }), el('p', { clase: 'tarea-texto', texto: t.instrucciones.replace(/^LECTURA:\d+\n/, '') })]) : null,
       /^LECTURA:\d+\n/.test(t.instrucciones || '') && !nAdj ? null : resumenAdjuntosProfesor(t),
       progresoEntregas(t),
       el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones)
