@@ -790,6 +790,7 @@
     var vinculo = el('select', null, opciones);
     var ambito = t ? (t.ambito === 'casa' ? 'casa' : 'salon') : (S.nuevaTarea === 'casa' ? 'casa' : 'salon');
     var ambitoOriginal = ambito;
+    if (lectura) { ambito = 'casa'; vinculo.value = '__crear_apreciacion__'; }
     var btnSalon = el('button', { type: 'button', texto: '🏫 En el salón' });
     var btnCasa = el('button', { type: 'button', texto: '🏠 En casa' });
     function pintarAmbito() {
@@ -807,7 +808,7 @@
     if (bloqueaVinculo) { vinculo.disabled = true; }
     var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : (lectura ? 'Guardar lectura' : (ambito === 'casa' ? 'Guardar tarea en casa' : 'Guardar tarea en el salón')) });
     var controlNota = vinculo;
-    if (!t) {
+    if (!t && !lectura) {
       // Mantener el select como fuente del valor que usa el guardado, pero mostrar botones de un clic.
       vinculo.style.display = 'none';
       var botonesNota = [
@@ -832,8 +833,8 @@
       ]);
       actualizarBotonesNota();
     }
-    var hijos = [lectura ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), t ? campo('Dónde se hace', controlAmbito) : el('h3', { clase: 'tipo-tarea-nueva', texto: lectura ? 'Nueva lectura evaluada' : (ambito === 'casa' ? 'Nueva tarea en casa' : 'Nueva tarea en el salón') }), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
-      campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
+    var hijos = [lectura ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), lectura ? el('p', {texto:'Tarea 1 en casa · Apreciación de la semana'}) : t ? campo('Dónde se hace', controlAmbito) : el('h3', { clase: 'tipo-tarea-nueva', texto: lectura ? 'Nueva lectura evaluada' : (ambito === 'casa' ? 'Nueva tarea en casa' : 'Nueva tarea en el salón') }), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
+      lectura ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
     if (!lectura) { hijos.push(bloqueAdjuntos(t, pendientes)); }
     var acciones = [enviar];
@@ -858,7 +859,7 @@
       function evalElegida() { return (!vinculo.value || vinculo.value.indexOf('__') === 0) ? null : vinculo.value; }
       var nuevaId = null;
       enviar.disabled = true;
-      var ambitoElegido = ambito;
+      var ambitoElegido = lectura ? 'casa' : ambito;
       if (!t) { S.nuevaTarea = false; }
       var guardada = await accion('Guardando tarea…', t ? 'Tarea actualizada.' : 'Tarea creada.', async function () {
         var g;
@@ -879,7 +880,7 @@
           g = await db.rpc('portal2027_actualizar_tarea', {
             p_id: t.id, p_version: t.version, p_titulo: titulo.value, p_instrucciones: contenido,
             p_fecha_limite: iso, p_limpiar_plazo: !iso,
-            p_evaluacion: evalElegida(), p_limpiar_evaluacion: !vinculo.value && !bloqueaVinculo,
+            p_evaluacion: evalElegida(), p_limpiar_evaluacion: (lectura || !vinculo.value) && !bloqueaVinculo,
             p_publicada: true, p_a_papelera: null
           });
         } else {
@@ -1028,11 +1029,13 @@
     });
     var activas = todas.filter(function (t) { return !t.eliminada_en; });
     var numeros = {};
-    activas.forEach(function (t, i) { numeros[t.id] = i + 1; });
+    ['salon','casa'].forEach(function(a) { activas.filter(function(t){return (t.ambito === 'casa' ? 'casa' : 'salon') === a;}).sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));}).forEach(function(t,i){numeros[t.id]=i+1;}); });
+    todas.sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));});
+    activas = todas.filter(function(t){return !t.eliminada_en;});
     var lista = S.verPapelera ? todas : activas;
     var sec = el('section', { clase: 'bloque bloque-tareas' }, [
       el('h2', { texto: '✏️ Tareas de la clase' }),
-      el('p', { clase: 'bloque-ayuda', texto: S.mats.length + ' alumnos en este salón. Las tareas se numeran por orden de creación.' }),
+      el('p', { clase: 'bloque-ayuda', texto: S.mats.length + ' alumnos en este salón. Numeración por ámbito; la lectura va primero en casa.' }),
       el('div', { clase: 'cabecera-acciones' }, [
         S.nuevaTarea ? boton('✖ Cancelar', function () { S.nuevaTarea = false; dibujar(); }) : null,
         S.nuevaTarea ? null : boton('➕ Tarea en el salón', function () { S.nuevaTarea = 'salon'; dibujar(); }, 'boton-relleno'),

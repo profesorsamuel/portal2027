@@ -357,7 +357,7 @@
         return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'Tarea '+t._n+' · '+t.titulo}),el('p',{texto:'Apreciación 1 · '+(t.notaFicha==null?'Pendiente':Number(t.notaFicha).toFixed(1)+' / 5')}),el('p',{texto:t.instrucciones.replace(/^FICHA2027: /,'')}),b]);
       }
       var en = t.entrega, est = estadoTarea(en), plazo = plazoInfo(t, !!en);
-      if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 '+t.titulo}), en ? el('p',{texto:en.comentario || 'Lectura entregada'}) : lecturaEvaluada(t)]);
+      if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 Tarea '+t._n+' · '+t.titulo}), en ? el('p',{texto:en.comentario || 'Lectura entregada'}) : lecturaEvaluada(t)]);
       var hijos = [
         t._n ? el('span', { clase: 'tarea-numero', texto: 'Tarea ' + t._n }) : null,
         el('div', { clase: 'tarea-cabecera' }, [el('strong', { clase: 'tarea-titulo', texto: t.titulo }), el('span', { clase: 'estado ' + est.clase, texto: est.texto })]),
@@ -419,7 +419,8 @@
             var a = x.creado_en || '', b = y.creado_en || '';
             return a < b ? -1 : (a > b ? 1 : 0);
           });
-          tareas.forEach(function (x, i) { x._n = i + 1; });
+          tareas.sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));});
+          var cont = {casa:0,salon:0}; tareas.forEach(function(x){x._n=++cont[x.ambito === 'casa' ? 'casa' : 'salon'];});
           var pendientes = tareas.filter(function (t) { return !t.entrega; }).length;
           var pills = [];
           if (pendientes) { pills.push(el('span', { clase: 'pill pill-pendiente', texto: '✏️ ' + pendientes + ' por entregar' })); }
