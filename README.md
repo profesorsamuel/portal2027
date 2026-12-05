@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0099`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0100`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -135,3 +135,6 @@ Aplica el promedio por tipo de registro y permite preguntas de 0 o 5. Aplicar de
 ### Migración 0099
 
 Después de 0088, aplique `0099_control_cedulas.sql` para validar y auditar cédulas. Revise las alertas de registros existentes antes de operar con datos reales.
+
+### Migración 0100
+Aplique `0100_lectura_en_casa.sql` después de 0099.
