@@ -10,6 +10,25 @@
   var el = P.el;
   var db = P.db;
 
+  function numerosContacto(valor) {
+    return String(valor || '').split(/[\/;,\n]+/).map(function (parte) {
+      var limpio = parte.trim();
+      var n = limpio.replace(/[\s().-]/g, '').replace(/^\+/, '');
+      if (/^507\d{7,8}$/.test(n)) n = n.slice(3);
+      return { texto: limpio, numero: /^(?:6\d{7}|[2-9]\d{6})$/.test(n) ? '507' + n : '' };
+    }).filter(function (x) { return x.texto; });
+  }
+  function contactoDirecto(valor) {
+    var items = numerosContacto(valor);
+    return el('div', { clase: 'contacto-directo' }, items.length ? items.map(function (x) {
+      return el('div', { clase: 'contacto-linea' }, x.numero ? [
+        el('a', { href: 'https://wa.me/' + x.numero, target: '_blank', rel: 'noopener noreferrer', texto: x.texto + ' · WhatsApp' }),
+        el('a', { href: 'tel:+' + x.numero, texto: 'Llamar' })
+      ] : [el('span', { clase: 'contacto-invalido', texto: x.texto + ' · Número inválido' })]);
+    }) : [el('small', { texto: 'Sin teléfono' })]);
+  }
+  P.contactoDirecto = contactoDirecto;
+
   var COLUMNAS = ['codigo_estudiante', 'nombres', 'cedula', 'sexo', 'grado', 'seccion', 'anio_lectivo',
     'correo_estudiante', 'nombre_acudiente', 'telefono_acudiente', 'estado', 'foto', 'telefono_estudiante'];
   // La cédula nunca viaja a la función de importación de la base: solo va a la función de accesos.
@@ -994,10 +1013,12 @@
             detalle.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           } });
           return el('tr', null, [
-            el('td', { clase: 'codigo-estudiante', title: e.codigo, texto: e.codigo }), el('td', { texto: nombreEst(e) }), el('td', { texto: textoSexo(e.sexo) }),
+            el('td', { clase: 'codigo-estudiante', title: e.codigo, texto: e.codigo }), el('td', { texto: nombreEst(e) }),
+        el('td', null, [contactoDirecto(e.telefono_estudiante)]),
+        el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), contactoDirecto(e.telefono_acudiente)]), el('td', { texto: textoSexo(e.sexo) }),
             el('td', { texto: m.salon ? m.salon.nombre : '' }), el('td', { texto: m.estado }),
-            el('td', null, [el('div', { texto: e.correo_estudiante || 'Sin correo' }), el('small', { texto: e.telefono_estudiante || 'Sin teléfono' })]),
-            el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), el('small', { texto: e.telefono_acudiente || 'Sin teléfono' })]),
+            el('td', null, [el('div', { texto: e.correo_estudiante || 'Sin correo' }), contactoDirecto(e.telefono_estudiante)]),
+            el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), contactoDirecto(e.telefono_acudiente)]),
             celdaCedula(e),
             el('td', { texto: cuenta + (e.foto_ruta ? ' · con foto' : '') }),
             el('td', null, [el('div', { clase: 'cabecera-acciones' }, [editar, ver, invitar, el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'Eliminar',onclick:async function(){if(!await P.confirmar('Eliminar estudiante','Eliminar definitivamente a '+nombreEst(e)+' y sus datos académicos asociados de todos los años. Esta acción no se puede deshacer.','Eliminar'))return;try{await consultar(db.from('portal2027_estudiantes').delete().eq('id',e.id).select('id').single());delete cacheCedulas[e.id];await cargarBase();await dibujarLista();aviso.mostrar('Estudiante eliminado.','ok');}catch(err){aviso.mostrar('No se pudo eliminar: '+err.message,'error');}}})])])
@@ -1040,7 +1061,7 @@
     var ids = asig.map(function (a) { return a.salon_id; }).filter(function (id, i, arr) { return arr.indexOf(id) === i; });
     var mats = ids.length === 0 ? [] : await todas(function () {
       return db.from('portal2027_matriculas')
-        .select('salon:portal2027_salones(nombre, anio:portal2027_anios(anio)), estudiante:portal2027_estudiantes(id,codigo,nombres,apellidos,foto_ruta)')
+        .select('salon:portal2027_salones(nombre, anio:portal2027_anios(anio)), estudiante:portal2027_estudiantes(id,codigo,nombres,apellidos,foto_ruta,telefono_estudiante,nombre_acudiente,telefono_acudiente)')
         .in('salon_id', ids).order('id');
     });
     mats = mats.filter(function (m) { return m.estudiante && m.salon; });
@@ -1059,6 +1080,8 @@
       return el('tr', null, [
         el('td', { texto: String(m.salon.anio ? m.salon.anio.anio : '') }), el('td', { texto: m.salon.nombre }),
         el('td', { clase: 'codigo-estudiante', title: e.codigo, texto: e.codigo }), el('td', { texto: nombreEst(e) }),
+        el('td', null, [contactoDirecto(e.telefono_estudiante)]),
+        el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), contactoDirecto(e.telefono_acudiente)]),
         el('td', null, [el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Foto', onclick: function () {
           detalle.textContent = '';
           detalle.appendChild(el('h3', { texto: 'Foto de ' + nombreEst(e) }));
@@ -1066,7 +1089,7 @@
         } })])
       ]);
     });
-    interior.appendChild(textoTabla(['Año', 'Grupo', 'Código', 'Nombre', ''], filas, '', true));
+    interior.appendChild(textoTabla(['Año', 'Grupo', 'Código', 'Nombre', 'Teléfono estudiante', 'Acudiente', ''], filas, '', true));
     interior.appendChild(detalle);
   }
 
@@ -1105,7 +1128,24 @@
     campos.forEach(function (c) {
       var input = el('input', { type: c[2], value: f[c[0]] || '', maxlength: String(c[3]), required: c[0] === 'nombre_acudiente' || c[0] === 'telefono_acudiente' });
       controles[c[0]] = input;
-      formContacto.appendChild(el('label', null, [c[1], input]));
+      var obligatorio = ['fecha_nacimiento','nombre_acudiente','telefono_acudiente','direccion'].indexOf(c[0]) !== -1;
+      var nota = el('small', { clase: 'contacto-invalido', 'aria-live': 'polite' });
+      var etiqueta = el('label', null, [c[1] + (obligatorio ? ' *' : ''), input, nota]);
+      function revisar() {
+        var valor = input.value.trim();
+        var mensaje = obligatorio && !valor ? 'Dato pendiente' : '';
+        if (valor && c[2] === 'tel' && numerosContacto(valor).some(function(x){return !x.numero;})) mensaje = 'Número inválido: revise los dígitos.';
+        if (valor && c[2] === 'tel' && !numerosContacto(valor).length) mensaje = 'Número inválido.';
+        if (valor && c[2] === 'email' && input.validity.typeMismatch) mensaje = 'Correo inválido.';
+        etiqueta.classList.toggle('ficha-pendiente', !!mensaje);
+        input.setAttribute('aria-invalid', mensaje ? 'true' : 'false');
+        nota.textContent = mensaje;
+        nota.hidden = !mensaje;
+      }
+      input.addEventListener('input', revisar);
+      input.addEventListener('change', revisar);
+      revisar();
+      formContacto.appendChild(etiqueta);
     });
     formContacto.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Puede escribir varios teléfonos separados por /, por ejemplo: 6000-0001 / 6500-0002.' }));
     formContacto.appendChild(guardarContacto);
@@ -1131,6 +1171,7 @@
     });
     sec.appendChild(formContacto);
     sec.appendChild(el('h3', { texto: 'Mi foto' }));
+    if (!f.foto_ruta) sec.appendChild(el('p', { clase: 'contacto-invalido', texto: 'Foto pendiente: sube tu foto personal.' }));
     sec.appendChild(tarjetaFoto(f, function(){window.dispatchEvent(new Event('portal2027-ficha-actualizada'));}));
   }
 
