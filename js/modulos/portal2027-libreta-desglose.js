@@ -170,7 +170,7 @@
     var titulo = document.createElement('h3');
     titulo.textContent = 'Desglose · Apreciación ' + ev.semana;
     var info = document.createElement('p'); info.className = 'desglose-info';
-    info.textContent = 'Cada registro tiene una nota de 0 a 5; vacío no cuenta. La nota semanal es su promedio.';
+    info.textContent = 'Cada registro tiene una nota de 0 a 5; vacío no cuenta. La nota semanal es su promedio. Enter / Tab: siguiente celda · Flechas: navegar.';
     bloqueTitulo.append(titulo, info);
     var acciones = document.createElement('div'); acciones.className = 'desglose-acciones';
     var cerrar = document.createElement('button');
@@ -212,9 +212,20 @@
     function moverCelda(inp, df, dc) {
       var f = Number(inp.dataset.fila) + df, c = Number(inp.dataset.col) + dc;
       var dest = contenido.querySelector('input[data-fila="' + f + '"][data-col="' + c + '"]');
-      if (!dest || dest.disabled) { return false; }
+      while (dest && dest.disabled) {
+        f += df; c += dc;
+        dest = contenido.querySelector('input[data-fila="' + f + '"][data-col="' + c + '"]');
+      }
+      if (!dest) { return false; }
       dest.focus();
       return true;
+    }
+
+    function avanzarCelda(inp, paso) {
+      var celdas = Array.from(contenido.querySelectorAll("input[data-fila][data-col]:not(:disabled)"));
+      var destino = celdas[celdas.indexOf(inp) + paso];
+      if (destino) { destino.focus(); return true; }
+      return false;
     }
 
     async function pintar() {
@@ -472,17 +483,17 @@
       inp.addEventListener('change', guardar);
       inp.addEventListener('focus', function () { setTimeout(function () { if (document.activeElement === inp) { inp.select(); } }, 0); });
       inp.addEventListener('keydown', function (k) {
-        if (k.key === 'Enter') {
+        if (k.key === 'Enter' || k.key === 'Tab') {
           k.preventDefault();
           var l = leer();
           if (!l.ok) { return; }
           guardar();
-          if (!moverCelda(inp, k.shiftKey ? -1 : 1, 0)) { inp.blur(); }
+          if (!avanzarCelda(inp, k.shiftKey ? -1 : 1)) { inp.blur(); cerrar.focus(); }
         }
         else if (k.key === 'ArrowDown') { k.preventDefault(); moverCelda(inp, 1, 0); }
         else if (k.key === 'ArrowUp') { k.preventDefault(); moverCelda(inp, -1, 0); }
-        else if (k.key === 'ArrowRight' && inp.selectionEnd === inp.value.length) { k.preventDefault(); moverCelda(inp, 0, 1); }
-        else if (k.key === 'ArrowLeft' && inp.selectionStart === 0) { k.preventDefault(); moverCelda(inp, 0, -1); }
+        else if (k.key === 'ArrowRight') { k.preventDefault(); moverCelda(inp, 0, 1); }
+        else if (k.key === 'ArrowLeft') { k.preventDefault(); moverCelda(inp, 0, -1); }
       });
 
       // Pegar notas copiadas de Excel: una columna (o varias) hacia abajo desde esta casilla; cada nota se guarda como si se hubiera escrito a mano.

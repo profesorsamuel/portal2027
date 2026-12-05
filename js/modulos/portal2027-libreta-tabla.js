@@ -62,11 +62,11 @@
     function marca(tipo) { td.className = 'celda-nota' + (tipo ? ' celda-' + tipo : ''); }
     if (!ev.semana) { input.addEventListener('change', function () { guardarCelda(ev, mat, input, marca); }); }
     input.addEventListener('keydown', function (k) {
-      if (k.key === 'Enter') { k.preventDefault(); if (!moverFoco(input, k.shiftKey ? -1 : 1, 0)) { input.blur(); } }
+      if (k.key === 'Enter' || k.key === 'Tab') { var paso = k.shiftKey ? -1 : 1; if (moverFoco(input, 0, paso)) { k.preventDefault(); } else { var tabla = input.closest('table'); var celdas = Array.from(tabla.querySelectorAll('td.celda-nota input:not(:disabled)')); var siguiente = celdas[celdas.indexOf(input) + paso]; if (siguiente) { k.preventDefault(); siguiente.focus(); siguiente.select(); } else if (k.key === 'Enter') { k.preventDefault(); input.blur(); } } }
       else if (k.key === 'ArrowDown') { k.preventDefault(); moverFoco(input, 1, 0); }
       else if (k.key === 'ArrowUp') { k.preventDefault(); moverFoco(input, -1, 0); }
-      else if (k.key === 'ArrowRight' && input.selectionEnd === input.value.length) { k.preventDefault(); moverFoco(input, 0, 1); }
-      else if (k.key === 'ArrowLeft' && input.selectionStart === 0) { k.preventDefault(); moverFoco(input, 0, -1); }
+      else if (k.key === 'ArrowRight') { k.preventDefault(); moverFoco(input, 0, 1); }
+      else if (k.key === 'ArrowLeft') { k.preventDefault(); moverFoco(input, 0, -1); }
     });
     // Pegar varias filas desde Excel: se abre la carga de notas empezando en este estudiante.
     input.addEventListener('paste', function (k) {
