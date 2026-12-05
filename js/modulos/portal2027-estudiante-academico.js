@@ -60,12 +60,24 @@
       var r = M.calcular(evals, notas);
 
       // Apreciación: de qué se trata cada nota (ejercicio virtual, laboratorio…) y su tema.
-      var filasApre = evals.filter(function (e) { return e.categoria === 'apreciacion'; }).map(function (e) {
-        return el('tr', null, [
+      var filasApre = [];
+      evals.filter(function (e) { return e.categoria === 'apreciacion'; }).sort(function(a,b){return (a.semana || 0)-(b.semana || 0);}).forEach(function (e) {
+        var detalle = el('details', null, [el('summary', {texto: 'Ver desglose de la apreciación', style:'cursor:pointer;font-weight:600;padding:8px 0;white-space:normal'})]);
+        var registros = Array.isArray(e.desglose) ? e.desglose : [];
+        if (!registros.length) detalle.appendChild(el('p',{texto:'No hay registros individuales disponibles para esta nota.'}));
+        registros.forEach(function(x){
+          detalle.appendChild(el('div',{style:'display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #dbe4ed;white-space:normal'},[
+            el('div',null,[el('strong',{texto:x.tipo || 'Actividad'}),el('div',{texto:x.descripcion || ''})]),celdaNota(x.valor)
+          ]));
+        });
+        detalle.appendChild(el('p',{texto:e.manual ? 'Nota registrada manualmente por el profesor.' : 'Nota semanal registrada en la libreta. Los registros sin nota no cuentan; se aplica la fórmula semanal del profesor.'}));
+        detalle.appendChild(el('div',null,['Nota de apreciación: ',celdaNota(notas[e.id])]));
+        filasApre.push(el('tr', null, [
           el('td', null, [el('span', { clase: 'etiqueta-tipo', texto: e.semana != null ? 'Apreciación · Semana ' + e.semana : (e.tipo || M.ETIQUETAS.apreciacion) })]),
           el('td', { clase: 'nota-tema', texto: e.tema || '—' }),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
-        ]);
+        ]));
+        filasApre.push(el('tr',null,[el('td',{colspan:3},[detalle])]));
       });
       // Ejercicio escrito: «Ejercicio 1», «Ejercicio 2»… en el orden que puso el profesor, con su tema.
       var n = 0;
