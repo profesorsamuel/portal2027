@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0102`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0103`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -141,3 +141,6 @@ Aplique `0100_lectura_en_casa.sql` después de 0099.
 
 ### Migración 0102
 Después de 0101, aplique `0102_guardar_lectura.sql` para calificar la referencia a nota en el promedio de lectura.
+
+### Migración 0103
+Aplique `0103_notas_provisionales.sql` después de 0102. Permite consultar las notas propias registradas antes de la publicación trimestral.
