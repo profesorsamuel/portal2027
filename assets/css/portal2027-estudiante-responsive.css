@@ -1,0 +1,55 @@
+/* Presentación estudiantil; no altera datos ni impresión. */
+@media screen {
+body[data-rol="estudiante"] {background:#eef3f8;font-size:16px;line-height:1.6;}
+body[data-rol="estudiante"] .portal {max-width:1120px;margin:0 auto;padding:clamp(14px,3vw,32px);}
+body[data-rol="estudiante"] .identidad-panel {min-height:72px;padding:12px max(16px,calc((100% - 1056px)/2));gap:14px;}
+body[data-rol="estudiante"] .identidad-panel img {width:90px;}
+body[data-rol="estudiante"] .identidad-panel strong {font-size:20px;}
+body[data-rol="estudiante"] .panel-cabecera {padding:clamp(18px,3vw,32px);border-radius:22px;margin-bottom:22px;box-shadow:0 8px 24px #153e651c;}
+body[data-rol="estudiante"] .panel-cabecera h1 {font-size:clamp(23px,3vw,34px);}
+body[data-rol="estudiante"] .secciones {grid-template-columns:minmax(0,1fr);gap:16px;}
+body[data-rol="estudiante"] .secciones > * {min-width:0;}
+body[data-rol="estudiante"] .menu-estudiante:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+body[data-rol="estudiante"] .menu-estudiante .tarjeta-menu {min-height:160px;padding:22px;gap:8px;border-radius:20px;box-shadow:0 4px 14px #153e650b;}
+body[data-rol="estudiante"] .tarjeta-titulo {font-size:20px;}
+body[data-rol="estudiante"] .tarjeta-texto {font-size:15px;}
+body[data-rol="estudiante"] .volver-menu {gap:14px;margin-bottom:16px;}
+body[data-rol="estudiante"] .volver-titulo {font-size:clamp(19px,2.4vw,25px);}
+body[data-rol="estudiante"] .bloque {padding:clamp(16px,3vw,28px);border-radius:20px;box-shadow:0 5px 20px #153e650a;}
+body[data-rol="estudiante"] .bloque h3 {font-size:19px;}
+body[data-rol="estudiante"] .bloque-ayuda {font-size:14px;line-height:1.6;}
+body[data-rol="estudiante"] .formulario-ficha {gap:18px;padding:20px;background:#f5f8fc;}
+body[data-rol="estudiante"] .formulario-ficha label {font-size:15px;font-weight:650;}
+body[data-rol="estudiante"] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) {font-size:16px;min-height:46px;max-width:100%;}
+body[data-rol="estudiante"] .boton {min-height:44px;font-size:14px;padding:10px 16px;white-space:normal;}
+body[data-rol="estudiante"] .formulario-ficha label.ficha-pendiente input {border:2px solid #dc2626;background:#fff1f2;}
+body[data-rol="estudiante"] .formulario-ficha label.ficha-pendiente {color:#b91c1c;}
+body[data-rol="estudiante"] .foto-tarjeta {gap:18px;padding:20px;flex-wrap:wrap;}
+body[data-rol="estudiante"] .foto-controles {min-width:0;max-width:100%;}
+body[data-rol="estudiante"] .materia-notas {padding:20px;border-radius:16px;background:#f5f8fc;}
+body[data-rol="estudiante"] .tabla-contenedor {max-width:100%;overflow-x:auto;}
+body[data-rol="estudiante"] .con-extra-nav {display:flex;flex-wrap:wrap;gap:10px;margin-block:12px;}
+body[data-rol="estudiante"] .con-pago-card {padding:20px;border-radius:16px;background:#f5faf8;line-height:1.7;overflow-wrap:anywhere;}
+body[data-rol="estudiante"] .con-pago-card a.boton {background:#167344;color:white;border-color:#167344;}
+body[data-rol="estudiante"] .clases-barra {gap:12px;margin-bottom:20px;}
+body[data-rol="estudiante"] .resumen-tareas {padding:12px 16px;font-size:15px;}
+body[data-rol="estudiante"] .materia-tarjeta .clase-detalle {border-width:1px;box-shadow:none;margin-block:14px;}
+body[data-rol="estudiante"] .clase-detalle > summary {padding:16px;min-height:64px;}
+body[data-rol="estudiante"] .tarea-tarjeta {padding:clamp(12px,2vw,20px);}
+body[data-rol="estudiante"] .tarea-instrucciones {font-size:16px;}
+body[data-rol="estudiante"] :focus-visible {outline:3px solid #2563eb;outline-offset:3px;}
+}
+@media screen and (max-width:640px) {
+body[data-rol="estudiante"] .portal {padding:12px;}
+body[data-rol="estudiante"] .menu-estudiante .tarjeta-menu {padding:15px;min-height:145px;}
+body[data-rol="estudiante"] .tarjeta-titulo {font-size:17px;}
+body[data-rol="estudiante"] .tarjeta-texto {font-size:13px;}
+body[data-rol="estudiante"] .formulario-ficha {grid-template-columns:minmax(0,1fr);padding:14px;}
+body[data-rol="estudiante"] .formulario-ficha > .boton {width:100%;}
+body[data-rol="estudiante"] .con-extra-nav > :is(button,a) {flex:1 1 140px;}
+body[data-rol="estudiante"] .panel-cabecera {flex-wrap:wrap;}
+body[data-rol="estudiante"] .foto-tarjeta {padding:14px;}
+body[data-rol="estudiante"] .clase-detalle > summary {padding:12px;}
+}
+@media screen and (max-width:360px) {body[data-rol="estudiante"] .menu-estudiante:not([hidden]) {grid-template-columns:1fr;}}
+@media (prefers-reduced-motion:reduce) {body[data-rol="estudiante"] .tarjeta-menu {transition:none;}}
