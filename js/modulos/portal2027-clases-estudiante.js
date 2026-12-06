@@ -386,7 +386,16 @@
     }
 
     function tarjetaTarea(t, matriculaId) {
-      var contenido=/^DUELO2027:/.test(t.instrucciones || "") ? el("li",null,[el("a",{texto:"🎮 Jugar o mejorar mi nota",href:"../duelo-cientifico.html?tarea="+encodeURIComponent(t.id),target:"_blank",rel:"noopener"})]) : contenidoTarea(t,matriculaId);
+      if (/^DUELO2027:/.test(t.instrucciones || '')) {
+        return el('li',{clase:'tarea-fila'},[
+          el('div',{clase:'tarea-tarjeta'},[
+            el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),
+            el('p',{texto:'Ejercicio virtual en clase · Solicita el código de cuatro dígitos al profesor.'}),
+            el('a',{clase:'boton boton-principal',texto:'🎮 Entrar al ejercicio virtual',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id),target:'_blank',rel:'noopener'})
+          ])
+        ]);
+      }
+      var contenido=contenidoTarea(t,matriculaId);
       var estado=estadoTarea(t.entrega);
       var detalle=el('details',{clase:'tarea-desplegable'},[
         el('summary',null,[el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
@@ -448,7 +457,7 @@
           var pills = [];
           if (pendientes) { pills.push(el('span', { clase: 'pill pill-pendiente', texto: '✏️ ' + pendientes + ' por entregar' })); }
           if (materiales.length) { pills.push(el('span', { clase: 'pill', texto: '📎 ' + materiales.length })); }
-          var bloque = el('details', { clase: 'clase-detalle', open: pendientes > 0 || pos === 0 }, [
+          var bloque = el('details', { clase: 'clase-detalle', open: pendientes > 0 || pos === 0 || tareas.some(function(t){return /^DUELO2027:/.test(t.instrucciones || "");}) }, [
             el('summary', null, [
               el('span', { clase: 'clase-titulo' }, g.numero
                 ? [el('strong', { texto: 'Clase ' + g.numero }), g.tema ? el('span', { clase: 'clase-tema', texto: g.tema }) : null]
@@ -456,11 +465,6 @@
               el('span', { clase: 'clase-pills' }, pills)
             ])
           ]);
-          tareas.filter(function(t){return /^DUELO2027:/.test(t.instrucciones || '');}).forEach(function(t){
-            var jugar=el('a',{clase:'boton boton-principal',texto:'⚔️ Jugar en clase · '+t.titulo,href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id),target:'_blank',rel:'noopener'});
-            var zona=el('div',{clase:'bloque'},[jugar,el('p',{texto:'Solicita el código de la partida al profesor. Se conserva tu mejor nota.'})]);
-            bloque.appendChild(zona); bloque.open=true;
-          });
           if (materiales.length === 0 && tareas.length === 0) {
             bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay materiales ni tareas.' }));
           }
@@ -482,7 +486,8 @@
       });
     }
 
-    async function cargar() {
+    var ultimaFirma = '';
+    async function cargar(silencioso) {
       try {
         var r = await db.rpc('portal2027_mis_clases', { p_trimestre: sel.value });
         if (r.error) { throw r.error; }
@@ -492,9 +497,13 @@
           tarea.notaFicha=nf.data;
           if(Number(nf.data)===5) tarea.entrega={estado:'revisada'};
         }
+        var firma = JSON.stringify(r.data);
+        if (silencioso === true && firma === ultimaFirma) return true;
+        ultimaFirma = firma;
         dibujar(r.data);
         return true;
       } catch (e) {
+        if (silencioso === true) return false;
         cont.textContent = '';
         console.error('Cargar clases del estudiante', e);
         aviso('No se pudieron cargar tus clases. Revisa tu conexión y recarga la página.', 'error');
@@ -505,6 +514,10 @@
     if (typeof window.addEventListener === 'function') window.addEventListener('portal2027-ficha-actualizada', function(){ cargar(); });
     cont.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
     await cargar();
+    var refrescoDuelo = setInterval(function(){
+      if (!sec.isConnected) { clearInterval(refrescoDuelo); return; }
+      if (document.visibilityState !== "hidden" && !sec.querySelector("dialog[open]")) cargar(true);
+    }, 12000);
     if (typeof window.addEventListener === 'function') window.addEventListener('focus', function(){ if(sec.isConnected) cargar(); });
   };
 })();
