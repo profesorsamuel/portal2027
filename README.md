@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0107`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0110`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -167,3 +167,10 @@ Variables adicionales del tutor (solo nombres): `CLOUDFLARE_ACCOUNT_ID`, `CLOUDF
 
 ### Juegos por clase
 Migración 0108: bancos y notas. La función portal2027-duelo-preguntas usa CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN y opcionalmente CLOUDFLARE_AI_MODEL. Requiere JWT y permiso docente sobre la clase. Revise las preguntas antes de publicar.
+
+
+### Migración 0109
+Aplique `0109_duelo_validacion.sql` después de 0108 para validar la tarea y el grupo del duelo.
+
+### Migración 0110
+Aplique `0110_duelo_cantidad.sql` después de 0109 para configurar la cantidad de preguntas. Compruebe el registro de notas con una partida de prueba.
