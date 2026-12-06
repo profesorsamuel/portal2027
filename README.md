@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0105`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0106`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -155,3 +155,6 @@ Aplique `0104_desglose_estudiante.sql` después de 0103. Devuelve los registros 
 Aplique `0105_practica_chatbot.sql` después de 0104 y despliegue `portal2027-practica-chat` con el secreto `ANTHROPIC_API_KEY`. Crea las tareas «🤖 Práctica con chatbot» (tarea en casa): el estudiante practica con el PDF de la clase y, al contestar bien la meta de preguntas (30 por defecto), recibe una nota de 1 a 5 que entra a la apreciación de la semana. SQL no probado en Supabase.
 
 Para reiniciar la práctica de un estudiante (por ejemplo, si agotó las 120 respuestas) borre su fila en `portal2027_practica_sesiones`; no hace falta tocar la nota si aún no se guardó.
+
+### Migración 0106
+Aplique `0106_chat_dialogo.sql` después de 0105 para habilitar el historial de consultas del tutor conversacional.
