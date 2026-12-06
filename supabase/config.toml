@@ -21,3 +21,6 @@ verify_jwt = true
 
 [functions.portal2027-practica-chat]
 verify_jwt = true
+
+[functions.portal2027-duelo-preguntas]
+verify_jwt = true
