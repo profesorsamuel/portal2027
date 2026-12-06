@@ -1,0 +1,24 @@
+/* Chatbot de práctica (estudiante). Sin estilos en línea: la CSP solo permite hojas del mismo origen. */
+.practica-pantalla{width:min(720px,100vw);height:min(92vh,100dvh);max-width:100vw;margin:auto;padding:0;border:0;border-radius:16px;overflow:hidden;background:#f8fafc}
+.practica-pantalla[open]{display:flex;flex-direction:column}
+.practica-pantalla::backdrop{background:rgba(15,23,42,.6)}
+.practica-encabezado{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#14323b;color:#fff}
+.practica-encabezado strong{flex:1;min-width:120px}
+.practica-contador{font-weight:700;background:#fff;color:#14323b;border-radius:999px;padding:4px 12px}
+.practica-barra{height:8px;background:#cbd5e1}
+.practica-barra-relleno{height:100%;width:0;background:#16a34a;transition:width .3s}
+.practica-chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.practica-burbuja{max-width:88%;padding:10px 14px;border-radius:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.practica-bot{align-self:flex-start;background:#fff;border:1px solid #cbd5e1}
+.practica-yo{align-self:flex-end;background:#dbeafe;border:1px solid #93c5fd}
+.practica-correcta{background:#dcfce7;border-color:#86efac}
+.practica-parcial{background:#fef9c3;border-color:#fde047}
+.practica-incorrecta{background:#fee2e2;border-color:#fca5a5}
+.practica-final{background:#ede9fe;border-color:#c4b5fd;font-weight:700}
+.practica-estado{margin:0;padding:4px 14px;min-height:1.4em;color:#475569;font-size:.95rem}
+.practica-entrada{display:flex;flex-direction:column;gap:8px;padding:10px 12px 14px;background:#fff;border-top:1px solid #cbd5e1}
+.practica-entrada textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #94a3b8;border-radius:10px;resize:vertical}
+.practica-opcion{text-align:left;white-space:normal}
+
+.practica-consulta { display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; border-top: 1px solid #cbd5e1; padding-top: .5rem; }
+.practica-consulta textarea { flex: 1 1 180px; min-width: 0; }
