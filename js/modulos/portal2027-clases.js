@@ -980,7 +980,25 @@
   }
 
   function tarjetaTarea(t, numero) {
-    if (/^DUELO2027:/.test(t.instrucciones || "")) return el("li",{clase:"tarjeta-clase"},[el("h3",{texto:t.titulo}),el("a",{texto:"🎮 Abrir juego",href:P.raiz+"duelo-cientifico.html?tarea="+encodeURIComponent(t.id),target:"_blank",rel:"noopener"})]);
+    if (/^DUELO2027:/.test(t.instrucciones || '')) {
+      var eliminado = !!t.eliminada_en;
+      var opcionesJuego = [];
+      if (!eliminado) {
+        opcionesJuego.push(el('a', {texto:'🎮 Abrir juego', href:P.raiz+'duelo-cientifico.html?tarea='+encodeURIComponent(t.id), target:'_blank', rel:'noopener'}));
+        opcionesJuego.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
+          cambiarTarea(t, {p_publicada: !t.publicada}, t.publicada ? 'Juego oculto.' : 'Juego publicado.');
+        }));
+      }
+      opcionesJuego.push(boton(eliminado ? 'Restaurar' : '🗑 Eliminar juego', function () {
+        if (!eliminado && !window.confirm('¿Enviar este juego a la papelera? Se borrarán sus notas de la libreta y no se recuperarán al restaurarlo.')) return;
+        cambiarTarea(t, {p_a_papelera: !eliminado}, eliminado ? 'Juego restaurado sin notas anteriores.' : 'Juego enviado a la papelera.');
+      }, eliminado ? '' : 'boton-peligro'));
+      return el('li', {clase:'tarjeta-clase tarjeta-columna tarjeta-tarea'}, [
+        el('h3', {texto:t.titulo}),
+        chip(eliminado ? 'En papelera' : (t.publicada ? 'Visible' : 'Oculto'), eliminado ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
+        el('div', {clase:'cabecera-acciones tarea-acciones'}, opcionesJuego)
+      ]);
+    }
     if (/^FICHA2027:/.test(t.instrucciones || '')) {
       var notas = S.notasFicha[t.id] || [];
       return el('li',{clase:'tarjeta-clase tarjeta-columna tarjeta-tarea'},[
