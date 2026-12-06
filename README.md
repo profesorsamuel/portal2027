@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0108`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0107`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -51,7 +51,7 @@ Las migraciones 0052–0088 ya existen en el repositorio. Revise su finalidad y 
 
 ## Edge Functions
 
-Hay 6 funciones en `supabase/functions/` (con código compartido en `_shared/`). Despliéguelas **sin** `--no-verify-jwt`, para que se aplique `supabase/config.toml`:
+Hay 7 funciones en `supabase/functions/` (con código compartido en `_shared/`). Despliéguelas **sin** `--no-verify-jwt`, para que se aplique `supabase/config.toml`:
 
 ```bash
 supabase functions deploy portal2027-buscar-estudiante
@@ -60,6 +60,7 @@ supabase functions deploy portal2027-crear-accesos
 supabase functions deploy portal2027-importar-profesores
 supabase functions deploy portal2027-invitar-estudiante
 supabase functions deploy portal2027-practica-chat
+supabase functions deploy portal2027-duelo-preguntas
 ```
 
 Verificación de JWT según `config.toml`:
@@ -67,7 +68,7 @@ Verificación de JWT según `config.toml`:
 | Función | `verify_jwt` | Motivo |
 | --- | --- | --- |
 | `portal2027-buscar-estudiante` | `false` | La llama la pantalla de entrada antes de tener sesión. Se protege con límite de intentos. |
-| Las otras 5 | `true` | Exigen sesión válida. |
+| Las otras 6 | `true` | Exigen sesión válida. |
 
 El indicador `--no-verify-jwt` de la CLI **sustituye** lo que diga `config.toml`; por eso no debe usarse con estas funciones. Después de desplegar, confirme en el panel de Supabase (Edge Functions → cada función) que el ajuste coincide con la tabla. Si despliega desde el editor del panel, configúrelo igual a mano.
 
@@ -164,5 +165,5 @@ Aplique `0107_duelo.sql` para Duelo Científico.
 
 Variables adicionales del tutor (solo nombres): `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_MODEL`, `CLOUDFLARE_API_TOKEN`. Configure los valores en Supabase.
 
-### Migración 0108
-Aplique `0108_duelo_clases.sql` para los juegos por clase, bancos de preguntas e historial de calificaciones.
+### Juegos por clase
+Migración 0108: bancos y notas. La función portal2027-duelo-preguntas usa CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN y opcionalmente CLOUDFLARE_AI_MODEL. Requiere JWT y permiso docente sobre la clase. Revise las preguntas antes de publicar.
