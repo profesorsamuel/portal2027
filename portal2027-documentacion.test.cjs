@@ -38,11 +38,11 @@ test('Los documentos renombrados no conservan su nombre antiguo', () => {
   assert.ok(!fs.existsSync(path.join(raiz, 'docs/LEER-ANTES-DE-INSTALAR.md')));
 });
 
-test('El README mantiene las 5 Edge Functions y no usa --no-verify-jwt', () => {
+test('El README mantiene las 6 Edge Functions y no usa --no-verify-jwt', () => {
   const readme = leer('README.md');
   const funciones = fs.readdirSync(path.join(raiz, 'supabase/functions'), { withFileTypes: true })
     .filter(e => e.isDirectory() && e.name !== '_shared').map(e => e.name);
-  assert.equal(funciones.length, 5);
+  assert.equal(funciones.length, 6);
   for (const f of funciones) assert.ok(readme.includes('supabase functions deploy ' + f), 'README sin despliegue de ' + f);
   assert.ok(!/--no-verify-jwt/.test(readme.replace(/`--no-verify-jwt`[^\n]*/g, '')),
     'No ordene desplegar con --no-verify-jwt: anula supabase/config.toml');
@@ -68,5 +68,5 @@ test('El README mantiene los números de las migraciones específicas fuera del 
   for (const n of esp) assert.ok(readme.includes(n), 'README no menciona ' + n);
   const gen = fs.readdirSync(path.join(raiz, 'supabase/migrations')).filter(f => /^\d{4}_/.test(f)).map(f => f.slice(0, 4));
   for (const n of esp) assert.ok(!gen.includes(n), n + ' no debe estar también en migrations/');
-  assert.equal(gen.sort().at(-1), '0103', 'Actualice el README si se añade una migración nueva');
+  assert.equal(gen.sort().at(-1), '0106', 'Actualice el README si se añade una migración nueva');
 });
