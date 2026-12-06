@@ -364,6 +364,11 @@
         return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'Tarea '+t._n+' · '+t.titulo}),el('p',{texto:'Apreciación 1 · '+(t.notaFicha==null?'Pendiente':Number(t.notaFicha).toFixed(1)+' / 5')}),el('p',{texto:t.instrucciones.replace(/^FICHA2027: /,'')}),b]);
       }
       var en = t.entrega, est = estadoTarea(en), plazo = plazoInfo(t, !!en);
+      if (/^PRACTICA:\d+\n/.test(t.instrucciones || '')) {
+        return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🤖 Tarea '+t._n+' · '+t.titulo}),
+          el('p',{texto:'Conversa con el tutor, aclara dudas y practica usando el PDF de la clase. Debes contestar bien al menos '+t.instrucciones.split('\n')[0].split(':')[1]+' preguntas; tu nota de 1 a 5 entra a la apreciación de la semana.'}),
+          en ? el('p',{texto:en.comentario || 'Práctica completada'}) : P.practicaChat(t, cargar)]);
+      }
       if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 Tarea '+t._n+' · '+t.titulo}), en ? el('p',{texto:en.comentario || 'Lectura entregada'}) : lecturaEvaluada(t)]);
       var hijos = [
         t._n ? el('span', { clase: 'tarea-numero', texto: 'Tarea ' + t._n }) : null,

@@ -764,8 +764,13 @@
     var titulo = el('input', { type: 'text', maxlength: '120', required: true, value: t ? t.titulo : '' });
     var instr = el('textarea', { rows: '3', maxlength: '4000', value: t ? t.instrucciones : '' });
     var lectura = t ? /^LECTURA:\d+\n/.test(t.instrucciones || '') : S.nuevaTarea === 'lectura';
-    var meta = el('input', {type:'number',min:'30',max:'300',required:lectura,value: lectura && t ? t.instrucciones.split('\n')[0].split(':')[1] : '120'});
-    if (lectura && t) instr.value = t.instrucciones.split('\n').slice(1).join('\n');
+    // Práctica con chatbot: tarea en casa evaluada sola (PRACTICA:<meta>\n<indicaciones>), con el PDF de la clase.
+    var practica = t ? /^PRACTICA:\d+\n/.test(t.instrucciones || '') : S.nuevaTarea === 'practica';
+    var auto = lectura || practica;
+    var TEXTO_PRACTICA = 'Practica con el chatbot usando el PDF de la clase.';
+    var meta = el('input', {type:'number',min: practica ? '10' : '30',max: practica ? '100' : '300',required:auto,value: auto && t ? t.instrucciones.split('\n')[0].split(':')[1] : (practica ? '30' : '120')});
+    if (auto && t) instr.value = t.instrucciones.split('\n').slice(1).join('\n');
+    if (practica && instr.value.trim() === TEXTO_PRACTICA) { instr.value = ''; }
     var plazo = el('input', { type: 'datetime-local', value: t ? C.aInputFecha(t.fecha_limite) : '' });
     var usados = {};
     S.tareas.forEach(function (x) { if (x.evaluacion_id && (!t || x.id !== t.id)) { usados[x.evaluacion_id] = true; } });
@@ -790,7 +795,7 @@
     var vinculo = el('select', null, opciones);
     var ambito = t ? (t.ambito === 'casa' ? 'casa' : 'salon') : (S.nuevaTarea === 'casa' ? 'casa' : 'salon');
     var ambitoOriginal = ambito;
-    if (lectura) { ambito = 'casa'; vinculo.value = '__crear_apreciacion__'; }
+    if (auto) { ambito = 'casa'; vinculo.value = '__crear_apreciacion__'; }
     var btnSalon = el('button', { type: 'button', texto: '🏫 En el salón' });
     var btnCasa = el('button', { type: 'button', texto: '🏠 En casa' });
     function pintarAmbito() {
@@ -806,9 +811,9 @@
     var controlAmbito = el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;' }, [btnSalon, btnCasa]);
     var bloqueaVinculo = t && S.entregas.some(function (e) { return e.tarea_id === t.id && e.estado === 'revisada'; });
     if (bloqueaVinculo) { vinculo.disabled = true; }
-    var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : (lectura ? 'Guardar lectura' : (ambito === 'casa' ? 'Guardar tarea en casa' : 'Guardar tarea en el salón')) });
+    var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : (practica ? 'Guardar práctica' : lectura ? 'Guardar lectura' : (ambito === 'casa' ? 'Guardar tarea en casa' : 'Guardar tarea en el salón')) });
     var controlNota = vinculo;
-    if (!t && !lectura) {
+    if (!t && !auto) {
       // Mantener el select como fuente del valor que usa el guardado, pero mostrar botones de un clic.
       vinculo.style.display = 'none';
       var botonesNota = [
@@ -833,10 +838,10 @@
       ]);
       actualizarBotonesNota();
     }
-    var hijos = [lectura ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), lectura ? el('p', {texto:'Tarea 1 en casa · Apreciación de la semana'}) : t ? campo('Dónde se hace', controlAmbito) : el('h3', { clase: 'tipo-tarea-nueva', texto: lectura ? 'Nueva lectura evaluada' : (ambito === 'casa' ? 'Nueva tarea en casa' : 'Nueva tarea en el salón') }), campo(lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), lectura ? campo('Meta de palabras por minuto',meta) : null, campo('Plazo (opcional)', plazo),
-      lectura ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
+    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), auto ? el('p', {texto: practica ? 'Tarea en casa · Apreciación de la semana · nota automática de 1 a 5' : 'Tarea 1 en casa · Apreciación de la semana'}) : t ? campo('Dónde se hace', controlAmbito) : el('h3', { clase: 'tipo-tarea-nueva', texto: lectura ? 'Nueva lectura evaluada' : (ambito === 'casa' ? 'Nueva tarea en casa' : 'Nueva tarea en el salón') }), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la semana.'}) : null, campo('Plazo (opcional)', plazo),
+      auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
-    if (!lectura) { hijos.push(bloqueAdjuntos(t, pendientes)); }
+    if (!auto) { hijos.push(bloqueAdjuntos(t, pendientes)); }
     var acciones = [enviar];
     if (t) { acciones.push(boton('Cancelar', function () { S.editando = null; dibujar(); })); }
     hijos.push(el('div', { clase: 'cabecera-acciones' }, acciones));
@@ -846,20 +851,23 @@
       if (!titulo.value.trim()) { aviso('Escriba el título de la tarea.', 'error'); return; }
       if (lectura && !instr.value.trim()) { aviso('Escriba el texto de lectura.', 'error'); return; }
       if (lectura && instr.value.length > 3980) { aviso('La lectura supera 3980 caracteres.', 'error'); return; }
+      if (practica && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione una clase arriba. El chatbot usa el PDF de esa clase.', 'error'); return; }
+      if (practica && (Number(meta.value) < 10 || Number(meta.value) > 100)) { aviso('La meta debe estar entre 10 y 100 preguntas.', 'error'); return; }
+      if (practica && instr.value.length > 900) { aviso('El enfoque no puede superar 900 caracteres.', 'error'); return; }
       if (lectura && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione una clase arriba. Si no existe, créela en Planificación.', 'error'); return; }
-      if (lectura && !vinculo.value) { aviso('Seleccione Con nota.', 'error'); return; }
-      var contenido = lectura ? 'LECTURA:' + meta.value + '\n' + instr.value.trim() : instr.value;
+      if (auto && !vinculo.value) { aviso('Seleccione Con nota.', 'error'); return; }
+      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + meta.value + '\n' + instr.value.trim() : instr.value;
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
       // desglose de esa semana y la libreta muestra una sola nota semanal (el promedio de sus actividades).
       var tieneClase = !!(t ? t.clase_id : S.claseId);
       var notaSemanal = vinculo.value === '__crear_apreciacion__' && tieneClase;
       var categoriaNueva = (vinculo.value === '__crear_apreciacion__' && !notaSemanal) ? 'apreciacion' : (vinculo.value === '__crear_escrito__' ? 'ejercicio_escrito' : null);
-      var adjuntosNuevos = lectura ? [] : pendientes.slice();
+      var adjuntosNuevos = auto ? [] : pendientes.slice();
       function evalElegida() { return (!vinculo.value || vinculo.value.indexOf('__') === 0) ? null : vinculo.value; }
       var nuevaId = null;
       enviar.disabled = true;
-      var ambitoElegido = lectura ? 'casa' : ambito;
+      var ambitoElegido = auto ? 'casa' : ambito;
       if (!t) { S.nuevaTarea = false; }
       var guardada = await accion('Guardando tarea…', t ? 'Tarea actualizada.' : 'Tarea creada.', async function () {
         var g;
@@ -880,7 +888,7 @@
           g = await db.rpc('portal2027_actualizar_tarea', {
             p_id: t.id, p_version: t.version, p_titulo: titulo.value, p_instrucciones: contenido,
             p_fecha_limite: iso, p_limpiar_plazo: !iso,
-            p_evaluacion: evalElegida(), p_limpiar_evaluacion: (lectura || !vinculo.value) && !bloqueaVinculo,
+            p_evaluacion: evalElegida(), p_limpiar_evaluacion: (auto || !vinculo.value) && !bloqueaVinculo,
             p_publicada: true, p_a_papelera: null
           });
         } else {
@@ -898,7 +906,7 @@
         }
         S.editando = null;
       });
-      if (!t && guardada === false) { S.nuevaTarea = lectura ? 'lectura' : ambitoElegido; }   // si falló, el formulario sigue abierto con lo escrito
+      if (!t && guardada === false) { S.nuevaTarea = practica ? 'practica' : lectura ? 'lectura' : ambitoElegido; }   // si falló, el formulario sigue abierto con lo escrito
       // Tarea nueva: los adjuntos se suben después de crearla y se informa el resultado real.
       if (!t && nuevaId && adjuntosNuevos.length) {
         var fallidos = [];
@@ -1011,8 +1019,8 @@
     var hijos = [
       el('div', { clase: 'tarea-titulo-fila' }, [el('span', { clase: 'tarea-numero-prof', texto: (numero ? 'Tarea ' + numero : 'En papelera') }), el('strong', { clase: 'tarea-titulo-prof', texto: t.titulo })]),
       el('div', { clase: 'tarea-chips' }, chips),
-      t.instrucciones ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver instrucciones' }), el('p', { clase: 'tarea-texto', texto: t.instrucciones.replace(/^LECTURA:\d+\n/, '') })]) : null,
-      /^LECTURA:\d+\n/.test(t.instrucciones || '') && !nAdj ? null : resumenAdjuntosProfesor(t),
+      t.instrucciones ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver instrucciones' }), el('p', { clase: 'tarea-texto', texto: t.instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '') })]) : null,
+      /^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '') && !nAdj ? null : resumenAdjuntosProfesor(t),
       progresoEntregas(t),
       el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones)
     ];
@@ -1042,12 +1050,13 @@
         S.nuevaTarea ? null : boton('➕ Tarea en casa', function () { S.nuevaTarea = 'casa'; dibujar(); }, 'boton-relleno'),
         botonCopiar('📋 Copiar lista de alumnos')
       ]),
-      (S.nuevaTarea === 'casa' || S.nuevaTarea === 'lectura') ? el('div', { clase: 'formulario-clases' }, [
+      (S.nuevaTarea === 'casa' || S.nuevaTarea === 'lectura' || S.nuevaTarea === 'practica') ? el('div', { clase: 'formulario-clases' }, [
         el('h3', { texto: 'Nueva tarea en casa' }),
         el('p', { texto: 'Seleccione el tipo de actividad antes de completar el formulario.' }),
         el('div', { clase: 'cabecera-acciones' }, [
           boton('📝 Tarea normal', function () { if (S.nuevaTarea !== 'casa' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'casa'; dibujar(); } }, S.nuevaTarea === 'casa' ? 'boton-relleno' : ''),
-          boton('🎤 Lectura evaluada', function () { if (S.nuevaTarea !== 'lectura' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'lectura'; dibujar(); } }, S.nuevaTarea === 'lectura' ? 'boton-relleno' : '')
+          boton('🎤 Lectura evaluada', function () { if (S.nuevaTarea !== 'lectura' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'lectura'; dibujar(); } }, S.nuevaTarea === 'lectura' ? 'boton-relleno' : ''),
+          boton('🤖 Práctica con chatbot', function () { if (S.nuevaTarea !== 'practica' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'practica'; dibujar(); } }, S.nuevaTarea === 'practica' ? 'boton-relleno' : '')
         ])
       ]) : null,
       S.nuevaTarea ? formTarea(null) : null
@@ -1236,7 +1245,7 @@
   }
 
   function archivosEntrega(en) {
-    return en.archivo_nombre === 'Lectura automática' ? [] : Array.isArray(en.archivos) && en.archivos.length ? en.archivos : [{ ruta: en.archivo_ruta, nombre: en.archivo_nombre }];
+    return en.archivo_nombre === 'Lectura automática' || en.archivo_nombre === 'Práctica automática' ? [] : Array.isArray(en.archivos) && en.archivos.length ? en.archivos : [{ ruta: en.archivo_ruta, nombre: en.archivo_nombre }];
   }
 
   /* ---------- videos entregados ---------- */
