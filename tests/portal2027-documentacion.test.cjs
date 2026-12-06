@@ -38,11 +38,11 @@ test('Los documentos renombrados no conservan su nombre antiguo', () => {
   assert.ok(!fs.existsSync(path.join(raiz, 'docs/LEER-ANTES-DE-INSTALAR.md')));
 });
 
-test('El README mantiene las 6 Edge Functions y no usa --no-verify-jwt', () => {
+test('El README mantiene las 7 Edge Functions y no usa --no-verify-jwt', () => {
   const readme = leer('README.md');
   const funciones = fs.readdirSync(path.join(raiz, 'supabase/functions'), { withFileTypes: true })
     .filter(e => e.isDirectory() && e.name !== '_shared').map(e => e.name);
-  assert.equal(funciones.length, 6);
+  assert.equal(funciones.length, 7);
   for (const f of funciones) assert.ok(readme.includes('supabase functions deploy ' + f), 'README sin despliegue de ' + f);
   assert.ok(!/--no-verify-jwt/.test(readme.replace(/`--no-verify-jwt`[^\n]*/g, '')),
     'No ordene desplegar con --no-verify-jwt: anula supabase/config.toml');
