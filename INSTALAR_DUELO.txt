@@ -1,0 +1,5 @@
+1. Ejecutar 0107_duelo.sql una sola vez en Supabase SQL Editor.
+2. Subir el contenido del ZIP al repositorio del portal, conservando estructura.
+3. Abrir duelo-cientifico.html desde el portal con sesión iniciada. Profesor crea código; estudiantes ingresan nombre y código. Mantener abierta la pantalla del profesor.
+4. Probar con tres cuentas distintas antes de usar en clase.
+Versión inicial: consulta Supabase cada segundo, no usa Claude. Banco provisional basado en los temas descritos, no cotejado con infografías originales. No sincroniza notas ni asigna juegos a una clase específica todavía. No se ha probado contra la base remota.
