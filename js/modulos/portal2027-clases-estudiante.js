@@ -456,6 +456,11 @@
               el('span', { clase: 'clase-pills' }, pills)
             ])
           ]);
+          tareas.filter(function(t){return /^DUELO2027:/.test(t.instrucciones || '');}).forEach(function(t){
+            var jugar=el('a',{clase:'boton boton-principal',texto:'⚔️ Jugar en clase · '+t.titulo,href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id),target:'_blank',rel:'noopener'});
+            var zona=el('div',{clase:'bloque'},[jugar,el('p',{texto:'Solicita el código de la partida al profesor. Se conserva tu mejor nota.'})]);
+            bloque.appendChild(zona); bloque.open=true;
+          });
           if (materiales.length === 0 && tareas.length === 0) {
             bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay materiales ni tareas.' }));
           }
@@ -500,5 +505,6 @@
     if (typeof window.addEventListener === 'function') window.addEventListener('portal2027-ficha-actualizada', function(){ cargar(); });
     cont.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
     await cargar();
+    window.addEventListener('focus', function(){ if(sec.isConnected) cargar(); });
   };
 })();
