@@ -463,6 +463,7 @@
             bloque.appendChild(el('h4', { clase: 'seccion-titulo', texto: '📎 Material de la clase' }));
             recursos(materiales, aviso).forEach(function (n) { bloque.appendChild(n); });
           }
+          bloque.appendChild(el('a', { texto: '🎮 Unirme a Duelo Científico', href: new URL('duelo-cientifico.html', new URL(P.raiz || './', location.href)).href, target: '_blank', rel: 'noopener' }));
           if (tareas.length) {
             [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas para la casa']].forEach(function (g) {
               var grupoT = tareas.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });

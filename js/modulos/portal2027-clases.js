@@ -1061,11 +1061,13 @@
       ]) : null,
       S.nuevaTarea ? formTarea(null) : null
     ]);
+    sec.appendChild(boton('🎮 Duelo Científico', function () { window.open(new URL('duelo-cientifico.html', new URL(P.raiz || './', location.href)), '_blank', 'noopener'); }, 'boton-relleno'));
     if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay tareas en esta clase.' })); }
     else {
       [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas en casa']].forEach(function (g) {
         var grupo = lista.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });
         sec.appendChild(el('h3', { clase: 'seccion-titulo', texto: g[1] + ' (' + grupo.length + ')' }));
+
         if (!grupo.length) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: g[0] === 'casa' ? 'No hay tareas para casa en esta clase.' : 'No hay tareas para el salón en esta clase.' })); }
         else { sec.appendChild(el('ul', { clase: 'lista-clases' }, grupo.map(function (t) { return tarjetaTarea(t, numeros[t.id]); }))); }
       });
