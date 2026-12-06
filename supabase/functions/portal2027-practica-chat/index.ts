@@ -73,7 +73,11 @@ async function llamarModelo(pdf: string, turno: string, sistema = SISTEMA) {
       ] }],
     }),
   });
-  if (!r.ok) { console.error('practica-chat: modelo respondió', r.status); throw new Error('El tutor no está disponible ahora.'); }
+  if (!r.ok) {
+    const detalle = (await r.text().catch(() => '')).slice(0, 300);
+    console.error('practica-chat: diagnostico', JSON.stringify({ etapa: 'llamar_modelo', status: r.status, modelo: MODELO, detalle }));
+    throw new Error('El tutor no está disponible ahora.');
+  }
   const j = await r.json();
   const texto = (j.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
   return limpiarJson(texto);
@@ -162,7 +166,7 @@ Deno.serve(async (req) => {
       let pdf = cachePdf.get(ruta);
       if (!pdf) {
         const { data: blob, error: ed } = await servicio.storage.from('portal2027-materiales').download(ruta);
-        if (ed || !blob) throw ed || new Error('No se pudo leer el PDF');
+        if (ed || !blob) { console.error('practica-chat: diagnostico', JSON.stringify({ etapa: 'descargar_pdf', ruta, error: ed?.message || 'sin blob' })); throw ed || new Error('No se pudo leer el PDF'); }
         if (blob.size > MAX_PDF_BYTES) { await soltar(); return responder({ error: 'El PDF de la clase es demasiado grande para el chatbot (máximo 20 MB).' }, 409); }
         pdf = aBase64(new Uint8Array(await blob.arrayBuffer()));
         if (cachePdf.size >= 3) cachePdf.clear();
