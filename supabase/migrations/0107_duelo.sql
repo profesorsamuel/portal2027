@@ -1,0 +1,21 @@
+create table if not exists public.duelo_salas(code text primary key, owner uuid not null default auth.uid(), state jsonb not null default '{}', updated_at timestamptz default now());
+create table if not exists public.duelo_jugadores(code text references public.duelo_salas on delete cascade, uid uuid default auth.uid(), nombre text not null check(length(nombre) between 1 and 60), seen timestamptz default now(), primary key(code,uid));
+create table if not exists public.duelo_respuestas(id bigint generated always as identity primary key, code text references public.duelo_salas on delete cascade, uid uuid default auth.uid(), duelo text not null, version text not null, opcion integer not null check(opcion between 0 and 3), unique(code,uid,duelo,version));
+alter table public.duelo_salas enable row level security;
+alter table public.duelo_jugadores enable row level security;
+alter table public.duelo_respuestas enable row level security;
+create policy duelo_leer on public.duelo_salas for select to authenticated using(owner=auth.uid() or exists(select 1 from public.duelo_jugadores j where j.code=duelo_salas.code and j.uid=auth.uid()));
+create policy duelo_crear on public.duelo_salas for insert to authenticated with check(owner=auth.uid() and exists(select 1 from public.portal2027_roles_usuario where usuario_id=auth.uid() and rol in ('profesor','administrador')));
+create policy duelo_actualizar on public.duelo_salas for update to authenticated using(owner=auth.uid()) with check(owner=auth.uid());
+create policy duelo_jugador_leer on public.duelo_jugadores for select to authenticated using(uid=auth.uid() or exists(select 1 from public.duelo_salas s where s.code=duelo_jugadores.code and s.owner=auth.uid()));
+create policy duelo_jugador_insert on public.duelo_jugadores for insert to authenticated with check(uid=auth.uid());
+create policy duelo_jugador_update on public.duelo_jugadores for update to authenticated using(uid=auth.uid()) with check(uid=auth.uid());
+create policy duelo_respuesta_insert on public.duelo_respuestas for insert to authenticated with check(uid=auth.uid() and exists(select 1 from public.duelo_jugadores j where j.code=duelo_respuestas.code and j.uid=auth.uid()));
+create policy duelo_respuesta_leer on public.duelo_respuestas for select to authenticated using(exists(select 1 from public.duelo_salas s where s.code=duelo_respuestas.code and s.owner=auth.uid()));
+-- Avoid recursive RLS between rooms and players: owner lookup bypasses RLS, returns only boolean.
+create or replace function public.duelo_es_owner(c text) returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.duelo_salas where code=c and owner=auth.uid()) $$;
+drop policy duelo_jugador_leer on public.duelo_jugadores;
+create policy duelo_jugador_leer on public.duelo_jugadores for select to authenticated using(uid=auth.uid() or public.duelo_es_owner(code));
+grant select,insert,update on public.duelo_salas,public.duelo_jugadores to authenticated;
+grant select,insert on public.duelo_respuestas to authenticated;
+grant usage,select on sequence public.duelo_respuestas_id_seq to authenticated;
