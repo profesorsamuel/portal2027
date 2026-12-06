@@ -1,0 +1,7 @@
+1. Respalde el portal y la base. Suba las carpetas del ZIP a la raíz del repositorio, conservando las rutas.
+2. En Supabase SQL Editor ejecute 0105_practica_chatbot.sql si todavía no instaló la práctica original. Si ya la instaló, ejecute solamente 0106_chat_dialogo.sql. Para una instalación nueva también puede ejecutar 0106 después de 0105.
+3. En Edge Functions > Secrets configure ANTHROPIC_API_KEY y PORTAL2027_PRACTICA_MODELO con un identificador de modelo disponible en su cuenta Anthropic que admita PDF. No publique las claves en GitHub.
+4. Desde la raíz del repositorio, con Supabase CLI instalado y autenticado: supabase link --project-ref SU_PROJECT_REF ; luego supabase functions deploy portal2027-practica-chat. Mantenga la verificación JWT. GitHub Pages no despliega esta función por sí solo.
+5. Como profesor, suba el PDF a Material de la clase, cree una tarea Práctica con chatbot y publíquela. Como estudiante, abra la tarea y use Consultar al tutor o responda la pregunta evaluada.
+6. Compruebe que una consulta no cambia los conteos, que una pregunta de seguimiento funciona y que al alcanzar la meta se guarda la nota. No introduzca datos personales en los PDF ni en el chat. Configure límites de gasto del proveedor.
+Pruebas locales: sintaxis JS y cuatro pruebas estáticas originales aprobadas. No se ha desplegado ni probado SQL/API con una cuenta real. El modelo predeterminado del paquete original no se ha verificado; configure uno disponible.

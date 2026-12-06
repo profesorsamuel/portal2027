@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0104`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0105`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -51,7 +51,7 @@ Las migraciones 0052–0088 ya existen en el repositorio. Revise su finalidad y 
 
 ## Edge Functions
 
-Hay 5 funciones en `supabase/functions/` (con código compartido en `_shared/`). Despliéguelas **sin** `--no-verify-jwt`, para que se aplique `supabase/config.toml`:
+Hay 6 funciones en `supabase/functions/` (con código compartido en `_shared/`). Despliéguelas **sin** `--no-verify-jwt`, para que se aplique `supabase/config.toml`:
 
 ```bash
 supabase functions deploy portal2027-buscar-estudiante
@@ -59,6 +59,7 @@ supabase functions deploy portal2027-cambiar-clave
 supabase functions deploy portal2027-crear-accesos
 supabase functions deploy portal2027-importar-profesores
 supabase functions deploy portal2027-invitar-estudiante
+supabase functions deploy portal2027-practica-chat
 ```
 
 Verificación de JWT según `config.toml`:
@@ -66,7 +67,7 @@ Verificación de JWT según `config.toml`:
 | Función | `verify_jwt` | Motivo |
 | --- | --- | --- |
 | `portal2027-buscar-estudiante` | `false` | La llama la pantalla de entrada antes de tener sesión. Se protege con límite de intentos. |
-| Las otras 4 | `true` | Exigen sesión válida. |
+| Las otras 5 | `true` | Exigen sesión válida. |
 
 El indicador `--no-verify-jwt` de la CLI **sustituye** lo que diga `config.toml`; por eso no debe usarse con estas funciones. Después de desplegar, confirme en el panel de Supabase (Edge Functions → cada función) que el ajuste coincide con la tabla. Si despliega desde el editor del panel, configúrelo igual a mano.
 
@@ -78,6 +79,8 @@ Se definen con `supabase secrets set NOMBRE=valor` o en el panel (Edge Functions
 | --- | --- | --- |
 | `PORTAL2027_INTENTOS_SECRETO` | Sí | 64 caracteres hexadecimales para el control de intentos (`openssl rand -hex 32` genera uno). **Si falta o no tiene ese formato, `portal2027-buscar-estudiante` y `portal2027-cambiar-clave` responden 503** y el acceso de estudiantes deja de funcionar. |
 | `PORTAL2027_ORIGEN` | No | Único origen permitido para llamadas desde el navegador (CORS): `https://...` sin ruta ni barra final. Si falta, se usa `https://profesorsamuel.github.io`. Un valor no válido impide que las funciones arranquen. Cámbielo solo si cambia el alojamiento. |
+| `ANTHROPIC_API_KEY` | Solo para el chatbot | Clave de la API de Anthropic que usa `portal2027-practica-chat` para leer el PDF de la clase y generar y corregir preguntas. Sin ella, la práctica con chatbot responde error y el resto del portal no se afecta. Configure un límite mensual de gasto en la consola de Anthropic. |
+| `PORTAL2027_PRACTICA_MODELO` | No | Modelo que usa el chatbot de práctica. Si falta, se usa `claude-haiku-5-5`. |
 | `PORTAL2027_CLAVES_TEMPORALES` | No | **Debe permanecer sin definir.** Solo el valor exacto `true` activa las claves temporales, y no debe activarse hasta cerrar las pruebas de [criterios de activación](docs/portal2027-criterios-activacion-claves.md). |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` las proporciona Supabase automáticamente a sus funciones; no las copie a ningún archivo.
@@ -147,3 +150,8 @@ Aplique `0103_notas_provisionales.sql` después de 0102. Permite consultar las n
 
 ### Migración 0104
 Aplique `0104_desglose_estudiante.sql` después de 0103. Devuelve los registros individuales de la apreciación propia.
+
+### Migración 0105
+Aplique `0105_practica_chatbot.sql` después de 0104 y despliegue `portal2027-practica-chat` con el secreto `ANTHROPIC_API_KEY`. Crea las tareas «🤖 Práctica con chatbot» (tarea en casa): el estudiante practica con el PDF de la clase y, al contestar bien la meta de preguntas (30 por defecto), recibe una nota de 1 a 5 que entra a la apreciación de la semana. SQL no probado en Supabase.
+
+Para reiniciar la práctica de un estudiante (por ejemplo, si agotó las 120 respuestas) borre su fila en `portal2027_practica_sesiones`; no hace falta tocar la nota si aún no se guardó.
