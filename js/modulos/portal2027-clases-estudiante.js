@@ -514,10 +514,12 @@
     if (typeof window.addEventListener === 'function') window.addEventListener('portal2027-ficha-actualizada', function(){ cargar(); });
     cont.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
     await cargar();
-    var refrescoDuelo = setInterval(function(){
-      if (!sec.isConnected) { clearInterval(refrescoDuelo); return; }
+    if (typeof window.setInterval === "function" && typeof window.clearInterval === "function") {
+    var refrescoDuelo = window.setInterval(function(){
+      if (!sec.isConnected) { window.clearInterval(refrescoDuelo); return; }
       if (document.visibilityState !== "hidden" && !sec.querySelector("dialog[open]")) cargar(true);
     }, 12000);
+    }
     if (typeof window.addEventListener === 'function') window.addEventListener('focus', function(){ if(sec.isConnected) cargar(); });
   };
 })();
