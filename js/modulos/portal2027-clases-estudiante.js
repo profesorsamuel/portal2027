@@ -386,7 +386,7 @@
     }
 
     function tarjetaTarea(t, matriculaId) {
-      var contenido=contenidoTarea(t,matriculaId);
+      var contenido=/^DUELO2027:/.test(t.instrucciones || "") ? el("li",null,[el("a",{texto:"🎮 Jugar o mejorar mi nota",href:"../duelo-cientifico.html?tarea="+encodeURIComponent(t.id),target:"_blank",rel:"noopener"})]) : contenidoTarea(t,matriculaId);
       var estado=estadoTarea(t.entrega);
       var detalle=el('details',{clase:'tarea-desplegable'},[
         el('summary',null,[el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
@@ -463,7 +463,7 @@
             bloque.appendChild(el('h4', { clase: 'seccion-titulo', texto: '📎 Material de la clase' }));
             recursos(materiales, aviso).forEach(function (n) { bloque.appendChild(n); });
           }
-          bloque.appendChild(el('a', { texto: '🎮 Unirme a Duelo Científico', href: '../duelo-cientifico.html', target: '_blank', rel: 'noopener' }));
+
           if (tareas.length) {
             [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas para la casa']].forEach(function (g) {
               var grupoT = tareas.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });

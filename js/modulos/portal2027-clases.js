@@ -980,6 +980,7 @@
   }
 
   function tarjetaTarea(t, numero) {
+    if (/^DUELO2027:/.test(t.instrucciones || "")) return el("li",{clase:"tarjeta-clase"},[el("h3",{texto:t.titulo}),el("a",{texto:"🎮 Abrir juego",href:P.raiz+"duelo-cientifico.html?tarea="+encodeURIComponent(t.id),target:"_blank",rel:"noopener"})]);
     if (/^FICHA2027:/.test(t.instrucciones || '')) {
       var notas = S.notasFicha[t.id] || [];
       return el('li',{clase:'tarjeta-clase tarjeta-columna tarjeta-tarea'},[
@@ -1061,7 +1062,7 @@
       ]) : null,
       S.nuevaTarea ? formTarea(null) : null
     ]);
-    sec.appendChild(boton('🎮 Duelo Científico', function () { window.open(new URL('duelo-cientifico.html', new URL(P.raiz || './', location.href)), '_blank', 'noopener'); }, 'boton-relleno'));
+    sec.appendChild(boton('🎮 Crear juego de esta clase', function () { window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId), new URL(P.raiz || './', location.href)), '_blank', 'noopener'); }, 'boton-relleno'));
     if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay tareas en esta clase.' })); }
     else {
       [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas en casa']].forEach(function (g) {
