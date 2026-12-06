@@ -18,3 +18,6 @@ verify_jwt = true
 
 [functions.portal2027-invitar-estudiante]
 verify_jwt = true
+
+[functions.portal2027-practica-chat]
+verify_jwt = true
