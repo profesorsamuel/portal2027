@@ -66,8 +66,13 @@
         var registros = Array.isArray(e.desglose) ? e.desglose : [];
         if (!registros.length) detalle.appendChild(el('p',{texto:'No hay registros individuales disponibles para esta nota.'}));
         registros.forEach(function(x){
+          if(x.valor == null && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
+          var fecha = x.fecha ? new Date(x.fecha).toLocaleString('es-PA',{timeZone:'America/Panama',dateStyle:'short',timeStyle:'short'}) : '';
+          var contenido = [el('strong',{texto:x.tipo || 'Actividad'}),el('div',{texto:x.descripcion || ''})];
+          if(fecha) contenido.push(el('div',{texto:'Realizado: '+fecha}));
+          if(x.etapas && x.etapas.length){var etapas=el('details',null,[el('summary',{texto:'Ver etapas del circuito'})]);x.etapas.forEach(function(h){etapas.appendChild(el('div',{texto:h.titulo+' · '+Number(h.nota).toFixed(1)}));});contenido.push(etapas);}
           detalle.appendChild(el('div',{style:'display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #dbe4ed;white-space:normal'},[
-            el('div',null,[el('strong',{texto:x.tipo || 'Actividad'}),el('div',{texto:x.descripcion || ''})]),celdaNota(x.valor)
+            el('div',null,contenido),celdaNota(x.valor)
           ]));
         });
         detalle.appendChild(el('p',{texto:e.manual ? 'Nota registrada manualmente por el profesor.' : 'Nota semanal registrada en la libreta. Los registros sin nota no cuentan; se aplica la fórmula semanal del profesor.'}));
