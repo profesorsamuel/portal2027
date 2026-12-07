@@ -979,23 +979,60 @@
     return bloque;
   }
 
+  function agruparJuegos(lista) {
+    var grupos = new Map(), salida = [];
+    lista.forEach(function(t) {
+      var m = /^DUELO2027:/.test(t.instrucciones || '') && /^(.*) · (\d+)\. (.+)$/.exec(t.titulo);
+      if (!m) { salida.push(t); return; }
+      var k = [t.clase_id,t.ambito,m[1],!!t.eliminada_en].join('|');
+      if (!grupos.has(k)) { var g={titulo:m[1],etapas:[]}; grupos.set(k,g); salida.push(g); }
+      grupos.get(k).etapas.push(t);
+    });
+    return salida.map(function(g){ if(!g.etapas)return g; g.etapas.sort(function(a,b){return Number(/ · (\d+)\./.exec(a.titulo)[1])-Number(/ · (\d+)\./.exec(b.titulo)[1]);}); return Object.assign({},g.etapas[0],{titulo:g.titulo,etapas:g.etapas}); });
+  }
+  function panelJuego(t) {
+    var etapas=t.etapas||[t], ids=etapas.map(x=>x.id), panel=el('div'), estadoJuego=el('p',{texto:'Cargando códigos y participación…'}), detalle=el('div');
+    panel.append(estadoJuego,detalle);
+    async function cargarJuego(mostrar) {
+      try {
+        var r=await consultar(db.rpc('duelo_panel_profesor',{p_tareas:ids}));
+        estadoJuego.textContent=(r.salas.length?'Código(s): '+r.salas.map(x=>x.code+(x.state.finished?' (cerrado)':'')).join(', '):'Sin sesión creada')+' · '+r.alumnos.filter(x=>x.estado==='Finalizado').length+' finalizados de '+r.alumnos.length;
+        detalle.replaceChildren();
+        if(mostrar){ r.alumnos.forEach(x=>detalle.appendChild(el('p',{texto:x.nombre+' · '+x.estado+' · '+(x.puntos==null?'—':x.puntos+' puntos')+' · '+(x.nota==null?'—':Number(x.nota).toFixed(1))+(x.fecha?' · '+C.fechaHora(x.fecha):'') }))); }
+      } catch(e){estadoJuego.textContent='No se pudo consultar: '+C.textoError(e);}
+    }
+    panel.appendChild(boton('Ver resultados y pendientes',()=>cargarJuego(true)));
+    panel.appendChild(boton('Actualizar códigos',()=>cargarJuego(false)));
+    panel.appendChild(boton('Editar preguntas',async function(){
+      detalle.replaceChildren();
+      for(var etapa of etapas){
+        const id=etapa.id; const banco=await consultar(db.rpc('duelo_banco',{p_tarea:id}));
+        const area=el('textarea',{rows:'8',style:'width:100%'}); area.value=banco.map(q=>[q.text,q.correct,...q.options.filter(o=>o!==q.correct)].join(' | ')).join('\n');
+        detalle.append(el('h3',{texto:etapa.titulo}),area,boton('Guardar preguntas de esta etapa',async()=>{try{await consultar(db.rpc('duelo_editar_banco',{p_tarea:id,p_preguntas:area.value.split(/\r?\n/).filter(l=>l.trim()).map(l=>{const a=l.split('|').map(x=>x.trim()); if(a.length<2||a.some(x=>!x))throw Error('Revise las líneas'); const base=banco.find(q=>q.text===a[0])||banco[0]; if(a.length!==base.options.length+1||new Set(a.slice(1)).size!==a.length-1)throw Error('Revise cantidad de opciones y duplicados'); return {...base,text:a[0],correct:a[1],options:a.slice(1)};})})); aviso('Banco actualizado. Se aplica a nuevas sesiones.','ok');}catch(e){aviso(C.textoError(e),'error');}}));
+      }
+    }));
+    cargarJuego(false); return panel;
+  }
   function tarjetaTarea(t, numero, selectorJuego) {
     if (/^DUELO2027:/.test(t.instrucciones || '')) {
       var eliminado = !!t.eliminada_en;
+      var etapas = t.etapas || [t];
+      function cambiarGrupo(cambios, mensaje){ accion('Guardando…',mensaje,async()=>{for(const x of etapas){await consultar(db.rpc('portal2027_actualizar_tarea',Object.assign({p_id:x.id,p_version:x.version,p_titulo:null,p_instrucciones:null,p_fecha_limite:null,p_limpiar_plazo:false,p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:null},cambios)));}}); }
       var opcionesJuego = [];
       if (!eliminado) {
         opcionesJuego.push(el('a', {texto:'🎮 Abrir juego', href:P.raiz+'duelo-cientifico.html?tarea='+encodeURIComponent(t.id), target:'_blank', rel:'noopener'}));
         opcionesJuego.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
-          cambiarTarea(t, {p_publicada: !t.publicada}, t.publicada ? 'Juego oculto.' : 'Juego publicado.');
+          cambiarGrupo({p_publicada: !t.publicada}, t.publicada ? 'Juego oculto.' : 'Juego publicado.');
         }));
       }
       opcionesJuego.push(boton(eliminado ? 'Restaurar' : '🗑 Eliminar juego', function () {
         if (!eliminado && !window.confirm('¿Enviar este juego a la papelera? Se borrarán sus notas de la libreta y no se recuperarán al restaurarlo.')) return;
-        cambiarTarea(t, {p_a_papelera: !eliminado}, eliminado ? 'Juego restaurado sin notas anteriores.' : 'Juego enviado a la papelera.');
+        cambiarGrupo({p_a_papelera: !eliminado}, eliminado ? 'Juego restaurado sin notas anteriores.' : 'Juego enviado a la papelera.');
       }, eliminado ? '' : 'boton-peligro'));
       return el('li', {clase:'tarjeta-clase tarjeta-columna tarjeta-tarea'}, [
         selectorJuego || null,
-        el('h3', {texto:t.titulo}),
+        el('h3', {texto:'Tarea '+(numero||'—')+' · '+t.titulo+(t.etapas?' · '+etapas.length+' etapas':'')}),
+        !eliminado ? panelJuego(t) : null,
         chip(eliminado ? 'En papelera' : (t.publicada ? 'Visible' : 'Oculto'), eliminado ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
         el('div', {clase:'cabecera-acciones tarea-acciones'}, opcionesJuego)
       ]);
@@ -1055,6 +1092,7 @@
     var todas = S.tareas.filter(function (t) { return (t.clase_id || null) === S.claseId; }).slice().sort(function (x, y) {
       return x.creado_en < y.creado_en ? -1 : (x.creado_en > y.creado_en ? 1 : (x.id < y.id ? -1 : 1));
     });
+    todas = agruparJuegos(todas);
     var activas = todas.filter(function (t) { return !t.eliminada_en; });
     var numeros = {};
     ['salon','casa'].forEach(function(a) { activas.filter(function(t){return (t.ambito === 'casa' ? 'casa' : 'salon') === a;}).sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));}).forEach(function(t,i){numeros[t.id]=i+1;}); });
@@ -1096,7 +1134,7 @@
           var todos = boton('Seleccionar todos', function() { casillas.forEach(function(c) { c.checked = true; }); actualizarSeleccion(); });
           var ninguno = boton('Quitar selección', function() { casillas.forEach(function(c) { c.checked = false; }); actualizarSeleccion(); });
           var borrar = boton('Eliminar seleccionados', async function() {
-            var elegidos = juegos.filter(function(t) { return casillas.get(t.id).checked; });
+            var elegidos = juegos.filter(function(t) { return casillas.get(t.id).checked; }).flatMap(t=>t.etapas||[t]);
             if (!elegidos.length || !window.confirm('¿Enviar ' + elegidos.length + ' juego(s) de esta clase a la papelera? Sus notas se borrarán y no se recuperarán al restaurarlos.')) return;
             var controles = Array.from(sec.querySelectorAll('button,input,select,textarea'));
             var previos = controles.map(function(c) { return c.disabled; });
