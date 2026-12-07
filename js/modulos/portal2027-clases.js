@@ -979,7 +979,7 @@
     return bloque;
   }
 
-  function tarjetaTarea(t, numero) {
+  function tarjetaTarea(t, numero, selectorJuego) {
     if (/^DUELO2027:/.test(t.instrucciones || '')) {
       var eliminado = !!t.eliminada_en;
       var opcionesJuego = [];
@@ -994,6 +994,7 @@
         cambiarTarea(t, {p_a_papelera: !eliminado}, eliminado ? 'Juego restaurado sin notas anteriores.' : 'Juego enviado a la papelera.');
       }, eliminado ? '' : 'boton-peligro'));
       return el('li', {clase:'tarjeta-clase tarjeta-columna tarjeta-tarea'}, [
+        selectorJuego || null,
         el('h3', {texto:t.titulo}),
         chip(eliminado ? 'En papelera' : (t.publicada ? 'Visible' : 'Oculto'), eliminado ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
         el('div', {clase:'cabecera-acciones tarea-acciones'}, opcionesJuego)
@@ -1088,7 +1089,50 @@
         sec.appendChild(el('h3', { clase: 'seccion-titulo', texto: g[1] + ' (' + grupo.length + ')' }));
 
         if (!grupo.length) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: g[0] === 'casa' ? 'No hay tareas para casa en esta clase.' : 'No hay tareas para el salón en esta clase.' })); }
-        else { sec.appendChild(el('ul', { clase: 'lista-clases' }, grupo.map(function (t) { return tarjetaTarea(t, numeros[t.id]); }))); }
+        else {
+          var juegos = grupo.filter(function(t) { return !t.eliminada_en && /^DUELO2027:/.test(t.instrucciones || ''); });
+          var casillas = new Map();
+          var contador = el('span', { role: 'status', texto: '0 seleccionados' });
+          var todos = boton('Seleccionar todos', function() { casillas.forEach(function(c) { c.checked = true; }); actualizarSeleccion(); });
+          var ninguno = boton('Quitar selección', function() { casillas.forEach(function(c) { c.checked = false; }); actualizarSeleccion(); });
+          var borrar = boton('Eliminar seleccionados', async function() {
+            var elegidos = juegos.filter(function(t) { return casillas.get(t.id).checked; });
+            if (!elegidos.length || !window.confirm('¿Enviar ' + elegidos.length + ' juego(s) de esta clase a la papelera? Sus notas se borrarán y no se recuperarán al restaurarlos.')) return;
+            var controles = Array.from(sec.querySelectorAll('button,input,select,textarea'));
+            var previos = controles.map(function(c) { return c.disabled; });
+            controles.forEach(function(c) { c.disabled = true; });
+            var fallos = [], hechos = 0;
+            aviso('Eliminando juegos…', 'info');
+            for (var t of elegidos) {
+              try {
+                var res = await db.rpc('portal2027_actualizar_tarea', {p_id:t.id,p_version:t.version,p_titulo:null,p_instrucciones:null,p_fecha_limite:null,p_limpiar_plazo:false,p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:true});
+                if (res.error) throw res.error;
+                hechos++;
+              } catch(e) { fallos.push(t.titulo + ': ' + C.textoError(e)); }
+            }
+            var mensaje = hechos + ' juego(s) enviados a la papelera.' + (fallos.length ? ' No eliminados: ' + fallos.join('; ') : '');
+            try { await cargar(); dibujar(); aviso(mensaje, fallos.length ? 'error' : 'ok'); }
+            catch(e) { aviso(mensaje + ' No se pudo recargar. Pulse Recargar antes de continuar.', 'error'); }
+            finally { controles.forEach(function(c,i) { c.disabled = previos[i]; }); }
+          }, 'boton-peligro');
+          function actualizarSeleccion() {
+            var n = 0; casillas.forEach(function(c) { if(c.checked) n++; });
+            contador.textContent = n + ' de ' + juegos.length + ' seleccionados';
+            borrar.disabled = ninguno.disabled = n === 0;
+            todos.disabled = n === juegos.length;
+          }
+          if (juegos.length) sec.appendChild(el('div', {clase:'cabecera-acciones', style:'flex-wrap:wrap;gap:8px;'}, [todos, ninguno, borrar, contador]));
+          sec.appendChild(el('ul', { clase: 'lista-clases' }, grupo.map(function(t) {
+            var selector = null;
+            if (juegos.indexOf(t) !== -1) {
+              var c = el('input', {type:'checkbox', 'aria-label':'Seleccionar ' + t.titulo});
+              casillas.set(t.id,c); c.addEventListener('change', actualizarSeleccion);
+              selector = el('label', {style:'display:flex;align-items:center;gap:8px;cursor:pointer;'}, [c, 'Seleccionar juego']);
+            }
+            return tarjetaTarea(t, numeros[t.id], selector);
+          })));
+          actualizarSeleccion();
+        }
       });
     }
     return sec;
