@@ -1,8 +1,10 @@
+
 name: Pruebas Portal2027
 
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -18,8 +20,6 @@ jobs:
           node-version: 20
           cache: npm
 
-      # Si subiste archivos con versiones ?v= distintas, las unifica solas
-      # (a la más reciente) antes de probar, y guarda el arreglo en el repositorio.
       - name: Unificar versión de caché
         run: |
           node scripts/portal2027-version.mjs auto
