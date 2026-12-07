@@ -385,13 +385,31 @@
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
     }
 
+    // Las etapas de un circuito comparten el prefijo que usa el creador de juegos.
+    function agruparCircuitos(tareas) {
+      var grupos = new Map(), salida = [];
+      tareas.forEach(function(t) {
+        var m = /^DUELO2027:/.test(t.instrucciones || '') && /^(.*) · (\d+)\. (.+)$/.exec(t.titulo || '');
+        if (!m) { salida.push(t); return; }
+        var clave = JSON.stringify([t.clase_id, t.ambito || 'salon', m[1]]);
+        if (!grupos.has(clave)) { var g = { etapas: [], titulo: m[1] }; grupos.set(clave,g); salida.push(g); }
+        grupos.get(clave).etapas.push({ tarea:t, numero:Number(m[2]) });
+      });
+      return salida.map(function(g) {
+        if (!g.etapas) return g;
+        g.etapas.sort(function(a,b){return a.numero-b.numero;});
+        var etapas=g.etapas.map(function(x){return x.tarea;});
+        return Object.assign({}, etapas[0], {titulo:g.titulo, circuitoIds:etapas.map(function(t){return t.id;}), circuitoEtapas:new Set(g.etapas.map(function(x){return x.numero;})).size, entrega:etapas.every(function(t){return !!t.entrega;})?etapas[0].entrega:null});
+      });
+    }
+
     function tarjetaTarea(t, matriculaId) {
       if (/^DUELO2027:/.test(t.instrucciones || '')) {
         return el('li',{clase:'tarea-fila'},[
           el('div',{clase:'tarea-tarjeta'},[
             el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),
-            el('p',{texto:'Ejercicio virtual en clase · Solicita el código de cuatro dígitos al profesor.'}),
-            el('a',{clase:'boton boton-principal',texto:'🎮 Entrar al ejercicio virtual',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id),target:'_blank',rel:'noopener'})
+            el('p',{texto:(t.circuitoIds ? 'Circuito · '+t.circuitoEtapas+' etapas disponibles' : 'Ejercicio virtual en clase')+' · Solicita el código de cuatro dígitos al profesor.'}),
+            el('a',{clase:'boton boton-principal',texto:t.circuitoIds?'🎮 Entrar al circuito':'🎮 Entrar al ejercicio virtual',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+(t.circuitoIds?'&etapas='+encodeURIComponent(t.circuitoIds.join(',')):''),target:'_blank',rel:'noopener'})
           ])
         ]);
       }
@@ -424,6 +442,7 @@
 
     function dibujar(datos) {
       cont.textContent = '';
+      datos = Object.assign({}, datos, {materias:datos.materias.map(function(m){return Object.assign({},m,{tareas:agruparCircuitos(m.tareas)});})});
       resumirPendientes(datos);
       if (datos.materias.length === 0) {
         cont.appendChild(el('div', { clase: 'vacio-lindo' }, [el('span', { 'aria-hidden': 'true', texto: '🎒' }), el('p', { texto: 'Aún no hay materias asignadas a tu grupo en este trimestre.' })]));
