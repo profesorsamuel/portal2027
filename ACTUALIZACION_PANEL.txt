@@ -1,0 +1,6 @@
+1. Hacer respaldo de Supabase y GitHub.
+2. Ejecutar supabase/migrations/0111_duelo_panel_profesor.sql en SQL Editor.
+3. Subir el contenido del ZIP al repositorio, conservando las rutas.
+4. Ctrl+F5. Probar con un circuito y dos cuentas antes de usar en clase.
+El panel agrupa por nombre, clase, ámbito y estado de papelera. Usar nombres únicos por circuito.
+Resultados: último estado disponible de las sesiones del profesor, salón de origen. La fecha es la última actualización de la sala, no la hora exacta de finalización individual. Las notas mostradas son resultados del juego, no necesariamente notas oficiales. No recupera sesiones borradas ni resultados sobrescritos. Edición en formato pregunta | correcta | distractores; afecta nuevas sesiones. No se ha probado contra Supabase remoto.
