@@ -409,6 +409,7 @@
           el('div',{clase:'tarea-tarjeta'},[
             el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),
             el('p',{texto:(t.circuitoIds ? 'Circuito · '+t.circuitoEtapas+' etapas disponibles' : 'Ejercicio virtual en clase')+' · Solicita el código de cuatro dígitos al profesor.'}),
+            el('a',{clase:'boton boton-principal',texto:'Practicar sin código',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+'&practica=1',target:'_blank',rel:'noopener'}),
             el('a',{clase:'boton boton-principal',texto:t.circuitoIds?'🎮 Entrar al circuito':'🎮 Entrar al ejercicio virtual',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+(t.circuitoIds?'&etapas='+encodeURIComponent(t.circuitoIds.join(',')):''),target:'_blank',rel:'noopener'})
           ])
         ]);
