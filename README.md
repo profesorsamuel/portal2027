@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0112`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0114`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -180,3 +180,9 @@ Aplique `0111_duelo_autonomo.sql` después de 0110. Agrega el modo de juego sin 
 
 ### Migración 0112
 Aplique `0112_duelo_resumen_uid.sql` después de 0111. El resumen de intentos del profesor incluye el `uid` del estudiante para autorizar repeticiones.
+
+### Migración 0113
+Aplique `0113_duelo_salones_mismo_grado.sql`. Los juegos se comparten entre salones del mismo grado, año, materia y profesor.
+
+### Migración 0114
+Aplique `0114_duelo_limpieza.sql`. Elimina `duelo_practica_banco_autonomo` y revoca el acceso directo a `duelo_bancos`.
