@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0115`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0116`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -189,3 +189,6 @@ Aplique `0114_duelo_limpieza.sql`. Elimina `duelo_practica_banco_autonomo` y rev
 
 ### Migración 0115
 Aplique `0115_duelo_practica_sin_libreta.sql`. Los circuitos de práctica (instrucciones `DUELO2027: PRACTICA`) no entran a la libreta ni llevan nota. `duelo_importar_circuito` recibe `p_practica`; `duelo_marcar_practica(tarea)` convierte un circuito existente.
+
+### Migración 0116
+Aplique `0116_duelo_presencia_autoactivar.sql`. Los circuitos individuales se activan solos «sin profesor» al crear (o abrir) la sesión (`duelo_evaluado_autoactivar`), y el profesor ve quién está en línea (tabla `duelo_presencia`; los estudiantes envían un latido cada 15 s con `duelo_presencia_latido`; `duelo_presencia_en_linea` lista a quienes se vieron en los últimos 45 s). No modifica notas ni funciones existentes.
