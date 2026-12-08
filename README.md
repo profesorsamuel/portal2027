@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0110`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0112`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -174,3 +174,9 @@ Aplique `0109_duelo_validacion.sql` después de 0108 para validar la tarea y el 
 
 ### Migración 0110
 Aplique `0110_duelo_cantidad.sql` después de 0109 para configurar la cantidad de preguntas. Compruebe el registro de notas con una partida de prueba.
+
+### Migración 0111
+Aplique `0111_duelo_autonomo.sql` después de 0110. Agrega el modo de juego sin profesor (práctica y evaluación individual).
+
+### Migración 0112
+Aplique `0112_duelo_resumen_uid.sql` después de 0111. El resumen de intentos del profesor incluye el `uid` del estudiante para autorizar repeticiones.
