@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0114`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0115`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -186,3 +186,6 @@ Aplique `0113_duelo_salones_mismo_grado.sql`. Los juegos se comparten entre salo
 
 ### Migración 0114
 Aplique `0114_duelo_limpieza.sql`. Elimina `duelo_practica_banco_autonomo` y revoca el acceso directo a `duelo_bancos`.
+
+### Migración 0115
+Aplique `0115_duelo_practica_sin_libreta.sql`. Los circuitos de práctica (instrucciones `DUELO2027: PRACTICA`) no entran a la libreta ni llevan nota. `duelo_importar_circuito` recibe `p_practica`; `duelo_marcar_practica(tarea)` convierte un circuito existente.
