@@ -997,10 +997,30 @@
     async function cargarJuego(mostrar) {
       try {
         var r=await consultar(db.rpc('duelo_panel_profesor',{p_tareas:ids}));
-        var vigentes=r.salas.filter(x=>!x.state?.finished); var sala=vigentes.find(x=>!x.state?.practica)||vigentes[0]||r.salas[0]; var esPractica=!!sala?.state?.practica; btnCodigo.hidden=esPractica;
-        estadoJuego.textContent=(sala?(esPractica?'Práctica sin nota · no usa código':'Código: '+sala.code+(sala.state?.finished?' (cerrado)':'')):'Sin sesión de evaluación activa')+' · '+r.alumnos.filter(x=>x.estado==='Finalizado').length+' finalizados de '+r.alumnos.length;
+        // Las prácticas autónomas no son sesiones de evaluación.
+        var evaluadas = [...new Map((r.salas || []).filter(x=>x.code && !x.state?.practica).map(x=>[x.code,x])).values()];
+        var vigentes = evaluadas.filter(x=>!x.state?.finished);
+        var sala = vigentes[0] || evaluadas[0];
+        btnCodigo.hidden = !sala;
+        estadoJuego.textContent=(sala?'Código: '+sala.code+(sala.state?.finished?' (cerrado)':''):'Práctica libre sin código · Sin evaluación activa')+' · '+r.alumnos.filter(x=>x.estado==='Finalizado').length+' finalizados de '+r.alumnos.length;
         detalle.replaceChildren();
-        if(vigentes.length>1) detalle.appendChild(el('p',{texto:'Hay sesiones anteriores abiertas. Cierre las duplicadas antes de iniciar otra sesión.'}));
+        if(vigentes.length>1) {
+          detalle.appendChild(el('p',{texto:'Hay '+vigentes.length+' códigos de evaluación registrados como abiertos. No son ventanas del navegador. Seleccione únicamente los códigos que ya no utiliza.'}));
+          vigentes.forEach(function(anterior){
+            detalle.appendChild(boton('Cerrar código '+anterior.code,async function(){
+              if(!window.confirm('¿Cerrar la evaluación '+anterior.code+'? Los estudiantes que estén jugando podrían perder su intento en curso. No se borrarán las notas guardadas.')) return;
+              try {
+                var actual=await consultar(db.from('duelo_salas').select('state,updated_at').eq('code',anterior.code).single());
+                if(actual.state?.practica || actual.state?.finished){await cargarJuego(mostrar);return;}
+                var cambio=db.from('duelo_salas').update({state:Object.assign({},actual.state,{finished:true}),updated_at:new Date().toISOString()}).eq('code',anterior.code);
+                cambio=actual.updated_at==null?cambio.is('updated_at',null):cambio.eq('updated_at',actual.updated_at);
+                var filas=await consultar(cambio.select('code'));
+                if(!filas.length)throw Error('La sesión cambió o no tiene permiso para cerrarla. Vuelva a consultar.');
+                await cargarJuego(mostrar);
+              } catch(e){aviso(C.textoError(e),'error');}
+            }));
+          });
+        }
         if(mostrar){ r.alumnos.forEach(x=>detalle.appendChild(el('p',{texto:x.nombre+' · '+x.estado+' · '+(x.puntos==null?'—':x.puntos+' puntos')+' · '+(x.nota==null?'—':Number(x.nota).toFixed(1))+(x.fecha?' · '+C.fechaHora(x.fecha):'') }))); }
       } catch(e){estadoJuego.textContent='No se pudo consultar: '+C.textoError(e);}
     }
