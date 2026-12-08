@@ -993,18 +993,19 @@
   function panelJuego(t) {
     var etapas=t.etapas||[t], ids=etapas.map(x=>x.id), panel=el('div'), estadoJuego=el('p',{texto:'Cargando códigos y participación…'}), detalle=el('div');
     panel.append(estadoJuego,detalle);
+    var btnCodigo=boton('Consultar código',()=>cargarJuego(false));
     async function cargarJuego(mostrar) {
       try {
         var r=await consultar(db.rpc('duelo_panel_profesor',{p_tareas:ids}));
-        var vigentes=r.salas.filter(x=>!x.state?.finished); var sala=vigentes[0]||r.salas[0];
-        estadoJuego.textContent=(sala?'Código: '+sala.code+(sala.state?.finished?' (cerrado)':''):'Sin sesión creada')+' · '+r.alumnos.filter(x=>x.estado==='Finalizado').length+' finalizados de '+r.alumnos.length;
+        var vigentes=r.salas.filter(x=>!x.state?.finished); var sala=vigentes.find(x=>!x.state?.practica)||vigentes[0]||r.salas[0]; var esPractica=!!sala?.state?.practica; btnCodigo.hidden=esPractica;
+        estadoJuego.textContent=(sala?(esPractica?'Práctica sin nota · no usa código':'Código: '+sala.code+(sala.state?.finished?' (cerrado)':'')):'Sin sesión de evaluación activa')+' · '+r.alumnos.filter(x=>x.estado==='Finalizado').length+' finalizados de '+r.alumnos.length;
         detalle.replaceChildren();
         if(vigentes.length>1) detalle.appendChild(el('p',{texto:'Hay sesiones anteriores abiertas. Cierre las duplicadas antes de iniciar otra sesión.'}));
         if(mostrar){ r.alumnos.forEach(x=>detalle.appendChild(el('p',{texto:x.nombre+' · '+x.estado+' · '+(x.puntos==null?'—':x.puntos+' puntos')+' · '+(x.nota==null?'—':Number(x.nota).toFixed(1))+(x.fecha?' · '+C.fechaHora(x.fecha):'') }))); }
       } catch(e){estadoJuego.textContent='No se pudo consultar: '+C.textoError(e);}
     }
     panel.appendChild(boton('Ver resultados y pendientes',()=>cargarJuego(true)));
-    panel.appendChild(boton('Consultar código',()=>cargarJuego(false)));
+    panel.appendChild(btnCodigo);
     panel.appendChild(boton('Editar preguntas',async function(){
       detalle.replaceChildren();
       for(var etapa of etapas){
