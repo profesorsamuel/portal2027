@@ -64,6 +64,21 @@
       evals.filter(function (e) { return e.categoria === 'apreciacion'; }).sort(function(a,b){return (a.semana || 0)-(b.semana || 0);}).forEach(function (e) {
         var detalle = el('details', null, [el('summary', {texto: 'Ver desglose de la apreciación', style:'cursor:pointer;font-weight:600;padding:8px 0;white-space:normal'})]);
         var registros = Array.isArray(e.desglose) ? e.desglose : [];
+        // Circuito: las etapas «Título · N. Etapa» se muestran como una sola fila con la nota final (promedio de sus etapas).
+        (function(){
+          var grupos={}, orden=[], salida=[];
+          registros.forEach(function(x){
+            var m=/^(.*) · \d+\. .+$/.exec(x.descripcion||'');
+            if(!m){salida.push(x);return;}
+            var k=(x.tipo||'')+'|'+m[1];
+            if(!grupos[k]){grupos[k]={tipo:x.tipo,descripcion:m[1],suma:0,n:0};orden.push(k);salida.push(grupos[k]);}
+            if(x.valor!=null){grupos[k].suma+=Number(x.valor);grupos[k].n++;}
+          });
+          registros=salida.map(function(x){
+            if(x.n===undefined)return x;
+            return {tipo:x.tipo,descripcion:x.descripcion+' · Nota final del circuito',valor:x.n?Math.round(x.suma/x.n*10)/10:null};
+          });
+        })();
         if (!registros.length) detalle.appendChild(el('p',{texto:'No hay registros individuales disponibles para esta nota.'}));
         registros.forEach(function(x){
           if(x.valor == null && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
