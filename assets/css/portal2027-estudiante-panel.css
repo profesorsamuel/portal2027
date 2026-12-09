@@ -103,3 +103,17 @@ body[data-rol="estudiante"] .foto-marco { border-radius: 14px; }
 }
 
 .materia-notas{border-radius:14px;border-top:4px solid #176399}.materia-notas .nota-vacia{background:#fff3ce;color:#815400;border-radius:8px;padding:4px 8px}.materia-notas details>summary{color:#175985}.materia-notas .tabla-notas td{vertical-align:top}.materia-notas .tabla-notas td[colspan]{background:#f7fafc}.materia-notas .tabla-notas td[colspan] details[open]{padding:8px 4px}.materia-notas .nota-tema{overflow-wrap:anywhere}
+
+/* Desglose compacto y adaptable de apreciaciones. */
+.materia-notas .apre-detalle{width:100%;min-width:0;text-align:left;white-space:normal}
+.apre-detalle>summary{cursor:pointer;font-weight:700;padding:.65rem .25rem;white-space:normal}
+.apre-grupo{border:1px solid #dbe4ed;border-radius:10px;background:#fff;margin:.55rem 0;overflow:hidden}
+.apre-grupo h5{margin:0;padding:.55rem .7rem;background:#eaf2f8;color:#174b70;font-size:.86rem}
+.apre-actividad{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.65rem;padding:.65rem .7rem;border-top:1px solid #e5eaf0}
+.apre-actividad-texto{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.apre-actividad-texto strong{display:block;font-size:.9rem;line-height:1.4}
+.apre-actividad-texto small,.apre-ayuda{display:block;color:#526579;font-size:.78rem;margin-top:.25rem}
+.apre-actividad>.nota-valor{justify-self:end;white-space:nowrap;align-self:start}
+.apre-actividad .nivel-en-notas{margin-top:.3rem;overflow-x:auto;font-size:.8rem}
+.apre-total{display:flex;justify-content:space-between;align-items:center;gap:.5rem;background:#e6eef7;border-radius:8px;padding:.65rem .75rem;margin-top:.7rem}
+@media(max-width:640px){.materia-notas .tabla-notas td[colspan="3"]{display:block;width:100%;box-sizing:border-box}.apre-actividad{padding:.6rem .5rem;gap:.35rem}.apre-actividad-texto strong{font-size:.84rem}}
