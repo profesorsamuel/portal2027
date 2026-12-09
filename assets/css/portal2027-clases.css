@@ -315,3 +315,17 @@ body.pagina-clases .bloque-tareas .lista-clases>li{background:#fff;border-color:
 .tabla-rubrica .rubrica-nota { white-space: nowrap; font-weight: 700; }
 .tabla-rubrica .rubrica-nivel-nombre { font-weight: 700; }
 @media (max-width: 640px) { .rubrica-nivel-cab { grid-template-columns: 1fr auto; } .rubrica-nivel-cab label:first-child { grid-column: 1 / -1; } }
+
+/* Etapa 3: el estudiante ve qué se evaluará, su nota y su nivel */
+.evaluacion-tarea { display: grid; gap: .5rem; margin: .4rem 0; }
+.mi-nota-tarea { margin: 0; padding: .55rem .8rem; border-radius: 10px; background: #eaf7ee; border: 1px solid #9fd5ae; font-size: 1.05rem; }
+.mi-nota-tarea.mi-nota-pendiente { background: #f4f6f8; border-color: #c9d3da; color: #4a5a66; font-size: .95rem; }
+.mi-nivel-detalle { margin: 0; color: #35505c; font-size: .95rem; }
+.que-se-evaluara { padding: .6rem .8rem; border: 2px dashed #09677a; border-radius: 12px; background: #f2fafb; }
+.que-se-evaluara > summary { cursor: pointer; font-weight: 700; color: #123747; }
+.que-se-evaluara .tabla-contenedor, .nivel-en-notas .tabla-contenedor { margin-top: .5rem; overflow-x: auto; }
+.tabla-rubrica .rubrica-fila-actual td { background: #fff4cf; }
+.tabla-rubrica .rubrica-fila-actual .rubrica-nota { box-shadow: inset 5px 0 0 #eeb32b; }
+.rubrica-tu-nivel { display: inline-block; margin-left: .4rem; padding: .05rem .5rem; border-radius: 999px; background: #123747; color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.nivel-en-notas { margin-top: .35rem; font-size: .92rem; }
+.nivel-en-notas > summary { cursor: pointer; font-weight: 600; color: #09677a; }
