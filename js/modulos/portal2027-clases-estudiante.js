@@ -414,6 +414,19 @@
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
     }
 
+    // Una práctica libre no equivale a una evaluación registrada.
+    function notaDuelo(t) {
+      var n = t.evaluacion && t.evaluacion.nota;
+      return n != null && n !== '' && Number.isFinite(Number(n)) && Number(n) >= 0 && Number(n) <= 5 ? Number(n) : null;
+    }
+    function dueloEvaluado(t) {
+      return /^DUELO2027:/.test(t.instrucciones || '') && !/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '');
+    }
+    function marcarDueloRevisado(t, notas) {
+      if (!dueloEvaluado(t) || !notas.length || notas.some(function(n){return n === null;})) return t;
+      return Object.assign({}, t, {notaCircuito: Math.round(notas.reduce(function(a,b){return a+b;},0)/notas.length*10)/10, entrega:Object.assign({},t.entrega,{estado:'revisada'})});
+    }
+
     // Las etapas de un circuito comparten el prefijo que usa el creador de juegos.
     function agruparCircuitos(tareas) {
       var grupos = new Map(), salida = [];
@@ -425,22 +438,25 @@
         grupos.get(clave).etapas.push({ tarea:t, numero:Number(m[2]) });
       });
       return salida.map(function(g) {
-        if (!g.etapas) return g;
+        if (!g.etapas) return marcarDueloRevisado(g,[notaDuelo(g)]);
         g.etapas.sort(function(a,b){return a.numero-b.numero;});
         var etapas=g.etapas.map(function(x){return x.tarea;});
-        return Object.assign({}, etapas[0], {titulo:g.titulo, circuitoIds:etapas.map(function(t){return t.id;}), circuitoEtapas:new Set(g.etapas.map(function(x){return x.numero;})).size, entrega:etapas.every(function(t){return !!t.entrega;})?etapas[0].entrega:null});
+        return marcarDueloRevisado(Object.assign({}, etapas[0], {titulo:g.titulo, circuitoIds:etapas.map(function(t){return t.id;}), circuitoEtapas:new Set(g.etapas.map(function(x){return x.numero;})).size, entrega:etapas.every(function(t){return !!t.entrega;})?etapas[0].entrega:null}), etapas.map(notaDuelo));
       });
     }
 
     function tarjetaTarea(t, matriculaId) {
       var estado=estadoTarea(t.entrega);
       if (/^DUELO2027:/.test(t.instrucciones || '')) {
+        var soloPractica = !dueloEvaluado(t), revisada = t.entrega && t.entrega.estado === 'revisada';
+        var titulo = 'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo;
+        var practica = el('a',{clase:'boton '+(soloPractica ? 'boton-principal' : 'boton-secundario boton-practica-opcional'),texto:'Practicar sin calificación',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+'&practica=1',target:'_blank',rel:'noopener'});
         return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase},[
-          el('div',{clase:'tarea-tarjeta'},[
-            el('div',{clase:'tarea-cabecera'},[el('strong',{clase:'tarea-titulo',texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})]),
-            el('p',{texto:(t.circuitoIds ? 'Circuito · '+t.circuitoEtapas+' etapas disponibles' : 'Ejercicio virtual en clase')+(/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? ' · Práctica sin nota.' : ' · Para el ejercicio con nota, solicita el código de cuatro dígitos al profesor.')}),
-            el('a',{clase:'boton '+(/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? 'boton-principal' : 'boton-secundario boton-practica-opcional'),texto:'Practicar sin código',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+'&practica=1',target:'_blank',rel:'noopener'}),
-            /^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? null : el('a',{clase:'boton boton-principal',texto:'📝 Entrar al ejercicio con nota',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+(t.circuitoIds?'&etapas='+encodeURIComponent(t.circuitoIds.join(',')):''),target:'_blank',rel:'noopener'})
+          el('div',{clase:'tarea-tarjeta duelo-tarjeta'+(revisada?' duelo-revisada':'')},[
+            el('div',{clase:'tarea-cabecera'},[el('strong',{clase:'tarea-titulo',texto:(revisada?'✓ ':'')+titulo}),el('span',{clase:'estado '+estado.clase,texto:revisada?'Revisada ✓':soloPractica?'Práctica':t.entrega?estado.texto:'Por realizar'})]),
+            revisada ? el('p',{clase:'duelo-nota',texto:'Ejercicio completado'+(t.notaCircuito!=null?' · Nota: '+t.notaCircuito.toFixed(1)+' / 5.0':'')}) : el('p',{texto:t.circuitoIds ? t.circuitoEtapas+' etapas de aprendizaje' : 'Ejercicio interactivo'}),
+            el('div',{clase:'duelo-accion'},[practica,el('small',{texto:'Intentos ilimitados · No requiere código'})]),
+            soloPractica || revisada ? null : el('div',{clase:'duelo-accion'},[el('a',{clase:'boton boton-principal',texto:'Realizar ejercicio evaluado',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+(t.circuitoIds?'&etapas='+encodeURIComponent(t.circuitoIds.join(',')):''),target:'_blank',rel:'noopener'}),el('small',{texto:'Requiere código del docente'})])
           ])
         ]);
       }
