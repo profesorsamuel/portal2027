@@ -495,7 +495,7 @@
           var materiales = m.materiales.filter(function (x) { return (x.clase_id || 'sin') === id; });
           var tareas = m.tareas.filter(function (x) { return (x.clase_id || 'sin') === id; });
           // Numeración y orden fijos: Tarea 1, Tarea 2… según el orden en que el profesor las creó.
-          // No se reordenan por fecha ni por estado (entregada o pendiente).
+          // La numeración se conserva aunque se agrupen visualmente por estado.
           tareas = tareas.slice().sort(function (x, y) {
             var a = x.creado_en || '', b = y.creado_en || '';
             return a < b ? -1 : (a > b ? 1 : 0);
@@ -523,12 +523,31 @@
           }
 
           if (tareas.length) {
-            [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas para la casa']].forEach(function (g) {
-              var grupoT = tareas.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });
-              if (!grupoT.length) { return; }
-              bloque.appendChild(el('h4', { clase: 'seccion-titulo titulo-tareas', texto: g[1] }));
-              bloque.appendChild(el('ul', { clase: 'lista-tareas' }, grupoT.map(function (t) { return tarjetaTarea(t, datos.matricula_id); })));
-            });
+            function mostrarGrupos(destino, lista) {
+              [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas para la casa']].forEach(function (g) {
+                var grupoT = lista.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });
+                if (!grupoT.length) { return; }
+                destino.appendChild(el('h4', { clase: 'seccion-titulo titulo-tareas', texto: g[1] }));
+                destino.appendChild(el('ul', { clase: 'lista-tareas' }, grupoT.map(function (t) { return tarjetaTarea(t, datos.matricula_id); })));
+              });
+            }
+            var porHacer = tareas.filter(function (t) { return !t.entrega; });
+            var entregadas = tareas.filter(function (t) { return t.entrega && t.entrega.estado !== 'revisada'; });
+            var revisadas = tareas.filter(function (t) { return t.entrega && t.entrega.estado === 'revisada'; });
+            mostrarGrupos(bloque, porHacer);
+            if (entregadas.length) {
+              bloque.appendChild(el('h4', { clase: 'seccion-titulo', texto: 'Entregadas · ' + entregadas.length }));
+              mostrarGrupos(bloque, entregadas);
+            }
+            if (revisadas.length) {
+              var archivo = el('details', { clase: 'tarea-desplegable' }, [
+                el('summary', null, [el('strong', { texto: '✓ Tareas revisadas (' + revisadas.length + ')' })])
+              ]);
+              var interior = el('div', { clase: 'tarea-contenido' });
+              mostrarGrupos(interior, revisadas);
+              archivo.appendChild(interior);
+              bloque.appendChild(archivo);
+            }
           }
           materia.appendChild(bloque);
         });
