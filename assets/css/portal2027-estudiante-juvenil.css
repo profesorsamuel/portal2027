@@ -411,3 +411,10 @@ body[data-rol="estudiante"] .tarea-compacta .estado { font-size: .75rem; padding
 /* Etapa 4: la práctica opcional no compite con el ejercicio evaluado. */
 body[data-rol="estudiante"] .tarea-tarjeta .boton-practica-opcional { background: #fff; color: #1e40af; border: 1px solid #93b4eb; }
 body[data-rol="estudiante"] .tarea-tarjeta .boton-practica-opcional:is(:hover, :focus-visible, :active) { background: #e0edff; color: #1e3a8a; }
+
+/* Circuitos: práctica libre y evaluación diferenciadas. */
+body[data-rol="estudiante"] .duelo-accion { display: grid; gap: .2rem; text-align: center; }
+body[data-rol="estudiante"] .duelo-accion .boton { margin: 0; width: 100%; box-sizing: border-box; }
+body[data-rol="estudiante"] .duelo-accion small { color: #475569; font-size: .78rem; }
+body[data-rol="estudiante"] .tarea-compacta > .duelo-revisada { background: #effaf5; border-left-color: #24845e; }
+body[data-rol="estudiante"] .duelo-revisada .duelo-nota { color: #166534; font-weight: 600; }
