@@ -369,7 +369,7 @@
       var r = await db.rpc('portal2027_crear_sesion', args);
       if (r.error) { throw r.error; }
       var texto = 'Sesión agregada. Marque los estudiantes o complete los pendientes con los botones.', tipo = 'ok';
-      S.sesionRapidaId=r.data;S.vistaResumen=false;
+      S.sesionRapidaId=r.data;S.fechaRapida=args.p_fecha;S.vistaResumen=false;
       await cargarAsistencia();
       dibujar();
       aviso(texto, tipo);
@@ -505,39 +505,46 @@
 
   function sesionRapida() {
     var lista = activas();
+    if(S.fechaRapida) return lista.find(function(x){return x.id===S.sesionRapidaId && x.fecha===S.fechaRapida;}) || lista.find(function(x){return x.fecha===S.fechaRapida;}) || null;
     return lista.find(function(s){return s.id === S.sesionRapidaId;}) || lista.slice().reverse().find(function(s){return s.fecha <= hoy();}) || lista[0] || null;
   }
   function dibujarRapido() {
     var ses = sesionRapida();
     zonaTabla.textContent = '';
     filasEst = {}; filasComp = {}; resumenes = {}; resumenesComp = {};
-    if (!ses) { zonaTabla.appendChild(el('p',{clase:'mensaje info',texto:'Seleccione un día del calendario o agregue una sesión para evaluar el salón.'})); return; }
+    var fecha=S.fechaRapida || (ses&&ses.fecha) || hoy();
+    if(!ses) zonaTabla.appendChild(el('p',{clase:'mensaje info',texto:fecha>hoy()?'Fecha futura: lista de consulta. Podrá evaluar cuando llegue el día.':'Lista del salón: pulse Agregar sesión para habilitar los registros de esta fecha.'}));
     var q = S.buscar.trim().toLowerCase();
     var progreso = el('p',{clase:'rapido-progreso',role:'status'});
     function actualizarProgreso(){
       var a=0,c=0;
-      S.mats.forEach(function(m){var k=clave(ses.id,m.id);if(S.asist[k]&&S.asist[k].estado)a++;if(S.comp[k]&&S.comp[k].estado)c++;});
+      S.mats.forEach(function(m){if(!ses)return;var k=clave(ses.id,m.id);if(S.asist[k]&&S.asist[k].estado)a++;if(S.comp[k]&&S.comp[k].estado)c++;});
       progreso.textContent='Asistencia: '+a+'/'+S.mats.length+' · Conducta: '+(S.compError?'no disponible':c+'/'+S.mats.length);
     }
     function control(m, conducta){
-      var k=clave(ses.id,m.id), datos=conducta?S.comp:S.asist;
-      var opciones=conducta?[{codigo:'bien',etiqueta:'Bien · 5'},{codigo:'mal',etiqueta:'Mal · 1'}]:S.estados.filter(function(e){return e.activo || (datos[k]&&datos[k].estado===e.codigo);});
-      var select=el('select',{clase:'rapido-select','aria-label':(conducta?'Conducta de ':'Asistencia de ')+nombreEst(m.estudiante),disabled:ses.bloqueada||ses.fecha>hoy()||(conducta&&!!S.compError)},[el('option',{value:'',texto:'Sin evaluar'})].concat(opciones.map(function(e){return el('option',{value:e.codigo,texto:e.etiqueta});})));
-      function pintar(){select.value=(datos[k]&&datos[k].estado)||'';select.className='rapido-select est-'+(select.value||'vacio');}
-      pintar();
-      select.addEventListener('change',async function(){
-        var nuevo=select.value||null;select.disabled=true;guardadosRapidos++;
-        try{await (conducta?guardarComp:guardarMarca)(ses,m,nuevo,function(tipo){select.classList.toggle('rapido-guardando',tipo==='guardando');});}
-        finally{guardadosRapidos--;pintar();select.disabled=ses.bloqueada||ses.fecha>hoy();actualizarProgreso();}
+      var k=ses?clave(ses.id,m.id):'', datos=conducta?S.comp:S.asist;
+      var opciones=conducta?[{codigo:'bien',etiqueta:'Bien',abreviatura:'Bien'},{codigo:'mal',etiqueta:'Mal',abreviatura:'Mal'}]:S.estados.filter(function(e){return e.activo || (datos[k]&&datos[k].estado===e.codigo);});
+      var grupo=el('div',{clase:'rapido-opciones',role:'group','aria-label':(conducta?'Conducta de ':'Asistencia de ')+nombreEst(m.estudiante)});
+      var ocupado=false, bloqueado=!ses||ses.bloqueada||ses.fecha>hoy()||(conducta&&!!S.compError);
+      var botones=opciones.concat([{codigo:'',etiqueta:'Sin evaluar',abreviatura:'—'}]).map(function(e){
+        var btn=el('button',{type:'button',clase:'rapido-marca est-'+(e.codigo||'vacio'),texto:e.abreviatura||e.etiqueta,title:e.etiqueta,'aria-label':e.etiqueta+' · '+nombreEst(m.estudiante)});
+        btn.addEventListener('click',async function(){
+          if(bloqueado||ocupado)return;
+          ocupado=true;guardadosRapidos++;pintar();
+          try{await (conducta?guardarComp:guardarMarca)(ses,m,e.codigo||null,function(){});}
+          finally{ocupado=false;guardadosRapidos--;pintar();actualizarProgreso();}
+        });
+        grupo.appendChild(btn);return {btn:btn,codigo:e.codigo};
       });
-      return select;
+      function pintar(){var actual=(datos[k]&&datos[k].estado)||'';botones.forEach(function(x){x.btn.disabled=bloqueado||ocupado;x.btn.setAttribute('aria-pressed',String(x.codigo===actual));});}
+      pintar();return grupo;
     }
     var filas=S.mats.map(function(m,i){
       if(q && (m.estudiante.codigo+' '+nombreEst(m.estudiante)).toLowerCase().indexOf(q)===-1)return null;
       return el('tr',null,[el('td',{clase:'rapido-num',texto:String(i+1)}),el('th',{scope:'row',texto:nombreEst(m.estudiante)}),el('td',null,[control(m,false)]),el('td',null,[S.compError?el('span',{texto:'No disponible'}):control(m,true)])]);
     }).filter(Boolean);
-    zonaTabla.appendChild(el('div',{clase:'rapido-cabecera'},[el('strong',{texto:fechaTexto(ses.fecha)+' · Bloque '+ses.bloque+(ses.bloqueada?' · Bloqueada':'')}),progreso]));
-    zonaTabla.appendChild(el('div',{clase:'rapido-scroll'},[el('table',{clase:'rapido-tabla'},[el('thead',null,[el('tr',null,['N.º','Estudiante','Asistencia','Conducta'].map(function(t){return el('th',{scope:'col',texto:t});}))]),el('tbody',null,filas)])]));
+    zonaTabla.appendChild(el('div',{clase:'rapido-cabecera'},[el('strong',{texto:fechaTexto(fecha)+(ses?' · Bloque '+ses.bloque+(ses.bloqueada?' · Bloqueada':''):' · Sin sesión')}),progreso]));
+    zonaTabla.appendChild(el('div',{clase:'rapido-scroll'},[el('table',{clase:'rapido-tabla'},[el('thead',null,[el('tr',null,['N.º','Estudiante','Asistencia · '+fechaTexto(fecha),'Conducta · '+fechaTexto(fecha)].map(function(t){return el('th',{scope:'col',texto:t});}))]),el('tbody',null,filas)])]));
     if(S.compError)zonaTabla.appendChild(el('p',{clase:'mensaje error',texto:S.compError}));
     actualizarProgreso();
   }
@@ -653,7 +660,7 @@
     var selTrim = el('select', { 'aria-label': 'Trimestre' }, S.trimestres.map(function (t) {
       return el('option', { value: t.id, texto: 'Trimestre ' + t.numero, selected: t.id === S.trimestreId });
     }));
-    selTrim.addEventListener('change', function () { S.trimestreId = selTrim.value; S.claseSel = null; S.calendarioSemana = null; recargar(); });
+    selTrim.addEventListener('change', function () { S.trimestreId = selTrim.value; S.claseSel = null; S.calendarioSemana = null; S.fechaRapida=null; S.sesionRapidaId=null; recargar(); });
     var trimestreActual = S.trimestres.find(function (t) { return t.id === S.trimestreId; });
     var textoPeriodo = trimestreActual && trimestreActual.fecha_inicio && trimestreActual.fecha_fin
       ? 'Trimestre ' + trimestreActual.numero + ' · Comienza: ' + fechaTexto(trimestreActual.fecha_inicio) + ' · Termina: ' + fechaTexto(trimestreActual.fecha_fin)
@@ -675,7 +682,7 @@
       return el('option', { value: c.id, selected: !!cSel && cSel.id === c.id,
         texto: (act ? '✓ ' : '') + c.etiqueta + ' (' + fechaTexto(c.fecha_inicio).slice(0, 5) + ' al ' + fechaTexto(c.fecha_fin).slice(0, 5) + ')' });
     })));
-    selClase.addEventListener('change', function () { S.claseSel = selClase.value; S.calendarioSemana = null; dibujar(); });
+    selClase.addEventListener('change', function () { S.claseSel = selClase.value; S.calendarioSemana = null; S.fechaRapida=null; S.sesionRapidaId=null; dibujar(); });
     var banner = null;
     if (cSel) {
       var esActiva = hoyTxt >= cSel.fecha_inicio && hoyTxt <= cSel.fecha_fin;
@@ -695,9 +702,11 @@
     var fechaIni = hoyTxt;
     if (cSel && !(hoyTxt >= cSel.fecha_inicio && hoyTxt <= cSel.fecha_fin)) { fechaIni = cSel.fecha_inicio; }
     if(cSel && S.calendarioSemana){var wActual=cSel.semanas.find(function(w){return sumarDias(S.calendarioSemana,4)>=w.fecha_inicio && S.calendarioSemana<=w.fecha_fin;}); if(wActual) fechaIni=wActual.fecha_inicio;}
+    if(S.fechaRapida) fechaIni=S.fechaRapida;
+    else if(!sesionRapida()) S.fechaRapida=fechaIni;
     var inFecha = el('input', { type: 'date', value: fechaIni, min: cSel && cSel.fecha_inicio, max: cSel && cSel.fecha_fin, required: true });
     var selSemana = el('select', {'aria-label':'Semana'}, (cSel ? cSel.semanas : []).map(function(w){return el('option',{value:w.id,texto:'Semana '+w.numero+' · '+w.tema,selected:fechaIni>=w.fecha_inicio && fechaIni<=w.fecha_fin});}));
-    selSemana.addEventListener('change',function(){var w=cSel.semanas.find(function(x){return x.id===selSemana.value;}); if(w){S.calendarioSemana=lunesDe(w.fecha_inicio); dibujar();}});
+    selSemana.addEventListener('change',function(){var w=cSel.semanas.find(function(x){return x.id===selSemana.value;}); if(w){S.calendarioSemana=lunesDe(w.fecha_inicio); S.fechaRapida=w.fecha_inicio; S.sesionRapidaId=null; dibujar();}});
     var inBloque = el('input', { type: 'number', min: '1', max: '12', value: '1', 'aria-label': 'Bloque' });
     var inDesc = el('input', { type: 'text', maxlength: '120', placeholder: 'Descripción (opcional)', value: cSel ? (cSel.semanas.find(function(w){return fechaIni>=w.fecha_inicio && fechaIni<=w.fecha_fin;}) || cSel).tema.slice(0,120) : '' });
     var formNueva = el('form', { clase: 'formulario-fila', novalidate: true }, [
@@ -719,9 +728,9 @@
     var abiertas = activas();
     var elegida = sesionRapida();
     S.sesionRapidaId = elegida ? elegida.id : null;
-    var selSes = el('select', { 'aria-label': 'Sesión' }, abiertas.map(function (s) {
+    var selSes = el('select', { 'aria-label': 'Sesión' }, [el('option',{value:'',texto:'Sin sesión',selected:!elegida})].concat(abiertas.map(function (s) {
       return el('option', { value: s.id, texto: fechaTexto(s.fecha) + ' · bloque ' + s.bloque, selected: s.id === S.sesionRapidaId });
-    }));
+    })));
     var selEst = el('select', { 'aria-label': 'Estado' }, S.estados.filter(function (e) { return e.activo; }).map(function (e) {
       return el('option', { value: e.codigo, texto: e.etiqueta });
     }));
@@ -741,7 +750,7 @@
       } });
 
     function actualizarAcciones(){var x=sesionPorId(selSes.value);btnMarcar.disabled=btnBien.disabled=!x||x.bloqueada||x.fecha>hoy();if(S.compError)btnBien.disabled=true;}
-    selSes.addEventListener('change',function(){S.sesionRapidaId=selSes.value;actualizarAcciones();dibujarTabla();});
+    selSes.addEventListener('change',function(){S.sesionRapidaId=selSes.value;var eleg=sesionPorId(selSes.value);if(eleg){S.fechaRapida=eleg.fecha;inFecha.value=eleg.fecha;}actualizarAcciones();dibujarTabla();});
     actualizarAcciones();
     var btnVista=el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:S.vistaResumen?'Volver a lista diaria':'Ver resumen del período',onclick:function(){S.vistaResumen=!S.vistaResumen;dibujar();}});
     var btnHist = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Historial' });
@@ -749,6 +758,7 @@
     var btnRec = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Recargar', onclick: function () { recargar('Asistencia recargada.'); } });
 
     zonaTabla = el('div');
+    inFecha.addEventListener('change',function(){S.fechaRapida=inFecha.value;S.sesionRapidaId=null;S.vistaResumen=false;var x=sesionRapida();selSes.value=x?x.id:'';actualizarAcciones();dibujarTabla();});
     var zonaExtra = el('div');
     btnHist.addEventListener('click', function () { zonaExtra.textContent = ''; var c = el('div'); zonaExtra.appendChild(el('section', { clase: 'bloque' }, [el('h3', { texto: 'Historial de asistencia' }), c])); dibujarHistorial(c); });
     btnPap.addEventListener('click', function () { zonaExtra.textContent = ''; zonaExtra.appendChild(dibujarPapelera()); });
@@ -783,16 +793,17 @@
         banner,
         crearCalendarioAsistencia(inFecha, cSel, async function(fecha){
           if (S.abriendoDia) return;
+          S.fechaRapida=fecha;S.sesionRapidaId=null;S.vistaResumen=false;
           var existe=S.sesiones.find(function(s){return !s.eliminada_en && s.fecha===fecha;});
           if(existe){S.sesionRapidaId=existe.id;S.vistaResumen=false;dibujar();zonaTabla.scrollIntoView({block:'nearest'});return;}
-          if(fecha>hoy()){aviso('Fecha futura: puede preparar la sesión con Agregar sesión, pero no registrar asistencia todavía.','info');return;}
+          if(fecha>hoy()){dibujar();aviso('Fecha futura: puede preparar la sesión con Agregar sesión, pero no registrar asistencia todavía.','info');return;}
           S.abriendoDia=true;
           try {
             var w=cSel && cSel.semanas.find(function(x){return fecha>=x.fecha_inicio && fecha<=x.fecha_fin;});
             var r=await db.rpc('portal2027_crear_sesion',{p_asignacion:S.asig.id,p_trimestre:S.trimestreId,p_fecha:fecha,p_bloque:1,p_descripcion:w?w.tema.slice(0,120):''});
             if(r.error)throw r.error;
             S.sesionRapidaId=r.data;S.vistaResumen=false;await cargarAsistencia();dibujar();zonaTabla.scrollIntoView({block:'nearest'});
-          }catch(e){aviso('No se pudo abrir el día. '+textoError(e),'error');}finally{S.abriendoDia=false;}
+          }catch(e){dibujar();aviso('No se pudo abrir el día. '+textoError(e),'error');}finally{S.abriendoDia=false;}
         }),
         formNueva
       ]),
