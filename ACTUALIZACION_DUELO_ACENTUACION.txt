@@ -1,0 +1,24 @@
+ACTUALIZACIÓN · Duelo Científico: emparejamiento y Español · Acentuación
+=========================================================================
+
+1) SUPABASE (SQL Editor): ejecutar UNA vez, completo:
+     supabase/migrations/0117_duelo_acentuacion_separada.sql
+   Termina con una autoprueba; si algún caso falla, se revierte sola. No toca bancos, notas ni rankings.
+   Se puede ejecutar de nuevo sin problema.
+
+2) GITHUB: subir estos archivos respetando las carpetas (reemplazan a los existentes):
+     duelo-cientifico.html
+     js/modulos/duelo-cientifico.js
+     js/modulos/duelo-componentes.js          (NUEVO)
+     assets/css/duelo-cientifico.css
+     supabase/migrations/0117_duelo_acentuacion_separada.sql   (NUEVO)
+     README.md
+     tests/portal2027-duelo-acentuacion.test.cjs                (NUEVO)
+   La versión de caché pasa a ?v=20261241 en duelo-cientifico.html; la acción de GitHub
+   («Unificar versión de caché») iguala el resto del portal sola.
+
+3) Orden recomendado: primero el SQL, luego los archivos web.
+   (Si un estudiante tiene abierta la versión anterior, el servidor sigue aceptando su formato antiguo.)
+
+4) Probar: abrir un circuito de práctica con preguntas de acentuación y de emparejamiento.
+   Después de subir, recargar con Ctrl+F5 (o borrar caché en el celular).

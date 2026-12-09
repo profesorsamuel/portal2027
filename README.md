@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0116`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0117`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -192,3 +192,6 @@ Aplique `0115_duelo_practica_sin_libreta.sql`. Los circuitos de práctica (instr
 
 ### Migración 0116
 Aplique `0116_duelo_presencia_autoactivar.sql`. Los circuitos individuales se activan solos «sin profesor» al crear (o abrir) la sesión (`duelo_evaluado_autoactivar`), y el profesor ve quién está en línea (tabla `duelo_presencia`; los estudiantes envían un latido cada 15 s con `duelo_presencia_latido`; `duelo_presencia_en_linea` lista a quienes se vieron en los últimos 45 s). No modifica notas ni funciones existentes.
+
+### Migración 0117
+Aplique `0117_duelo_acentuacion_separada.sql`. En «Español · Acentuación» la palabra con tilde y su clasificación (aguda, grave, esdrújula, sobresdrújula) se envían y se evalúan por separado (`duelo_auto_acento_partes`); la pregunta es correcta solo si ambas lo son. Normaliza mayúsculas, espacios y Unicode, conserva las tildes y sigue aceptando el formato antiguo `palabra - clasificación`. La vista del estudiante añade `pide_clase` pero nunca la respuesta correcta. En práctica, `duelo_auto_responder` devuelve el detalle por componente y suma unos segundos de lectura al reloj de la siguiente pregunta; en evaluación no revela nada. No modifica bancos, notas ni rankings. Incluye una autoprueba: si algún caso falla, la migración se revierte.
