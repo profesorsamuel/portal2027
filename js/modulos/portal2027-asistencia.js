@@ -17,6 +17,8 @@
   };
   var barra = null;
   var zonaTabla = null;
+  var guardadosRapidos = 0;
+  var selectorSesionRapida = null;
   var filasEst = {};                                   // matId -> { celdas: {codigo: td}, sin: td }
   var resumenes = {};                                  // sesionId -> span
 
@@ -139,6 +141,11 @@
     } catch (e) { S.plan = []; }   // sin la migración 0029 la asistencia funciona completa, sin filtro por clase
     S.semanasPlan = S.plan;
     S.plan = agruparPlan(S.semanasPlan);
+    if (S.inicioPedido) {
+      var destino = S.plan.find(function(c){ return c.fecha_inicio <= S.inicioPedido && c.fecha_fin >= S.inicioPedido; });
+      if (destino) { S.claseSel = destino.id; S.calendarioSemana = lunesDe(S.inicioPedido); }
+      S.inicioPedido = null;
+    }
     if (S.claseSel !== 'todo' && !claseDePlan(S.claseSel)) {
       var hoyC = claseDeHoy();
       S.claseSel = hoyC ? hoyC.id : 'todo';
@@ -333,6 +340,7 @@
   }
   var confirmacionesSesion = new Set();
   async function confirmarAccionSesion(llave, titulo, mensaje, textoBoton, nombre, args, textoOk) {
+    if (guardadosRapidos) { aviso('Hay cambios guardándose. Intente nuevamente al terminar.', 'info'); return; }
     if (confirmacionesSesion.has(llave)) { return; }
     confirmacionesSesion.add(llave);
     try {
@@ -360,16 +368,8 @@
     try {
       var r = await db.rpc('portal2027_crear_sesion', args);
       if (r.error) { throw r.error; }
-      var texto = 'Sesión agregada.', tipo = 'ok';
-      if (estadoPorCodigo('presente') && estadoPorCodigo('presente').activo) {
-        var m = await db.rpc('portal2027_marcar_pendientes', { p_sesion: r.data, p_estado: 'presente' });
-        if (m.error) { texto = 'Sesión agregada, pero NO se marcó «Presente» a todos. ' + textoError(m.error) + ' Use «Todos presentes» en la fecha.'; tipo = 'error'; }
-        else { texto = 'Sesión agregada: ' + m.data + ' estudiante(s) quedaron como Presente. Toque la casilla de quien faltó.'; }
-      }
-      // Comportamiento: todos empiezan en «Bien»; el profesor solo cambia a «Mal» a quien se porte mal.
-      var b = await db.rpc('portal2027_marcar_bien_pendientes', { p_sesion: r.data });
-      if (b.error) { texto += ' OJO: no se pudo poner «Bien» a todos. ' + textoError(b.error); tipo = 'error'; }
-      else { texto += ' Comportamiento: ' + b.data + ' en «Bien».'; }
+      var texto = 'Sesión agregada. Marque los estudiantes o complete los pendientes con los botones.', tipo = 'ok';
+      S.sesionRapidaId=r.data;S.vistaResumen=false;
       await cargarAsistencia();
       dibujar();
       aviso(texto, tipo);
@@ -503,7 +503,46 @@
     ]);
   }
 
+  function sesionRapida() {
+    var lista = activas();
+    return lista.find(function(s){return s.id === S.sesionRapidaId;}) || lista.slice().reverse().find(function(s){return s.fecha <= hoy();}) || lista[0] || null;
+  }
+  function dibujarRapido() {
+    var ses = sesionRapida();
+    zonaTabla.textContent = '';
+    filasEst = {}; filasComp = {}; resumenes = {}; resumenesComp = {};
+    if (!ses) { zonaTabla.appendChild(el('p',{clase:'mensaje info',texto:'Seleccione un día del calendario o agregue una sesión para evaluar el salón.'})); return; }
+    var q = S.buscar.trim().toLowerCase();
+    var progreso = el('p',{clase:'rapido-progreso',role:'status'});
+    function actualizarProgreso(){
+      var a=0,c=0;
+      S.mats.forEach(function(m){var k=clave(ses.id,m.id);if(S.asist[k]&&S.asist[k].estado)a++;if(S.comp[k]&&S.comp[k].estado)c++;});
+      progreso.textContent='Asistencia: '+a+'/'+S.mats.length+' · Conducta: '+(S.compError?'no disponible':c+'/'+S.mats.length);
+    }
+    function control(m, conducta){
+      var k=clave(ses.id,m.id), datos=conducta?S.comp:S.asist;
+      var opciones=conducta?[{codigo:'bien',etiqueta:'Bien · 5'},{codigo:'mal',etiqueta:'Mal · 1'}]:S.estados.filter(function(e){return e.activo || (datos[k]&&datos[k].estado===e.codigo);});
+      var select=el('select',{clase:'rapido-select','aria-label':(conducta?'Conducta de ':'Asistencia de ')+nombreEst(m.estudiante),disabled:ses.bloqueada||ses.fecha>hoy()||(conducta&&!!S.compError)},[el('option',{value:'',texto:'Sin evaluar'})].concat(opciones.map(function(e){return el('option',{value:e.codigo,texto:e.etiqueta});})));
+      function pintar(){select.value=(datos[k]&&datos[k].estado)||'';select.className='rapido-select est-'+(select.value||'vacio');}
+      pintar();
+      select.addEventListener('change',async function(){
+        var nuevo=select.value||null;select.disabled=true;guardadosRapidos++;
+        try{await (conducta?guardarComp:guardarMarca)(ses,m,nuevo,function(tipo){select.classList.toggle('rapido-guardando',tipo==='guardando');});}
+        finally{guardadosRapidos--;pintar();select.disabled=ses.bloqueada||ses.fecha>hoy();actualizarProgreso();}
+      });
+      return select;
+    }
+    var filas=S.mats.map(function(m,i){
+      if(q && (m.estudiante.codigo+' '+nombreEst(m.estudiante)).toLowerCase().indexOf(q)===-1)return null;
+      return el('tr',null,[el('td',{clase:'rapido-num',texto:String(i+1)}),el('th',{scope:'row',texto:nombreEst(m.estudiante)}),el('td',null,[control(m,false)]),el('td',null,[S.compError?el('span',{texto:'No disponible'}):control(m,true)])]);
+    }).filter(Boolean);
+    zonaTabla.appendChild(el('div',{clase:'rapido-cabecera'},[el('strong',{texto:fechaTexto(ses.fecha)+' · Bloque '+ses.bloque+(ses.bloqueada?' · Bloqueada':'')}),progreso]));
+    zonaTabla.appendChild(el('div',{clase:'rapido-scroll'},[el('table',{clase:'rapido-tabla'},[el('thead',null,[el('tr',null,['N.º','Estudiante','Asistencia','Conducta'].map(function(t){return el('th',{scope:'col',texto:t});}))]),el('tbody',null,filas)])]));
+    if(S.compError)zonaTabla.appendChild(el('p',{clase:'mensaje error',texto:S.compError}));
+    actualizarProgreso();
+  }
   function dibujarTabla() {
+    if (!S.vistaResumen) { dibujarRapido(); return; }
     zonaTabla.textContent = '';
     filasEst = {};
     resumenes = {};
@@ -677,17 +716,19 @@
     });
 
     // Marcar pendientes
-    var abiertas = activas().filter(function (s) { return !s.bloqueada; });
+    var abiertas = activas();
+    var elegida = sesionRapida();
+    S.sesionRapidaId = elegida ? elegida.id : null;
     var selSes = el('select', { 'aria-label': 'Sesión' }, abiertas.map(function (s) {
-      return el('option', { value: s.id, texto: fechaTexto(s.fecha) + ' · bloque ' + s.bloque });
+      return el('option', { value: s.id, texto: fechaTexto(s.fecha) + ' · bloque ' + s.bloque, selected: s.id === S.sesionRapidaId });
     }));
     var selEst = el('select', { 'aria-label': 'Estado' }, S.estados.filter(function (e) { return e.activo; }).map(function (e) {
       return el('option', { value: e.codigo, texto: e.etiqueta });
     }));
-    var btnMarcar = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Marcar sin registro', disabled: abiertas.length === 0 || S.estados.length === 0,
+    var btnMarcar = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Aplicar a los pendientes', disabled: abiertas.length === 0 || S.estados.length === 0,
       onclick: function () { return marcarPendientes(selSes.value, selEst.value); } });
 
-    var btnBien = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Bien a los sin evaluar', disabled: abiertas.length === 0,
+    var btnBien = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Bien a los pendientes', disabled: abiertas.length === 0,
       title: 'Pone «Bien» en el comportamiento de quienes aún no tienen Bien ni Mal en la sesión elegida',
       onclick: async function () {
         var s = sesionPorId(selSes.value);
@@ -699,6 +740,10 @@
           });
       } });
 
+    function actualizarAcciones(){var x=sesionPorId(selSes.value);btnMarcar.disabled=btnBien.disabled=!x||x.bloqueada||x.fecha>hoy();if(S.compError)btnBien.disabled=true;}
+    selSes.addEventListener('change',function(){S.sesionRapidaId=selSes.value;actualizarAcciones();dibujarTabla();});
+    actualizarAcciones();
+    var btnVista=el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:S.vistaResumen?'Volver a lista diaria':'Ver resumen del período',onclick:function(){S.vistaResumen=!S.vistaResumen;dibujar();}});
     var btnHist = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Historial' });
     var btnPap = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Papelera' });
     var btnRec = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Recargar', onclick: function () { recargar('Asistencia recargada.'); } });
@@ -714,6 +759,22 @@
 
     leyenda.appendChild(el('span', { clase: 'leyenda-toque', texto: 'Casilla izquierda = asistencia (toque: — → P → A → T → J → —). Casilla derecha = comportamiento (toque: — → Bien → Mal → —; teclado: B, M, Supr, Enter baja, flechas). Al abrir un día desde el calendario, las casillas comienzan sin marcar.' }));
 
+    var btnEnviar = el('button', {type:'button', clase:'boton', texto:'Actualizar nota de conducta en la apreciación', disabled: !cSel || !!cSel.sinApreciacion || !!S.compError,
+      onclick: async function(){
+        if(guardadosRapidos){aviso('Hay cambios guardándose. Intente nuevamente al terminar.','info');return;}
+        btnEnviar.disabled=true;
+        try {
+          var evaluaciones=await consultar(db.from('portal2027_evaluaciones').select('id').eq('asignacion_id',S.asig.id).eq('trimestre_id',S.trimestreId).eq('categoria','apreciacion').eq('semana_inicio',cSel.fecha_inicio).eq('semana_fin',cSel.fecha_fin).is('eliminada_en',null));
+          if(evaluaciones.length!==1) throw new Error('No se encontró una apreciación única con las fechas de este período. Revise la libreta.');
+          var r=await db.rpc('portal2027_aplicar_conducta_semana',{p_evaluacion:evaluaciones[0].id});
+          if(r.error) throw r.error;
+          aviso('Nota de conducta actualizada en la apreciación.','ok');
+        } catch(e){aviso('No se actualizó la nota: '+(e.message || textoError(e)),'error');}
+        finally{btnEnviar.disabled=false;}
+      }});
+    var sesionesPeriodo=activas().length;
+    var resumenConducta=el('p',{clase:'bloque-ayuda',texto:'Sesiones registradas en este período: '+sesionesPeriodo+'. Agregue una sesión por cada clase impartida. Los registros se guardan por fecha y bloque; pulse Actualizar nota al terminar.'});
+
     var cuerpo = el('div', { clase: 'asistencia-cuerpo secciones' }, [
       el('section', { clase: 'bloque' }, [
         el('h2', { texto: 'Nueva sesión' }),
@@ -722,24 +783,26 @@
         banner,
         crearCalendarioAsistencia(inFecha, cSel, async function(fecha){
           if (S.abriendoDia) return;
-          var existe=S.sesiones.some(function(s){return !s.eliminada_en && s.fecha===fecha;});
-          if(existe){zonaTabla.scrollIntoView({block:'nearest'});return;}
+          var existe=S.sesiones.find(function(s){return !s.eliminada_en && s.fecha===fecha;});
+          if(existe){S.sesionRapidaId=existe.id;S.vistaResumen=false;dibujar();zonaTabla.scrollIntoView({block:'nearest'});return;}
           if(fecha>hoy()){aviso('Fecha futura: puede preparar la sesión con Agregar sesión, pero no registrar asistencia todavía.','info');return;}
           S.abriendoDia=true;
           try {
             var w=cSel && cSel.semanas.find(function(x){return fecha>=x.fecha_inicio && fecha<=x.fecha_fin;});
             var r=await db.rpc('portal2027_crear_sesion',{p_asignacion:S.asig.id,p_trimestre:S.trimestreId,p_fecha:fecha,p_bloque:1,p_descripcion:w?w.tema.slice(0,120):''});
             if(r.error)throw r.error;
-            await cargarAsistencia();dibujar();zonaTabla.scrollIntoView({block:'nearest'});
+            S.sesionRapidaId=r.data;S.vistaResumen=false;await cargarAsistencia();dibujar();zonaTabla.scrollIntoView({block:'nearest'});
           }catch(e){aviso('No se pudo abrir el día. '+textoError(e),'error');}finally{S.abriendoDia=false;}
         }),
         formNueva
       ]),
       el('section', { clase: 'bloque' }, [
         el('h2', { texto: 'Asistencia y comportamiento' }),
-        el('div', { clase: 'formulario-fila' }, [el('label', null, ['Sesión', selSes]), el('label', null, ['Estado', selEst]), btnMarcar, btnBien]),
-        el('p', { clase: 'bloque-ayuda', texto: 'Elija el estado en cada casilla; se guarda al instante. Una casilla vacía significa «sin marcar» (no cuenta como ausencia). Las columnas de la derecha solo cuentan sesiones por estado: aún no hay porcentajes ni pesos.' }),
-        leyenda,
+        el('div', { clase: 'formulario-fila' }, [el('label', null, ['Sesión', selSes]), el('label', null, ['Estado', selEst]), btnMarcar, btnBien, btnVista]),
+        el('p', { clase: 'bloque-ayuda', texto: 'Seleccione directamente la asistencia y conducta de cada estudiante. Los cambios se guardan al instante. Use los botones de arriba para completar solo los pendientes.' }),
+        resumenConducta,
+        btnEnviar,
+        S.vistaResumen ? leyenda : null,
         zonaTabla
       ]),
       zonaExtra
@@ -767,6 +830,7 @@
     var params = new URLSearchParams(window.location.search);
     var asigId = params.get('asignacion');
     S.claseSel = params.get('clase');
+    S.inicioPedido = params.get('inicio');
     contenido.textContent = '';
     barra = el('p', { clase: 'mensaje estado-panel', role: 'status', 'aria-live': 'polite', hidden: true });
 
