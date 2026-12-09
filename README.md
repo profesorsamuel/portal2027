@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0126`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0127`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -219,3 +219,6 @@ Aplique `0125_calificaciones_consistentes.sql` en su versión corregida. Vincula
 
 ### Migración 0126
 Aplique `0126_proteger_registros_calificados.sql`. Impide borrar notas, registros, entregas y clases con calificaciones. Las correcciones numéricas siguen permitidas.
+
+### Migración 0127
+Aplique `0127_ficha_unica_semana1.sql`. Unifica el registro de la ficha del estudiante en la primera semana y conserva las calificaciones existentes; si detecta notas duplicadas que requieren revisión, detiene la migración.
