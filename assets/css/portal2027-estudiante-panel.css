@@ -101,3 +101,5 @@ body[data-rol="estudiante"] .foto-marco { border-radius: 14px; }
  body.solo-reporte p { margin: 4px 0 !important; }
  body.solo-reporte .promedio-final { padding: 5px 8px !important; margin: 5px 0 !important; }
 }
+
+.materia-notas{border-radius:14px;border-top:4px solid #176399}.materia-notas .nota-vacia{background:#fff3ce;color:#815400;border-radius:8px;padding:4px 8px}.materia-notas details>summary{color:#175985}.materia-notas .tabla-notas td{vertical-align:top}.materia-notas .tabla-notas td[colspan]{background:#f7fafc}.materia-notas .tabla-notas td[colspan] details[open]{padding:8px 4px}.materia-notas .nota-tema{overflow-wrap:anywhere}

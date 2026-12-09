@@ -362,3 +362,16 @@ body.pagina-clases .bloque-tareas .lista-clases>li{background:#fff;border-color:
 .pagina-clases .acceso-notas-panel { position:sticky; top:0; z-index:5; background:#edf6ff; border:2px solid #17649b; border-radius:10px; padding:.65rem; margin:.8rem 0; }
 .pagina-clases .acceso-notas-panel .acceso-notas-semana { display:block; width:100%; min-height:46px; font-size:1rem; font-weight:800; background:#153c58; color:#fff; }
 .pagina-clases .acceso-notas-panel p { margin:.35rem 0 0; font-size:.8rem; color:#153c58; }
+
+/* Libreta semanal: foco visible, encabezado fijo y estados legibles. */
+.semana-matriz-dialog{padding:clamp(12px,2vw,24px)}
+.semana-matriz-dialog h2{font-size:1.25rem;margin:0;color:#153c62}
+.semana-matriz-tabla td input{font-size:1.05rem;min-height:42px;width:84px;background:#fff;color:#153449}
+.semana-matriz-tabla td input:focus{outline:3px solid #2563eb;outline-offset:2px;background:#eff6ff}
+.semana-matriz-tabla td input:disabled{background:#e5e7eb;color:#64748b}
+.semana-matriz-tabla tbody tr:nth-child(even) td{background:#f5f9fc}
+.semana-matriz-tabla small{font-size:.8rem;line-height:1.4}
+.semana-matriz-dialog [role=status]{padding:10px;border-radius:8px;background:#edf4fb;white-space:normal;overflow-wrap:anywhere}
+.semana-matriz-dialog [role=status].error{background:#fff0ef;color:#9b1c1c}
+.semana-matriz-dialog [role=status].ok{background:#eaf7ef;color:#166534}
+@media(max-width:640px){.semana-matriz-barra input{min-width:0;width:100%}.semana-matriz-tabla tr>th:first-child{min-width:105px;max-width:125px}.semana-matriz-tabla td,.semana-matriz-tabla th{padding:7px;min-width:130px}.semana-matriz-dialog .boton{min-height:40px}}
