@@ -244,7 +244,7 @@
         var entregasPorGrupo = {};
         var entregaError = null;
         try {
-          var re = await db.rpc('portal2027_entregas_desglose', {p_evaluacion: ev.id});
+          var re = Object.keys(infoTarea).length ? await db.rpc('portal2027_entregas_desglose', {p_evaluacion: ev.id}) : {data: []};
           if (re.error) throw re.error;
           (re.data || []).forEach(function(e) {
             (entregasPorGrupo[e.grupo] ||= {})[e.matricula_id] = e;
