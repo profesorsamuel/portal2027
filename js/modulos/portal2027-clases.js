@@ -578,7 +578,7 @@
   }
 
   async function quitarAdjunto(a) {
-    if (!(await P.confirmar('Quitar adjunto', '¿Quitar «' + a.titulo + '» de esta tarea? Si es un archivo, se borrará del servidor.', 'Quitar'))) { return; }
+    if (!(await P.confirmar('Quitar adjunto', '¿Quitar «' + a.titulo + '» de esta tarea? Si la tarea está compartida, también se quitará de los otros salones. Si es un archivo, se borrará del servidor.', 'Quitar'))) { return; }
     await accion('Quitando…', 'Adjunto quitado.', async function () {
       var r = await db.rpc('portal2027_quitar_adjunto_tarea', { p_id: a.id });
       if (r.error) { throw r.error; }
@@ -1120,7 +1120,7 @@
       }
     }
     acciones.push(boton(enPapelera ? 'Restaurar' : 'A la papelera', function () {
-      if (!enPapelera && !window.confirm('¿Enviar esta tarea a la papelera? Se borrarán sus notas de la libreta y se recalcularán los promedios. Las notas no se recuperarán al restaurar la tarea.')) { return; }
+      if (!enPapelera && !window.confirm('¿Enviar esta tarea a la papelera? Si está compartida con 7A, 7B y 7C, se eliminará en todos los salones de la misma materia. Se borrarán sus notas y se recalcularán los promedios. Las notas no se recuperarán al restaurarla.')) { return; }
       cambiarTarea(t, { p_a_papelera: !enPapelera }, enPapelera ? 'Tarea restaurada sin calificaciones anteriores.' : 'Tarea en la papelera. Sus notas fueron limpiadas de la libreta.');
     }, enPapelera ? '' : 'boton-peligro'));
 
