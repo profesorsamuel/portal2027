@@ -32,3 +32,51 @@ body.teacher-editor{max-width:1500px}.teacher-editor #app{max-width:none}.teache
 .teacher-editor .game-editor{display:flex;flex-direction:column;align-items:stretch}.teacher-editor .game-editor>*{width:100%;box-sizing:border-box}.teacher-editor .game-editor .creation-setup{display:grid;gap:10px;border:1px solid #52647c;border-radius:12px;padding:14px}.creation-setup h3{margin:0}.teacher-editor .game-editor>[hidden],.teacher-editor .game-editor>.separate-only-hidden{display:none!important}.circuit-import a{display:block;margin:10px 0}.teacher-editor .circuit-import textarea{min-height:180px}.teacher-editor .circuit-import textarea:last-of-type{min-height:320px}
 
 .mode-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mode-option{display:flex;align-items:center;gap:10px;padding:14px 18px;border:1px solid #7185a2;border-radius:12px;background:#24354e;color:#f1f5ff;cursor:pointer;font-weight:600}.mode-option:has(input:checked){border-color:#60a5fa;background:#1e3a5f;box-shadow:0 0 0 2px #60a5fa66}.mode-option input{min-height:0;width:20px;height:20px;padding:0;margin:0;accent-color:#60a5fa;flex:none}@media(max-width:600px){.mode-options{grid-template-columns:1fr}}
+
+/* ===== Emparejamiento: lista desplegable personalizada ===== */
+.dd-lista{display:block;margin:8px 0}
+.dd-fila{margin:14px 0}
+.dd-concepto{display:block;margin-bottom:6px;overflow-wrap:anywhere}
+.dd{position:relative}
+.dd .dd-boton{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0;text-align:left;background:#24354e;color:#f1f5ff;border:2px solid #eab308;min-height:56px;padding:12px 16px;font-weight:600;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
+.dd .dd-boton.dd-elegida{background:#166534;color:#dcfce7;border-color:#4ade80}
+.dd .dd-boton:disabled{opacity:.65;cursor:not-allowed}
+.dd .dd-boton:hover:not(:disabled):not(.dd-elegida){background:#365478}
+.dd-texto{flex:1;min-width:0}
+.dd-flecha{flex:none;font-size:1.1em}
+.dd-abierto .dd-flecha{transform:rotate(180deg)}
+.dd-panel{margin-top:6px;border:2px solid #7185a2;border-radius:12px;background:#1b2a40;max-height:min(55vh,340px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.dd-panel[hidden]{display:none}
+.dd-opcion{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:52px;background:#24354e;color:#fff;cursor:pointer;border-bottom:1px solid #3b4f6b;overflow-wrap:anywhere;touch-action:manipulation}
+.dd-opcion:last-child{border-bottom:0}
+.dd-opcion:hover{background:#365478}
+.dd-opcion.dd-vacia{color:#cbd5e1;font-style:italic}
+.dd-marca{visibility:hidden;flex:none;width:1.2em;font-weight:800}
+.dd-def{flex:1;min-width:0}
+.dd-etiqueta{display:none;flex:none;font-size:.7em;font-weight:700;border-radius:999px;padding:2px 10px;background:#052e16;color:#bbf7d0}
+.dd-opcion.dd-marcada,.dd-opcion.dd-marcada:hover{background:#166534;color:#dcfce7}
+.dd-opcion.dd-marcada .dd-marca{visibility:visible;color:#bbf7d0}
+.dd-opcion.dd-marcada .dd-etiqueta{display:inline-block}
+.dd-opcion.dd-usada,.dd-opcion.dd-usada:hover{cursor:not-allowed}
+.dd-opcion.dd-activa{outline:3px solid #93c5fd;outline-offset:-3px}
+.dd .dd-boton:focus-visible,.acento button:focus-visible,.acento input:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+
+/* ===== Acentuación: palabra + clasificación ===== */
+.acento{margin:10px 0}
+.acento-rotulo{display:block;margin:12px 0 6px;font-weight:700}
+.acento .acento-campo{width:100%;margin:0;font-size:1.4rem;border:2px solid #93c5fd;box-sizing:border-box}
+.acento-teclas{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.acento .acento-tecla{flex:1 1 52px;width:auto;min-width:52px;min-height:52px;margin:0;padding:8px;font-size:1.5rem;font-weight:700;background:#24354e;touch-action:manipulation}
+.acento-clases{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.acento .acento-clase{width:100%;margin:0;min-height:56px;font-weight:700;background:#24354e;border:2px solid #7185a2;touch-action:manipulation;overflow-wrap:anywhere}
+.acento .acento-clase.acento-elegida{background:#166534;border-color:#4ade80;color:#dcfce7}
+.acento .acento-clase:disabled,.acento .acento-tecla:disabled{cursor:not-allowed}
+.acento-ayuda{margin:10px 0;font-size:.8em;opacity:.85}
+@media(min-width:700px){.acento-clases{grid-template-columns:repeat(4,1fr)}}
+
+/* ===== Retroalimentación detallada ===== */
+.retro-detalle{margin:10px 0}
+.retro-linea{display:block;margin:4px 0;font-weight:700}
+.retro-ok{color:#86efac}
+.retro-mal{color:#fca5a5}
+.retro-correcta{margin-top:8px;padding:10px 14px;border-radius:12px;border:2px solid #4ade80;background:#14532d;color:#dcfce7;font-weight:800}
