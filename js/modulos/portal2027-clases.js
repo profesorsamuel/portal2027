@@ -15,7 +15,7 @@
   var S = {
     plan: [], claseId: null, tipoMaterial: null, asig: null, trimestres: [], trimestreId: null,
     materiales: [], tareas: [], evals: [], mats: [], entregas: [], adjuntos: [], notas: {},   // notas: evalId|matId -> {valor}
-    verPapelera: false, nuevaTarea: false, editando: null, abierta: null, revisando: null, calificando: null, notasTarea: {}, adjuntosDisponibles: true   // abierta = tareaId; revisando = matriculaId
+    verPapelera: false, nuevaTarea: false, editando: null, abierta: null, revisando: null, calificando: null, notasTarea: {}, plantillasRubrica: null, adjuntosDisponibles: true   // abierta = tareaId; revisando = matriculaId
   };
   var estado = null;
   var zona = null;
@@ -844,6 +844,8 @@
     var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), auto ? el('p', {texto: practica ? 'Tarea en casa · Apreciación de la semana · nota automática de 1 a 5' : 'Tarea 1 en casa · Apreciación de la semana'}) : t ? campo('Dónde se hace', controlAmbito) : el('h3', { clase: 'tipo-tarea-nueva', texto: lectura ? 'Nueva lectura evaluada' : (ambito === 'casa' ? 'Nueva tarea en casa' : 'Nueva tarea en el salón') }), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la semana.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
+    var rub = null;
+    if (!auto) { rub = bloqueRubrica(t); hijos.push(rub.nodo); }
     if (!auto) { hijos.push(bloqueAdjuntos(t, pendientes)); }
     var acciones = [enviar];
     if (t) { acciones.push(boton('Cancelar', function () { S.editando = null; dibujar(); })); }
@@ -859,6 +861,11 @@
       if (practica && instr.value.length > 900) { aviso('El enfoque no puede superar 900 caracteres.', 'error'); return; }
       if (lectura && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione una clase arriba. Si no existe, créela en Planificación.', 'error'); return; }
       if (auto && !vinculo.value) { aviso('Seleccione Con nota.', 'error'); return; }
+      var rubricaLeida = rub ? rub.leer() : null;
+      if (rubricaLeida && rubricaLeida.error) { aviso(rubricaLeida.error, 'error'); return; }
+      var rubricaFinal = rubricaLeida ? rubricaLeida.niveles : [];
+      var rubricaCambio = !!rub && rub.cambio(rubricaFinal);
+      var falloRubrica = null;
       var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + meta.value + '\n' + instr.value.trim() : instr.value;
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
@@ -907,8 +914,13 @@
           var ra = await db.rpc('portal2027_definir_ambito_tarea', { p_id: idTarea, p_ambito: ambitoElegido });
           if (ra.error) { throw ra.error; }
         }
+        if (idTarea && rubricaCambio) {
+          var rr = await db.rpc('portal2027_guardar_rubrica', { p_tarea: idTarea, p_rubrica: rubricaFinal.length ? rubricaFinal : null });
+          if (rr.error) { console.error('Guardar rúbrica', rr.error); falloRubrica = rr.error; }
+        }
         S.editando = null;
       });
+      if (falloRubrica) { aviso('La tarea se guardó, pero NO la rúbrica. ' + C.textoError(falloRubrica) + ' Si es la primera vez, falta ejecutar la migración 0119 en Supabase. Edite la tarea para volver a intentarlo.', 'error'); }
       if (!t && guardada === false) { S.nuevaTarea = practica ? 'practica' : lectura ? 'lectura' : ambitoElegido; }   // si falló, el formulario sigue abierto con lo escrito
       // Tarea nueva: los adjuntos se suben después de crearla y se informa el resultado real.
       if (!t && nuevaId && adjuntosNuevos.length) {
@@ -1081,7 +1093,8 @@
       chip(enPapelera ? 'En papelera' : (t.publicada ? '👁️ Visible' : '📝 Borrador'), enPapelera ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
       t.fecha_limite ? chip('📅 Plazo: ' + C.fechaHora(t.fecha_limite), 'azul') : chip('Sin plazo', 'gris'),
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
-      nAdj ? chip('📎 ' + nAdj + (nAdj === 1 ? ' adjunto' : ' adjuntos'), 'gris') : null
+      nAdj ? chip('📎 ' + nAdj + (nAdj === 1 ? ' adjunto' : ' adjuntos'), 'gris') : null,
+      tieneRubrica(t) ? chip('📋 Con rúbrica', 'verde') : null
     ];
     var acciones = [selectorMover(t, 'tarea')];
     if (!enPapelera) {
@@ -1106,6 +1119,7 @@
       el('div', { clase: 'tarea-titulo-fila' }, [el('span', { clase: 'tarea-numero-prof', texto: (numero ? 'Tarea ' + numero : 'En papelera') }), el('strong', { clase: 'tarea-titulo-prof', texto: t.titulo })]),
       el('div', { clase: 'tarea-chips' }, chips),
       t.instrucciones ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver instrucciones' }), el('p', { clase: 'tarea-texto', texto: t.instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '') })]) : null,
+      tieneRubrica(t) ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver rúbrica' }), tablaRubrica(t.rubrica)]) : null,
       /^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '') && !nAdj ? null : resumenAdjuntosProfesor(t),
       progresoEntregas(t),
       el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones)
@@ -1114,6 +1128,178 @@
     if (S.calificando === t.id && !enPapelera) { hijos.push(panelCalificar(t)); }
     if (S.abierta === t.id && !enPapelera) { hijos.push(tablaEntregas(t)); }
     return el('li', { clase: 'tarjeta-clase tarjeta-columna tarjeta-tarea' }, hijos);
+  }
+
+  /* ---------- rúbrica por tarea (etapa 2) ---------- */
+  var PLANTILLAS_RUBRICA = [
+    { id: 'b0', nombre: 'Esquema en el cuaderno (MEDUCA 1–5)', niveles: [
+      { nota: '5.0', nombre: 'Excelente', descripcion: 'Esquema completo (títulos, 8 pasos y vocabulario), respeta recuadros, flechas y colores, letra legible, sin errores ortográficos, limpio y entregado a tiempo.' },
+      { nota: '4.0–4.9', nombre: 'Bueno', descripcion: 'Esquema completo y ordenado con uso de colores y recuadros, pero presenta detalles menores (alguna falta de ortografía, poco color o leve desorden).' },
+      { nota: '3.0–3.9', nombre: 'Satisfactorio', descripcion: 'Esquema copiado casi completo, pero le falta estructura visual (sin recuadros, flechas o colores), letra poco cuidada o entrega fuera de tiempo.' },
+      { nota: '2.0–2.9', nombre: 'Por mejorar', descripcion: 'Esquema incompleto (faltan pasos del método científico o el vocabulario), desordenado o muy descuidado en presentación.' },
+      { nota: '1.0–1.9', nombre: 'Insuficiente', descripcion: 'No entregó la tarea, copió solo el título o presentó un trabajo ilegible e incompleto.' }
+    ] },
+    { id: 'b1', nombre: 'Genérica MEDUCA 1–5', niveles: [
+      { nota: '5.0', nombre: 'Excelente', descripcion: 'Cumple todo lo pedido, con orden y limpieza, sin errores y entregado a tiempo.' },
+      { nota: '4.0–4.9', nombre: 'Bueno', descripcion: 'Cumple lo pedido con detalles menores (ortografía, orden o presentación).' },
+      { nota: '3.0–3.9', nombre: 'Satisfactorio', descripcion: 'Cumple lo básico, pero le faltan partes o cuidado en la presentación.' },
+      { nota: '2.0–2.9', nombre: 'Por mejorar', descripcion: 'Trabajo incompleto o desordenado; faltan partes importantes.' },
+      { nota: '1.0–1.9', nombre: 'Insuficiente', descripcion: 'No entregó, o el trabajo es ilegible o casi vacío.' }
+    ] }
+  ];
+  var MAX_NIVELES_RUBRICA = 6;
+
+  function copiarNiveles(lista) {
+    return (Array.isArray(lista) ? lista : []).map(function (x) {
+      return { nota: String(x.nota || ''), nombre: String(x.nombre || ''), descripcion: String(x.descripcion || '') };
+    });
+  }
+  function tieneRubrica(t) { return !!t && Array.isArray(t.rubrica) && t.rubrica.length > 0; }
+  // Tabla de solo lectura: la ve el profesor en la tarea y en el panel de notas.
+  function tablaRubrica(niveles) {
+    return el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-datos tabla-rubrica' }, [
+      el('thead', null, [el('tr', null, ['Nota', 'Nivel', 'Qué se revisará'].map(function (h) { return el('th', { scope: 'col', texto: h }); }))]),
+      el('tbody', null, niveles.map(function (n) {
+        return el('tr', null, [el('td', { clase: 'rubrica-nota', texto: n.nota }), el('td', { clase: 'rubrica-nivel-nombre', texto: n.nombre }), el('td', { texto: n.descripcion })]);
+      }))
+    ])]);
+  }
+
+  // Editor de rúbrica dentro del formulario de la tarea. leer() valida; cambio() dice si hay que guardar.
+  function bloqueRubrica(t) {
+    var niveles = copiarNiveles(t ? t.rubrica : []);
+    var inicial = JSON.stringify(copiarNiveles(t ? t.rubrica : []));
+    var lista = el('div', { clase: 'rubrica-niveles' });
+    var mensaje = el('p', { clase: 'bloque-ayuda', role: 'status' });
+    var selPlantilla = el('select', { 'aria-label': 'Plantilla de rúbrica' });
+    var nombrePlantilla = el('input', { type: 'text', maxlength: '80', placeholder: 'Nombre para guardar esta rúbrica' });
+    var btnAgregar = boton('➕ Agregar nivel', function () { niveles.push({ nota: '', nombre: '', descripcion: '' }); dibujarNiveles(); });
+    var btnQuitarTodo = boton('Quitar rúbrica', function () { niveles = []; dibujarNiveles(); });
+    var btnBorrar = boton('🗑 Borrar plantilla elegida', borrarPlantilla, 'boton-peligro');
+    var btnGuardarPl = boton('💾 Guardar como plantilla', guardarPlantilla);
+    var cargando = false;
+
+    function limpias() {
+      return niveles.filter(function (n) { return (n.nota + n.nombre + n.descripcion).trim() !== ''; }).map(function (n) {
+        return { nota: n.nota.trim(), nombre: n.nombre.trim(), descripcion: n.descripcion.trim() };
+      });
+    }
+    function validar() {
+      var l = limpias();
+      if (l.length > MAX_NIVELES_RUBRICA) { return { error: 'La rúbrica puede tener hasta ' + MAX_NIVELES_RUBRICA + ' niveles.' }; }
+      for (var i = 0; i < l.length; i++) {
+        if (!l[i].nombre || !l[i].descripcion) { return { error: 'En la rúbrica, el nivel ' + (i + 1) + ' necesita nombre y descripción (o quítelo).' }; }
+      }
+      return { niveles: l };
+    }
+    function dibujarNiveles() {
+      lista.textContent = '';
+      niveles.forEach(function (n, i) {
+        var nota = el('input', { type: 'text', maxlength: '12', value: n.nota, placeholder: '4.0–4.9', 'aria-label': 'Nota del nivel ' + (i + 1) });
+        var nombre = el('input', { type: 'text', maxlength: '40', value: n.nombre, placeholder: 'Bueno', 'aria-label': 'Nombre del nivel ' + (i + 1) });
+        var desc = el('textarea', { rows: '3', maxlength: '400', value: n.descripcion, 'aria-label': 'Qué se revisará en el nivel ' + (i + 1) });
+        nota.addEventListener('input', function () { n.nota = nota.value; });
+        nombre.addEventListener('input', function () { n.nombre = nombre.value; });
+        desc.addEventListener('input', function () { n.descripcion = desc.value; });
+        var quitar = el('button', { clase: 'boton-quitar', type: 'button', texto: '✕', title: 'Quitar este nivel', 'aria-label': 'Quitar el nivel ' + (i + 1), onclick: function () { niveles.splice(i, 1); dibujarNiveles(); } });
+        lista.appendChild(el('div', { clase: 'rubrica-nivel' }, [
+          el('div', { clase: 'rubrica-nivel-cab' }, [campo('Nota', nota), campo('Nivel', nombre), quitar]),
+          campo('Qué revisará el profesor', desc)
+        ]));
+      });
+      if (!niveles.length) { lista.appendChild(el('p', { clase: 'vacio-texto', texto: 'Sin rúbrica. Elija una plantilla o agregue niveles.' })); }
+      btnAgregar.disabled = niveles.length >= MAX_NIVELES_RUBRICA;
+      btnQuitarTodo.disabled = !niveles.length;
+    }
+    function dibujarPlantillas() {
+      var actual = selPlantilla.value;
+      selPlantilla.textContent = '';
+      selPlantilla.appendChild(el('option', { value: '', texto: 'Elegir una plantilla…' }));
+      PLANTILLAS_RUBRICA.forEach(function (p) { selPlantilla.appendChild(el('option', { value: p.id, texto: p.nombre })); });
+      (S.plantillasRubrica || []).forEach(function (p) { selPlantilla.appendChild(el('option', { value: 's:' + p.id, texto: '⭐ ' + p.nombre })); });
+      selPlantilla.value = actual;
+      if (selPlantilla.value !== actual) { selPlantilla.value = ''; }
+      btnBorrar.disabled = selPlantilla.value.indexOf('s:') !== 0;
+    }
+    function plantillaElegida() {
+      var v = selPlantilla.value;
+      var lista2 = PLANTILLAS_RUBRICA.concat((S.plantillasRubrica || []).map(function (p) { return { id: 's:' + p.id, nombre: p.nombre, niveles: p.niveles }; }));
+      return lista2.filter(function (p) { return p.id === v; })[0] || null;
+    }
+    async function cargarPlantillas() {
+      if (S.plantillasRubrica || cargando) { return; }
+      cargando = true;
+      try {
+        var r = await db.rpc('portal2027_mis_plantillas_rubrica');
+        if (r.error) { throw r.error; }
+        S.plantillasRubrica = r.data || [];
+        dibujarPlantillas();
+      } catch (e) {
+        console.error('Plantillas de rúbrica', e);
+        mensaje.textContent = 'No se pudieron cargar sus plantillas guardadas. Las plantillas MEDUCA sí funcionan.';
+      } finally { cargando = false; }
+    }
+    selPlantilla.addEventListener('change', function () {
+      var p = plantillaElegida();
+      btnBorrar.disabled = selPlantilla.value.indexOf('s:') !== 0;
+      if (!p) { return; }
+      if (limpias().length && !window.confirm('¿Reemplazar los niveles actuales por «' + p.nombre + '»?')) { selPlantilla.value = ''; btnBorrar.disabled = true; return; }
+      niveles = copiarNiveles(p.niveles);
+      mensaje.textContent = 'Plantilla cargada. Puede cambiar cualquier texto antes de guardar la tarea.';
+      dibujarNiveles();
+    });
+    async function guardarPlantilla() {
+      var v = validar();
+      if (v.error) { mensaje.textContent = v.error; return; }
+      if (!v.niveles.length) { mensaje.textContent = 'Escriba al menos un nivel antes de guardar la plantilla.'; return; }
+      var nom = nombrePlantilla.value.trim();
+      if (!nom) { mensaje.textContent = 'Escriba un nombre para la plantilla.'; nombrePlantilla.focus(); return; }
+      btnGuardarPl.disabled = true;
+      try {
+        var r = await db.rpc('portal2027_guardar_plantilla_rubrica', { p_nombre: nom, p_niveles: v.niveles });
+        if (r.error) { throw r.error; }
+        S.plantillasRubrica = [{ id: r.data, nombre: nom, niveles: v.niveles }].concat(S.plantillasRubrica || []);
+        nombrePlantilla.value = '';
+        dibujarPlantillas();
+        mensaje.textContent = 'Plantilla «' + nom + '» guardada. Ya puede usarla en otras tareas.';
+      } catch (e) { console.error('Guardar plantilla', e); mensaje.textContent = 'No se guardó la plantilla. ' + C.textoError(e); }
+      finally { btnGuardarPl.disabled = false; }
+    }
+    async function borrarPlantilla() {
+      var v = selPlantilla.value;
+      if (v.indexOf('s:') !== 0) { return; }
+      var id = v.slice(2);
+      var p = (S.plantillasRubrica || []).filter(function (x) { return x.id === id; })[0];
+      if (!window.confirm('¿Borrar la plantilla «' + (p ? p.nombre : '') + '»? Las tareas que ya la usan no cambian.')) { return; }
+      try {
+        var r = await db.rpc('portal2027_borrar_plantilla_rubrica', { p_id: id });
+        if (r.error) { throw r.error; }
+        S.plantillasRubrica = (S.plantillasRubrica || []).filter(function (x) { return x.id !== id; });
+        selPlantilla.value = '';
+        dibujarPlantillas();
+        mensaje.textContent = 'Plantilla borrada.';
+      } catch (e) { console.error('Borrar plantilla', e); mensaje.textContent = 'No se borró. ' + C.textoError(e); }
+    }
+
+    var detalles = el('details', { clase: 'bloque-rubrica' }, [
+      el('summary', { texto: '📋 Rúbrica (opcional): qué se evaluará' + (tieneRubrica(t) ? ' · tiene ' + t.rubrica.length + ' niveles' : '') }),
+      el('p', { clase: 'bloque-ayuda', texto: 'Los estudiantes verán esta rúbrica en la tarea para saber cómo se les calificará.' }),
+      el('div', { clase: 'rubrica-herramientas' }, [campo('Plantilla', selPlantilla), btnBorrar]),
+      lista,
+      el('div', { clase: 'cabecera-acciones' }, [btnAgregar, btnQuitarTodo]),
+      el('div', { clase: 'rubrica-guardar-plantilla' }, [campo('Guardar esta rúbrica para reutilizarla', nombrePlantilla), btnGuardarPl]),
+      mensaje
+    ]);
+    detalles.open = niveles.length > 0;
+    detalles.addEventListener('toggle', function () { if (detalles.open) { cargarPlantillas(); } });
+    dibujarPlantillas();
+    dibujarNiveles();
+    if (detalles.open) { cargarPlantillas(); }
+    return {
+      nodo: detalles,
+      leer: validar,
+      cambio: function (nuevos) { return JSON.stringify(nuevos) !== inicial; }
+    };
   }
 
   /* ---------- notas por tarea (etapa 1) ---------- */
@@ -1206,6 +1392,7 @@
     var f = el('form', { clase: 'formulario-clases panel-calificar' }, [
       el('h3', { texto: 'Notas de «' + t.titulo + '»' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Escriba la nota o pulse un número. Enter pasa al siguiente estudiante. ' + (datos.modo === 'desglose' ? 'Cada nota entra al promedio de la semana en la libreta.' : 'Cada nota queda en su columna de la libreta.') + ' Una casilla vacía no borra una nota ya puesta.' }),
+      tieneRubrica(t) ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver rúbrica de esta tarea' }), tablaRubrica(t.rubrica)]) : null,
       tabla, resumen, bloqueMotivo,
       el('div', { clase: 'cabecera-acciones' }, [guardar])
     ]);
