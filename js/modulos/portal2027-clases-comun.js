@@ -28,7 +28,9 @@
   C.reducirImagen = async function (archivo, opciones) {
     var o = opciones || {};
     var umbral = o.umbralBytes == null ? F.COMPRESION.umbralBytes : o.umbralBytes;
-    if (!archivo || !/^image\//i.test(archivo.type || '') || archivo.size <= umbral) { return archivo; }
+    // WEBP (fotos de WhatsApp o del celular) se convierte siempre a JPG: el resto del portal solo guarda JPG o PNG.
+    var esWebp = !!archivo && (/^image\/webp$/i.test(archivo.type || '') || /\.webp$/i.test(archivo.name || ''));
+    if (!archivo || (!esWebp && !/^image\//i.test(archivo.type || '')) || (!esWebp && archivo.size <= umbral)) { return archivo; }
     var origen;
     try {
       if (window.createImageBitmap) {
@@ -43,7 +45,7 @@
         });
       }
       var ancho = origen.width || origen.naturalWidth, alto = origen.height || origen.naturalHeight;
-      if (Math.max(ancho, alto) <= 320 && !o.pasos) { return archivo; }
+      if (!esWebp && Math.max(ancho, alto) <= 320 && !o.pasos) { return archivo; }
       var canvas = document.createElement('canvas'), cx = canvas.getContext('2d');
       if (!cx) { throw new Error('No se pudo preparar la imagen.'); }
       if (archivo.type === 'image/png') {
