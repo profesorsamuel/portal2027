@@ -1746,7 +1746,7 @@
     }
   }
 
-  function seccionTareas() {
+  function seccionTareas(soloAmbito) {
     // Numerar solo las tareas activas de la clase. Las tareas en papelera
     // no consumen números; al restaurarlas se recalcula el orden visible.
     if (S.filtroDe !== S.claseId) { S.filtroDe = S.claseId; S.filtroSemana = null; }   // al cambiar de clase vuelve a «Esta clase»
@@ -1797,7 +1797,7 @@
     sec.appendChild(el('div', {clase:'acceso-notas-panel'}, [accesoNotas, el('p',{texto:calificables.length+' tareas · '+S.mats.length+' estudiantes · En casa y en el salón'})]));
     if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: S.filtroSemana === null ? 'Aún no hay tareas. Pulsa Nueva tarea para empezar.' : 'No hay tareas para este filtro.' })); }
     else {
-      [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas en casa']].forEach(function (g) {
+      [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas en casa']].filter(function (g) { return !soloAmbito || g[0] === soloAmbito; }).forEach(function (g) {
         var grupo = lista.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });
         sec.appendChild(el('h3', { clase: 'seccion-titulo', texto: g[1] + ' (' + grupo.length + ')' }));
 
@@ -2124,9 +2124,50 @@
     ], 'ux-ajustes'));
     if (!S.vistaClase) { zona.appendChild(navegacionClases()); return; }
     zona.appendChild(cabeceraClase());
-    zona.appendChild(seccionTareas());
-    zona.appendChild(seccionMateriales());
+    zona.appendChild(S.ventana ? ventanaClase() : tableroClase());
   }
+
+  /* ---------- ventanas de la clase ----------
+     La clase se muestra como un tablero con tres botones; cada uno abre su
+     propia ventana para no tener todo el material en una sola pantalla. */
+  var VENTANAS = { salon: '🏫 Tareas en el salón', casa: '🏠 Tareas en casa', material: '📎 Material de la clase' };
+  function abrirVentana(clave) { S.ventana = clave; S.tipoMaterial = null; dibujar(); window.scrollTo(0, 0); }
+  function cerrarVentana() { S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
+  function contarTareas(ambito) {
+    if (S.filtroDe !== S.claseId) { S.filtroDe = S.claseId; S.filtroSemana = null; }
+    return agruparJuegos(S.tareas.filter(function (t) { return !t.eliminada_en && C.tareaEnFiltro(t, S.filtroSemana, S.claseId); }))
+      .filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === ambito; }).length;
+  }
+  function tableroClase() {
+    var cuentas = {
+      salon: contarTareas('salon'),
+      casa: contarTareas('casa'),
+      material: S.materiales.filter(function (m) { return (m.clase_id || null) === S.claseId && !m.eliminado_en; }).length
+    };
+    var detalle = { salon: ' tareas', casa: ' tareas', material: ' archivos' };
+    return el('section', { clase: 'bloque tablero-clase' }, [
+      el('p', { clase: 'bloque-ayuda', texto: 'Toque una opción para abrirla.' }),
+      el('div', { clase: 'tablero-clase-botones' }, Object.keys(VENTANAS).map(function (k) {
+        return el('button', { type: 'button', clase: 'tablero-clase-boton', onclick: function () { abrirVentana(k); } }, [
+          el('strong', { texto: VENTANAS[k] }), el('span', { texto: cuentas[k] + detalle[k] })
+        ]);
+      }))
+    ]);
+  }
+  function ventanaClase() {
+    var cuerpo = S.ventana === 'material' ? seccionMateriales() : seccionTareas(S.ventana);
+    return el('div', { clase: 'ventana-clase' }, [
+      el('div', { clase: 'ventana-clase-barra' }, [
+        boton('← Volver', cerrarVentana, 'boton-relleno'),
+        el('strong', { texto: VENTANAS[S.ventana] || '' })
+      ]),
+      cuerpo
+    ]);
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || !S.ventana || document.querySelector('dialog[open], .visor-clases:not([hidden])')) return;
+    cerrarVentana();
+  });
 
   async function iniciar() {
     if (!db) { errorPantalla(P.errorCarga); return; }
