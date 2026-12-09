@@ -1,0 +1,49 @@
+ETAPA 4 · Calificar con un toque, filtro por semana, plantillas y duplicar tarea
+===============================================================================
+Requiere las Etapas 1, 2 y 3 ya instaladas (migraciones 0118, 0119 y 0120). Esta etapa agrega solo la migración 0121.
+
+Qué cambia
+- Calificar con un toque: en «📝 Poner notas», al pulsar 5 4 3 2 1 la nota se guarda al instante si el estudiante
+  todavía no tiene nota (sale «✓ Guardada»). Si ya tenía una nota, el toque queda pendiente y se guarda con
+  «Guardar notas» pidiendo el motivo, como antes. El interruptor «⚡ Guardar al tocar» permite apagar esto.
+  Si falla un guardado, se dice en esa fila y no queda ninguna nota falsa en pantalla.
+- Nivel de la rúbrica: si la tarea tiene rúbrica, cada fila muestra el nivel que corresponde a la nota.
+- Nota semanal como promedio: en las tareas que alimentan la apreciación de la semana, cada fila muestra
+  «Promedio de la semana N». Ese número lo calcula la libreta (no el navegador) y se actualiza al guardar.
+- Filtro por semana: en «Tareas de la clase», «Ver tareas de»: Esta clase · Todas las semanas · una clase concreta ·
+  Sin clase asignada. En «Todas las semanas» cada tarea muestra su clase y la numeración sigue siendo por clase.
+  Las tareas nuevas se siguen creando en la clase abierta.
+- Duplicar tarea: «⧉ Duplicar» copia título, instrucciones, ámbito, tipo de nota y rúbrica a la clase que elija
+  (o a la misma, con «(copia)»). La copia queda como borrador, sin plazo y SIN archivos adjuntos (se agregan con
+  «Editar»). No copia entregas ni notas. Un ejercicio escrito recibe su propia columna en la libreta.
+- Plantillas de tarea: «💾 Guardar como plantilla» en una tarea; luego, en «➕ Tarea en el salón/casa», el bloque
+  «Empezar desde una plantilla» llena título, instrucciones, ámbito, tipo de nota y rúbrica (elíjala antes de escribir).
+  Las lecturas, prácticas con chatbot, juegos y fichas no se duplican ni se guardan como plantilla.
+
+Pasos (en este orden)
+1. Supabase > SQL Editor: ejecute supabase/migrations/0121_plantillas_tarea.sql (usa la función de 0119).
+   Solo agrega una tabla privada y tres funciones; no cambia tareas, notas ni entregas.
+2. Copie al repositorio, misma ruta y reemplazando, todo el contenido de esta carpeta:
+   - js/modulos/portal2027-clases.js
+   - js/modulos/portal2027-clases-comun.js
+   - assets/css/portal2027-clases.css
+   - README.md y tests/ (documentación y pruebas)
+   - Todos los .html y js/core/portal2027-excel.js: solo cambia el número de versión (?v=20261244) para que los
+     navegadores descarguen los archivos nuevos (el portal exige una sola versión en todas las páginas).
+3. Commit en GitHub, espere la publicación y recargue con Ctrl+F5.
+
+Prueba rápida
+- Abra una clase con tareas: debe verse «Ver tareas de». Elija «Todas las semanas» y vuelva a «Esta clase».
+- «📝 Poner notas» en una tarea: pulse 5 en un estudiante sin nota. Debe decir «✓ Guardada» y, si la tarea es de
+  la semana, aparecer su «Promedio de la semana». Pulse un número en alguien que ya tenía nota: pide motivo.
+- «⧉ Duplicar» > elija otra clase > «Crear copia»: aparece en esa clase como borrador.
+- «💾 Guardar como plantilla» > cree «➕ Tarea en el salón» > «Usar plantilla»: el formulario sale lleno.
+
+Notas
+- Pruebas: npm test (150 pruebas; incluye tests/portal2027-etapa4.test.cjs). Además se probó la pantalla real con un
+  navegador simulado (jsdom) y una base simulada: filtro, un toque, nota previa con motivo, error de guardado,
+  interruptor apagado, duplicar y plantillas. Eso NO sustituye una prueba en el navegador real.
+- SQL (0121) no probado en Supabase (no hay base disponible aquí). La parte de calificar usa las funciones de la
+  Etapa 1 (portal2027_notas_de_tarea y portal2027_calificar_tarea, migración 0118), que no estaban en la carpeta
+  supabase/migrations de este ZIP: confirme que 0118 está ejecutada en su Supabase.
+- Pendiente para la Etapa 5: pulido en celular, errores más claros y marcar tareas sin nota o sin entregar.

@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0120`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0121`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -201,3 +201,6 @@ Aplique `0119_rubrica_tarea.sql`. Agrega rúbricas opcionales por tarea (hasta s
 
 ### Migración 0120
 Aplique `0120_rubrica_estudiante.sql` (después de 0119). Agrega solo la función de lectura `portal2027_mis_rubricas`, con la que el estudiante ve la rúbrica de cada tarea publicada y, ya calificada, su nota y su nivel. No modifica tablas, notas ni entregas.
+
+### Migración 0121
+Aplique `0121_plantillas_tarea.sql` (después de 0119). Agrega la tabla privada de plantillas de tarea del profesor y tres funciones (listar, guardar y borrar las propias). No modifica tareas, notas ni entregas existentes.
