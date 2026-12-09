@@ -1,0 +1,38 @@
+ETAPA 3 · Vista del estudiante
+==============================
+Requiere las Etapas 1 y 2 ya instaladas (migraciones 0118 y 0119).
+
+Qué cambia
+- Dentro de cada tarea, el estudiante ve «📋 ¿Qué se evaluará?» con la rúbrica en una tabla simple
+  (Nota · Nivel · Qué se revisará). Está abierta mientras no haya nota y se pliega cuando ya la hay.
+- Cuando el profesor califica, la tarea muestra «⭐ Tu nota: 4.5 / 5 · Nivel: Bueno» y marca con «Tu nivel» la fila
+  de la rúbrica donde quedó. Si la tarea cuenta para nota y aún no está calificada dice «todavía sin calificar».
+- En «Mis notas y asistencia», dentro del desglose de cada Apreciación, cada tarea con rúbrica muestra su nivel
+  (desplegable). En Ejercicio escrito sale el nivel cuando una sola tarea con rúbrica alimenta ese ejercicio.
+  La apreciación y el ejercicio escrito siguen separados, como antes.
+- Si falta ejecutar la migración 0120, las pantallas siguen funcionando igual que antes (solo sin rúbrica ni nivel).
+
+Pasos (en este orden)
+1. Supabase > SQL Editor: ejecute supabase/migrations/0120_rubrica_estudiante.sql
+   (solo agrega una función de lectura; no cambia tablas, notas ni entregas).
+2. Copie al repositorio, misma ruta y reemplazando, todo el contenido de esta carpeta:
+   - js/modulos/portal2027-clases-comun.js
+   - js/modulos/portal2027-clases-estudiante.js
+   - js/modulos/portal2027-estudiante-academico.js
+   - assets/css/portal2027-clases.css
+   - README.md y tests/ (documentación y pruebas)
+   - Todos los .html y js/core/portal2027-excel.js: solo cambian el número de versión ?v=20261209
+     para que los navegadores descarguen los archivos nuevos (el portal exige una sola versión en todas las páginas).
+3. Commit en GitHub, espere la publicación y recargue con Ctrl+F5.
+
+Prueba rápida
+- Con un profesor: cree una tarea con rúbrica «Esquema en el cuaderno», publíquela en una clase visible.
+- Con un estudiante: abra «Mis clases y tareas» > la tarea: debe verse «¿Qué se evaluará?» abierta.
+- Con el profesor: «📝 Poner notas» > ponga 4.5 a ese estudiante > Guardar.
+- Con el estudiante: la tarea dice «Tu nota: 4.5 / 5 · Nivel: Bueno» y «Mis notas y asistencia» muestra el nivel en el desglose.
+
+Notas
+- El nivel se decide por el número menor de cada nivel («4.0–4.9» cubre desde 4.0): 4.95 queda en «Bueno».
+- Pruebas: npm test (142 pruebas, todas pasan). Se ajustó el simulador de tests/portal2027-entregas.test.cjs para que
+  responda la nueva consulta de rúbricas.
+- SQL no probado en Supabase (no hay base disponible aquí).
