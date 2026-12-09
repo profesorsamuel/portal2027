@@ -81,6 +81,17 @@
       evals.filter(function (e) { return e.categoria === 'apreciacion'; }).sort(function(a,b){return (a.semana || 0)-(b.semana || 0);}).forEach(function (e) {
         var detalle = el('details', {clase:'apre-detalle'}, [el('summary', {texto: 'Ver tareas y calificaciones'})]);
         var registros = Array.isArray(e.desglose) ? e.desglose : [];
+        // La ficha automática tiene una sola representación en la apreciación 1.
+        if (Number(e.semana) === 1) {
+          var esFicha = function(x) { return x.descripcion === 'Completar ficha del estudiante' || (x.tipo === 'Formulario' && x.descripcion === 'Actualización de datos personales y del acudiente'); };
+          var fichas = registros.filter(esFicha);
+          var notasFicha = fichas.filter(function(x){return x.valor != null;});
+          // No esconder discrepancias entre dos notas reales.
+          if (fichas.length && new Set(notasFicha.map(function(x){return Number(x.valor);})).size <= 1) {
+            var ficha = Object.assign({}, notasFicha[0] || fichas[0], {tipo:'Tarea en salón',descripcion:'Completar ficha del estudiante'});
+            registros = registros.filter(function(x){return !esFicha(x);}).concat([ficha]);
+          }
+        }
         // Circuito: las etapas «Título · N. Etapa» se muestran como una sola fila con la nota final (promedio de sus etapas).
         (function(){
           var grupos={}, orden=[], salida=[];

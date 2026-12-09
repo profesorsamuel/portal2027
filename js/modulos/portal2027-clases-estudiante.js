@@ -447,6 +447,7 @@
 
     function tarjetaTarea(t, matriculaId) {
       var estado=estadoTarea(t.entrega);
+      if (/^FICHA2027:/.test(t.instrucciones || '') && t.notaFicha != null) estado={texto:'Calificada · '+Number(t.notaFicha).toFixed(1)+' / 5',clase:'estado-revisada'};
       if (/^DUELO2027:/.test(t.instrucciones || '')) {
         var soloPractica = !dueloEvaluado(t), revisada = t.entrega && t.entrega.estado === 'revisada';
         var titulo = 'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo;
@@ -607,7 +608,7 @@
           var nf=await db.rpc('portal2027_mi_nota_ficha',{p_tarea:tarea.id});
           if(nf.error) throw nf.error;
           tarea.notaFicha=nf.data;
-          if(Number(nf.data)===5) tarea.entrega={estado:'revisada'};
+          if(nf.data != null) tarea.entrega={estado:'revisada'};
         }
         // Rúbrica y nota propia de cada tarea. Si falta la migración 0120 la página sigue funcionando sin ellas.
         try {

@@ -1091,7 +1091,7 @@
         chip('Apreciación 1 · automática','verde'),
         el('p',{texto:t.instrucciones.replace(/^FICHA2027: /,'')}),
         el('p',{texto:'No requiere archivos. La nota se actualiza al guardar la ficha.'}),
-        el('ul',null,S.mats.map(function(m){var n=notas.find(function(x){return x.matricula_id===m.id;});return el('li',{texto:nombreEst(m)+' · '+(n && n.valor!=null ? Number(n.valor).toFixed(1)+' / 5'+(Number(n.valor)===5?' · Completa':' · Pendiente'):'Pendiente')});}))
+        el('ul',null,S.mats.map(function(m){var n=notas.find(function(x){return x.matricula_id===m.id;});return el('li',{texto:nombreEst(m)+' · '+(n && n.valor!=null ? Number(n.valor).toFixed(1)+' / 5'+(Number(n.valor)===5?' · Completa':' · Calificada (puede completar datos)'):'Pendiente')});}))
       ]);
     }
     var enPapelera = !!t.eliminada_en;
