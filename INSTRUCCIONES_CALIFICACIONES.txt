@@ -1,0 +1,6 @@
+1. Haga respaldo de Supabase.
+2. Ejecute supabase/migrations/0125_calificaciones_consistentes.sql en SQL Editor (requiere migraciones previas hasta 0124).
+3. Descomprima y reemplace los archivos manteniendo sus carpetas en GitHub.
+4. Recargue el portal con Ctrl+F5.
+5. Pruebe con María: califique el esquema, compruebe la apreciación 2 y las notas del alumno.
+No se ejecutó el SQL contra producción.
