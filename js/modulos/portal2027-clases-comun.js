@@ -272,4 +272,42 @@
       }))
     ])]);
   };
+
+  // ---- Etapa 4: calificar con un toque, filtro por semana, duplicar y plantillas de tarea ----
+  // Un toque en 1-5 guarda al instante solo si el estudiante aún no tiene nota (cambiar una nota ya puesta exige motivo).
+  C.puedeGuardarAlTocar = function (notaPrevia, activado) {
+    return activado !== false && (notaPrevia === undefined || notaPrevia === null);
+  };
+  // Qué tareas se ven: null = la clase abierta; 'todas' = todo el trimestre; '__sin__' = sin clase; otro valor = id de clase.
+  C.tareaEnFiltro = function (tarea, filtro, claseAbierta) {
+    var clase = (tarea && tarea.clase_id) || null;
+    if (filtro === null || filtro === undefined || filtro === '') { return clase === (claseAbierta || null); }
+    if (filtro === 'todas') { return true; }
+    if (filtro === '__sin__') { return clase === null; }
+    return clase === filtro;
+  };
+  // Tipo de nota de una tarea: 'apreciacion' (semanal), 'ejercicio_escrito' o 'sin_nota'.
+  C.tipoNotaTarea = function (tarea, evaluacion) {
+    if (evaluacion) { return evaluacion.categoria === 'ejercicio_escrito' ? 'ejercicio_escrito' : 'apreciacion'; }
+    return tarea && tarea.clase_id ? 'apreciacion' : 'sin_nota';
+  };
+  // Columna nueva de la libreta que necesita la copia: el ejercicio escrito siempre tiene su columna;
+  // la apreciación solo crea columna si la copia queda sin clase (con clase entra al desglose de esa semana).
+  C.columnaParaCopia = function (tipoNota, tieneClaseDestino) {
+    if (tipoNota === 'ejercicio_escrito') { return 'ejercicio_escrito'; }
+    if (tipoNota === 'apreciacion' && !tieneClaseDestino) { return 'apreciacion'; }
+    return null;
+  };
+  // Título de la copia: en la misma clase se distingue con «(copia)»; el límite es 120 caracteres.
+  C.tituloCopia = function (titulo, mismaClase) {
+    var base = String(titulo === null || titulo === undefined ? '' : titulo).trim();
+    if (!mismaClase) { return base.slice(0, 120); }
+    var marca = ' (copia)';
+    return base.slice(0, 120 - marca.length).trim() + marca;
+  };
+  // Las lecturas, prácticas con chatbot, juegos y fichas tienen estructura propia: no se duplican ni se guardan como plantilla.
+  C.tareaDuplicable = function (tarea) {
+    var i = (tarea && tarea.instrucciones) || '';
+    return !!tarea && !tarea.eliminada_en && !/^(LECTURA|PRACTICA):\d+\n/.test(i) && !/^(DUELO2027|FICHA2027):/.test(i);
+  };
 })();
