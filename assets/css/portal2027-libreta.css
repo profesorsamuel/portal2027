@@ -264,3 +264,21 @@
 .libreta-revision-fotos img { display:block; max-width:100%; max-height:55vh; margin:auto; object-fit:contain; }
 .libreta-revision-acciones { display:flex; gap:.5rem; flex-wrap:wrap; position:sticky; bottom:0; background:white; padding:.5rem 0; }
 .libreta-revision-entrega button { padding:.5rem; cursor:pointer; }
+
+/* Revisión masiva: encabezados y nombres fijos; tareas consecutivas. */
+.portal2027-desglose .desglose-cuerpo{min-height:0;overflow:auto;overscroll-behavior:contain}
+.portal2027-desglose .tabla-desglose{width:max-content;table-layout:fixed;border-collapse:separate}
+.portal2027-desglose .tabla-desglose thead th{position:sticky;top:0;z-index:4;background:#e0eaf2}
+.portal2027-desglose .tabla-desglose tbody .col-est{position:sticky;left:0;z-index:3;background:#fff}
+.portal2027-desglose .tabla-desglose thead .col-est{left:0;z-index:6}
+.portal2027-desglose .tabla-desglose th.col-registro{width:155px;min-width:155px;max-width:155px;padding:8px 5px}
+.portal2027-desglose .tabla-desglose .col-prom-sem{position:static}
+.portal2027-desglose .tabla-desglose thead .col-prom-sem{position:sticky;top:0}
+.portal2027-desglose .desglose-resumen-entregas{display:block;font-size:11px;font-weight:400;margin:5px 0;color:#38536a}
+.portal2027-desglose .desglose-revisar-pendientes{display:block;margin:4px auto;padding:6px;border:1px solid #99b8ce;border-radius:6px;background:#fff;color:#153b59;font-size:12px}
+.portal2027-desglose .desglose-revisar-pendientes:disabled{opacity:.5;cursor:default}
+.portal2027-desglose .desglose-ver-entrega{white-space:normal;max-width:100%;border:0;border-radius:5px;padding:5px;font-size:12px}
+.portal2027-desglose .entrega-revisada{background:#e1f3e8;color:#14583d}
+.portal2027-desglose .entrega-pendiente{background:#fff0cf;color:#794a00}
+.portal2027-desglose .entrega-ausente{color:#64748b}
+@media(max-width:700px){.portal2027-desglose .tabla-desglose th.col-registro{width:140px;min-width:140px;max-width:140px}.portal2027-desglose .desglose-revisar-pendientes{min-height:44px}}
