@@ -394,3 +394,16 @@ body[data-rol="estudiante"] .menu-estudiante .tarjeta-menu { min-width: 0; width
 .tareas-pestana-contador { font-size: .75rem; font-weight: 600; }
 .tareas-panel[hidden] { display: none !important; }
 .tareas-panel > .tarea-desplegable { margin-top: .75rem; }
+
+/* Etapa 3: tarjetas compactas, con el estado existente como acento visual. */
+body[data-rol="estudiante"] .tareas-panel .lista-tareas { gap: .45rem; }
+body[data-rol="estudiante"] .tarea-compacta { --tarjeta-acento: #d4a72c; --tarjeta-fondo: #fffbeb; margin: 0; }
+body[data-rol="estudiante"] .tarea-compacta.estado-entregada { --tarjeta-acento: #359775; --tarjeta-fondo: #effaf5; }
+body[data-rol="estudiante"] .tarea-compacta.estado-revisada { --tarjeta-acento: #5b82c9; --tarjeta-fondo: #eff6ff; }
+body[data-rol="estudiante"] .tarea-compacta.estado-tardia { --tarjeta-acento: #c77b30; --tarjeta-fondo: #fff4e8; }
+body[data-rol="estudiante"] .tarea-compacta > :is(.tarea-compacta-detalle, .tarea-tarjeta) { border: 1px solid #dbe3ec; border-left: 4px solid var(--tarjeta-acento); border-radius: 10px; background: var(--tarjeta-fondo); box-shadow: none; }
+body[data-rol="estudiante"] .tarea-compacta > .tarea-compacta-detalle > summary { padding: .55rem .7rem; gap: .4rem; min-height: 44px; font-size: .92rem; }
+body[data-rol="estudiante"] .tarea-compacta > .tarea-compacta-detalle > .tarea-contenido { background: #fff; margin: 0; list-style: none; }
+body[data-rol="estudiante"] .tarea-compacta > .tarea-tarjeta { padding: .65rem .75rem; gap: .4rem; }
+body[data-rol="estudiante"] .tarea-compacta > .tarea-tarjeta > p { margin: 0; }
+body[data-rol="estudiante"] .tarea-compacta .estado { font-size: .75rem; padding: .15rem .5rem; }
