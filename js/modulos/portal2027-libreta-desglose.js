@@ -274,6 +274,32 @@
           return a.tipo.localeCompare(b.tipo, 'es') || a.descripcion.localeCompare(b.descripcion, 'es') || (a.grupo < b.grupo ? -1 : 1);
         });
 
+        // La misma convención de títulos de los circuitos en Clases y tareas.
+        // Se conservan los registros originales: la columna consolidada es solo de lectura.
+        var circuitos = new Map();
+        grupos = grupos.filter(function(g) {
+          var m = g.etiqueta && /^(.*) · (\d+)\. (.+)$/.exec(g.subtitulo || '');
+          if (!m) return true;
+          var k = g.tipo + '|' + m[1];
+          var c = circuitos.get(k);
+          if (!c) {
+            c = Object.assign({}, g, {subtitulo:m[1], etapas:[], porMat:{}, entregas:{}});
+            circuitos.set(k,c);
+          }
+          c.etapas.push(g);
+          return false;
+        });
+        circuitos.forEach(function(c){
+          S.mats.forEach(function(mat){
+            var notas = c.etapas.map(function(e){return e.porMat[mat.id];});
+            if(notas.every(function(n){return n && n.valor != null;})) {
+              c.porMat[mat.id] = {valor:Math.round(notas.reduce(function(a,n){return a+Number(n.valor);},0)/notas.length*100)/100};
+            }
+          });
+          grupos.push(c);
+        });
+        grupos.sort(function(a,b){return (a.numero == null ? Infinity : Number(a.numero)) - (b.numero == null ? Infinity : Number(b.numero)) || 0;});
+
         var botonAgregar = document.createElement('button');
         botonAgregar.type = 'button'; botonAgregar.className = 'desglose-agregar-btn'; botonAgregar.textContent = '+ Agregar registro'; botonAgregar.disabled = bloqueado;
         botonAgregar.onclick = async function () {
@@ -295,7 +321,7 @@
           });
         };
         zonaAgregar.appendChild(botonAgregar);
-        ['Pregunta', 'Tarea en salón', 'Tarea en casa'].forEach(function(tipo) {
+        ['Participación en clase', 'Pregunta', 'Tarea en salón', 'Tarea en casa'].forEach(function(tipo) {
           var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'desglose-agregar-btn'; btn.textContent = '+ ' + tipo; btn.disabled = bloqueado;
           btn.onclick = async function () {
             var descripcion = await P.pedirTexto(tipo, 'Fecha y descripción de la actividad:', new Date().toLocaleDateString('en-CA'));
@@ -384,6 +410,11 @@
             var sub = document.createElement('span'); sub.className = 'col-registro-subtitulo'; sub.textContent = g.subtitulo;
             sub.style.display = 'block'; sub.style.fontWeight = 'normal'; sub.style.fontSize = '.8em';
             th.append(rotulo, sub);
+            if (g.etapas) {
+              var leyenda = document.createElement('span'); leyenda.className = 'desglose-resumen-entregas';
+              leyenda.textContent = g.etapas.length + ' etapas · nota automática'; th.appendChild(leyenda);
+              fila.appendChild(th); return;
+            }
             if (!entregaError) {
               var recibidas = S.mats.filter(function(m){return !!g.entregas[m.id];});
               var sinRevisar = recibidas.filter(function(m){return g.entregas[m.id].estado !== 'revisada';});
@@ -492,6 +523,13 @@
     function celdaRegistro(g, mat, fila, col) {
       var td = document.createElement('td');
       var caja = document.createElement('div'); caja.className = 'desglose-celda'; td.appendChild(caja);
+      if (g.etapas) {
+        var nota = g.porMat[mat.id];
+        var resultado = document.createElement('span');
+        resultado.textContent = nota ? Number(nota.valor).toFixed(2) : 'Pendiente';
+        caja.appendChild(resultado);
+        return td;
+      }
       var inp = document.createElement('input');
       // Texto con teclado decimal (no «number»): así la rueda del mouse y las flechas nunca cambian la nota.
       inp.type = 'text'; inp.setAttribute('inputmode', 'decimal'); inp.setAttribute('autocomplete', 'off'); inp.maxLength = 4;
