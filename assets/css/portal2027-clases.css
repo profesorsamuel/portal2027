@@ -439,3 +439,10 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
  .pagina-clases .tarjeta-tarea { min-width: 0; max-width: 100%; }
  .pagina-clases .tarea-titulo-prof { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* Tablero de la clase: cada sección se abre en su propia ventana */
+.tablero-clase-botones{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tablero-clase-boton{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:18px;min-height:90px;border:2px solid #17649b;border-radius:12px;background:#edf6ff;color:#14323b;font:inherit;cursor:pointer;text-align:left}
+.tablero-clase-boton:hover,.tablero-clase-boton:focus-visible{background:#d9ecfb}
+.tablero-clase-boton strong{font-size:1.1rem}.tablero-clase-boton span{color:#526477}
+.ventana-clase-barra{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;margin:0 0 10px;background:#fff;border:1px solid #cbd9e5;border-radius:10px;box-shadow:0 2px 8px #14323b1a}
