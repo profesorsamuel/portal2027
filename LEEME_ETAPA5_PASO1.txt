@@ -1,0 +1,27 @@
+ETAPA 5 · PASO 1 · Errores más claros
+======================================
+No requiere migraciones de Supabase. Requiere las Etapas 1 a 4 (migraciones 0118 a 0121) ya ejecutadas.
+
+Qué cambia
+- Dos mensajes que el servidor ya escribe bien en español se perdían y salían como el aviso genérico
+  «No se pudo completar la acción…». Ahora se muestran claros:
+  · Rúbrica inválida: «La rúbrica no es válida: use máximo 6 niveles y complete nota, nombre y descripción en cada uno.»
+  · Límite de plantillas: «Ya tiene 50 plantillas guardadas. Borre alguna antes de guardar otra.»
+- Los detalles técnicos siguen sin mostrarse al usuario (solo van a la consola del navegador).
+
+Pasos
+1. Copie al repositorio, misma ruta y reemplazando, todo el contenido de esta carpeta:
+   - js/core/portal2027-archivos.js
+   - tests/portal2027-archivos.test.cjs
+   - js/core/portal2027-excel.js y todos los .html (solo cambia el número de versión a ?v=20261245)
+2. Commit en GitHub, espere la publicación y recargue con Ctrl+F5.
+
+Prueba rápida
+- Guarde 51 plantillas no hace falta: basta comprobar que una tarea con rúbrica de 7 niveles
+  muestre el aviso de «máximo 6 niveles» y no el genérico.
+
+Notas
+- Pruebas: 150 de 150 pasan con «node --test tests/*.test.cjs». No se pudo correr tests/portal2027.test.mjs
+  porque aquí no están instaladas sus dependencias (playwright, parse5): córralo con «npm install» y «npm test».
+
+Siguiente (Paso 2): pulido en celular. Paso 3: marcar tareas sin nota o sin entregar.
