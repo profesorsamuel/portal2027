@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0121`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0124`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -204,3 +204,12 @@ Aplique `0120_rubrica_estudiante.sql` (después de 0119). Agrega solo la funció
 
 ### Migración 0121
 Aplique `0121_plantillas_tarea.sql` (después de 0119). Agrega la tabla privada de plantillas de tarea del profesor y tres funciones (listar, guardar y borrar las propias). No modifica tareas, notas ni entregas existentes.
+
+### Migración 0122
+Aplique `0122_entregas_desglose.sql`. Permite consultar entregas desde el desglose de la apreciación.
+
+### Migración 0123
+Aplique `0123_tareas_compartidas_septimo.sql`. Sincroniza tareas nuevas entre 7A, 7B y 7C de la misma materia y profesor.
+
+### Migración 0124
+Aplique `0124_proteger_tareas_calificadas.sql`. Protege las tareas con notas y recupera registros faltantes de apreciaciones vigentes sin sobrescribir notas existentes.
