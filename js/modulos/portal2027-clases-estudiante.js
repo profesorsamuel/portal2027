@@ -439,7 +439,7 @@
           el('div',{clase:'tarea-tarjeta'},[
             el('div',{clase:'tarea-cabecera'},[el('strong',{clase:'tarea-titulo',texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})]),
             el('p',{texto:(t.circuitoIds ? 'Circuito · '+t.circuitoEtapas+' etapas disponibles' : 'Ejercicio virtual en clase')+(/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? ' · Práctica sin nota.' : ' · Para el ejercicio con nota, solicita el código de cuatro dígitos al profesor.')}),
-            el('a',{clase:'boton boton-principal',texto:'Practicar sin código',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+'&practica=1',target:'_blank',rel:'noopener'}),
+            el('a',{clase:'boton '+(/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? 'boton-principal' : 'boton-secundario boton-practica-opcional'),texto:'Practicar sin código',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+'&practica=1',target:'_blank',rel:'noopener'}),
             /^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? null : el('a',{clase:'boton boton-principal',texto:'📝 Entrar al ejercicio con nota',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+(t.circuitoIds?'&etapas='+encodeURIComponent(t.circuitoIds.join(',')):''),target:'_blank',rel:'noopener'})
           ])
         ]);
