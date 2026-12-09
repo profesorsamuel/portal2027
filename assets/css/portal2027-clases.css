@@ -329,3 +329,26 @@ body.pagina-clases .bloque-tareas .lista-clases>li{background:#fff;border-color:
 .rubrica-tu-nivel { display: inline-block; margin-left: .4rem; padding: .05rem .5rem; border-radius: 999px; background: #123747; color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; }
 .nivel-en-notas { margin-top: .35rem; font-size: .92rem; }
 .nivel-en-notas > summary { cursor: pointer; font-weight: 600; color: #09677a; }
+
+/* ---------- Etapa 4: calificar con un toque, filtro por semana, plantillas y duplicar ---------- */
+.calificar-auto { display: flex; align-items: flex-start; gap: .5rem; margin: .4rem 0 .8rem; font-weight: 600; color: #123747; }
+.calificar-auto input { margin-top: .25rem; flex: none; }
+.nota-estado { display: block; min-height: 1.1em; margin-top: .2rem; font-size: .82rem; color: #475569; }
+.nota-estado-ok { color: #166534; font-weight: 700; }
+.nota-estado-error { color: #b42318; font-weight: 700; }
+.nota-nivel { font-weight: 700; color: #123747; }
+.nota-promedio { font-weight: 700; font-variant-numeric: tabular-nums; }
+.nota-rapida:disabled { opacity: .45; cursor: wait; }
+.filtro-semana { margin: .5rem 0 .9rem; max-width: 34rem; }
+.filtro-semana select { width: 100%; }
+.plantilla-tarea { margin: .6rem 0 1rem; padding: .8rem; border: 1px dashed #b7c7ca; border-radius: 12px; background: #f6fafb; }
+.plantilla-tarea-fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; }
+.plantilla-tarea-fila label { flex: 1 1 16rem; min-width: 0; }
+.plantilla-tarea-fila select { width: 100%; }
+.panel-tarea-accion { margin-top: .9rem; padding: 1rem; border: 2px solid #09677a; border-radius: 12px; background: #f1f8fa; }
+.panel-tarea-accion select, .panel-tarea-accion input[type="text"] { width: 100%; }
+@media (max-width: 640px) {
+  .calificar-auto { font-size: .95rem; }
+  .plantilla-tarea-fila .boton, .panel-tarea-accion .cabecera-acciones .boton { flex: 1 1 100%; min-height: 2.8rem; }
+  .tabla-calificar td:nth-child(2) { min-width: 8rem; }
+}
