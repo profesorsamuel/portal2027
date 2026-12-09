@@ -375,3 +375,67 @@ body.pagina-clases .bloque-tareas .lista-clases>li{background:#fff;border-color:
 .semana-matriz-dialog [role=status].error{background:#fff0ef;color:#9b1c1c}
 .semana-matriz-dialog [role=status].ok{background:#eaf7ef;color:#166534}
 @media(max-width:640px){.semana-matriz-barra input{min-width:0;width:100%}.semana-matriz-tabla tr>th:first-child{min-width:105px;max-width:125px}.semana-matriz-tabla td,.semana-matriz-tabla th{padding:7px;min-width:130px}.semana-matriz-dialog .boton{min-height:40px}}
+
+/* UX docente: acciones progresivas, controles táctiles y diseño móvil. */
+body.pagina-clases .portal { max-width: 1280px; padding-inline: clamp(10px, 2vw, 24px); }
+body.pagina-clases .secciones { gap: 18px; }
+body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { grid-template-columns: minmax(0, 1fr) !important; }
+.pagina-clases .bloque, .pagina-clases .bloque * { box-sizing: border-box; }
+.pagina-clases .bloque { min-width: 0; padding: clamp(12px, 2vw, 22px); overflow-wrap: anywhere; }
+.pagina-clases .bloque-materiales, .pagina-clases .bloque-tareas { background: #fff !important; border: 1px solid #d5e0e7 !important; border-top: 4px solid #17648a !important; box-shadow: 0 2px 8px #14323b0d; }
+.pagina-clases .bloque-tareas { border-top-color: #e88b19 !important; }
+.pagina-clases .bloque-materiales > h2, .pagina-clases .bloque-tareas > h2 { background: transparent; padding: 0; color: #153c58; margin: 0 0 12px; }
+.pagina-clases .clase-cabecera h2.clase-actual { font-size: clamp(1.25rem, 3vw, 1.85rem); line-height: 1.3; background: #fff8e9; }
+.pagina-clases .clase-cabecera > .bloque-ayuda { margin: 8px 0 14px; }
+.pagina-clases .clase-cabecera-nav { gap: 8px; margin-block: 8px; }
+.pagina-clases .ux-semana-activa { background: #dceef8; border-color: #17648a; font-weight: 800; }
+.pagina-clases .ux-accesos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 12px; }
+.pagina-clases .ux-accesos a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 64px; background: #eff6fb; border: 1px solid #bed4e5; border-radius: 12px; white-space: normal; }
+.pagina-clases .ux-menu { min-width: 0; max-width: 100%; margin-block: 8px; }
+.pagina-clases .ux-menu > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; min-height: 44px; padding: 10px 14px; border: 1px solid #c4d4df; border-radius: 10px; background: #f2f7fa; color: #153c58; font-weight: 650; list-style: none; }
+.pagina-clases .ux-menu > summary::-webkit-details-marker { display: none; }
+.pagina-clases .ux-menu > summary::after { content: '▾'; flex: none; }
+.pagina-clases .ux-menu[open] > summary::after { content: '▴'; }
+.pagina-clases .ux-menu-cuerpo { display: grid; gap: 8px; padding: 10px; margin-top: 5px; background: #f7fafc; border: 1px solid #d5e0e7; border-radius: 10px; min-width: 0; }
+.pagina-clases .ux-menu-cuerpo > * { min-width: 0; max-width: 100%; }
+.pagina-clases .ux-menu-cuerpo label { display: grid; gap: 4px; }
+.pagina-clases .ux-menu-cuerpo .etiqueta-check { display: flex; align-items: center; }
+.pagina-clases .ux-principal > summary { background: #153c58; color: #fff; border-color: #153c58; min-height: 50px; font-size: 1.05rem; }
+.pagina-clases .ux-principal .ux-menu-cuerpo { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.pagina-clases .ux-principal .ux-menu-cuerpo button { min-height: 56px; background: #fff; border: 1px solid #a8c5d8; font-weight: 750; }
+.pagina-clases .ux-ajustes { margin: 0; }
+.pagina-clases .ux-ajustes > summary { width: fit-content; max-width: 100%; font-size: .9rem; }
+.pagina-clases .ux-ajustes .ux-menu-cuerpo { max-width: 420px; }
+.pagina-clases .bloque :is(button,select,a.boton,summary,input:not([type=checkbox]):not([type=radio]):not([type=hidden])) { min-height: 44px; max-width: 100%; }
+.pagina-clases :is(button,a,summary,input,select,textarea):focus-visible { outline: 3px solid #e49b20; outline-offset: 2px; }
+.pagina-clases .bloque :is(button,a.boton,summary) { white-space: normal; overflow-wrap: anywhere; }
+.pagina-clases .bloque :is(select,textarea,input[type=file]) { min-width: 0; max-width: 100%; }
+.pagina-clases .materiales-lista, .pagina-clases .material-info, .pagina-clases .material-acciones, .pagina-clases .material-titulo-fila { min-width: 0; max-width: 100%; }
+.pagina-clases .tarjeta-material.tarjeta-material-fila { display: grid; grid-template-columns: minmax(0,1fr); padding: 12px; gap: 10px; }
+.pagina-clases .material-titulo-fila strong, .pagina-clases .mat-foto-nombre { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.pagina-clases .material-acciones { display: grid; grid-template-columns: minmax(0,1fr); }
+.pagina-clases .material-acciones select { max-width: 100%; width: 100%; }
+.pagina-clases .ux-visibilidad { border: 1px solid #b7cbd0; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer; color: #344b55; background: #f0f3f5; text-align: left; }
+.pagina-clases .ux-visibilidad[aria-checked=true] { background: #e7f5ec; color: #195b36; border-color: #9dc9ac; }
+.pagina-clases .ux-visibilidad::before { content: '○ '; }
+.pagina-clases .ux-visibilidad[aria-checked=true]::before { content: '✓ '; }
+.pagina-clases .boton-quitar { width: auto; height: auto; padding: 8px 12px; border-radius: 8px; }
+.pagina-clases .mat-foto-pie { display: grid; grid-template-columns: minmax(0,1fr); }
+.pagina-clases .fotos-cuadricula { grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); }
+.pagina-clases .acceso-notas-panel { position: static; border: 1px solid #c4d4df; background: #f4f8fb; }
+.pagina-clases .acceso-notas-panel .acceso-notas-semana { background: #e6eff6; color: #153c58; border: 1px solid #a9c5d8; }
+.pagina-clases .tarea-acciones > .ux-menu { flex-basis: 100%; }
+.pagina-clases .estado-panel.ok:not([hidden]) { position: fixed; bottom: 16px; right: 16px; left: auto; z-index: 100; max-width: calc(100vw - 32px); background: #e6f5eb; color: #14532d; border: 1px solid #a1cfad; border-radius: 12px; padding: 12px 18px; box-shadow: 0 4px 20px #14323b26; }
+.pagina-clases .ux-banco { width: 100%; }
+.pagina-clases .tabla-contenedor { max-width: 100%; overflow-x: auto; }
+@media (min-width: 900px) {
+ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas):not(:has(.formulario-nueva)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) !important; }
+}
+@media (max-width: 899px) {
+ .pagina-clases .panel-cabecera { padding: 14px; }
+ .pagina-clases .clase-cabecera-fila > .clase-cabecera-nav { width: 100%; }
+ .pagina-clases .clase-cabecera-fila > .clase-cabecera-nav > * { flex: 1; }
+ .pagina-clases .formulario-clases { min-width: 0; max-width: 100%; }
+ .pagina-clases .tarjeta-tarea { min-width: 0; max-width: 100%; }
+ .pagina-clases .tarea-titulo-prof { min-width: 0; overflow-wrap: anywhere; }
+}
