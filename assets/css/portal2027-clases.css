@@ -304,3 +304,14 @@ body.pagina-clases .bloque-tareas .lista-clases>li{background:#fff;border-color:
 .nota-rapida:hover, .nota-rapida:focus-visible { background: #e5f1fb; border-color: #09677a; }
 .calificar-resumen { margin-top: .6rem; font-weight: 600; }
 @media (max-width: 640px) { .tabla-calificar .celda-rapidas { white-space: normal; } .nota-rapida { min-width: 2.6rem; min-height: 2.6rem; } }
+
+/* ---------- rúbrica por tarea (etapa 2) ---------- */
+.bloque-rubrica { margin: .9rem 0; padding: .8rem 1rem; border: 2px dashed #09677a; border-radius: 12px; background: #f2fafb; }
+.bloque-rubrica > summary { cursor: pointer; font-weight: 700; color: #123747; }
+.rubrica-herramientas, .rubrica-guardar-plantilla { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; margin: .6rem 0; }
+.rubrica-herramientas label, .rubrica-guardar-plantilla label { flex: 1 1 14rem; }
+.rubrica-nivel { margin: .6rem 0; padding: .7rem; border: 1px solid #b7c7ca; border-left: 6px solid #eeb32b; border-radius: 10px; background: #fff; }
+.rubrica-nivel-cab { display: grid; grid-template-columns: 7rem 1fr auto; gap: .6rem; align-items: end; margin-bottom: .5rem; }
+.tabla-rubrica .rubrica-nota { white-space: nowrap; font-weight: 700; }
+.tabla-rubrica .rubrica-nivel-nombre { font-weight: 700; }
+@media (max-width: 640px) { .rubrica-nivel-cab { grid-template-columns: 1fr auto; } .rubrica-nivel-cab label:first-child { grid-column: 1 / -1; } }
