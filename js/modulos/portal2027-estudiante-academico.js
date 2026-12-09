@@ -23,7 +23,7 @@
   var NOTA_MINIMA = 3; // por debajo se resalta en rojo suave para que sea fácil de ver
 
   function celdaNota(valor) {
-    if (valor === undefined || valor === null) { return el('span', { clase: 'nota-valor nota-vacia', texto: 'Sin nota' }); }
+    if (valor === undefined || valor === null) { return el('span', { clase: 'nota-valor nota-vacia', texto: 'Pendiente' }); }
     return el('span', { clase: 'nota-valor' + (valor < NOTA_MINIMA ? ' nota-baja' : ''), texto: M.formatear(valor) });
   }
 
@@ -79,7 +79,7 @@
       // Apreciación: de qué se trata cada nota (ejercicio virtual, laboratorio…) y su tema.
       var filasApre = [];
       evals.filter(function (e) { return e.categoria === 'apreciacion'; }).sort(function(a,b){return (a.semana || 0)-(b.semana || 0);}).forEach(function (e) {
-        var detalle = el('details', null, [el('summary', {texto: 'Ver desglose de la apreciación', style:'cursor:pointer;font-weight:600;padding:8px 0;white-space:normal'})]);
+        var detalle = el('details', null, [el('summary', {texto: 'Ver tareas y calificaciones', style:'cursor:pointer;font-weight:600;padding:8px 0;white-space:normal'})]);
         var registros = Array.isArray(e.desglose) ? e.desglose : [];
         // Circuito: las etapas «Título · N. Etapa» se muestran como una sola fila con la nota final (promedio de sus etapas).
         (function(){
@@ -101,6 +101,7 @@
           if(x.valor == null && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
           var fecha = x.fecha ? new Date(x.fecha).toLocaleString('es-PA',{timeZone:'America/Panama',dateStyle:'short',timeStyle:'short'}) : '';
           var contenido = [el('strong',{texto:x.tipo || 'Actividad'}),el('div',{texto:x.descripcion || ''})];
+          if(x.semana!=null) contenido.push(el('div',{clase:'vacio-texto',texto:'Semana '+x.semana}));
           if(fecha) contenido.push(el('div',{texto:'Realizado: '+fecha}));
           var nivelTarea = lineaNivel(infoNivel(rubricas, e.id, x.descripcion));
           if (nivelTarea) contenido.push(nivelTarea);
@@ -112,7 +113,7 @@
         detalle.appendChild(el('p',{texto:e.manual ? 'Nota registrada manualmente por el profesor.' : 'Nota semanal registrada en la libreta. Los registros sin nota no cuentan; se aplica la fórmula semanal del profesor.'}));
         detalle.appendChild(el('div',null,['Nota de apreciación: ',celdaNota(notas[e.id])]));
         filasApre.push(el('tr', null, [
-          el('td', null, [el('span', { clase: 'etiqueta-tipo', texto: e.semana != null ? 'Apreciación · Semana ' + e.semana : (e.tipo || M.ETIQUETAS.apreciacion) })]),
+          el('td', null, [el('span', { clase: 'etiqueta-tipo', texto: e.semana != null ? 'Apreciación '+(e.semana===1?1:Math.floor(e.semana/2)+1)+' · '+(e.semana===1?'Semana 1':'Semanas '+e.semana+'–'+(e.semana+1)) : (e.tipo || M.ETIQUETAS.apreciacion) })]),
           el('td', { clase: 'nota-tema', texto: e.tema || '—' }),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]));
@@ -204,7 +205,7 @@
       zNotas.textContent = ''; zAsis.textContent = '';
       zNotas.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
       try {
-        var r = await Promise.all([db.rpc('portal2027_mis_notas', { p_trimestre: sel.value }), db.rpc('portal2027_mi_asistencia', { p_trimestre: sel.value })]);
+        var r = await Promise.all([db.rpc('portal2027_mis_notas_completas', { p_trimestre: sel.value }), db.rpc('portal2027_mi_asistencia', { p_trimestre: sel.value })]);
         if (r[0].error) { throw r[0].error; }
         if (r[1].error) { throw r[1].error; }
         // Rúbricas por tarea: si falta la migración 0120 las notas se muestran igual, sin nivel.

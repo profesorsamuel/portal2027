@@ -499,7 +499,7 @@
             if (asig.error) { throw asig.error; }
             if (asig.count > 0) {
               aviso('La materia «' + m.nombre + '» está asignada en ' + asig.count + ' grupo(s) con profesor, por eso no se puede eliminar. '
-                + 'Quite primero esas asignaciones en «Profesores por grupo» y vuelva a intentarlo.', 'error');
+                + 'Las asignaciones con calificaciones no se pueden eliminar.', 'error');
               return false;
             }
           });
