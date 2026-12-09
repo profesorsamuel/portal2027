@@ -168,7 +168,7 @@
   function lunesDe(fecha) { var p=fecha.split('-').map(Number), d=new Date(p[0],p[1]-1,p[2]); return sumarDias(fecha,-((d.getDay()+6)%7)); }
   function crearCalendarioAsistencia(inputFecha, clase, abrirDia) {
     var caja = el('section', { clase:'asis-calendario' });
-    var titulo = el('strong', { texto:'Calendario de asistencia · días de la materia' });
+    var titulo = el('strong', { texto:'Calendario semanal' });
     var subtitulo = el('p', { clase:'asis-cal-ayuda', texto:S.horarioAviso || 'Toque un día para abrir su asistencia. Si no existe sesión, se creará sin marcar estudiantes.' });
     var semana = S.calendarioSemana || lunesDe(inputFecha.value || hoy());
     if (clase && (sumarDias(semana,4)<clase.fecha_inicio || semana>clase.fecha_fin)) semana=lunesDe(clase.fecha_inicio);
@@ -189,16 +189,15 @@
         var estado=!bloques.length?'libre':sesiones.length?'registrada':fecha===hoy()?'hoy':fecha<hoy()?'atrasada':'pendiente';
         var btn=el('button',{type:'button',clase:'asis-cal-dia asis-cal-'+estado,disabled:(!bloques.length && S.horarioDias.length>0 && !sesiones.length)||!enClase,
           title:!enClase?'Fuera de las fechas de la clase':nombre+' '+fechaTexto(fecha),
-          onclick:function(){inputFecha.value=fecha;inputFecha.dispatchEvent(new Event('change'));dias.querySelectorAll('.asis-cal-elegida').forEach(function(x){x.classList.remove('asis-cal-elegida');});btn.classList.add('asis-cal-elegida');abrirDia(fecha);}});
-        btn.appendChild(el('span',{texto:nombre}));btn.appendChild(el('strong',{texto:fechaTexto(fecha).slice(0,5)}));
-        btn.appendChild(el('small',{texto:!bloques.length&&!S.horarioDias.length&&!sesiones.length?'Sin horario · abrir':!bloques.length&&!sesiones.length?'Sin clase':sesiones.length?sesiones.length+' registrada(s)':fecha===hoy()?'Hoy · pendiente':fecha<hoy()?'Sin registrar':bloques.length+' bloque(s)'}));
+          onclick:function(){inputFecha.value=fecha;inputFecha.dispatchEvent(new Event('change'));dias.querySelectorAll('.asis-cal-elegida').forEach(function(x){x.classList.remove('asis-cal-elegida');x.setAttribute('aria-pressed','false');});btn.classList.add('asis-cal-elegida');btn.setAttribute('aria-pressed','true');abrirDia(fecha);}});
+        btn.setAttribute('aria-pressed',String(inputFecha.value===fecha)); if(fecha===hoy()){btn.classList.add('asis-cal-es-hoy');btn.setAttribute('aria-current','date');} if(bloques.length)btn.classList.add('asis-cal-con-clase'); btn.appendChild(el('span',{texto:nombre.slice(0,3)}));btn.appendChild(el('strong',{texto:fechaTexto(fecha).slice(0,5)}));
+        btn.appendChild(el('small',{texto:!bloques.length&&!S.horarioDias.length&&!sesiones.length?'Sin horario':!bloques.length&&!sesiones.length?'Sin clase':sesiones.length?sesiones.length+' registrada(s)':fecha===hoy()?'Hoy · pendiente':fecha<hoy()?'Sin registrar':bloques.length+' bloque(s)'}));
         if(inputFecha.value===fecha)btn.classList.add('asis-cal-elegida');
         dias.appendChild(btn);
       });
     }
     caja.appendChild(el('div',{clase:'asis-cal-cabecera'},[titulo,anterior,botonHoy,siguiente,rango]));
-    caja.appendChild(subtitulo);caja.appendChild(dias);
-    caja.appendChild(el('p',{clase:'asis-cal-ayuda',texto:'Verde: registrada · Azul: hoy · Rojo: fecha anterior sin registrar · Gris: sin materia. Los registros se verifican por fecha.'}));
+    caja.appendChild(dias); caja.appendChild(el('details',{clase:'asis-ayuda'},[el('summary',{texto:'ⓘ Ayuda del calendario'}),subtitulo,el('p',{clase:'asis-cal-ayuda',texto:'Verde: registrada · Azul: hoy · Rojo: fecha anterior sin registrar · Gris: sin materia. Los registros se verifican por fecha.'})]));
     pintar(); return caja;
   }
 
@@ -513,7 +512,7 @@
     zonaTabla.textContent = '';
     filasEst = {}; filasComp = {}; resumenes = {}; resumenesComp = {};
     var fecha=S.fechaRapida || (ses&&ses.fecha) || hoy();
-    if(!ses) zonaTabla.appendChild(el('p',{clase:'mensaje info',texto:fecha>hoy()?'Fecha futura: lista de consulta. Podrá evaluar cuando llegue el día.':'Lista del salón: pulse Agregar sesión para habilitar los registros de esta fecha.'}));
+    if(!ses) zonaTabla.appendChild(el('div',{clase:'asis-vacio'},[el('span',{texto:fecha>hoy()?'ⓘ Fecha futura: solo consulta.':'ⓘ Sin sesión para esta fecha.'}),el('button',{type:'button',clase:'boton',texto:fecha===hoy()?'Agregar sesión de hoy':'Agregar sesión de la fecha',onclick:function(){var f=contenido.querySelector('.asis-form-nueva');if(f)f.requestSubmit();}})]));
     var q = S.buscar.trim().toLowerCase();
     var progreso = el('p',{clase:'rapido-progreso',role:'status'});
     function actualizarProgreso(){
@@ -525,23 +524,23 @@
       var k=ses?clave(ses.id,m.id):'', datos=conducta?S.comp:S.asist;
       var opciones=conducta?[{codigo:'bien',etiqueta:'Bien',abreviatura:'Bien'},{codigo:'mal',etiqueta:'Mal',abreviatura:'Mal'}]:S.estados.filter(function(e){return e.activo || (datos[k]&&datos[k].estado===e.codigo);});
       var grupo=el('div',{clase:'rapido-opciones',role:'group','aria-label':(conducta?'Conducta de ':'Asistencia de ')+nombreEst(m.estudiante)});
-      var ocupado=false, bloqueado=!ses||ses.bloqueada||ses.fecha>hoy()||(conducta&&!!S.compError);
+      var estadoGuardado=el('span',{clase:'asis-guardado',role:'status'}); var ocupado=false, bloqueado=!ses||ses.bloqueada||ses.fecha>hoy()||(conducta&&!!S.compError);
       var botones=opciones.concat([{codigo:'',etiqueta:'Sin evaluar',abreviatura:'—'}]).map(function(e){
         var btn=el('button',{type:'button',clase:'rapido-marca est-'+(e.codigo||'vacio'),texto:e.abreviatura||e.etiqueta,title:e.etiqueta,'aria-label':e.etiqueta+' · '+nombreEst(m.estudiante)});
         btn.addEventListener('click',async function(){
           if(bloqueado||ocupado)return;
-          ocupado=true;guardadosRapidos++;pintar();
-          try{await (conducta?guardarComp:guardarMarca)(ses,m,e.codigo||null,function(){});}
+          ocupado=true;guardadosRapidos++;pintar();estadoGuardado.textContent='Guardando…';
+          try{var resultado=await (conducta?guardarComp:guardarMarca)(ses,m,e.codigo||null,function(){});estadoGuardado.textContent=resultado.ok?'Guardado ✓':'No guardado';}
           finally{ocupado=false;guardadosRapidos--;pintar();actualizarProgreso();}
         });
         grupo.appendChild(btn);return {btn:btn,codigo:e.codigo};
       });
       function pintar(){var actual=(datos[k]&&datos[k].estado)||'';botones.forEach(function(x){x.btn.disabled=bloqueado||ocupado;x.btn.setAttribute('aria-pressed',String(x.codigo===actual));});}
-      pintar();return grupo;
+      pintar();return el('div',{clase:'asis-control'},[grupo,estadoGuardado]);
     }
     var filas=S.mats.map(function(m,i){
       if(q && (m.estudiante.codigo+' '+nombreEst(m.estudiante)).toLowerCase().indexOf(q)===-1)return null;
-      return el('tr',null,[el('td',{clase:'rapido-num',texto:String(i+1)}),el('th',{scope:'row',texto:nombreEst(m.estudiante)}),el('td',null,[control(m,false)]),el('td',null,[S.compError?el('span',{texto:'No disponible'}):control(m,true)])]);
+      return el('tr',null,[el('td',{clase:'rapido-num',texto:String(i+1)}),el('th',{scope:'row',texto:nombreEst(m.estudiante)}),el('td',{clase:'asis-celda-asistencia'},[control(m,false)]),el('td',{clase:'asis-celda-conducta'},[S.compError?el('span',{texto:'No disponible'}):control(m,true)])]);
     }).filter(Boolean);
     zonaTabla.appendChild(el('div',{clase:'rapido-cabecera'},[el('strong',{texto:fechaTexto(fecha)+(ses?' · Bloque '+ses.bloque+(ses.bloqueada?' · Bloqueada':''):' · Sin sesión')}),progreso]));
     zonaTabla.appendChild(el('div',{clase:'rapido-scroll'},[el('table',{clase:'rapido-tabla'},[el('thead',null,[el('tr',null,['N.º','Estudiante','Asistencia · '+fechaTexto(fecha),'Conducta · '+fechaTexto(fecha)].map(function(t){return el('th',{scope:'col',texto:t});}))]),el('tbody',null,filas)])]));
@@ -709,9 +708,9 @@
     selSemana.addEventListener('change',function(){var w=cSel.semanas.find(function(x){return x.id===selSemana.value;}); if(w){S.calendarioSemana=lunesDe(w.fecha_inicio); S.fechaRapida=w.fecha_inicio; S.sesionRapidaId=null; dibujar();}});
     var inBloque = el('input', { type: 'number', min: '1', max: '12', value: '1', 'aria-label': 'Bloque' });
     var inDesc = el('input', { type: 'text', maxlength: '120', placeholder: 'Descripción (opcional)', value: cSel ? (cSel.semanas.find(function(w){return fechaIni>=w.fecha_inicio && fechaIni<=w.fecha_fin;}) || cSel).tema.slice(0,120) : '' });
-    var formNueva = el('form', { clase: 'formulario-fila', novalidate: true }, [
+    var formNueva = el('form', { clase: 'formulario-fila asis-form-nueva', novalidate: true }, [
       el('label', null, ['Fecha', inFecha]), el('label', null, ['Bloque', inBloque]), el('label', null, ['Descripción', inDesc]),
-      el('button', { clase: 'boton boton-secundario', type: 'submit', texto: 'Agregar sesión' })
+      el('button', { clase: 'boton', type: 'submit', texto: 'Agregar sesión' })
     ]);
     formNueva.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -785,12 +784,14 @@
     var sesionesPeriodo=activas().length;
     var resumenConducta=el('p',{clase:'bloque-ayuda',texto:'Sesiones registradas en este período: '+sesionesPeriodo+'. Agregue una sesión por cada clase impartida. Los registros se guardan por fecha y bloque; pulse Actualizar nota al terminar.'});
 
+    var masivas=el('details',{clase:'asis-masivas'},[el('summary',{texto:'Acciones masivas y nota de conducta'}),el('div',{clase:'formulario-fila asis-masivas-fila'},[el('label',null,['Estado',selEst]),btnMarcar,btnBien,btnEnviar]),resumenConducta]);
+    var datosCabecera=contenido.querySelector('.panel-datos');if(datosCabecera)datosCabecera.textContent='Año lectivo '+S.asig.salon.anio.anio+(trimestreActual?' · Trimestre '+trimestreActual.numero:'');
     var cuerpo = el('div', { clase: 'asistencia-cuerpo secciones' }, [
-      el('section', { clase: 'bloque' }, [
+      el('section', { clase: 'bloque asis-config' }, [
         el('h2', { texto: 'Nueva sesión' }),
-        el('div', { clase: 'formulario-fila' }, [el('label', null, ['Trimestre', selTrim]), el('label', null, ['Apreciación o período', selClase]), cSel ? el('label', null, ['Semana', selSemana]) : null, el('label', null, ['Estudiante', buscar]), btnHist, btnPap, btnRec]),
-        avisoPeriodo,
-        banner,
+        el('div', { clase: 'formulario-fila asis-filtros' }, [el('label', null, ['Trimestre', selTrim]), el('label', null, ['Apreciación o período', selClase]), cSel ? el('label', null, ['Semana', selSemana]) : null, el('label', null, ['Estudiante', buscar])]),
+        el('div',{clase:'asis-resumen-linea'},[el('span',{texto:textoPeriodo+' · '+sesionesPeriodo+' sesiones'}),el('details',{clase:'asis-ayuda'},[el('summary',{texto:'ⓘ Detalles del período'}),banner])]),
+        el('div',{clase:'asis-herramientas'},[btnRec,el('details',{clase:'asis-menu'},[el('summary',{texto:'⋯ Más opciones'}),el('div',{clase:'asis-menu-contenido'},[btnHist,btnPap])])]),
         crearCalendarioAsistencia(inFecha, cSel, async function(fecha){
           if (S.abriendoDia) return;
           S.fechaRapida=fecha;S.sesionRapidaId=null;S.vistaResumen=false;
@@ -807,12 +808,10 @@
         }),
         formNueva
       ]),
-      el('section', { clase: 'bloque' }, [
+      el('section', { clase: 'bloque asis-lista' }, [
         el('h2', { texto: 'Asistencia y comportamiento' }),
-        el('div', { clase: 'formulario-fila' }, [el('label', null, ['Sesión', selSes]), el('label', null, ['Estado', selEst]), btnMarcar, btnBien, btnVista]),
-        el('p', { clase: 'bloque-ayuda', texto: 'Seleccione directamente la asistencia y conducta de cada estudiante. Los cambios se guardan al instante. Use los botones de arriba para completar solo los pendientes.' }),
-        resumenConducta,
-        btnEnviar,
+        el('div', { clase: 'formulario-fila asis-sesion' }, [el('label', null, ['Sesión', selSes]), btnVista]),
+        masivas,
         S.vistaResumen ? leyenda : null,
         zonaTabla
       ]),
@@ -860,10 +859,9 @@
           el('p', { clase: 'panel-datos', texto: 'Año lectivo ' + S.asig.salon.anio.anio })
         ]),
         el('div', { clase: 'cabecera-acciones' }, [
-          el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId), texto: 'Planificación' }),
           el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id), texto: 'Ir a la libreta' }),
           el('a', { clase: 'boton boton-secundario', href: P.rutaPanel(rolPanel), texto: 'Volver al panel' }),
-          el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Cerrar sesión', onclick: P.cerrarSesion })
+          el('details',{clase:'asis-menu'},[el('summary',{texto:'⋯ Más'}),el('div',{clase:'asis-menu-contenido'},[el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId), texto: 'Planificación' }),el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Cerrar sesión', onclick: P.cerrarSesion })])])
         ])
       ]));
       contenido.appendChild(barra);
