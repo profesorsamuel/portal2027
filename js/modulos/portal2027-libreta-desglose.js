@@ -240,13 +240,27 @@
         var rt = await db.rpc('portal2027_tareas_de_semana', { p_evaluacion: ev.id });
         if (!rt.error) { (rt.data || []).forEach(function (t) { infoTarea[t.grupo] = t; }); }
 
+        // Cargar entregas de las tareas de esta apreciación con las políticas RLS existentes.
+        var entregasPorGrupo = {};
+        var entregaError = null;
+        try {
+          var re = await db.rpc('portal2027_entregas_desglose', {p_evaluacion: ev.id});
+          if (re.error) throw re.error;
+          (re.data || []).forEach(function(e) {
+            (entregasPorGrupo[e.grupo] ||= {})[e.matricula_id] = e;
+          });
+        } catch(e) { entregaError = e; }
+        if (entregaError) {
+          var avisoEnt = document.createElement('p'); avisoEnt.textContent = 'No se pudieron cargar las entregas: ' + textoError(entregaError); contenido.appendChild(avisoEnt);
+        }
+
         // Una columna por grupo (no por tipo + descripción): así dos registros iguales se ven por separado.
         var grupos = [], porGrupo = {};
         (r.data || []).forEach(function (x) {
           if (!porGrupo[x.grupo]) {
             var it = infoTarea[x.grupo];
             porGrupo[x.grupo] = { grupo: x.grupo, tipo: x.tipo, descripcion: x.descripcion, porMat: {},
-              numero: it ? it.numero : null, etiqueta: it ? 'Tarea ' + it.numero : null, subtitulo: it ? it.titulo : null };
+              entregas: entregasPorGrupo[x.grupo] || {}, numero: it ? it.numero : null, etiqueta: it ? 'Tarea ' + it.numero : null, subtitulo: it ? it.titulo : null };
             grupos.push(porGrupo[x.grupo]);
           }
           porGrupo[x.grupo].porMat[x.matricula_id] = x;
@@ -391,6 +405,74 @@
       }
     }
 
+    async function abrirEntrega(g, mat) {
+      await cola;
+      var lista = S.mats.filter(function(m) { return g.entregas[m.id]; });
+      var indice = lista.findIndex(function(m) { return m.id === mat.id; });
+      if (indice < 0) return;
+      var dlg = document.createElement('dialog'); dlg.className = 'libreta-revision-entrega';
+      document.body.appendChild(dlg);
+      var ocupado = false, turno = 0;
+      function crear(tag, texto) { var x = document.createElement(tag); if (texto) x.textContent = texto; return x; }
+      function boton(texto, fn) { var b = crear('button', texto); b.type = 'button'; b.onclick = fn; return b; }
+      function pintarEntrega() {
+        var actual = ++turno; dlg.replaceChildren();
+        var m = lista[indice], e = g.entregas[m.id], reg = g.porMat[m.id];
+        dlg.append(crear('h3', nombreEst(m.estudiante) + ' · ' + g.subtitulo), crear('p', 'Entrega ' + (indice+1) + ' de ' + lista.length));
+        var zona = crear('div'); zona.className = 'libreta-revision-fotos'; dlg.append(zona);
+        var archivos = Array.isArray(e.archivos) && e.archivos.length ? e.archivos : [{ruta:e.archivo_ruta,nombre:e.archivo_nombre}];
+        archivos.filter(function(a){return a && a.ruta && a.nombre !== 'Lectura automática' && a.nombre !== 'Práctica automática';}).forEach(async function(a) {
+          var bloque = crear('section'); bloque.append(crear('p', a.nombre)); zona.append(bloque);
+          try {
+            var u = await db.storage.from('portal2027-entregas').createSignedUrl(a.ruta, 600);
+            if (actual !== turno || !dlg.open) return;
+            if (u.error) throw u.error;
+            var url = u.data.signedUrl;
+            if (/\.(jpe?g|png|webp|gif|bmp)$/i.test(a.nombre || a.ruta)) {
+              var img = crear('img'); img.src = url; img.alt = a.nombre || 'Foto entregada'; bloque.append(img);
+              var rot = 0; bloque.append(boton('Girar foto', function(){rot=(rot+90)%360; img.style.transform='rotate('+rot+'deg)';}));
+            }
+            var link = crear('a', 'Abrir archivo / ampliar'); link.href=url; link.target='_blank'; link.rel='noopener noreferrer'; bloque.append(link);
+          } catch(err) { bloque.append(crear('p', 'No se pudo abrir: '+textoError(err))); }
+        });
+        if (!zona.children.length) zona.append(crear('p','No hay archivos visuales en esta entrega.'));
+        var nota = crear('input'); nota.type='text'; nota.inputMode='decimal'; nota.value=reg && reg.valor != null ? reg.valor : ''; nota.disabled=bloqueado;
+        var comentario = crear('textarea'); comentario.value=e.comentario_profesor || ''; comentario.maxLength=2000; comentario.disabled=bloqueado;
+        var motivo=crear('input'); motivo.placeholder='Motivo si cambia una nota'; motivo.disabled=bloqueado;
+        function campo(t, x){var l=crear('label',t); l.append(x); dlg.append(l);}
+        campo('Nota de 0 a 5',nota); campo('Comentario',comentario); campo('Motivo del cambio',motivo);
+        var estado=crear('p'); dlg.append(estado);
+        var acciones=crear('div'); acciones.className='libreta-revision-acciones'; dlg.append(acciones);
+        async function guardar(paso) {
+          if (ocupado || bloqueado) return;
+          var v=Number(nota.value.trim().replace(',','.'));
+          if (!nota.value.trim() || !Number.isFinite(v) || v<0 || v>5) {estado.textContent='Escriba una nota de 0 a 5.';return;}
+          ocupado=true; acciones.querySelectorAll('button').forEach(function(b){b.disabled=true;});
+          try {
+            var r=await db.rpc('portal2027_revisar_entrega',{p_entrega:e.id,p_version:e.version,p_comentario:comentario.value,p_nota:v,p_motivo:motivo.value || null});
+            if(r.error) throw r.error;
+            e.version=r.data && r.data.version || e.version+1; e.estado='revisada'; e.comentario_profesor=comentario.value;
+            if(reg) reg.valor=v; else g.porMat[m.id]={valor:v};
+            estado.textContent='Nota guardada.';
+            if(paso && indice+paso<lista.length){indice+=paso; pintarEntrega();}
+            else if(paso) dlg.close();
+          } catch(err){estado.textContent='No se guardó: '+textoError(err);}
+          finally{ocupado=false; if(dlg.open) habilitar();}
+        }
+        var ant=boton('← Anterior',function(){if(!ocupado && indice>0){indice--;pintarEntrega();}});
+        var sig=boton('Siguiente →',function(){if(!ocupado && indice<lista.length-1){indice++;pintarEntrega();}});
+        var guardarSolo=boton('Guardar nota',function(){guardar(0);});
+        var guardarSig=boton('Guardar y siguiente',function(){guardar(1);});
+        var cerrar=boton('Cerrar',function(){if(!ocupado)dlg.close();});
+        acciones.append(ant,sig,guardarSolo,guardarSig,cerrar);
+        function habilitar(){ant.disabled=indice===0;sig.disabled=indice===lista.length-1;guardarSolo.disabled=bloqueado;guardarSig.disabled=bloqueado;cerrar.disabled=false;}
+        habilitar();
+      }
+      dlg.addEventListener('cancel',function(e){if(ocupado)e.preventDefault();});
+      dlg.addEventListener('close',async function(){++turno;dlg.remove();await recargar();await pintar();});
+      dlg.showModal(); pintarEntrega();
+    }
+
     // Celda de un estudiante en una columna de registros. Si el estudiante aún no tiene su registro, se crea al escribir la nota.
     function celdaRegistro(g, mat, fila, col) {
       var td = document.createElement('td');
@@ -405,6 +487,14 @@
       var reg = g.porMat[mat.id] || null;
       inp.value = reg && reg.valor !== null ? reg.valor : '';
       caja.appendChild(inp);
+      if (g.etiqueta) {
+        var entrega = g.entregas[mat.id];
+        var ver = document.createElement(entrega ? 'button' : 'span');
+        ver.className = 'desglose-ver-entrega';
+        ver.textContent = entrega ? (entrega.estado === 'revisada' ? '✓ Ver entrega' : '📷 Ver entrega') : 'Sin entrega';
+        if (entrega) { ver.type = 'button'; ver.onclick = function() { abrirEntrega(g, mat); }; }
+        td.appendChild(ver);
+      }
       if (g.tipo === 'Pregunta') {
         inp.readOnly = true;
         [[ '✓', '5'], ['✗', '0'], ['—', '']].forEach(function(op) {
