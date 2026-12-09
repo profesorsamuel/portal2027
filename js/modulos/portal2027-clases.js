@@ -1661,6 +1661,70 @@
     return el('div', { clase: 'filtro-semana' }, [campo('Ver tareas de', sel), S.filtroSemana !== null ? el('p', { clase: 'bloque-ayuda', texto: 'Las tareas nuevas se siguen creando en la clase que tiene abierta.' }) : null]);
   }
 
+  // Vista semanal conjunta: usa las mismas RPC y permisos de la calificación existente.
+  async function abrirLibretaSemanal(tareas) {
+    var dialog = el('dialog', {clase:'semana-matriz-dialog'});
+    var cuerpo = el('div', {clase:'semana-matriz-cuerpo'});
+    var mensaje = el('p', {role:'status', 'aria-live':'polite', texto:'Cargando calificaciones…'});
+    var ocupada = false, celdas = [];
+    var cerrar = boton('Cerrar', function(){ if (!ocupada && (!celdas.some(c=>c.input.value.trim()!==c.inicial) || confirm('¿Cerrar sin guardar los cambios pendientes?'))) dialog.close(); });
+    dialog.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:'Calificar tareas · '+S.asig.salon.nombre}),cerrar]),mensaje,cuerpo);
+    dialog.addEventListener('cancel',function(e){e.preventDefault();cerrar.click();});
+    dialog.addEventListener('close',function(){dialog.remove();});
+    document.body.appendChild(dialog); dialog.showModal();
+    var alumnos = S.mats.slice();
+    var columnas = await Promise.all(tareas.map(async function(t){
+      try { return {t:t,d:await consultar(db.rpc('portal2027_notas_de_tarea',{p_tarea:t.id}))}; }
+      catch(e){return {t:t,error:C.textoError(e)};}
+    }));
+    if (!dialog.open) return;
+    mensaje.textContent='Escriba notas de 0 a 5. Enter baja al siguiente estudiante; las flechas de navegación permiten cambiar de celda. Las casillas vacías no borran notas.';
+    var motivo=el('input',{type:'text',maxlength:'200',placeholder:'Motivo si modifica una nota existente'});
+    var guardar=boton('Guardar todas las notas',function(){guardarCeldas(celdas);},'boton-relleno');
+    var cab=el('tr',null,[el('th',{scope:'col',texto:'Estudiante'})].concat(columnas.map(function(col,i){
+      var semana=claseDeTarea(col.t);
+      return el('th',{scope:'col'},[el('strong',{texto:'Tarea '+(i+1)+' · '+col.t.titulo}),el('small',{texto:(semana?'Semana '+semana.numero+' · ':'')+(col.t.ambito==='casa'?'En casa':'En el salón')}),col.error?el('small',{texto:'Error: '+col.error}):col.d.modo==='sin_nota'?el('small',{texto:'Sin nota vinculada'}):null]);
+    })));
+    var filas=alumnos.map(function(m,i){return el('tr',null,[el('th',{scope:'row',texto:nombreEst(m)})].concat(columnas.map(function(col,j){
+      var t=col.t,en=entregaDe(t.id,m.id), n=col.d&&(col.d.notas||[]).find(x=>x.matricula_id===m.id);
+      var v=n&&n.valor!=null?String(n.valor):'';
+      var estadoCelda=el('small',{texto:en?(en.estado==='revisada'?'Revisada':'Por revisar'):'Sin entrega'});
+      var input=el('input',{type:'text',inputmode:'decimal',maxlength:'5',value:v,'aria-label':nombreEst(m)+' · '+t.titulo});
+      input.disabled=!!col.error||!col.d||col.d.modo==='sin_nota';
+      var c={t:t,m:m,en:en,input:input,inicial:v,estado:estadoCelda,i:i,j:j};celdas.push(c);
+      input.addEventListener('keydown',function(e){var di=0,dj=0;if(e.key==='Enter'||e.key==='ArrowDown')di=1;else if(e.key==='ArrowUp')di=-1;else if(e.altKey&&e.key==='ArrowRight')dj=1;else if(e.altKey&&e.key==='ArrowLeft')dj=-1;else return;e.preventDefault();var next=celdas.find(x=>x.i===i+di&&x.j===j+dj&&!x.input.disabled);if(next){next.input.focus();next.input.select();}});
+      var archivos=en?archivosEntrega(en).filter(a=>a&&a.ruta):[];
+      return el('td',null,[input,estadoCelda,archivos.length?boton('📷 Ver entrega',function(){verEntrega(c);}):null]);
+    })));});
+    var tabla=el('div',{clase:'semana-matriz-scroll'},[el('table',{clase:'semana-matriz-tabla'},[el('thead',null,[cab]),el('tbody',null,filas)])]);
+    cuerpo.append(el('div',{clase:'semana-matriz-barra'},[motivo,guardar]),tabla);
+    function numero(c){var s=c.input.value.trim().replace(',','.');return s===''?null:Number(s);}
+    async function guardarCeldas(lista, revisar){
+      if(ocupada)return false;
+      var cambios=lista.filter(c=>!c.input.disabled&&numero(c)!==null&&(numero(c)!==Number(c.inicial)||c.inicial===''||(revisar&&c.en&&c.en.estado!=='revisada')));
+      if(cambios.some(c=>!Number.isFinite(numero(c))||numero(c)<0||numero(c)>5)){mensaje.textContent='Corrija las notas: deben estar entre 0 y 5.';return false;}
+      if(cambios.some(c=>c.inicial!==''&&Number(c.inicial)!==numero(c))&&!motivo.value.trim()){mensaje.textContent='Indique el motivo para cambiar notas existentes.';motivo.focus();return false;}
+      ocupada=true;guardar.disabled=true;cerrar.disabled=true;var errores=[];var hechos=0;
+      var bloqueados=celdas.filter(c=>!c.input.disabled);bloqueados.forEach(c=>c.input.disabled=true);
+      try {
+        for(var c of cambios){try{var val=numero(c);if(c.en){var r=await consultar(db.rpc('portal2027_revisar_entrega',{p_entrega:c.en.id,p_version:c.en.version,p_comentario:c.en.comentario_profesor||'',p_nota:val,p_motivo:motivo.value.trim()||null}));c.en.version=r.version;c.en.estado='revisada';c.en.nota_profesor=val;}else{await consultar(db.rpc('portal2027_calificar_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_nota:val,p_motivo:motivo.value.trim()||null}));}c.inicial=String(val);c.input.value=c.inicial;c.estado.textContent=c.en?'✓ Revisada':'✓ Nota guardada';hechos++;}catch(e){errores.push(nombreEst(c.m)+' / '+c.t.titulo+': '+C.textoError(e));}}
+        mensaje.textContent=hechos+' nota(s) guardada(s). '+errores.join(' · ');
+        if(hechos){try{await cargar();dibujar();}catch(e){mensaje.textContent+=' No se pudo refrescar la página principal.';}}
+      }finally{bloqueados.forEach(c=>c.input.disabled=false);ocupada=false;guardar.disabled=false;cerrar.disabled=false;}
+      return errores.length===0;
+    }
+    function verEntrega(c){
+      var visor=el('dialog',{clase:'semana-matriz-visor'}), contenidoFoto=el('div'), estadoFoto=el('p',{role:'status'});
+      var nota=el('input',{type:'text',inputmode:'decimal',value:c.input.value,'aria-label':'Nota de 0 a 5'});nota.disabled=c.input.disabled;
+      var razon=el('input',{type:'text',maxlength:'200',placeholder:'Motivo si cambia una nota'});
+      var rot=0;var imagenes=archivosEntrega(c.en).filter(a=>a&&a.ruta);
+      imagenes.forEach(function(a){var abrir=boton('Abrir '+a.nombre,async function(){try{await C.abrir(C.BUCKET_ENTREGAS,a.ruta);}catch(e){estadoFoto.textContent=C.textoError(e);}});contenidoFoto.append(abrir);if(/\.(jpe?g|png|gif|webp)$/i.test(a.nombre||'')){var img=el('img',{alt:a.nombre,clase:'semana-matriz-foto'});contenidoFoto.append(img);contenidoFoto.append(boton('Girar foto',function(){rot+=90;img.style.transform='rotate('+rot+'deg)';}));db.storage.from(C.BUCKET_ENTREGAS).createSignedUrl(a.ruta,600).then(r=>{if(r.error)estadoFoto.textContent='No se pudo cargar la foto; use Abrir archivo.';else img.src=r.data.signedUrl;}).catch(e=>estadoFoto.textContent=C.textoError(e));}});
+      var salir=boton('Cerrar foto',()=>visor.close());
+      var g=boton('Guardar y siguiente',async function(){if(nota.disabled||nota.value.trim()===''){estadoFoto.textContent='Ingrese una nota válida en una tarea vinculada.';return;}c.input.value=nota.value;if(razon.value.trim())motivo.value=razon.value;g.disabled=true;salir.disabled=true;var ok=await guardarCeldas([c],true);if(!ok){estadoFoto.textContent=mensaje.textContent;g.disabled=false;salir.disabled=false;return;}visor.close();var sig=celdas.find(x=>x.j===c.j&&x.i>c.i&&x.en&&x.en.estado!=='revisada'&&archivosEntrega(x.en).some(a=>a&&a.ruta));if(sig)verEntrega(sig);},'boton-relleno');
+      visor.append(el('h3',{texto:nombreEst(c.m)+' · '+c.t.titulo}),contenidoFoto,campo('Nota (0 a 5)',nota),razon,estadoFoto,el('div',{clase:'semana-matriz-barra'},[salir,g]));visor.addEventListener('cancel',e=>{if(g.disabled)e.preventDefault();});visor.addEventListener('close',()=>visor.remove());document.body.append(visor);visor.showModal();
+    }
+  }
+
   function seccionTareas() {
     // Numerar solo las tareas activas de la clase. Las tareas en papelera
     // no consumen números; al restaurarlas se recalcula el orden visible.
@@ -1687,6 +1751,7 @@
       el('h2', { texto: '✏️ Tareas de la clase' }),
       el('p', { clase: 'bloque-ayuda', texto: S.mats.length + ' alumnos en este salón. Numeración por ámbito; la lectura va primero en casa.' }),
       filtroSemanaUI(),
+      boton('📊 Calificar todas las tareas de la semana', function(){ abrirLibretaSemanal(activas.filter(t=>!/^DUELO2027:/.test(t.instrucciones||''))); }, 'boton-relleno'),
       el('div', { clase: 'cabecera-acciones' }, [
         S.nuevaTarea ? boton('✖ Cancelar', function () { S.nuevaTarea = false; S.borrador = null; dibujar(); }) : null,
         S.nuevaTarea ? null : boton('➕ Tarea en el salón', function () { S.nuevaTarea = 'salon'; S.borrador = null; dibujar(); }, 'boton-relleno'),
