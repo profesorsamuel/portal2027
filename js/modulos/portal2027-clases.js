@@ -23,10 +23,13 @@
 
   /* ---------- utilidades ---------- */
   async function consultar(q) { var r = await q; if (r.error) { throw r.error; } return r.data; }
+  var temporizadorAviso;
   function aviso(texto, tipo) {
+    clearTimeout(temporizadorAviso);
     estado.textContent = texto;
     estado.className = 'mensaje estado-panel ' + (tipo || 'info');
     estado.hidden = !texto;
+    if (tipo === "ok" && texto) { estado.textContent = "✓ " + texto; temporizadorAviso = setTimeout(function () { estado.hidden = true; }, 4000); }
   }
   function errorPantalla(texto) {
     contenido.textContent = '';
@@ -47,6 +50,14 @@
   }
   function boton(texto, fn, extra) {
     return el('button', { clase: 'boton boton-secundario boton-chico' + (extra ? ' ' + extra : ''), type: 'button', texto: texto, onclick: fn });
+  }
+  function menuUX(texto, hijos, extra) {
+    return el('details', { clase: 'ux-menu ' + (extra || '') }, [
+      el('summary', { texto: texto }), el('div', { clase: 'ux-menu-cuerpo' }, hijos)
+    ]);
+  }
+  function visibilidadUX(publicado, fn) {
+    return el('button', { clase: 'ux-visibilidad', type: 'button', role: 'switch', 'aria-checked': String(!!publicado), 'aria-label': 'Los estudiantes lo ven', texto: 'Los estudiantes lo ven: ' + (publicado ? 'Sí' : 'No'), onclick: fn });
   }
   function chip(texto, tipo) { return el('span', { clase: 'chip' + (tipo ? ' chip-' + tipo : ''), texto: texto }); }
   function campo(texto, control) { return el('label', null, [texto, control]); }
@@ -184,19 +195,19 @@
     S.plan.forEach(function(c, k) { if (c.id === S.claseId) { i = k; } });
     var actual = i >= 0 ? S.plan[i] : null;
     function ir(id) { S.claseId = id; S.vistaClase = true; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); }
-    var ant = boton('← Clase anterior', function() { ir(S.plan[i - 1].id); });
-    var sig = boton('Clase siguiente →', function() { ir(S.plan[i + 1].id); });
+    var ant = boton('← Anterior', function() { ir(S.plan[i - 1].id); });
+    var sig = boton('Siguiente →', function() { ir(S.plan[i + 1].id); });
     ant.disabled = i <= 0; sig.disabled = i < 0 || i >= S.plan.length - 1;
-    var volver = boton('⬅ Todas las clases', function() { S.vistaClase = false; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); });
+    var volver = boton('← Todas las clases', function() { S.vistaClase = false; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); });
     return el('section', { clase: 'bloque clase-cabecera' }, [
       el('div', { clase: 'clase-cabecera-fila' }, [volver, el('div', { clase: 'clase-cabecera-nav' }, [ant, sig])]),
-      actual && planPorBloques() && actual.numero >= 2 && actual.numero <= 11 ? el('div', {clase:'clase-cabecera-nav'}, S.plan.filter(function(c){return Math.floor(c.numero/2)===Math.floor(actual.numero/2);}).map(function(c){return boton('Semana '+c.numero,function(){ir(c.id);});})) : null,
-      actual ? el('div', { clase: 'clase-cabecera-nav' }, [
-        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(actual.id), texto: 'Asistencia y comportamiento' }),
-        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&semana=' + (planPorBloques() && actual.numero >= 2 && actual.numero <= 11 ? Math.floor(actual.numero/2)*2 : actual.numero), texto: 'Participación y notas de la clase' })
-      ]) : null,
       el('h2', { clase: 'clase-actual', texto: actual ? nombreBloque(actual.numero) + ' · Semana ' + actual.numero + ' · ' + actual.tema : 'Sin clase asignada' }),
-      actual && actual.fecha_inicio ? el('p', { clase: 'bloque-ayuda', texto: '📅 Semana del ' + actual.fecha_inicio + ' al ' + actual.fecha_fin }) : el('p', { clase: 'bloque-ayuda', texto: 'Recursos y tareas sin clase. Use «Mover a clase» en cada uno para ubicarlos.' })
+      actual && actual.fecha_inicio ? el('p', { clase: 'bloque-ayuda', texto: '📅 Semana del ' + actual.fecha_inicio + ' al ' + actual.fecha_fin }) : el('p', { clase: 'bloque-ayuda', texto: 'Recursos y tareas sin clase. Use «Mover a clase» en cada uno para ubicarlos.' }),
+      actual && planPorBloques() && actual.numero >= 2 && actual.numero <= 11 ? el('div', {clase:'clase-cabecera-nav'}, S.plan.filter(function(c){return Math.floor(c.numero/2)===Math.floor(actual.numero/2);}).map(function(c){var btn = boton('Semana '+c.numero,function(){ir(c.id);}, c.id === actual.id ? 'ux-semana-activa' : ''); btn.setAttribute('aria-current', c.id === actual.id ? 'true' : 'false'); return btn;})) : null,
+      actual ? el('div', { clase: 'ux-accesos' }, [
+        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(actual.id), texto: '📋 Asistencia · Registrar conducta' }),
+        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&semana=' + (planPorBloques() && actual.numero >= 2 && actual.numero <= 11 ? Math.floor(actual.numero/2)*2 : actual.numero), texto: '📝 Participación y notas' })
+      ]) : null
     ]);
   }
 
@@ -416,11 +427,8 @@
       acciones.push(boton('Abrir archivo', function () { abrirMaterial(m); }));
     }
     if (C.urlSegura(m.enlace)) acciones.push(C.enlace(m.enlace, 'Abrir enlace'));
-    acciones.push(selectorMover(m, 'material'));
-    if (!enPapelera) {
-      acciones.push(boton(m.publicado ? 'Ocultar' : 'Mostrar', function () { alternarVisible(m); }));
-    }
-    acciones.push(botonQuitar(m, enPapelera));
+    if (!enPapelera) acciones.push(visibilidadUX(m.publicado, function () { alternarVisible(m); }));
+    acciones.push(menuUX('⋯ Más opciones', [campo('Mover a clase', selectorMover(m, 'material')), botonQuitar(m, enPapelera)]));
     return el('li', { clase: 'tarjeta-clase tarjeta-material tarjeta-material-fila' }, [
       el('div', { clase: 'material-info' }, [
         el('div', { clase: 'material-titulo-fila' }, [
@@ -455,7 +463,7 @@
   // Botón ✕ (a la papelera) o «Restaurar» si ya está en la papelera.
   function botonQuitar(m, enPapelera) {
     if (enPapelera) { return boton('↩ Restaurar', function () { cambiarPapelera(m, false); }); }
-    return el('button', { clase: 'boton-quitar', type: 'button', texto: '✕', title: 'Quitar (va a la papelera)', 'aria-label': 'Quitar ' + (m.titulo || 'material'), onclick: function () { cambiarPapelera(m, true); } });
+    return el('button', { clase: 'boton-quitar', type: 'button', texto: 'Quitar material', title: 'Enviar a la papelera', 'aria-label': 'Quitar ' + (m.titulo || 'material'), onclick: function () { if (window.confirm("¿Quitar este material? Podrá recuperarlo desde la papelera.")) cambiarPapelera(m, true); } });
   }
 
   // Foto en cuadrícula compacta: miniatura que abre la presentación, ✕ para quitarla y acciones mínimas.
@@ -468,15 +476,12 @@
     var pie = [];
     if (enPapelera) { pie.push(chip('En papelera', 'rojo')); }
     else {
-      pie.push(el('button', { clase: 'boton-mini ' + (m.publicado ? 'mini-visible' : 'mini-oculto'), type: 'button', texto: m.publicado ? '👁 Visible' : '🙈 Oculto', title: m.publicado ? 'Pulse para ocultar a los estudiantes' : 'Pulse para mostrar a los estudiantes', onclick: function () { alternarVisible(m); } }));
-      pie.push(el('details', { clase: 'mat-foto-mas' }, [
-        el('summary', { texto: 'Más', title: 'Abrir archivo o mover a otra clase' }),
-        el('div', { clase: 'mat-foto-mas-cuerpo' }, [boton('Abrir archivo', function () { abrirMaterial(m); }), selectorMover(m, 'material')])
-      ]));
+      pie.push(visibilidadUX(m.publicado, function () { alternarVisible(m); }));
+      pie.push(menuUX('⋯ Más opciones', [boton('Abrir archivo', function () { abrirMaterial(m); }), campo('Mover a clase', selectorMover(m, 'material')), botonQuitar(m, false)]));
     }
     return el('li', { clase: 'mat-foto' + (enPapelera ? ' mat-foto-papelera' : '') }, [
       marco,
-      enPapelera ? boton('↩ Restaurar', function () { cambiarPapelera(m, false); }, 'mat-foto-restaurar') : botonQuitar(m, false),
+      enPapelera ? boton('↩ Restaurar', function () { cambiarPapelera(m, false); }) : null,
       el('p', { clase: 'mat-foto-nombre', texto: m.titulo || m.archivo_nombre || 'Foto', title: m.archivo_nombre || m.titulo || '' }),
       el('div', { clase: 'mat-foto-pie' }, pie)
     ]);
@@ -488,15 +493,15 @@
     var otros = lista.filter(function (m) { return !esFoto(m); });
     return el('div', { clase: 'materiales-lista' }, [
       otros.length ? el('ul', { clase: 'lista-clases lista-materiales-filas' }, otros.map(filaMaterial)) : null,
-      fotos.length ? el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: '🖼️ ' + fotos.length + (fotos.length === 1 ? ' foto' : ' fotos') + ' · toque una para presentarla; la ✕ la quita.' }) : null,
+      fotos.length ? el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: '🖼️ ' + fotos.length + (fotos.length === 1 ? ' foto' : ' fotos') + ' · Toque una foto para verla.' }) : null,
       fotos.length ? el('ul', { clase: 'fotos-cuadricula' }, fotos.map(tarjetaFoto)) : null
     ]);
   }
 
   function seccionMateriales() {
     var lista = S.materiales.filter(function (m) { return (m.clase_id || null) === S.claseId && (S.verPapelera || !m.eliminado_en); });
-    var sec = el('section', { clase: 'bloque bloque-materiales' }, [el('h2', { texto: '📎 Material de la clase' }), el('div', { clase: 'cabecera-acciones' }, ['pdf', 'imagen'].map(function(tipo, i) { return boton(['📕 Subir PDF de la clase', '🖼️ Agregar imagen'][i], function() { S.tipoMaterial = tipo; dibujar(); }, 'boton-claro'); })), S.tipoMaterial ? formMaterial() : null]);
-    if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay materiales en esta clase.' })); }
+    var sec = el('section', { clase: 'bloque bloque-materiales' }, [el('h2', { texto: '📎 Material de la clase' }), menuUX('＋ Subir material', ['pdf', 'imagen'].map(function(tipo, i) { return boton(['📕 PDF', '🖼️ Imagen'][i], function() { S.tipoMaterial = tipo; dibujar(); }); }), 'ux-principal'), S.tipoMaterial ? boton('Cancelar subida', function () { S.tipoMaterial = null; dibujar(); }) : null, S.tipoMaterial ? formMaterial() : null]);
+    if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Aún no hay material. Sube el PDF de la clase para empezar.' })); }
     else { sec.appendChild(listaMateriales(lista)); }
     return sec;
   }
@@ -1049,7 +1054,7 @@
       detalle.replaceChildren();
       for(var etapa of etapas){
         const id=etapa.id; const banco=await consultar(db.rpc('duelo_banco',{p_tarea:id}));
-        const area=el('textarea',{rows:'8',style:'width:100%'}); area.value=banco.map(q=>[q.text,q.correct,...q.options.filter(o=>o!==q.correct)].join(' | ')).join('\n');
+        const area=el('textarea',{rows:'8',clase:'ux-banco'}); area.value=banco.map(q=>[q.text,q.correct,...q.options.filter(o=>o!==q.correct)].join(' | ')).join('\n');
         detalle.append(el('h3',{texto:etapa.titulo}),area,boton('Guardar preguntas de esta etapa',async()=>{try{await consultar(db.rpc('duelo_editar_banco',{p_tarea:id,p_preguntas:area.value.split(/\r?\n/).filter(l=>l.trim()).map(l=>{const a=l.split('|').map(x=>x.trim()); if(a.length<2||a.some(x=>!x))throw Error('Revise las líneas'); const base=banco.find(q=>q.text===a[0])||banco[0]; if(a.length!==base.options.length+1||new Set(a.slice(1)).size!==a.length-1)throw Error('Revise cantidad de opciones y duplicados'); return {...base,text:a[0],correct:a[1],options:a.slice(1)};})})); aviso('Banco actualizado. Se aplica a nuevas sesiones.','ok');}catch(e){aviso(C.textoError(e),'error');}}));
       }
     }));
@@ -1137,7 +1142,7 @@
       tieneRubrica(t) ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver rúbrica' }), tablaRubrica(t.rubrica)]) : null,
       /^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '') && !nAdj ? null : resumenAdjuntosProfesor(t),
       progresoEntregas(t),
-      el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones)
+      el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones.filter(function (a) { return a.classList.contains('boton-relleno'); }).concat([menuUX('⋯ Más opciones', acciones.filter(function (a) { return !a.classList.contains('boton-relleno'); }))]))
     ];
     if (S.editando === t.id) { hijos.push(formTarea(t)); }
     if (S.panelTarea && S.panelTarea.id === t.id && !enPapelera) { hijos.push(panelAccionTarea(t)); }
@@ -1655,16 +1660,16 @@
   // Filtro por semana: ver las tareas de otra clase o de todo el trimestre sin salir de esta pantalla.
   function filtroSemanaUI() {
     var actual = S.filtroSemana === null ? '' : S.filtroSemana;
-    var opciones = [el('option', { value: '', texto: 'Esta clase', selected: actual === '' }), el('option', { value: 'todas', texto: 'Todas las semanas', selected: actual === 'todas' })]
+    var opciones = [el('option', { value: '', texto: 'Solo esta clase', selected: actual === '' }), el('option', { value: 'todas', texto: 'Todas las semanas', selected: actual === 'todas' })]
       .concat(S.plan.map(function (c) { return el('option', { value: c.id, texto: nombreBloque(c.numero) + ' · Semana ' + c.numero + ' · ' + c.tema, selected: actual === c.id }); }))
       .concat([el('option', { value: '__sin__', texto: 'Sin clase asignada', selected: actual === '__sin__' })]);
-    var sel = el('select', { 'aria-label': 'Ver tareas de' }, opciones);
+    var sel = el('select', { 'aria-label': 'Mostrar tareas' }, opciones);
     sel.addEventListener('change', function () {
       S.filtroSemana = sel.value === '' ? null : sel.value;
       S.abierta = null; S.revisando = null; S.calificando = null; S.editando = null; S.panelTarea = null;
       dibujar();
     });
-    return el('div', { clase: 'filtro-semana' }, [campo('Ver tareas de', sel), S.filtroSemana !== null ? el('p', { clase: 'bloque-ayuda', texto: 'Las tareas nuevas se siguen creando en la clase que tiene abierta.' }) : null]);
+    return el('div', { clase: 'filtro-semana' }, [campo('Mostrar tareas', sel), S.filtroSemana !== null ? el('p', { clase: 'bloque-ayuda', texto: 'Las tareas nuevas se siguen creando en la clase que tiene abierta.' }) : null]);
   }
 
   // Vista semanal conjunta: usa las mismas RPC y permisos de la calificación existente.
@@ -1765,15 +1770,13 @@
     var lista = S.verPapelera ? todas : activas;
     var sec = el('section', { clase: 'bloque bloque-tareas' }, [
       el('h2', { texto: '✏️ Tareas de la clase' }),
-      el('p', { clase: 'bloque-ayuda', texto: S.mats.length + ' alumnos en este salón. Numeración por ámbito; la lectura va primero en casa.' }),
+      el('p', { clase: 'bloque-ayuda', texto: 'Tienes ' + S.mats.length + (S.mats.length === 1 ? ' estudiante' : ' estudiantes') + ' en este salón.' }),
       filtroSemanaUI(),
 
-      el('div', { clase: 'cabecera-acciones' }, [
-        S.nuevaTarea ? boton('✖ Cancelar', function () { S.nuevaTarea = false; S.borrador = null; dibujar(); }) : null,
-        S.nuevaTarea ? null : boton('➕ Tarea en el salón', function () { S.nuevaTarea = 'salon'; S.borrador = null; dibujar(); }, 'boton-relleno'),
-        S.nuevaTarea ? null : boton('➕ Tarea en casa', function () { S.nuevaTarea = 'casa'; S.borrador = null; dibujar(); }, 'boton-relleno'),
-        botonCopiar('📋 Copiar lista de alumnos')
-      ]),
+      S.nuevaTarea ? boton('Cancelar tarea', function () { S.nuevaTarea = false; S.borrador = null; dibujar(); }) : menuUX('＋ Nueva tarea', [
+        boton('🏫 En el salón', function () { S.nuevaTarea = 'salon'; S.borrador = null; dibujar(); }),
+        boton('🏠 Para la casa', function () { S.nuevaTarea = 'casa'; S.borrador = null; dibujar(); })
+      ], 'ux-principal'),
       (S.nuevaTarea === 'casa' || S.nuevaTarea === 'lectura' || S.nuevaTarea === 'practica') ? el('div', { clase: 'formulario-clases' }, [
         el('h3', { texto: 'Nueva tarea en casa' }),
         el('p', { texto: 'Seleccione el tipo de actividad antes de completar el formulario.' }),
@@ -1786,13 +1789,13 @@
       (S.nuevaTarea === 'salon' || S.nuevaTarea === 'casa') ? selectorPlantillaTarea() : null,
       S.nuevaTarea ? formTarea(null) : null
     ]);
-    sec.appendChild(boton('🎮 Crear actividad interactiva', function () { window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId), new URL(P.raiz || './', location.href)), '_blank', 'noopener'); }, 'boton-relleno'));
+    sec.appendChild(menuUX('⋯ Más opciones', [botonCopiar('📋 Copiar lista de alumnos'), boton('🎮 Crear actividad interactiva', function () { window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId), new URL(P.raiz || './', location.href)), '_blank', 'noopener'); })]));
     var calificables = activas.slice();
     var accesoNotas = boton('📊 Calificar todas las tareas de la semana', function () {
       abrirLibretaSemanal(calificables, numeros).catch(function(e){ aviso('No se pudo abrir la tabla: '+C.textoError(e), 'error'); });
     }, 'boton-relleno acceso-notas-semana');
     sec.appendChild(el('div', {clase:'acceso-notas-panel'}, [accesoNotas, el('p',{texto:calificables.length+' tareas · '+S.mats.length+' estudiantes · En casa y en el salón'})]));
-    if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: S.filtroSemana === null ? 'Todavía no hay tareas en esta clase.' : 'No hay tareas para este filtro.' })); }
+    if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: S.filtroSemana === null ? 'Aún no hay tareas. Pulsa Nueva tarea para empezar.' : 'No hay tareas para este filtro.' })); }
     else {
       [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas en casa']].forEach(function (g) {
         var grupo = lista.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });
@@ -2111,18 +2114,18 @@
     });
     var papelera = el('input', { type: 'checkbox', checked: S.verPapelera });
     papelera.addEventListener('change', function () { S.verPapelera = papelera.checked; dibujar(); });
-    zona.appendChild(el('div', { clase: 'formulario-fila' }, [
+    zona.appendChild(menuUX('⋯ Más · Trimestre ' + ((S.trimestres.find(function(t) { return t.id === S.trimestreId; }) || {}).numero || '') + (S.verPapelera ? ' · Papelera activa' : ''), [
       campo('Trimestre', selTr),
       el('label', { clase: 'etiqueta-check' }, [papelera, 'Mostrar papelera']),
       boton('Recargar', async function () {
         aviso('Recargando…', 'info');
         try { await cargar(); dibujar(); aviso('Datos al día.', 'ok'); } catch (e) { aviso('No se pudo recargar. ' + C.textoError(e), 'error'); }
       })
-    ]));
+    ], 'ux-ajustes'));
     if (!S.vistaClase) { zona.appendChild(navegacionClases()); return; }
     zona.appendChild(cabeceraClase());
-    zona.appendChild(seccionMateriales());
     zona.appendChild(seccionTareas());
+    zona.appendChild(seccionMateriales());
   }
 
   async function iniciar() {
