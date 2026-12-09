@@ -433,10 +433,11 @@
     }
 
     function tarjetaTarea(t, matriculaId) {
+      var estado=estadoTarea(t.entrega);
       if (/^DUELO2027:/.test(t.instrucciones || '')) {
-        return el('li',{clase:'tarea-fila'},[
+        return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase},[
           el('div',{clase:'tarea-tarjeta'},[
-            el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),
+            el('div',{clase:'tarea-cabecera'},[el('strong',{clase:'tarea-titulo',texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})]),
             el('p',{texto:(t.circuitoIds ? 'Circuito · '+t.circuitoEtapas+' etapas disponibles' : 'Ejercicio virtual en clase')+(/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? ' · Práctica sin nota.' : ' · Para el ejercicio con nota, solicita el código de cuatro dígitos al profesor.')}),
             el('a',{clase:'boton boton-principal',texto:'Practicar sin código',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+'&practica=1',target:'_blank',rel:'noopener'}),
             /^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? null : el('a',{clase:'boton boton-principal',texto:'📝 Entrar al ejercicio con nota',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+(t.circuitoIds?'&etapas='+encodeURIComponent(t.circuitoIds.join(',')):''),target:'_blank',rel:'noopener'})
@@ -444,13 +445,12 @@
         ]);
       }
       var contenido=contenidoTarea(t,matriculaId);
-      var estado=estadoTarea(t.entrega);
-      var detalle=el('details',{clase:'tarea-desplegable'},[
+      var detalle=el('details',{clase:'tarea-desplegable tarea-compacta-detalle'},[
         el('summary',null,[el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
       ]);
       var cuerpo=el('ul',{clase:'tarea-contenido'},[contenido]);
       detalle.appendChild(cuerpo);
-      return el('li',{clase:'tarea-fila'},[detalle]);
+      return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase},[detalle]);
     }
 
     function resumirPendientes(datos) {
