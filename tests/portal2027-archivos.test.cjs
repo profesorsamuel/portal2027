@@ -59,6 +59,8 @@ const pdf = size => ({ name: 'guia.pdf', type: 'application/pdf', size });
   assert(logs.some(args => args.includes(detalleTecnico)), 'Detalle técnico en console.error');
   assert(F.textoError({ statusCode: 413 }, 'entregas').includes('15 MB'));
   assert(F.textoError({ message: 'Failed to fetch' }, 'entregas').includes('conexión'));
+  assert(/6 niveles/.test(F.textoError({ message: 'La rúbrica no es válida: máximo 6 niveles, cada uno con nota, nombre y descripción' })), 'Rúbrica inválida con mensaje claro');
+  assert(/50 plantillas/.test(F.textoError({ message: 'Ya tiene 50 plantillas de tarea. Borre alguna antes de guardar otra.' })), 'Límite de plantillas con mensaje claro');
 
   // Formulario PDF del profesor: el peso aparece al seleccionar y bloquea el exceso.
   Object.assign(c, { P, el, db, C: P.clases, F, S: { tipoMaterial: 'pdf', asig: { id: 'asig' }, trimestreId: 'tr', claseId: 'cl' },
