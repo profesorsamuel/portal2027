@@ -237,4 +237,39 @@
   };
 
   C.textoError = function (e, uso) { return F.textoError(e, uso || 'materiales'); };
+
+  // ---- Rúbrica vista por el estudiante (etapa 3) ----
+  // Menor nota que cubre un nivel: «5.0» -> 5, «4.0–4.9» -> 4. Devuelve null si el texto no trae números.
+  C.notaMinimaNivel = function (texto) {
+    var m = String(texto === null || texto === undefined ? '' : texto).match(/\d+(?:[.,]\d+)?/);
+    return m ? Number(m[0].replace(',', '.')) : null;
+  };
+  // Índice del nivel de la rúbrica donde cae la nota: el de mayor mínimo que no supere la nota.
+  // Si la nota queda por debajo de todos, es el nivel más bajo. -1 si no se puede decidir.
+  C.nivelRubrica = function (rubrica, nota) {
+    if (!Array.isArray(rubrica) || !rubrica.length || nota === null || nota === undefined || nota === '' || isNaN(Number(nota))) { return -1; }
+    var n = Number(nota), mejor = -1, mejorMin = -Infinity, bajo = -1, bajoMin = Infinity;
+    rubrica.forEach(function (nivel, i) {
+      var min = C.notaMinimaNivel(nivel && nivel.nota);
+      if (min === null) { return; }
+      if (min <= n + 1e-9 && min > mejorMin) { mejor = i; mejorMin = min; }
+      if (min < bajoMin) { bajo = i; bajoMin = min; }
+    });
+    return mejor !== -1 ? mejor : bajo;
+  };
+  // Tabla simple «Nota · Nivel · Qué se revisará»; marca con «Tu nivel» la fila donde quedó el estudiante.
+  C.tablaRubricaEstudiante = function (niveles, indiceActual) {
+    var el = P.el;
+    return el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-datos tabla-rubrica' }, [
+      el('thead', null, [el('tr', null, ['Nota', 'Nivel', 'Qué se revisará'].map(function (h) { return el('th', { scope: 'col', texto: h }); }))]),
+      el('tbody', null, niveles.map(function (n, i) {
+        var es = i === indiceActual;
+        return el('tr', { clase: es ? 'rubrica-fila-actual' : null }, [
+          el('td', { clase: 'rubrica-nota', texto: n.nota }),
+          el('td', { clase: 'rubrica-nivel-nombre' }, [n.nombre, es ? el('span', { clase: 'rubrica-tu-nivel', texto: 'Tu nivel' }) : null]),
+          el('td', { texto: n.descripcion })
+        ]);
+      }))
+    ])]);
+  };
 })();

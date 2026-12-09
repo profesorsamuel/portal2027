@@ -41,7 +41,24 @@
     return el('div', { clase: 'grupo-notas' }, cab);
   }
 
-  function dibujarNotas(cont, datos) {
+  // Etapa 3: nivel de rúbrica de una tarea (si tiene rúbrica y ya tiene nota). rubricas = lista de portal2027_mis_rubricas.
+  function infoNivel(rubricas, evaluacionId, titulo) {
+    var C = P.clases;
+    var t = (rubricas || []).filter(function (x) {
+      return x.evaluacion_id === evaluacionId && x.titulo === titulo && Array.isArray(x.rubrica) && x.rubrica.length && x.nota !== null && x.nota !== undefined;
+    })[0];
+    if (!t || !C || !C.nivelRubrica) { return null; }
+    var i = C.nivelRubrica(t.rubrica, t.nota);
+    return i < 0 ? null : { nombre: t.rubrica[i].nombre, descripcion: t.rubrica[i].descripcion, niveles: t.rubrica, indice: i };
+  }
+  function lineaNivel(info) {
+    if (!info) { return null; }
+    var d = el('details', { clase: 'nivel-en-notas' }, [el('summary', { texto: 'Nivel de la rúbrica: ' + info.nombre })]);
+    d.appendChild(P.clases.tablaRubricaEstudiante(info.niveles, info.indice));
+    return d;
+  }
+
+  function dibujarNotas(cont, datos, rubricas) {
     cont.textContent = '';
     if (datos.materias.length === 0) { cont.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay materias asignadas a su grupo en este trimestre.' })); return; }
     datos.materias.forEach(function (m) {
@@ -85,6 +102,8 @@
           var fecha = x.fecha ? new Date(x.fecha).toLocaleString('es-PA',{timeZone:'America/Panama',dateStyle:'short',timeStyle:'short'}) : '';
           var contenido = [el('strong',{texto:x.tipo || 'Actividad'}),el('div',{texto:x.descripcion || ''})];
           if(fecha) contenido.push(el('div',{texto:'Realizado: '+fecha}));
+          var nivelTarea = lineaNivel(infoNivel(rubricas, e.id, x.descripcion));
+          if (nivelTarea) contenido.push(nivelTarea);
           if(x.etapas && x.etapas.length){var etapas=el('details',null,[el('summary',{texto:'Ver etapas del circuito'})]);x.etapas.forEach(function(h){etapas.appendChild(el('div',{texto:h.titulo+' · '+Number(h.nota).toFixed(1)}));});contenido.push(etapas);}
           detalle.appendChild(el('div',{style:'display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #dbe4ed;white-space:normal'},[
             el('div',null,contenido),celdaNota(x.valor)
@@ -103,9 +122,12 @@
       var n = 0;
       var filasEsc = evals.filter(function (e) { return e.categoria === 'ejercicio_escrito'; }).map(function (e) {
         n++;
+        // Si una sola tarea con rúbrica alimenta este ejercicio y su nota es la del ejercicio, se muestra su nivel.
+        var deEste = (rubricas || []).filter(function (x) { return x.evaluacion_id === e.id && Array.isArray(x.rubrica) && x.rubrica.length && x.nota !== null && x.nota !== undefined && Number(x.nota) === notas[e.id]; });
+        var nivelEsc = deEste.length === 1 ? lineaNivel(infoNivel(rubricas, e.id, deEste[0].titulo)) : null;
         return el('tr', null, [
           el('td', { clase: 'nota-que', texto: 'Ejercicio ' + n }),
-          el('td', { clase: 'nota-tema', texto: e.tema || '—' }),
+          el('td', { clase: 'nota-tema' }, [e.tema || '—', nivelEsc]),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]);
       });
@@ -185,7 +207,14 @@
         var r = await Promise.all([db.rpc('portal2027_mis_notas', { p_trimestre: sel.value }), db.rpc('portal2027_mi_asistencia', { p_trimestre: sel.value })]);
         if (r[0].error) { throw r[0].error; }
         if (r[1].error) { throw r[1].error; }
-        dibujarNotas(zNotas, r[0].data);
+        // Rúbricas por tarea: si falta la migración 0120 las notas se muestran igual, sin nivel.
+        var rubricas = [];
+        try {
+          var rr = await db.rpc('portal2027_mis_rubricas', { p_trimestre: sel.value });
+          if (rr.error) { throw rr.error; }
+          rubricas = rr.data || [];
+        } catch (e2) { console.warn('Rúbricas del estudiante no disponibles', e2); }
+        dibujarNotas(zNotas, r[0].data, rubricas);
         dibujarAsistencia(zAsis, r[1].data, estados);
       } catch (e) {
         zNotas.textContent = '';

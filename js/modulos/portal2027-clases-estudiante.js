@@ -357,6 +357,34 @@
       dialogo.append(el('header',{clase:'lectura-barra'},[cerrar,el('strong',{texto:t.titulo})]),cuerpo,el('footer',{clase:'lectura-controles'},[iniciar,detener,estado,guardar]));
       box.append(abrir,dialogo);return box;
     }
+    // Etapa 3: «¿Qué se evaluará?» (rúbrica) y, ya calificada, la nota y el nivel donde quedó.
+    function bloqueEvaluacion(t) {
+      var ev = t.evaluacion;
+      if (!ev) { return null; }
+      var niveles = Array.isArray(ev.rubrica) ? ev.rubrica : [];
+      var nota = (ev.nota === null || ev.nota === undefined || isNaN(Number(ev.nota))) ? null : Number(ev.nota);
+      var idx = niveles.length && nota !== null ? C.nivelRubrica(niveles, nota) : -1;
+      var partes = [];
+      if (nota !== null) {
+        partes.push(el('p', { clase: 'mi-nota-tarea' }, [
+          '⭐ Tu nota: ', el('strong', { texto: nota.toFixed(1) + ' / 5' }),
+          idx >= 0 ? ' · Nivel: ' : null, idx >= 0 ? el('strong', { texto: niveles[idx].nombre }) : null
+        ]));
+        if (idx >= 0 && niveles[idx].descripcion) { partes.push(el('p', { clase: 'mi-nivel-detalle', texto: niveles[idx].descripcion })); }
+      } else if (t.vale_nota) {
+        partes.push(el('p', { clase: 'mi-nota-tarea mi-nota-pendiente', texto: 'Tu nota: todavía sin calificar' }));
+      }
+      if (niveles.length) {
+        // Abierta mientras no haya nota (para saber qué se pide); cerrada después, para no estorbar.
+        var detalles = el('details', { clase: 'que-se-evaluara', open: nota === null }, [
+          el('summary', { texto: '📋 ¿Qué se evaluará?' }),
+          C.tablaRubricaEstudiante(niveles, idx)
+        ]);
+        partes.push(detalles);
+      }
+      return partes.length ? el('div', { clase: 'evaluacion-tarea' }, partes) : null;
+    }
+
     function contenidoTarea(t, matriculaId) {
       if (/^FICHA2027:/.test(t.instrucciones || '')) {
         var b=el('button',{type:'button',clase:'boton',texto:'Completar mi información'});
@@ -374,7 +402,8 @@
         t._n ? el('span', { clase: 'tarea-numero', texto: 'Tarea ' + t._n }) : null,
         el('div', { clase: 'tarea-cabecera' }, [el('strong', { clase: 'tarea-titulo', texto: t.titulo }), el('span', { clase: 'estado ' + est.clase, texto: est.texto })]),
         el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null, el('span', { clase: 'plazo', texto: t.ambito === 'casa' ? '🏠 En casa' : '🏫 En el salón' })]),
-        t.instrucciones ? el('p', { clase: 'tarea-instrucciones', texto: t.instrucciones }) : null
+        t.instrucciones ? el('p', { clase: 'tarea-instrucciones', texto: t.instrucciones }) : null,
+        bloqueEvaluacion(t)
       ];
       var anexos = Array.isArray(t.adjuntos) ? t.adjuntos : [];
       if (anexos.length) {
@@ -517,6 +546,14 @@
           tarea.notaFicha=nf.data;
           if(Number(nf.data)===5) tarea.entrega={estado:'revisada'};
         }
+        // Rúbrica y nota propia de cada tarea. Si falta la migración 0120 la página sigue funcionando sin ellas.
+        try {
+          var rb = await db.rpc('portal2027_mis_rubricas', { p_trimestre: sel.value });
+          if (rb.error) { throw rb.error; }
+          var porTarea = {};
+          (rb.data || []).forEach(function (x) { porTarea[x.tarea_id] = x; });
+          r.data.materias.forEach(function (m) { m.tareas.forEach(function (t) { if (porTarea[t.id]) { t.evaluacion = porTarea[t.id]; } }); });
+        } catch (e) { console.warn('Rúbricas del estudiante no disponibles', e); }
         var firma = JSON.stringify(r.data);
         if (silencioso === true && firma === ultimaFirma) return true;
         ultimaFirma = firma;
