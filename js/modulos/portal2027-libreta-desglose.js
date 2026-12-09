@@ -269,7 +269,7 @@
           if (a.numero !== null || b.numero !== null) {
             if (a.numero === null) { return 1; }
             if (b.numero === null) { return -1; }
-            return a.numero - b.numero;
+            return Number(a.numero) - Number(b.numero) || String(a.subtitulo || '').localeCompare(String(b.subtitulo || ''), 'es') || String(a.grupo).localeCompare(String(b.grupo));
           }
           return a.tipo.localeCompare(b.tipo, 'es') || a.descripcion.localeCompare(b.descripcion, 'es') || (a.grupo < b.grupo ? -1 : 1);
         });
@@ -351,7 +351,9 @@
         var tabla = document.createElement('table'); tabla.className = 'tabla-desglose';
         var thead = document.createElement('thead'), fila = document.createElement('tr');
         var thEst = document.createElement('th'); thEst.textContent = 'Estudiante'; thEst.className = 'col-est'; fila.appendChild(thEst);
+        var numeroVisible = 0;
         grupos.forEach(function (g) {
+          if (g.etiqueta) g.etiqueta = 'Tarea ' + (++numeroVisible);
           var th = document.createElement('th'); th.className = 'col-registro';
           var nombreCol = g.etiqueta ? g.etiqueta + ' · ' + g.subtitulo : g.tipo + (g.descripcion ? ' · ' + g.descripcion : '');
           var rotulo = document.createElement('span'); rotulo.className = 'col-registro-titulo';
@@ -381,7 +383,20 @@
           if (g.etiqueta) {
             var sub = document.createElement('span'); sub.className = 'col-registro-subtitulo'; sub.textContent = g.subtitulo;
             sub.style.display = 'block'; sub.style.fontWeight = 'normal'; sub.style.fontSize = '.8em';
-            th.append(rotulo, sub, btnCol);
+            th.append(rotulo, sub);
+            if (!entregaError) {
+              var recibidas = S.mats.filter(function(m){return !!g.entregas[m.id];});
+              var sinRevisar = recibidas.filter(function(m){return g.entregas[m.id].estado !== 'revisada';});
+              var resumen = document.createElement('span'); resumen.className = 'desglose-resumen-entregas';
+              resumen.textContent = recibidas.length + '/' + S.mats.length + ' entregadas · ' + sinRevisar.length + ' por revisar';
+              th.appendChild(resumen);
+              var revisar = document.createElement('button'); revisar.type = 'button'; revisar.className = 'desglose-revisar-pendientes';
+              revisar.textContent = sinRevisar.length ? 'Revisar pendientes' : 'Ver entregas';
+              revisar.disabled = !recibidas.length;
+              revisar.onclick = function(){ abrirEntrega(g, (sinRevisar[0] || recibidas[0]), !!sinRevisar.length); };
+              th.appendChild(revisar);
+            }
+            th.appendChild(btnCol);
           } else { th.append(rotulo, btnCol); }
           fila.appendChild(th);
         });
@@ -405,9 +420,9 @@
       }
     }
 
-    async function abrirEntrega(g, mat) {
+    async function abrirEntrega(g, mat, soloPendientes) {
       await cola;
-      var lista = S.mats.filter(function(m) { return g.entregas[m.id]; });
+      var lista = S.mats.filter(function(m) { return g.entregas[m.id] && (!soloPendientes || g.entregas[m.id].estado !== 'revisada'); });
       var indice = lista.findIndex(function(m) { return m.id === mat.id; });
       if (indice < 0) return;
       var dlg = document.createElement('dialog'); dlg.className = 'libreta-revision-entrega';
@@ -418,7 +433,7 @@
       function pintarEntrega() {
         var actual = ++turno; dlg.replaceChildren();
         var m = lista[indice], e = g.entregas[m.id], reg = g.porMat[m.id];
-        dlg.append(crear('h3', nombreEst(m.estudiante) + ' · ' + g.subtitulo), crear('p', 'Entrega ' + (indice+1) + ' de ' + lista.length));
+        dlg.append(crear('h3', nombreEst(m.estudiante) + ' · ' + g.subtitulo), crear('p', (soloPendientes ? 'Pendiente ' : 'Entrega ') + (indice+1) + ' de ' + lista.length));
         var zona = crear('div'); zona.className = 'libreta-revision-fotos'; dlg.append(zona);
         var archivos = Array.isArray(e.archivos) && e.archivos.length ? e.archivos : [{ruta:e.archivo_ruta,nombre:e.archivo_nombre}];
         archivos.filter(function(a){return a && a.ruta && a.nombre !== 'Lectura automática' && a.nombre !== 'Práctica automática';}).forEach(async function(a) {
@@ -490,8 +505,8 @@
       if (g.etiqueta) {
         var entrega = g.entregas[mat.id];
         var ver = document.createElement(entrega ? 'button' : 'span');
-        ver.className = 'desglose-ver-entrega';
-        ver.textContent = entrega ? (entrega.estado === 'revisada' ? '✓ Ver entrega' : '📷 Ver entrega') : 'Sin entrega';
+        ver.className = 'desglose-ver-entrega ' + (entrega ? (entrega.estado === 'revisada' ? 'entrega-revisada' : 'entrega-pendiente') : 'entrega-ausente');
+        ver.textContent = entrega ? (entrega.estado === 'revisada' ? '✓ Revisada · ver' : '📷 Por revisar') : 'Sin entrega';
         if (entrega) { ver.type = 'button'; ver.onclick = function() { abrirEntrega(g, mat); }; }
         td.appendChild(ver);
       }
