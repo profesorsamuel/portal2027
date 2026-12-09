@@ -253,3 +253,14 @@
 .portal2027-desglose .desglose-col-borrar{display:block;margin:8px auto 0;font-size:11px}
 .portal2027-desglose .desglose-celda button:not(.desglose-borrar){min-width:32px;min-height:36px;border:1px solid #cbd9e4;border-radius:6px;background:white}
 @media(max-width:700px){.portal2027-desglose .desglose-encabezado{padding:10px;gap:8px;max-height:45dvh;overflow:auto}.portal2027-desglose .desglose-acciones{flex-wrap:wrap}.portal2027-desglose .desglose-agregar{flex-basis:100%}.portal2027-desglose .desglose-cuerpo{padding:8px}.portal2027-desglose .tabla-desglose .col-est{width:120px;min-width:120px;max-width:120px;padding:8px}.portal2027-desglose .tabla-desglose th.col-registro{width:160px;min-width:160px;max-width:160px}.portal2027-desglose .tabla-desglose .col-prom-sem{position:static;width:90px;min-width:90px}.portal2027-desglose .desglose-celda button:not(.desglose-borrar){min-width:44px;min-height:44px}}
+
+.desglose-ver-entrega { display:block; margin:.25rem auto; font-size:.75rem; white-space:nowrap; }
+.libreta-revision-entrega { width:min(94vw,850px); max-height:90vh; overflow:auto; padding:1rem; border:1px solid #aabaca; border-radius:12px; background:#fff; color:#17334a; }
+.libreta-revision-entrega::backdrop { background:#0008; }
+.libreta-revision-entrega label { display:block; margin:.6rem 0; }
+.libreta-revision-entrega label input,.libreta-revision-entrega textarea { display:block; width:100%; box-sizing:border-box; }
+.libreta-revision-fotos { display:grid; gap:1rem; }
+.libreta-revision-fotos section { overflow:auto; text-align:center; }
+.libreta-revision-fotos img { display:block; max-width:100%; max-height:55vh; margin:auto; object-fit:contain; }
+.libreta-revision-acciones { display:flex; gap:.5rem; flex-wrap:wrap; position:sticky; bottom:0; background:white; padding:.5rem 0; }
+.libreta-revision-entrega button { padding:.5rem; cursor:pointer; }
