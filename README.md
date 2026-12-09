@@ -15,7 +15,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0124`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0125`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -213,3 +213,6 @@ Aplique `0123_tareas_compartidas_septimo.sql`. Sincroniza tareas nuevas entre 7A
 
 ### Migración 0124
 Aplique `0124_proteger_tareas_calificadas.sql`. Protege las tareas con notas y recupera registros faltantes de apreciaciones vigentes sin sobrescribir notas existentes.
+
+### Migración 0125
+Aplique `0125_calificaciones_consistentes.sql` en su versión corregida. Vincula tareas con apreciaciones, recupera registros faltantes y protege materias con calificaciones existentes.
