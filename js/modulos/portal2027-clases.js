@@ -1693,7 +1693,7 @@
     })));
     var filas=alumnos.map(function(m,i){return el('tr',null,[el('th',{scope:'row',texto:nombreEst(m)})].concat(columnas.map(function(col,j){
       var t=col.t,en=entregaDe(t.id,m.id), n=col.d&&(col.d.notas||[]).find(x=>x.matricula_id===m.id);
-      var v=n&&n.valor!=null?String(n.valor):'';
+      var v=n&&n.valor!=null?String(n.valor):(en&&en.nota_profesor!=null?String(en.nota_profesor):'');
       var estadoCelda=el('small',{texto:en?(en.estado==='revisada'?'Revisada':'Por revisar'):'Sin entrega'});
       var input=el('input',{type:'text',inputmode:'decimal',maxlength:'5',value:v,'aria-label':nombreEst(m)+' · '+t.titulo});
       input.disabled=!!col.error||!col.d||col.d.modo==='sin_nota';
@@ -1757,7 +1757,7 @@
       el('h2', { texto: '✏️ Tareas de la clase' }),
       el('p', { clase: 'bloque-ayuda', texto: S.mats.length + ' alumnos en este salón. Numeración por ámbito; la lectura va primero en casa.' }),
       filtroSemanaUI(),
-      boton('📊 Calificar todas las tareas de la semana', function(){ abrirLibretaSemanal(activas.filter(t=>!/^DUELO2027:/.test(t.instrucciones||''))); }, 'boton-relleno'),
+
       el('div', { clase: 'cabecera-acciones' }, [
         S.nuevaTarea ? boton('✖ Cancelar', function () { S.nuevaTarea = false; S.borrador = null; dibujar(); }) : null,
         S.nuevaTarea ? null : boton('➕ Tarea en el salón', function () { S.nuevaTarea = 'salon'; S.borrador = null; dibujar(); }, 'boton-relleno'),
@@ -1777,6 +1777,11 @@
       S.nuevaTarea ? formTarea(null) : null
     ]);
     sec.appendChild(boton('🎮 Crear actividad interactiva', function () { window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId), new URL(P.raiz || './', location.href)), '_blank', 'noopener'); }, 'boton-relleno'));
+    var calificables = activas.filter(t => !/^DUELO2027:/.test(t.instrucciones || ''));
+    var accesoNotas = boton('📊 Calificar todas las tareas de la semana', function () {
+      abrirLibretaSemanal(calificables).catch(function(e){ aviso('No se pudo abrir la tabla: '+C.textoError(e), 'error'); });
+    }, 'boton-relleno acceso-notas-semana');
+    sec.appendChild(el('div', {clase:'acceso-notas-panel'}, [accesoNotas, el('p',{texto:calificables.length+' tareas · '+S.mats.length+' estudiantes · En casa y en el salón'})]));
     if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: S.filtroSemana === null ? 'Todavía no hay tareas en esta clase.' : 'No hay tareas para este filtro.' })); }
     else {
       [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas en casa']].forEach(function (g) {
