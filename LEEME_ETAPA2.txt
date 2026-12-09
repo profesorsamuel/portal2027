@@ -1,0 +1,27 @@
+ETAPA 2 · Rúbrica por tarea
+===========================
+Requiere la Etapa 1 ya instalada (migración 0118 y sus archivos).
+
+Qué cambia
+- En «Nueva tarea» y en «Editar» aparece «📋 Rúbrica (opcional): qué se evaluará».
+- Plantillas listas: «Esquema en el cuaderno (MEDUCA 1–5)» y «Genérica MEDUCA 1–5». Todo el texto se puede editar.
+- Hasta 6 niveles por rúbrica (nota, nivel y qué se revisará). Se pueden agregar, quitar o dejar sin rúbrica.
+- «Guardar como plantilla» guarda su rúbrica para reutilizarla en otras tareas (⭐); también se puede borrar.
+- La tarea muestra el chip «📋 Con rúbrica» y «Ver rúbrica». Esa misma tabla se ve también en «📝 Poner notas».
+- Los estudiantes la verán en la Etapa 3.
+
+Pasos (en este orden)
+1. Supabase > SQL Editor: ejecute supabase/migrations/0119_rubrica_tarea.sql
+2. Copie al repositorio (misma ruta, reemplazando):
+   - js/modulos/portal2027-clases.js   (incluye la Etapa 1)
+   - assets/css/portal2027-clases.css  (incluye la Etapa 1)
+   - pages/portal2027-clases.html
+   - portal2027-clases.html
+3. Commit en GitHub, espere la publicación y recargue con Ctrl+F5.
+
+IMPORTANTE: este js y css ya contienen los cambios de la Etapa 1; reemplace los de la Etapa 1 con estos.
+
+Prueba rápida
+- Nueva tarea > Rúbrica > plantilla «Esquema en el cuaderno» > Crear tarea. Debe salir el chip «Con rúbrica».
+- Editar la tarea, cambiar un texto y guardar. Después «Ver rúbrica» debe mostrar el cambio.
+- «Guardar como plantilla», cree otra tarea y elija la plantilla con ⭐.
