@@ -81,6 +81,8 @@
     if (/bloqueada|cerrado/i.test(m)) { return 'Este registro está cerrado o bloqueado. Consulte al profesor o a la administración.'; }
     if (/motivo|observación/i.test(m)) { return 'Escriba el motivo solicitado para completar el cambio.'; }
     if (/entre 0 y 5/i.test(m)) { return 'La nota debe estar entre 0 y 5.'; }
+    if (/rúbrica no es válida/i.test(m)) { return 'La rúbrica no es válida: use máximo 6 niveles y complete nota, nombre y descripción en cada uno.'; }
+    if (/Ya tiene 50 plantillas/i.test(m)) { return 'Ya tiene 50 plantillas guardadas. Borre alguna antes de guardar otra.'; }
     if (/matriculado/i.test(m)) { return 'El estudiante no tiene una matrícula disponible para esta acción.'; }
     return 'No se pudo completar la acción. Recargue la página e intente de nuevo. Si continúa, comuníquese con la administración.';
   };
