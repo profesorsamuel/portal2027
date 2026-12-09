@@ -1,0 +1,23 @@
+ETAPA 1 · Nota por tarea + imágenes WEBP
+=========================================
+Qué cambia
+- Botón «📝 Poner notas» en cada tarea (salón o casa): lista a TODOS los estudiantes con su casilla de nota,
+  entreguen o no. Botones de un toque (5 4 3 2 1), Enter pasa al siguiente y «Guardar notas» guarda todas juntas.
+- La nota va a la libreta igual que antes: Apreciación -> promedio de la semana; Ejercicio escrito -> su columna.
+- Si cambia una nota ya puesta, pide el motivo (una sola vez para todo el grupo).
+- Las imágenes .webp ya se aceptan: se convierten solas a JPG al subirlas.
+
+Pasos (en este orden)
+1. Supabase > SQL Editor: pegue y ejecute supabase/migrations/0118_nota_por_tarea.sql
+2. Copie estos archivos al repositorio portal2027 (misma ruta, reemplazando):
+   - js/modulos/portal2027-clases.js
+   - js/modulos/portal2027-clases-comun.js
+   - assets/css/portal2027-clases.css
+   - pages/portal2027-clases.html
+   - portal2027-clases.html
+3. Suba (commit) a GitHub y espere a que GitHub Pages publique. Recargue con Ctrl+F5.
+
+Prueba rápida
+- Abra una tarea del salón > «📝 Poner notas» > ponga 5 a un estudiante > Guardar notas.
+- Compruebe la nota en la libreta y en «Mis notas» del estudiante.
+- Agregue una imagen .webp como adjunto: debe subir sin el error de JPG o PNG.
