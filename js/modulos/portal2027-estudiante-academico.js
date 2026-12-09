@@ -79,7 +79,7 @@
       // Apreciación: de qué se trata cada nota (ejercicio virtual, laboratorio…) y su tema.
       var filasApre = [];
       evals.filter(function (e) { return e.categoria === 'apreciacion'; }).sort(function(a,b){return (a.semana || 0)-(b.semana || 0);}).forEach(function (e) {
-        var detalle = el('details', null, [el('summary', {texto: 'Ver tareas y calificaciones', style:'cursor:pointer;font-weight:600;padding:8px 0;white-space:normal'})]);
+        var detalle = el('details', {clase:'apre-detalle'}, [el('summary', {texto: 'Ver tareas y calificaciones'})]);
         var registros = Array.isArray(e.desglose) ? e.desglose : [];
         // Circuito: las etapas «Título · N. Etapa» se muestran como una sola fila con la nota final (promedio de sus etapas).
         (function(){
@@ -96,22 +96,40 @@
             return {tipo:x.tipo,descripcion:x.descripcion+' · Nota final del circuito',valor:x.n?Math.round(x.suma/x.n*10)/10:null};
           });
         })();
-        if (!registros.length) detalle.appendChild(el('p',{texto:'No hay registros individuales disponibles para esta nota.'}));
-        registros.forEach(function(x){
-          if(x.valor == null && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
-          var fecha = x.fecha ? new Date(x.fecha).toLocaleString('es-PA',{timeZone:'America/Panama',dateStyle:'short',timeStyle:'short'}) : '';
-          var contenido = [el('strong',{texto:x.tipo || 'Actividad'}),el('div',{texto:x.descripcion || ''})];
-          if(x.semana!=null) contenido.push(el('div',{clase:'vacio-texto',texto:'Semana '+x.semana}));
-          if(fecha) contenido.push(el('div',{texto:'Realizado: '+fecha}));
-          var nivelTarea = lineaNivel(infoNivel(rubricas, e.id, x.descripcion));
-          if (nivelTarea) contenido.push(nivelTarea);
-          if(x.etapas && x.etapas.length){var etapas=el('details',null,[el('summary',{texto:'Ver etapas del circuito'})]);x.etapas.forEach(function(h){etapas.appendChild(el('div',{texto:h.titulo+' · '+Number(h.nota).toFixed(1)}));});contenido.push(etapas);}
-          detalle.appendChild(el('div',{style:'display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #dbe4ed;white-space:normal'},[
-            el('div',null,contenido),celdaNota(x.valor)
-          ]));
+        // Ocultar únicamente la fila genérica vacía; nunca ocultar una nota registrada.
+        registros = registros.filter(function(x){
+          return !(String(x.tipo || '').trim().toLowerCase() === 'tarea' && !String(x.descripcion || '').trim() && x.valor == null);
         });
-        detalle.appendChild(el('p',{texto:e.manual ? 'Nota registrada manualmente por el profesor.' : 'Nota semanal registrada en la libreta. Los registros sin nota no cuentan; se aplica la fórmula semanal del profesor.'}));
-        detalle.appendChild(el('div',null,['Nota de apreciación: ',celdaNota(notas[e.id])]));
+        var gruposVista = [ {titulo:'Asistencia y participación', items:[]}, {titulo:'Tareas en el salón', items:[]}, {titulo:'Tareas para la casa', items:[]} ];
+        registros.forEach(function(x){
+          if(x.valor == null && x.descripcion && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
+          var tipo=String(x.tipo || '').toLowerCase();
+          var indice=tipo.indexOf('tarea')===0 ? (tipo.indexOf('casa')!==-1 ? 2 : 1) : 0;
+          gruposVista[indice].items.push(x);
+        });
+        var total=0, revisadas=0;
+        gruposVista.forEach(function(g, gi){
+          if(!g.items.length) return;
+          total+=g.items.length;
+          var lista=el('div',{clase:'apre-grupo'},[el('h5',{texto:g.titulo+' · '+g.items.length})]);
+          g.items.forEach(function(x,i){
+            if(x.valor!=null) revisadas++;
+            var nombre=x.descripcion || x.tipo || 'Actividad';
+            var contenido=[el('strong',{texto:(gi ? 'Tarea '+String(i+1).padStart(2,'0')+' · ' : '')+nombre})];
+            if(gi===0 && x.descripcion && x.tipo) contenido.push(el('small',{texto:x.tipo}));
+            if(x.semana!=null) contenido.push(el('small',{texto:'Semana '+x.semana}));
+            if(x.fecha) contenido.push(el('small',{texto:'Realizado: '+new Date(x.fecha).toLocaleString('es-PA',{timeZone:'America/Panama',dateStyle:'short',timeStyle:'short'})}));
+            var nivelTarea=lineaNivel(infoNivel(rubricas,e.id,x.descripcion));
+            if(nivelTarea) contenido.push(nivelTarea);
+            if(x.etapas && x.etapas.length){var etapas=el('details',null,[el('summary',{texto:'Ver etapas del circuito'})]);x.etapas.forEach(function(h){etapas.appendChild(el('div',{texto:h.titulo+' · '+(h.nota==null?'Pendiente':Number(h.nota).toFixed(1))}));});contenido.push(etapas);}
+            lista.appendChild(el('div',{clase:'apre-actividad'},[el('div',{clase:'apre-actividad-texto'},contenido),celdaNota(x.valor)]));
+          });
+          detalle.appendChild(lista);
+        });
+        detalle.firstChild.textContent='Ver tareas y calificaciones · '+revisadas+'/'+total+' calificadas';
+        if(!total) detalle.appendChild(el('p',{clase:'vacio-texto',texto:'No hay registros individuales disponibles.'}));
+        detalle.appendChild(el('div',{clase:'apre-total'},[el('strong',{texto:'Nota de apreciación'}),celdaNota(notas[e.id])]));
+        detalle.appendChild(el('small',{clase:'apre-ayuda',texto:e.manual?'Nota registrada manualmente por el profesor.':'Las actividades pendientes no cuentan en el promedio.'}));
         filasApre.push(el('tr', null, [
           el('td', null, [el('span', { clase: 'etiqueta-tipo', texto: e.semana != null ? 'Apreciación '+(e.semana===1?1:Math.floor(e.semana/2)+1)+' · '+(e.semana===1?'Semana 1':'Semanas '+e.semana+'–'+(e.semana+1)) : (e.tipo || M.ETIQUETAS.apreciacion) })]),
           el('td', { clase: 'nota-tema', texto: e.tema || '—' }),
