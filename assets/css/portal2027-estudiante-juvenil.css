@@ -385,3 +385,12 @@ body[data-rol="estudiante"] .menu-estudiante .tarjeta-menu { min-width: 0; width
 @media (max-width: 480px) {
   body[data-rol="estudiante"] .menu-estudiante { grid-template-columns: 1fr; }
 }
+
+/* Pestañas de tareas: una categoría visible por clase. */
+.tareas-pestanas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .9rem; margin-bottom: .75rem; }
+.tareas-pestana { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-height: 48px; padding: .55rem .25rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; color: #334155; font: inherit; font-weight: 700; cursor: pointer; }
+.tareas-pestana[aria-pressed="true"] { background: #e0edff; border-color: #2563eb; color: #1e40af; box-shadow: inset 0 -3px #2563eb; }
+.tareas-pestana:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.tareas-pestana-contador { font-size: .75rem; font-weight: 600; }
+.tareas-panel[hidden] { display: none !important; }
+.tareas-panel > .tarea-desplegable { margin-top: .75rem; }
