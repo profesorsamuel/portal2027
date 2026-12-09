@@ -407,3 +407,7 @@ body[data-rol="estudiante"] .tarea-compacta > .tarea-compacta-detalle > .tarea-c
 body[data-rol="estudiante"] .tarea-compacta > .tarea-tarjeta { padding: .65rem .75rem; gap: .4rem; }
 body[data-rol="estudiante"] .tarea-compacta > .tarea-tarjeta > p { margin: 0; }
 body[data-rol="estudiante"] .tarea-compacta .estado { font-size: .75rem; padding: .15rem .5rem; }
+
+/* Etapa 4: la práctica opcional no compite con el ejercicio evaluado. */
+body[data-rol="estudiante"] .tarea-tarjeta .boton-practica-opcional { background: #fff; color: #1e40af; border: 1px solid #93b4eb; }
+body[data-rol="estudiante"] .tarea-tarjeta .boton-practica-opcional:is(:hover, :focus-visible, :active) { background: #e0edff; color: #1e3a8a; }
