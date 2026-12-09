@@ -1119,9 +1119,15 @@
         acciones.push(boton('💾 Guardar como plantilla', function () { S.panelTarea = S.panelTarea && S.panelTarea.id === t.id && S.panelTarea.tipo === 'plantilla' ? null : { id: t.id, tipo: 'plantilla' }; dibujar(); }));
       }
     }
-    acciones.push(boton(enPapelera ? 'Restaurar' : 'A la papelera', function () {
-      if (!enPapelera && !window.confirm('¿Enviar esta tarea a la papelera? Si está compartida con 7A, 7B y 7C, se eliminará en todos los salones de la misma materia. Se borrarán sus notas y se recalcularán los promedios. Las notas no se recuperarán al restaurarla.')) { return; }
-      cambiarTarea(t, { p_a_papelera: !enPapelera }, enPapelera ? 'Tarea restaurada sin calificaciones anteriores.' : 'Tarea en la papelera. Sus notas fueron limpiadas de la libreta.');
+    var tieneNota = S.entregas.some(function(e){return e.tarea_id===t.id && e.nota_profesor!=null;});
+    if (!enPapelera && tieneNota) { acciones.push(chip('🔒 Tarea calificada · protegida','verde')); }
+    else acciones.push(boton(enPapelera ? 'Restaurar' : 'A la papelera', async function () {
+      if (!enPapelera) {
+        try { if (await consultar(db.rpc('portal2027_tarea_tiene_notas',{p_tarea:t.id}))) { window.alert('No se puede eliminar: ya tiene notas en este u otro salón.'); return; } }
+        catch(e){window.alert('No se pudo verificar la protección: '+C.textoError(e));return;}
+      }
+      if (!enPapelera && !window.confirm('¿Enviar esta tarea a la papelera? Si está compartida con 7A, 7B y 7C, se eliminará en todos los salones de la misma materia. Solo se permite eliminar tareas sin calificaciones.')) { return; }
+      cambiarTarea(t, { p_a_papelera: !enPapelera }, enPapelera ? 'Tarea restaurada sin calificaciones anteriores.' : 'Tarea sin calificaciones enviada a la papelera.');
     }, enPapelera ? '' : 'boton-peligro'));
 
     var hijos = [
