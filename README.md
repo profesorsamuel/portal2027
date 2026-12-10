@@ -17,7 +17,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0129`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0130`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -230,6 +230,10 @@ Aplique `0127_ficha_unica_semana1.sql`. Unifica el registro de la ficha del estu
 
 ### Migración 0129
 `0129_borrar_estudiantes_prueba_admin.sql` crea la función que borra los estudiantes de prueba (códigos `PRB-…` y `P8A01`…) desde el botón «Borrar estudiantes de prueba» de la administración. Solo la pueden ejecutar administradores y no toca clases, tareas, profesores ni estudiantes reales.
+
+### Migración 0130
+`0130_sincronizacion_tareas_salones.sql` amplía la sincronización de actividades entre salones del mismo grado, materia, año académico y docente, preservando las calificaciones individuales. Revise los conflictos históricos y realice una copia de seguridad antes de aplicarla.
+
 
 ## Diseño móvil primero
 La plataforma está hecha para usarse sobre todo desde el celular. Ver [docs/DISENO_MOVIL_PRIMERO.md](docs/DISENO_MOVIL_PRIMERO.md).
