@@ -130,30 +130,37 @@
     fecha.value = P.simulacion.fecha || (per[0] || {}).fecha_inicio || '';
     fecha.setAttribute('aria-label', 'Fecha académica simulada');
     panel.appendChild(fecha);
+    var msg = h('p', 'simulacion-msg', per.length ? '' : 'Primero defina las fechas de los trimestres en Configuración.');
+    msg.setAttribute('aria-live', 'polite');
+    var botonesPanel = [];
+    function aplicar(valor) {
+      if (!valor) { msg.textContent = 'Elija una fecha.'; return; }
+      if (!per.some(function (t) { return valor >= t.fecha_inicio && valor <= t.fecha_fin; })) { msg.textContent = 'Elija una fecha dentro de un trimestre configurado.'; return; }
+      msg.textContent = 'Aplicando la fecha…';
+      botonesPanel.forEach(function (b) { b.disabled = true; });
+      guardarYRecargar(valor, msg).then(function () { botonesPanel.forEach(function (b) { b.disabled = false; }); });
+    }
+    var activar = h('button', 'simulacion-boton', P.simulacion.fecha ? 'Aplicar esta fecha' : 'Activar con esta fecha');
+    activar.type = 'button';
+    activar.addEventListener('click', function () { aplicar(fecha.value); });
+    var cerrar = h('button', 'simulacion-boton simulacion-boton-claro', 'Cerrar');
+    cerrar.type = 'button';
+    cerrar.addEventListener('click', cerrarPanel);
+    botonesPanel.push(activar);
+    var fila = h('div', 'simulacion-semanas');
+    fila.appendChild(activar); fila.appendChild(cerrar);
+    panel.appendChild(fila);
+    panel.appendChild(msg);
+    panel.appendChild(h('p', 'simulacion-panel-texto', 'O toque una semana para aplicarla de inmediato:'));
     var semanas = h('div', 'simulacion-semanas');
     P.simulacionSemanas(per).forEach(function (s) {
       var b = h('button', 'simulacion-boton simulacion-boton-claro', 'T' + s.trimestre + ' · Semana ' + s.semana);
       b.type = 'button';
-      b.addEventListener('click', function () { fecha.value = s.fecha; });
+      b.addEventListener('click', function () { fecha.value = s.fecha; aplicar(s.fecha); });
+      botonesPanel.push(b);
       semanas.appendChild(b);
     });
     panel.appendChild(semanas);
-    var msg = h('p', 'simulacion-msg', per.length ? '' : 'Primero defina las fechas de los trimestres en Configuración.');
-    msg.setAttribute('aria-live', 'polite');
-    var activar = h('button', 'simulacion-boton', P.simulacion.fecha ? 'Cambiar fecha' : 'Activar simulación');
-    activar.type = 'button';
-    activar.addEventListener('click', function () {
-      if (!fecha.value) { msg.textContent = 'Elija una fecha.'; return; }
-      if (!per.some(function (t) { return fecha.value >= t.fecha_inicio && fecha.value <= t.fecha_fin; })) { msg.textContent = 'Elija una fecha dentro de un trimestre configurado.'; return; }
-      msg.textContent = 'Guardando…'; activar.disabled = true;
-      guardarYRecargar(fecha.value, msg).then(function () { activar.disabled = false; });
-    });
-    var cerrar = h('button', 'simulacion-boton simulacion-boton-claro', 'Cerrar');
-    cerrar.type = 'button';
-    cerrar.addEventListener('click', cerrarPanel);
-    var fila = h('div', 'simulacion-semanas');
-    fila.appendChild(activar); fila.appendChild(cerrar);
-    panel.appendChild(fila); panel.appendChild(msg);
     document.body.appendChild(panel);
   }
   function cerrarPanel() { if (panel && panel.parentNode) { panel.parentNode.removeChild(panel); } panel = null; }
