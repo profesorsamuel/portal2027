@@ -595,7 +595,7 @@
             bloque.appendChild(pestanas);
             bloque.appendChild(paneles);
           }
-          var info = P.evaluacion.bloqueSemana(g.numero);
+          var info = P.evaluacion && P.evaluacion.bloqueSemana ? P.evaluacion.bloqueSemana(g.numero) : null;
           if (!info) { materia.appendChild(bloque); return; }
           if (!bloques[info.inicio]) {
             var etiqueta = info.apreciacion ? 'Apreciación '+info.apreciacion : '';
