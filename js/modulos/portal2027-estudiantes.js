@@ -752,6 +752,7 @@
             'Borrar'))) { return; }
         borrarP.disabled = true;
         buscar.disabled = true;
+        avisoP.mostrar('Borrando… puede tardar hasta un minuto. No cierre ni recargue la página.', 'info');
         try {
           var r2 = await consultar(db.rpc('portal2027_borrar_estudiantes_prueba', { p_ejecutar: true }));
           var borrados = ((r2 && r2.estudiantes) || []).length;
