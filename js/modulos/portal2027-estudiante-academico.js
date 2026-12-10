@@ -18,8 +18,8 @@
     ])]);
   }
 
-  // Solo se muestran las dos notas semanales: Apreciación y Ejercicio escrito.
-  var VISIBLES = ['apreciacion', 'ejercicio_escrito'];
+  // Categorías del mismo motor de notas utilizado por la libreta.
+  var VISIBLES = ['apreciacion', 'ejercicio_escrito', 'examen'];
   var NOTA_MINIMA = 3; // por debajo se resalta en rojo suave para que sea fácil de ver
 
   function celdaNota(valor) {
@@ -141,8 +141,9 @@
         if(!total) detalle.appendChild(el('p',{clase:'vacio-texto',texto:'No hay registros individuales disponibles.'}));
         detalle.appendChild(el('div',{clase:'apre-total'},[el('strong',{texto:'Nota de apreciación'}),celdaNota(notas[e.id])]));
         detalle.appendChild(el('small',{clase:'apre-ayuda',texto:e.manual?'Nota registrada manualmente por el profesor.':'Las actividades pendientes no cuentan en el promedio.'}));
+        var infoBloque = M.bloqueSemana(e.semana);
         filasApre.push(el('tr', null, [
-          el('td', null, [el('span', { clase: 'etiqueta-tipo', texto: e.semana != null ? 'Apreciación '+(e.semana===1?1:Math.floor(e.semana/2)+1)+' · '+(e.semana===1?'Semana 1':'Semanas '+e.semana+'–'+(e.semana+1)) : (e.tipo || M.ETIQUETAS.apreciacion) })]),
+          el('td', null, [el('span', { clase: 'etiqueta-tipo', texto: infoBloque && infoBloque.apreciacion && Number(e.semana) === infoBloque.inicio ? 'Apreciación '+infoBloque.apreciacion+' · '+infoBloque.titulo+' · '+infoBloque.periodo : (e.semana != null ? 'Apreciación · Semana '+e.semana : (e.tipo || M.ETIQUETAS.apreciacion)) })]),
           el('td', { clase: 'nota-tema', texto: e.tema || '—' }),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]));
@@ -152,11 +153,13 @@
       var n = 0;
       var filasEsc = evals.filter(function (e) { return e.categoria === 'ejercicio_escrito'; }).map(function (e) {
         n++;
+        var bloqueEj = M.bloqueSemana(e.semana);
+        var numEj = bloqueEj && bloqueEj.ejercicio;
         // Si una sola tarea con rúbrica alimenta este ejercicio y su nota es la del ejercicio, se muestra su nivel.
         var deEste = (rubricas || []).filter(function (x) { return x.evaluacion_id === e.id && Array.isArray(x.rubrica) && x.rubrica.length && x.nota !== null && x.nota !== undefined && Number(x.nota) === notas[e.id]; });
         var nivelEsc = deEste.length === 1 ? lineaNivel(infoNivel(rubricas, e.id, deEste[0].titulo)) : null;
         return el('tr', null, [
-          el('td', { clase: 'nota-que', texto: 'Ejercicio ' + n }),
+          el('td', { clase: 'nota-que', texto: 'Ejercicio ' + (numEj || n) + (numEj ? ' · '+(bloqueEj.inicio === 12 ? 'Clase 5 / Semana 12' : bloqueEj.titulo+' · '+bloqueEj.periodo) : '') }),
           el('td', { clase: 'nota-tema' }, [e.tema || '—', nivelEsc]),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]);
@@ -164,11 +167,16 @@
       bloque.appendChild(grupoNotas('Apreciación', 'Qué es', filasApre, r.categorias.apreciacion.texto));
       bloque.appendChild(grupoNotas('Ejercicio escrito', 'Ejercicio', filasEsc, r.categorias.ejercicio_escrito.texto));
 
+      var filasExamen = evals.filter(function(e){return e.categoria === 'examen';}).map(function(e){
+        return el('tr',null,[el('td',{texto:'Examen trimestral · Semana 13'}),el('td',{texto:e.tema || '—'}),el('td',{clase:'col-nota'},[celdaNota(notas[e.id])])]);
+      });
+      if (filasExamen.length) bloque.appendChild(grupoNotas('Examen trimestral','Evaluación',filasExamen,r.categorias.examen.texto));
+
       // Promedio final: solo aparece cuando ya hay al menos una nota.
       var conNota = r.final !== null;
       bloque.appendChild(el('div', { clase: 'promedio-final' + (conNota ? '' : ' sin-nota') }, [
         el('span', { clase: 'pf-texto' }, [(m.publicada ? 'Promedio final de ' : 'Promedio provisional de ') + m.materia,
-          el('span', { clase: 'pf-ayuda', texto: conNota ? 'Promedio entre apreciación y ejercicio escrito' : 'Todavía no hay notas para calcularlo' })]),
+          el('span', { clase: 'pf-ayuda', texto: conNota ? 'Promedio de las categorías con notas registradas' : 'Todavía no hay notas para calcularlo' })]),
         el('span', { clase: 'pf-numero', texto: conNota ? r.textoFinal : 'Sin promedio' })
       ]));
       cont.appendChild(bloque);

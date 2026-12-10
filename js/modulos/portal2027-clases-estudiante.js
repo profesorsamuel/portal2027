@@ -506,7 +506,8 @@
         var grupos = {};
         m.materiales.concat(m.tareas).forEach(function (x) { var id = x.clase_id || 'sin'; if (!grupos[id]) { grupos[id] = { id: id, numero: x.clase_numero, tema: x.clase_tema }; } });
         if (!Object.keys(grupos).length) { grupos.sin = { id: 'sin' }; }
-        // La clase más reciente va primero; se abren las que tienen tareas por entregar.
+        // Orden cronológico por semana; las semanas de un bloque comparten cabecera.
+        var bloques = {};
         var ids = Object.keys(grupos).sort(function (a, b) { return (grupos[a].numero || -1) - (grupos[b].numero || -1); });
         ids.forEach(function (id, pos) {
           var g = grupos[id];
@@ -527,7 +528,7 @@
           var bloque = el('details', { clase: 'clase-detalle', open: pendientes > 0 || pos === 0 || tareas.some(function(t){return /^DUELO2027:/.test(t.instrucciones || "");}) }, [
             el('summary', null, [
               el('span', { clase: 'clase-titulo' }, g.numero
-                ? [el('strong', { texto: 'Clase ' + g.numero }), g.tema ? el('span', { clase: 'clase-tema', texto: g.tema }) : null]
+                ? [el('strong', { texto: 'Semana ' + g.numero }), g.tema ? el('span', { clase: 'clase-tema', texto: g.tema }) : null]
                 : [el('strong', { texto: 'Sin clase asignada' })]),
               el('span', { clase: 'clase-pills' }, pills)
             ])
@@ -536,7 +537,7 @@
             bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay materiales ni tareas.' }));
           }
           if (materiales.length) {
-            bloque.appendChild(el('h4', { clase: 'seccion-titulo', texto: '📎 Material de la clase' }));
+            bloque.appendChild(el('h4', { clase: 'seccion-titulo', texto: '📎 Material de la semana' }));
             recursos(materiales, aviso).forEach(function (n) { bloque.appendChild(n); });
           }
 
@@ -594,7 +595,18 @@
             bloque.appendChild(pestanas);
             bloque.appendChild(paneles);
           }
-          materia.appendChild(bloque);
+          var info = P.evaluacion.bloqueSemana(g.numero);
+          if (!info) { materia.appendChild(bloque); return; }
+          if (!bloques[info.inicio]) {
+            var etiqueta = info.apreciacion ? 'Apreciación '+info.apreciacion : '';
+            if (info.ejercicio) etiqueta += (etiqueta ? ' · ' : '') + (info.inicio === 12 ? 'Aplicación del ejercicio ' : 'Ejercicio ') + info.ejercicio;
+            var conjunto = el('details', { clase:'clase-detalle', open:true }, [
+              el('summary', null, [el('span', {clase:'clase-titulo'}, [el('strong',{texto:info.titulo}), el('span',{clase:'clase-tema',texto:info.periodo})]), el('span',{clase:'clase-pills',texto:etiqueta})])
+            ]);
+            bloques[info.inicio] = conjunto;
+            materia.appendChild(conjunto);
+          }
+          bloques[info.inicio].appendChild(bloque);
         });
       });
     }
