@@ -1,0 +1,38 @@
+ARCHIVOS DEL PARCHE — rutas relativas a la raíz del repositorio DE PRUEBAS.
+No aplicar al portal oficial. No hay archivos que eliminar.
+Copiar conservando carpetas; reemplazar existentes.
+Leer INSTALAR_SIMULACION.txt antes de configurar Supabase.
+
+NUEVO      INSTALAR_SIMULACION.txt
+REEMPLAZAR README.md
+NUEVO      assets/css/portal2027-simulacion.css
+REEMPLAZAR duelo-cientifico.html
+REEMPLAZAR index.html
+REEMPLAZAR js/core/portal2027-conexion.js
+REEMPLAZAR js/core/portal2027-permisos.js
+REEMPLAZAR js/modulos/portal2027-asistencia.js
+REEMPLAZAR js/modulos/portal2027-clases-estudiante.js
+REEMPLAZAR js/modulos/portal2027-config.js
+REEMPLAZAR js/modulos/portal2027-horario.js
+REEMPLAZAR js/modulos/portal2027-libreta-desglose.js
+REEMPLAZAR js/modulos/portal2027-libreta.js
+REEMPLAZAR js/modulos/portal2027-planificacion.js
+REEMPLAZAR pages/portal2027-admin.html
+REEMPLAZAR pages/portal2027-asistencia.html
+REEMPLAZAR pages/portal2027-clases.html
+REEMPLAZAR pages/portal2027-consejero.html
+REEMPLAZAR pages/portal2027-ejercicios.html
+REEMPLAZAR pages/portal2027-estudiante.html
+REEMPLAZAR pages/portal2027-horario.html
+REEMPLAZAR pages/portal2027-inscripcion.html
+REEMPLAZAR pages/portal2027-libreta.html
+REEMPLAZAR pages/portal2027-planificacion.html
+REEMPLAZAR pages/portal2027-profesor.html
+REEMPLAZAR pages/portal2027-reporte.html
+REEMPLAZAR pages/portal2027-seguimiento.html
+REEMPLAZAR portal2027-clases.html
+NUEVO      scripts/configurar-simulacion.cjs
+REEMPLAZAR supabase/config.toml
+REEMPLAZAR supabase/functions/config.toml
+NUEVO      supabase/migrations/0128_simulacion_academica.sql
+NUEVO      tests/portal2027-simulacion.test.cjs
