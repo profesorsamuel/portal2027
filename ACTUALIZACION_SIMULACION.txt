@@ -1,0 +1,30 @@
+MEJORA DEL MODO SIMULACIÓN — Portal 2027
+
+DÓNDE VA CADA ARCHIVO (reemplazar el existente, misma ruta):
+  assets/css/portal2027-simulacion.css
+  js/core/portal2027-conexion.js        (conserva su URL y clave actuales)
+  js/modulos/portal2027-config.js
+  tests/portal2027-simulacion.test.cjs
+
+NO hay SQL nuevo ni cambios en las páginas HTML.
+
+QUÉ CAMBIA
+- Barra naranja fija arriba en todas las páginas: "MODO SIMULACIÓN ACTIVO · fecha · Trimestre · Semana", más borde naranja en toda la ventana.
+- Administrador: botones "Cambiar fecha" y "Desactivar simulación" (con confirmación) dentro de la barra.
+- Administrador con simulación apagada: píldora abajo a la izquierda "Fecha real · Activar simulación".
+- Profesores y estudiantes: solo ven el aviso, sin botones.
+- Configuración: interruptor grande ACTIVADA / DESACTIVADA.
+- Otras pestañas y dispositivos: se actualizan al volver a la pestaña y cada 60 s; avisan con botón "Recargar".
+
+DESPUÉS DE SUBIR
+Abra el portal y pulse Ctrl+F5 (en celular, cierre y abra la pestaña) para evitar que use el JS viejo en caché.
+
+VERIFICAR A MANO (6 puntos)
+1. Administrador, simulación apagada: aparece la píldora; activar con una fecha de semana.
+2. Con simulación activa: la barra se ve en Libreta, Asistencia y Horario.
+3. Abrir en otro dispositivo: debe verse la barra.
+4. Desactivar desde la barra y confirmar: la página recarga con fecha real.
+5. Entrar como profesor (no admin): ve la barra, sin botones.
+6. Entrar como estudiante: ve el aviso, sin botones.
+
+PRUEBAS: 162 pruebas automáticas pasan. No se probó en navegador real ni contra Supabase real.
