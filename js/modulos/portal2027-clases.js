@@ -444,7 +444,28 @@
 
   /* ---------- ayudas de materiales (fila y foto) ---------- */
   function esFoto(m) { return !!m.archivo_ruta && /\.(jpe?g|png)$/i.test(m.archivo_nombre || ''); }
-  function fotosDeLaClase(m) { return S.materiales.filter(function (x) { return (x.clase_id || null) === (m.clase_id || null) && !x.eliminado_en; }); }
+  function fotosDeLaClase(m) { return ordenarFotos(S.materiales.filter(function (x) { return (x.clase_id || null) === (m.clase_id || null) && !x.eliminado_en; })); }
+  // Agrupa fotos por su título sin el número final («Confiable Verificable 3» → «Confiable Verificable»).
+  // Primero los grupos que empiezan con «clase»; después las explicaciones. Dentro de cada grupo, por número.
+  function tituloFoto(m) { return String(m.titulo || m.archivo_nombre || 'Foto').replace(/\.(jpe?g|png)$/i, '').trim(); }
+  function grupoFoto(m) { return tituloFoto(m).replace(/\s*\d+\s*$/, '').trim() || 'Fotos'; }
+  function esGrupoClase(g) { return /^clase\b/i.test(g); }
+  function compararNatural(a, b) { return a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }); }
+  function ordenarFotos(lista) {
+    return lista.slice().sort(function (a, b) {
+      var ga = grupoFoto(a), gb = grupoFoto(b);
+      if (esGrupoClase(ga) !== esGrupoClase(gb)) { return esGrupoClase(ga) ? -1 : 1; }
+      return compararNatural(ga, gb) || compararNatural(tituloFoto(a), tituloFoto(b));
+    });
+  }
+  function gruposDeFotos(fotos) {
+    var grupos = [];
+    ordenarFotos(fotos).forEach(function (m) {
+      var g = grupoFoto(m), ult = grupos[grupos.length - 1];
+      if (ult && ult.nombre === g) { ult.fotos.push(m); } else { grupos.push({ nombre: g, fotos: [m] }); }
+    });
+    return grupos;
+  }
   async function abrirMaterial(m) {
     try { await C.abrir(C.BUCKET_MATERIALES, m.archivo_ruta); } catch (e) { aviso('No se pudo abrir el archivo. ' + C.textoError(e), 'error'); }
   }
@@ -493,9 +514,13 @@
     var otros = lista.filter(function (m) { return !esFoto(m); });
     return el('div', { clase: 'materiales-lista' }, [
       otros.length ? el('ul', { clase: 'lista-clases lista-materiales-filas' }, otros.map(filaMaterial)) : null,
-      fotos.length ? el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: '🖼️ ' + fotos.length + (fotos.length === 1 ? ' foto' : ' fotos') + ' · Toque una foto para verla.' }) : null,
-      fotos.length ? el('ul', { clase: 'fotos-cuadricula' }, fotos.map(tarjetaFoto)) : null
-    ]);
+      fotos.length ? el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: '🖼️ ' + fotos.length + (fotos.length === 1 ? ' foto' : ' fotos') + ' · Toque una foto para verla.' }) : null
+    ].concat(gruposDeFotos(fotos).map(function (g) {
+      return el('div', { clase: 'mat-foto-grupo' }, [
+        el('h3', { clase: 'mat-foto-grupo-titulo', texto: (esGrupoClase(g.nombre) ? '📘 ' : '💡 ') + g.nombre + ' (' + g.fotos.length + ')' }),
+        el('ul', { clase: 'fotos-cuadricula' }, g.fotos.map(tarjetaFoto))
+      ]);
+    })));
   }
 
   function seccionMateriales() {
