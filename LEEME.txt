@@ -1,11 +1,9 @@
-ETAPA 2 - TAREAS COMPARTIDAS DE SEPTIMO
-1. Haga una copia de seguridad de Supabase.
-2. Ejecute supabase/migrations/0123_tareas_compartidas_septimo.sql en SQL Editor.
-   Requiere las migraciones anteriores de tareas, libreta, juegos y rúbricas.
-3. Sustituya js/modulos/portal2027-clases.js en GitHub (solo cambia las advertencias de eliminación).
-4. Recargue el portal con Ctrl+F5.
-5. Cree una tarea NUEVA de prueba en una clase de apreciación en 7A. Debe existir la misma semana en los demás grupos de la misma materia y profesor.
-6. Compruebe 7B y 7C, el adjunto, la rúbrica y las columnas de apreciación. Califique solo un alumno de prueba. Edite el título desde 7B y compruebe los demás. Elimine la tarea de prueba desde 7C y compruebe las tres libretas.
-
-Alcance: tareas nuevas de clase sin evaluación independiente, del mismo año, materia y profesor, en 7A/7B/7C. No altera juegos ni prácticas de chatbot. No une tareas antiguas automáticamente ni copia notas o entregas. No permite cambiar la semana o el vínculo a evaluación independiente de una tarea ya compartida. El trimestre debe estar abierto y la clase equivalente debe existir. Los archivos adjuntos de la tarea se comparten por referencia, no las fotos de entregas de estudiantes.
-Verificación: sintaxis del JS con node --check; SQL revisado contra los archivos del ZIP original, no ejecutado contra PostgreSQL/Supabase. Probar con una tarea de prueba antes de usar con notas reales.
+Portal 2027 — Organización de clases y notas del estudiante
+Subir los tres archivos JS y el archivo de prueba conservando sus rutas.
+No ejecutar SQL de modificación. Mantener las migraciones 0130 y 0131 instaladas.
+Tras publicar en GitHub Pages, Ctrl+F5; en móvil cerrar y abrir la página o limpiar caché.
+Se agrupan únicamente semanas con materiales/tareas devueltos por la RPC existente; no se revelan clases ocultas.
+Las notas se mantienen vinculadas a sus IDs originales. Se muestra examen si la RPC lo devuelve; el motor compartido sigue calculando categorías con notas.
+Si una apreciación antigua está asociada a una semana no canónica, no se fusiona ni se oculta.
+El archivo de auditoría SQL es opcional y solo lee las relaciones existentes. Revisar los resultados antes de modificar notas.
+Base: ZIP portal2027-main (4)(1).zip. No sustituye los archivos de sincronización del docente ni las migraciones.
