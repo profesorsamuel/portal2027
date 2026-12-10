@@ -255,6 +255,8 @@
     sec.appendChild(zonaImport);
     var zonaAccesos = el('details', { clase: 'admin-herramienta admin-accesos' }, [el('summary', { texto: 'Gestionar accesos y cédulas' })]);
     sec.appendChild(zonaAccesos);
+    var zonaBorrarPrueba = el('details', { clase: 'admin-herramienta admin-borrar-prueba' }, [el('summary', { texto: 'Borrar estudiantes de prueba' })]);
+    sec.appendChild(zonaBorrarPrueba);
     sec.appendChild(el('h3', { texto: 'Lista de estudiantes' }));
     sec.appendChild(zonaLista);
 
@@ -700,6 +702,75 @@
 
 
     /* ----- accesos con cédula (el estudiante entra con grado + nombre + cédula) ----- */
+    function dibujarBorrarPrueba() {
+      var zona = el('div', { clase: 'zona-importar' });
+      zona.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Borra solo a los estudiantes de prueba (códigos PRB-… y P8A01, P9C06…) y todo lo ligado a ellos: matrícula, notas, asistencia, entregas, intentos y su acceso. '
+        + 'No borra clases, tareas, profesores, grupos ni estudiantes reales. Primero vea la lista; después confirme.' }));
+      var avisoP = crearAviso();
+      var resumenP = el('div');
+      var buscar = el('button', { clase: 'boton', type: 'button', texto: 'Ver estudiantes de prueba' });
+      var borrarP = el('button', { clase: 'boton boton-peligro', type: 'button', texto: 'Borrar estos estudiantes' });
+      borrarP.disabled = true;
+      zona.appendChild(el('div', { clase: 'cabecera-acciones' }, [buscar, borrarP]));
+      zona.appendChild(avisoP);
+      zona.appendChild(resumenP);
+
+      var previa = [];
+
+      function pintar(lista) {
+        previa = lista || [];
+        resumenP.textContent = '';
+        if (!previa.length) {
+          resumenP.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'No hay estudiantes de prueba. No hay nada que borrar.' }));
+          borrarP.disabled = true;
+          return;
+        }
+        resumenP.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Se borrarán ' + previa.length + ' estudiantes de prueba:' }));
+        resumenP.appendChild(el('ul', null, previa.map(function (x) {
+          return el('li', { texto: x.codigo + ' · ' + x.estudiante });
+        })));
+        borrarP.disabled = false;
+      }
+
+      buscar.addEventListener('click', async function () {
+        avisoP.mostrar('Buscando…', 'info');
+        try {
+          var r = await consultar(db.rpc('portal2027_borrar_estudiantes_prueba', { p_ejecutar: false }));
+          avisoP.mostrar('Lista lista. Revise antes de borrar.', 'info');
+          pintar((r && r.estudiantes) || []);
+        } catch (e) {
+          borrarP.disabled = true;
+          avisoP.mostrar('No se pudo consultar: ' + e.message, 'error');
+        }
+      });
+
+      borrarP.addEventListener('click', async function () {
+        var cantidad = previa.length;
+        if (!cantidad) { return; }
+        if (!(await P.confirmar('Borrar estudiantes de prueba',
+            '¿Borrar definitivamente ' + cantidad + ' estudiantes de prueba y todos sus datos? Esta acción no se puede deshacer. Los estudiantes reales no se tocan.',
+            'Borrar'))) { return; }
+        borrarP.disabled = true;
+        buscar.disabled = true;
+        try {
+          var r2 = await consultar(db.rpc('portal2027_borrar_estudiantes_prueba', { p_ejecutar: true }));
+          var borrados = ((r2 && r2.estudiantes) || []).length;
+          resumenP.textContent = '';
+          previa = [];
+          await cargarBase();
+          await dibujarLista();
+          avisoP.mostrar('Listo: se borraron ' + borrados + ' estudiantes de prueba.', 'ok');
+        } catch (e) {
+          avisoP.mostrar('No se pudo borrar: ' + e.message, 'error');
+          borrarP.disabled = previa.length === 0;
+        } finally {
+          buscar.disabled = false;
+        }
+      });
+
+      return zona;
+    }
+
     function dibujarAccesos() {
       var zona = el('div', { clase: 'zona-importar' });
       zona.appendChild(el('h3', { texto: 'Accesos de estudiantes con cédula (solo para corregir o cambiar)' }));
@@ -1036,6 +1107,7 @@
     registroIndividual();
     dibujarImportacion();
     zonaAccesos.appendChild(dibujarAccesos());
+    zonaBorrarPrueba.appendChild(dibujarBorrarPrueba());
     await dibujarLista();
   }
 
