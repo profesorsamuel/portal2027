@@ -14,3 +14,13 @@
 .visor-clases.visor-full .visor-cerrar{position:absolute;top:max(4px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right));z-index:2}
 .visor-clases.visor-full>p:first-of-type{padding-inline:48px}
 @media(max-height:480px){.visor-clases{gap:3px;padding-block:4px}.visor-clases .controles{gap:4px}.visor-clases .controles button{padding:4px 8px;font-size:13px}.visor-clases .visor-cerrar{position:absolute;top:4px;right:4px;z-index:2}.visor-clases>p:first-of-type{padding-inline:48px}}
+
+/* Pantalla completa: controles superpuestos, sin reducir el área de imagen. */
+.visor-clases.visor-full{background:#101820}
+.visor-clases.visor-full .visor-marco{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.visor-clases.visor-full>p,.visor-clases.visor-full .controles{position:absolute;z-index:2;background:rgba(16,24,32,.85);border-radius:8px;padding:6px 10px}
+.visor-clases.visor-full>p:first-of-type{top:max(8px,env(safe-area-inset-top));left:8px;right:60px}
+.visor-clases.visor-full>p:nth-of-type(2){bottom:calc(max(8px,env(safe-area-inset-bottom)) + 100%);position:static;display:none}
+.visor-clases.visor-full .controles{bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));max-width:none}
+.visor-clases.visor-full .controles::before{content:attr(data-contador);flex-basis:100%;text-align:center;color:white}
+.visor-clases.visor-full.visor-menu-oculto>.visor-cerrar,.visor-clases.visor-full.visor-menu-oculto>p,.visor-clases.visor-full.visor-menu-oculto>.controles{display:none}
