@@ -1,0 +1,37 @@
+PORTAL 2027 — ENTORNO INDEPENDIENTE DE SIMULACIÓN
+=================================================
+IMPORTANTE: NO sustituya los archivos del repositorio portal2027 real.
+Use otro repositorio GitHub (por ejemplo portal2027-pruebas) y otro proyecto Supabase.
+El ZIP se entrega sin conexión configurada; por seguridad no puede conectarse al proyecto original.
+No use cédulas, fotos, correos ni contraseñas reales de estudiantes.
+
+1. En Supabase cree un proyecto de prueba. Inicialice la misma estructura y funciones que tiene el portal real, sin copiar datos personales. Si dispone de un respaldo de estructura validado, úselo. Para una instalación desde cero, revise el orden de los SQL en README.md (hay números repetidos, diagnósticos y reparaciones que no deben ejecutarse en lote). No he verificado cuáles están instalados en su proyecto actual.
+2. Cree un administrador y un docente ficticios y estudiantes de prueba. Configure el año 2027, grupos, asignaciones, planificación y materiales necesarios. Puede consultar el archivo de datos ficticios en supabase/especificas/0003* y las instrucciones de la versión original.
+3. SOLO en el SQL Editor del proyecto de prueba, ejecute supabase/migrations/0128_simulacion_academica.sql después de contar con el esquema y funciones hasta 0127. La fecha comienza desactivada. Este SQL agrega una tabla protegida por RLS y adapta comparaciones de vencimiento de entregas, lecturas y práctica cuando encuentra las expresiones previstas. No cambia las fechas de los trimestres.
+4. En la carpeta descomprimida, abra una terminal con Node.js instalado y ejecute:
+   node scripts/configurar-simulacion.cjs REFERENCIA_DE_20_CARACTERES CLAVE_PUBLICABLE_SB
+   Sustituya los dos argumentos por la referencia del NUEVO Supabase y su clave sb_publishable_... (Settings / API Keys). No use service_role ni secret. El script actualiza conexión, CSP y los dos archivos config.toml. Rechaza la referencia del proyecto original. Si no tiene Node.js, puede editar manualmente estos mismos valores en los archivos indicados, pero se recomienda el script.
+5. Despliegue las siete Edge Functions existentes en el NUEVO proyecto y configure los secretos requeridos según README.md, apuntando explícitamente a la referencia de prueba. Configure Site URL y Redirect URLs del repositorio de pruebas. No use las credenciales del proyecto real. Las funciones de IA requieren sus propios secretos.
+6. Suba los archivos al nuevo repositorio portal2027-pruebas y active GitHub Pages desde la raíz. No cambie el repositorio portal2027 original.
+7. Entre como administrador en el nuevo portal > Configuración > Modo de simulación académica. Seleccione una fecha o un botón de semana, luego Aplicar fecha simulada. Recargue los demás dispositivos y pantallas abiertas. La fecha se guarda en Supabase y los usuarios autenticados la cargan al iniciar o recargar.
+8. Los botones de semana se calculan cada siete días desde el inicio del trimestre configurado; no sustituyen la planificación real ni sus exclusiones. Puede seleccionar manualmente otra fecha válida del trimestre. La hora del día sigue siendo la hora real de Panamá para comparar vencimientos.
+9. Volver a fecha real desactiva la simulación de fecha, pero mantiene la conexión exclusiva al proyecto de prueba y sus registros. NO elimina registros.
+
+REINICIAR PRUEBAS SIN RIESGO
+No se incluye un borrado masivo automático. Antes de empezar, prepare un respaldo base limpio del proyecto de PRUEBA (incluyendo Storage por separado). Para repetir desde cero, restaure ese respaldo únicamente en un entorno de pruebas o cree otro proyecto descartable y vuelva a configurar una copia nueva del ZIP. Así se conserva la planificación inicial y se evita borrar registros protegidos o datos reales. No restaure nunca sobre el proyecto original.
+
+VALIDACIÓN MANUAL (usar perfiles ficticios y dos navegadores/dispositivos)
+[ ] Seleccionar 01/03/2027 y recargar: comprobar semana 1 en libreta, asistencia y planificación.
+[ ] Avanzar a una fecha de semana 2: comprobar que el calendario oficial no cambió.
+[ ] Registrar asistencia y comportamiento y comprobar el desglose de apreciación.
+[ ] Crear tarea, publicarla, entregarla desde estudiante y calificarla desde docente.
+[ ] Simular día anterior y posterior al vencimiento; verificar etiqueta y tardanza guardada.
+[ ] Probar lectura evaluada y práctica, si están configuradas.
+[ ] Crear circuito, entrar con código, terminarlo y revisar nota y ranking. El reloj real del juego no se modifica.
+[ ] Comprobar que profesor y estudiante no pueden cambiar la fecha global.
+[ ] Avanzar a trimestre 2 y 3, revisar notas, reportes y cierres.
+[ ] Volver a fecha real y confirmar que siguen existiendo los registros ficticios.
+[ ] Confirmar que el portal original sigue intacto.
+
+ALCANCE Y LIMITACIONES
+Se modificaron los puntos de fecha académica identificados en planificación, asistencia, libreta, desglose, horario y vista estudiante; se conserva el reloj de auditoría, autenticación, archivos, temporizadores, lecturas y duelos. No se simulan automáticamente todos los procesos internos de PostgreSQL ni cierres o fechas de auditoría. La fecha no se refresca en directo en las demás pestañas: recárguelas. Las funciones originales y los permisos deben verificarse en una base real de pruebas. Las cuatro pruebas nuevas de Node pasaron; no se desplegó ni se ejecutó el SQL en Supabase, ni se validó el recorrido completo en navegador. No se incluye una copia de la base de datos real.

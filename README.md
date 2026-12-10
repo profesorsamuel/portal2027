@@ -1,3 +1,5 @@
+> **COPIA DE SIMULACIÓN: no publicar en el repositorio ni conectar al Supabase original.** Lea primero [INSTALAR_SIMULACION.txt](INSTALAR_SIMULACION.txt). Las instrucciones siguientes pertenecen al proyecto base; sustituya todas las referencias de despliegue por las del entorno de prueba.
+
 # Portal 2027
 
 Portal escolar del C.E.B.G. El Jiral, en HTML, CSS y JavaScript plano (sin framework). Usa Supabase para autenticación, base de datos (con RLS), archivos privados y Edge Functions (Deno). Se publica en GitHub Pages: https://profesorsamuel.github.io/portal2027/
