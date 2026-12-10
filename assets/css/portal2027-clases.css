@@ -450,3 +450,11 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 /* Grupos de fotos por título: primero las de la clase, luego las explicaciones. */
 .mat-foto-grupo { margin: .75rem 0 1rem; }
 .mat-foto-grupo-titulo { font-size: .95rem; margin: 0 0 .4rem; padding-bottom: .25rem; border-bottom: 1px solid #cfe3ef; color: #1b3a57; }
+
+/* Orden de temas completos en material de clase */
+.mat-orden-cabecera { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.4rem; margin-bottom:.4rem; border-bottom:1px solid #cfe3ef; }
+.mat-orden-cabecera .mat-foto-grupo-titulo { border:0; margin:0; }
+.mat-orden-controles { display:flex; gap:.35rem; flex-wrap:wrap; }
+.mat-orden-controles button { min-height:36px; }
+.mat-orden-controles button:disabled { opacity:.4; cursor:default; }
+.mat-orden-seccion { font-size:1rem; padding:.5rem; background:#edf4f8; border-radius:.4rem; margin:.8rem 0; }
