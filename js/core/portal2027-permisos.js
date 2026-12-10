@@ -69,6 +69,7 @@
     if (r.error) { throw r.error; }
     var sesion = r.data.session;
     if (!sesion) { return null; }
+    await P.cargarSimulacion();
     var uid = sesion.user.id;
     var res = await Promise.all([
       P.db.from('portal2027_perfiles').select('id,nombres,apellidos,correo,activo').eq('id', uid).maybeSingle(),
