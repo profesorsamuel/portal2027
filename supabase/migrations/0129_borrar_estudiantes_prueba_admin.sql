@@ -33,10 +33,14 @@ declare
   v_lista jsonb;
   v_vacios text;
   v_cond text;
+  v_tablas text[] := array['portal2027_estudiantes', 'portal2027_matriculas', 'portal2027_perfiles'];
 begin
   if not public.portal2027_es_admin() then
     raise exception 'Sin permiso';
   end if;
+
+  -- El límite por defecto de Supabase (~8 s) puede cortar el borrado; damos hasta 3 minutos.
+  set local statement_timeout = '180s';
 
   select coalesce(jsonb_agg(jsonb_build_object('codigo', e.codigo,
            'estudiante', e.apellidos || ', ' || e.nombres) order by e.codigo), '[]'::jsonb)
@@ -80,6 +84,8 @@ begin
        and c.column_name in ('matricula_id', 'matricula') and c.data_type = 'uuid'
   loop
     execute format('DELETE FROM public.%I WHERE %I = ANY($1)', r.table_name, r.column_name) using v_mat;
+    get diagnostics n = row_count;
+    if n > 0 then v_tablas := array_append(v_tablas, r.table_name::text); end if;
   end loop;
 
   -- 2) Todo lo ligado a la ficha del estudiante
@@ -91,6 +97,8 @@ begin
        and c.column_name = 'estudiante_id' and c.data_type = 'uuid'
   loop
     execute format('DELETE FROM public.%I WHERE %I = ANY($1)', r.table_name, r.column_name) using v_est;
+    get diagnostics n = row_count;
+    if n > 0 then v_tablas := array_append(v_tablas, r.table_name::text); end if;
   end loop;
 
   -- 3) La ficha y el perfil de acceso
@@ -113,6 +121,7 @@ begin
         join pg_class ch on ch.oid = con.conrelid join pg_namespace nh on nh.oid = ch.relnamespace
         join pg_class pa on pa.oid = con.confrelid join pg_namespace np on np.oid = pa.relnamespace
        where con.contype = 'f' and nh.nspname = 'public' and np.nspname = 'public'
+         and pa.relname = any(v_tablas)
     loop
       select string_agg(format('x.%I IS NOT NULL', c), ' AND ') into v_vacios from unnest(r.cols) c;
       select string_agg(format('p.%I = x.%I', r.refs[i], r.cols[i]), ' AND ') into v_cond
@@ -126,7 +135,10 @@ begin
           r.hija, v_vacios, r.madre, v_cond);
       end if;
       get diagnostics n = row_count;
-      total := total + n;
+      if n > 0 then
+        total := total + n;
+        v_tablas := array_append(v_tablas, r.hija::text);
+      end if;
     end loop;
     exit when total = 0;
     if vuelta > 20 then
