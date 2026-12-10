@@ -105,3 +105,11 @@ test('Configuración tiene interruptor y la barra no usa estilos en línea ni in
  assert.doesNotMatch(conn,/innerHTML|\.style\b|setAttribute\('style'/);
  assert.doesNotMatch(read('assets/css/portal2027-simulacion.css'),/@import|url\(/);
 });
+
+test('tocar una semana del panel aplica la fecha de inmediato y recarga',async()=>{
+ const x=entorno({fecha:null});await x.P.cargarSimulacion();
+ await x.doc.getElementById('simulacion-pildora').handlers.click();await pausa();
+ const sem=botones(x.doc.getElementById('simulacion-panel')).find(b=>/T1 · Semana 5/.test(b.textContent));
+ await sem.handlers.click();await pausa();await pausa();
+ assert.equal(x.guardada,'2027-03-29');assert.equal(x.P.simulacion.fecha,'2027-03-29');assert.equal(x.recargas,1);
+});
