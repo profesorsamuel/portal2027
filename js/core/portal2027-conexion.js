@@ -6,7 +6,7 @@
 
   var CONFIG = {
     url: 'https://gwxghgpsgvaletrqmwcn.supabase.co',
-    clavePublicable: 'PEGUE_AQUI_SU_CLAVE_sb_publishable'
+    clavePublicable: 'sb_publishable_WVj76515YeMpQYDTmHFn5g_AggPu3rx'
   };
 
   var P = (window.portal2027 = window.portal2027 || {});
