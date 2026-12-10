@@ -87,7 +87,7 @@
     }
     var semanas = el('div', {clase:'simulacion-semanas'});
     P.simulacionSemanas(periodos).forEach(function(s){
-      semanas.appendChild(el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'T'+s.trimestre+' · Semana '+s.semana,onclick:function(){fecha.value=s.fecha;}}));
+      semanas.appendChild(el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'T'+s.trimestre+' · Semana '+s.semana,onclick:function(){fecha.value=s.fecha;guardar(s.fecha);}}));
     });
     var interruptor = el('button',{type:'button',role:'switch','aria-checked':activa?'true':'false',
       clase:'simulacion-interruptor'+(activa?' on':''),
@@ -99,7 +99,7 @@
         texto: activa ? '🧪 SIMULACIÓN ACTIVADA · fecha simulada: ' + P.simulacion.fecha : 'Simulación desactivada · el portal usa la fecha real'}),
       el('p',{texto:'Entorno independiente. No modifica el calendario oficial ni el proyecto real. Los registros de prueba se conservan al desactivar.'}),
       interruptor,
-      el('p',{clase:'bloque-ayuda',texto:'Fecha a simular (debe estar dentro de un trimestre):'}), fecha, semanas,
+      el('p',{clase:'bloque-ayuda',texto:'Elija una fecha y toque el botón, o toque una semana para aplicarla de inmediato:'}), fecha, semanas,
       el('div',{clase:'simulacion-semanas'},[
         el('button',{type:'button',clase:'boton',texto:activa?'Cambiar fecha simulada':'Activar con esta fecha',onclick:function(){if(fecha.value)guardar(fecha.value);else aviso('Elija una fecha.','error');}}),
         activa ? el('button',{type:'button',clase:'boton boton-secundario',texto:'Desactivar (volver a fecha real)',onclick:desactivar}) : null
