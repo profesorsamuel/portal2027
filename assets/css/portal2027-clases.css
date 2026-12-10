@@ -446,3 +446,7 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 .tablero-clase-boton:hover,.tablero-clase-boton:focus-visible{background:#d9ecfb}
 .tablero-clase-boton strong{font-size:1.1rem}.tablero-clase-boton span{color:#526477}
 .ventana-clase-barra{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;margin:0 0 10px;background:#fff;border:1px solid #cbd9e5;border-radius:10px;box-shadow:0 2px 8px #14323b1a}
+
+/* Grupos de fotos por título: primero las de la clase, luego las explicaciones. */
+.mat-foto-grupo { margin: .75rem 0 1rem; }
+.mat-foto-grupo-titulo { font-size: .95rem; margin: 0 0 .4rem; padding-bottom: .25rem; border-bottom: 1px solid #cfe3ef; color: #1b3a57; }
