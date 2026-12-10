@@ -1,0 +1,23 @@
+ACTUALIZACIÓN V3 — SIMULACIÓN + ASISTENCIA PARA CELULAR
+Reemplace cada archivo en su misma ruta (los marcados NUEVO se agregan).
+
+assets/css/portal2027-asistencia.css
+assets/css/portal2027-simulacion.css
+js/core/portal2027-conexion.js
+js/modulos/portal2027-asistencia.js
+js/modulos/portal2027-config.js
+README.md
+docs/INDICE.md
+docs/DISENO_MOVIL_PRIMERO.md        (NUEVO)
+tests/portal2027-simulacion.test.cjs
+tests/portal2027-asistencia-dia.test.cjs   (NUEVO)
+
+No hay SQL nuevo. Después de subir: Ctrl+F5 en el portal.
+
+QUÉ CAMBIA EN ASISTENCIA
+- Al tocar un día del calendario se abre solo la lista de nombres con Asistencia y Conducta (en celular se ocultan el formulario y los filtros). Botón "← Calendario" para volver.
+- En celular cada estudiante es una tarjeta con botones grandes (48 px).
+- Si el día no tiene sesión se crea al tocarlo; si falla, el error aparece en rojo junto a la lista (antes salía arriba y no se veía).
+- El botón "Agregar sesión de hoy" ahora crea la sesión directamente.
+
+PRUEBAS: 166 pruebas automáticas pasan. No se probó en navegador real ni con Supabase real.

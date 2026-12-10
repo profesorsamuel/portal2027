@@ -227,3 +227,6 @@ Aplique `0127_ficha_unica_semana1.sql`. Unifica el registro de la ficha del estu
 
 ### Migración 0128
 `0128_simulacion_academica.sql` configura el reloj académico compartido del entorno de pruebas. Aplíquela únicamente en el proyecto de simulación, según `INSTALAR_SIMULACION.txt`.
+
+## Diseño móvil primero
+La plataforma está hecha para usarse sobre todo desde el celular. Ver [docs/DISENO_MOVIL_PRIMERO.md](docs/DISENO_MOVIL_PRIMERO.md).
