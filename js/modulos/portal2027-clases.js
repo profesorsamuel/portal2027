@@ -451,20 +451,46 @@
   function grupoFoto(m) { return tituloFoto(m).replace(/\s*\d+\s*$/, '').trim() || 'Fotos'; }
   function esGrupoClase(g) { return /^clase\b/i.test(g); }
   function compararNatural(a, b) { return a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }); }
+  // Orden de temas por asignación, trimestre y clase, conservado en este navegador.
+  var ordenMemoria = Object.create(null);
+  function claveOrden() { return 'portal2027:orden-fotos:v1:' + S.asig.id + ':' + S.trimestreId + ':' + S.claseId; }
+  function leerOrden() {
+    var k = claveOrden();
+    if (ordenMemoria[k]) return ordenMemoria[k];
+    try { var v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+  }
   function ordenarFotos(lista) {
+    var orden = leerOrden();
+    function rango(g) { var i = orden.indexOf(g); return i < 0 ? Infinity : i; }
+    function estadoFoto(m) { return m.eliminado_en ? 2 : m.publicado ? 0 : 1; }
     return lista.slice().sort(function (a, b) {
       var ga = grupoFoto(a), gb = grupoFoto(b);
-      if (esGrupoClase(ga) !== esGrupoClase(gb)) { return esGrupoClase(ga) ? -1 : 1; }
-      return compararNatural(ga, gb) || compararNatural(tituloFoto(a), tituloFoto(b));
+      return estadoFoto(a) - estadoFoto(b) || (rango(ga) - rango(gb)) ||
+        (Number(esGrupoClase(gb)) - Number(esGrupoClase(ga))) || compararNatural(ga, gb) ||
+        ga.localeCompare(gb) || compararNatural(tituloFoto(a), tituloFoto(b));
     });
   }
   function gruposDeFotos(fotos) {
     var grupos = [];
     ordenarFotos(fotos).forEach(function (m) {
-      var g = grupoFoto(m), ult = grupos[grupos.length - 1];
-      if (ult && ult.nombre === g) { ult.fotos.push(m); } else { grupos.push({ nombre: g, fotos: [m] }); }
+      var g = grupoFoto(m), estado = m.eliminado_en ? 2 : m.publicado ? 0 : 1;
+      var ult = grupos[grupos.length - 1];
+      if (ult && ult.nombre === g && ult.estado === estado) { ult.fotos.push(m); }
+      else { grupos.push({ nombre: g, estado: estado, fotos: [m] }); }
     });
     return grupos;
+  }
+  function moverGrupoFotos(nombre, paso, grupos) {
+    var nombres = grupos.map(function(g) { return g.nombre; });
+    var i = nombres.indexOf(nombre), j = i + paso;
+    if (i < 0 || j < 0 || j >= nombres.length) return;
+    nombres[i] = nombres[j]; nombres[j] = nombre;
+    var orden = leerOrden().filter(function(g) { return nombres.indexOf(g) < 0; }).concat(nombres);
+    var k = claveOrden(); ordenMemoria[k] = orden;
+    var persistido = true;
+    try { localStorage.setItem(k, JSON.stringify(orden)); } catch (_) { persistido = false; }
+    dibujar();
+    aviso(persistido ? 'Orden guardado en este navegador.' : 'Orden cambiado temporalmente; el navegador no permitió guardarlo.', persistido ? 'ok' : 'info');
   }
   async function abrirMaterial(m) {
     try { await C.abrir(C.BUCKET_MATERIALES, m.archivo_ruta); } catch (e) { aviso('No se pudo abrir el archivo. ' + C.textoError(e), 'error'); }
@@ -512,15 +538,30 @@
   function listaMateriales(lista) {
     var fotos = lista.filter(esFoto);
     var otros = lista.filter(function (m) { return !esFoto(m); });
-    return el('div', { clase: 'materiales-lista' }, [
-      otros.length ? el('ul', { clase: 'lista-clases lista-materiales-filas' }, otros.map(filaMaterial)) : null,
-      fotos.length ? el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: '🖼️ ' + fotos.length + (fotos.length === 1 ? ' foto' : ' fotos') + ' · Toque una foto para verla.' }) : null
-    ].concat(gruposDeFotos(fotos).map(function (g) {
-      return el('div', { clase: 'mat-foto-grupo' }, [
-        el('h3', { clase: 'mat-foto-grupo-titulo', texto: (esGrupoClase(g.nombre) ? '📘 ' : '💡 ') + g.nombre + ' (' + g.fotos.length + ')' }),
-        el('ul', { clase: 'fotos-cuadricula' }, g.fotos.map(tarjetaFoto))
-      ]);
-    })));
+    var grupos = gruposDeFotos(fotos);
+    var partes = [el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: 'Las imágenes visibles aparecen primero. Use las flechas para ordenar los temas ocultos. El orden se guarda en este navegador.' })];
+    ['✓ Imágenes visibles', 'Temas por presentar', 'Papelera'].forEach(function(titulo, estado) {
+      var filas = grupos.filter(function(g) { return g.estado === estado; });
+      if (!filas.length) return;
+      partes.push(el('h3', { clase: 'mat-orden-seccion', texto: titulo }));
+      filas.forEach(function(g, i) {
+        var controles = [];
+        if (estado === 1) {
+          [-1, 1].forEach(function(paso) {
+            var b = boton(paso < 0 ? '↑ Subir' : '↓ Bajar', function() { moverGrupoFotos(g.nombre, paso, filas); });
+            b.disabled = i + paso < 0 || i + paso >= filas.length;
+            b.setAttribute('aria-label', (paso < 0 ? 'Subir tema ' : 'Bajar tema ') + g.nombre);
+            controles.push(b);
+          });
+        }
+        partes.push(el('div', { clase: 'mat-foto-grupo' }, [
+          el('div', { clase: 'mat-orden-cabecera' }, [el('h3', { clase: 'mat-foto-grupo-titulo', texto: (estado === 1 ? (i+1) + '. ' : '') + g.nombre + ' (' + g.fotos.length + ')' }), el('div', { clase: 'mat-orden-controles' }, controles)]),
+          el('ul', { clase: 'fotos-cuadricula' }, g.fotos.map(tarjetaFoto))
+        ]));
+      });
+    });
+    if (otros.length) partes.push(el('ul', { clase: 'lista-clases lista-materiales-filas' }, otros.map(filaMaterial)));
+    return el('div', { clase: 'materiales-lista' }, partes);
   }
 
   function seccionMateriales() {
