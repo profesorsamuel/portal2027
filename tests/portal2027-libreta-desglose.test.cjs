@@ -12,6 +12,11 @@ class Nodo{
  querySelector(s){const m=/input\[data-fila="(\d+)"\]\[data-col="(\d+)"\]/.exec(s);return m?this.todos().find(n=>n.tag==='input'&&n.dataset.fila===m[1]&&n.dataset.col===m[2])||null:null;}
 }
 const ctx={window:{portal2027:{}},setTimeout,Event:class{constructor(type){this.type=type;}}};vm.createContext(ctx);
+// Cargar el reloj académico real con un DOM mínimo, sin conexión a Supabase.
+const documentoOriginal = ctx.document;
+ctx.document = { readyState: 'loading', addEventListener() {} };
+vm.runInContext(fs.readFileSync(path.join(raiz, 'js/core/portal2027-conexion.js'), 'utf8'), ctx);
+ctx.document = documentoOriginal;
 const modulo=fs.readFileSync(path.join(raiz,'js/modulos/portal2027-libreta-desglose.js'),'utf8');vm.runInContext(modulo,ctx);
 const P=ctx.window.portal2027;
 function entorno(extra={}){

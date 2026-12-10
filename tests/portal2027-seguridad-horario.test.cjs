@@ -16,6 +16,11 @@ const obtener = id => { if (!nodos.has(id)) nodos.set(id, new Nodo('div')); retu
 const ctx = { window: {}, document: { body: new Nodo('body'), createElement: tag => new Nodo(tag),
   createTextNode: texto => { const n = new Nodo('#text'); n.textContent = texto; return n; }, getElementById: obtener } };
 vm.createContext(ctx);
+// Cargar el reloj académico real con un DOM mínimo, sin conexión a Supabase.
+const documentoOriginal = ctx.document;
+ctx.document = { readyState: 'loading', addEventListener() {} };
+vm.runInContext(fs.readFileSync(path.join(raiz, 'js/core/portal2027-conexion.js'), 'utf8'), ctx);
+ctx.document = documentoOriginal;
 vm.runInContext(fs.readFileSync(path.join(raiz, 'js/core/portal2027-permisos.js'), 'utf8'), ctx);
 const fuente = fs.readFileSync(path.join(raiz, 'js/modulos/portal2027-horario.js'), 'utf8');
 assert(!fuente.includes('innerHTML'));
