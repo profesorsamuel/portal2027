@@ -73,29 +73,36 @@
   function seccionSimulacion() {
     var a = D.anios.find(function(x){return x.activo;});
     var periodos = a ? a.trimestres.filter(function(t){return t.fecha_inicio && t.fecha_fin;}) : [];
+    var activa = !!P.simulacion.fecha;
     var fecha = el('input', {type:'date', value:P.simulacion.fecha || (periodos[0] || {}).fecha_inicio || '', 'aria-label':'Fecha académica simulada'});
-    var resumen = el('p', {texto:'Fecha activa: ' + (P.simulacion.fecha || 'real')});
     function guardar(f) {
       if(f && !periodos.some(function(t){return f>=t.fecha_inicio && f<=t.fecha_fin;})) {aviso('Seleccione una fecha dentro de un trimestre activo.', 'error');return;}
       ejecutar(async function(){
-        await consultar(db.from('portal2027_simulacion').update({fecha:f}).eq('id',1).select('id').single());
-        await P.cargarSimulacion();
-      }, 'Fecha guardada. Recargue las demás pantallas y dispositivos de prueba.');
+        await P.guardarSimulacion(f);
+      }, f ? 'Simulación ACTIVADA. Recargue las demás pantallas y dispositivos de prueba.' : 'Simulación DESACTIVADA. Se usa la fecha real. Recargue las demás pantallas.');
+    }
+    async function desactivar() {
+      var ok = await P.confirmar('Desactivar simulación', 'El portal volverá a usar la fecha real. Los registros de prueba se conservan.', 'Desactivar');
+      if (ok) { guardar(null); }
     }
     var semanas = el('div', {clase:'simulacion-semanas'});
-    periodos.forEach(function(t){
-      var d = new Date(t.fecha_inicio+'T12:00:00Z'), n=1;
-      while(d.toISOString().slice(0,10)<=t.fecha_fin){
-        (function(f,i){semanas.appendChild(el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'T'+t.numero+' · Semana '+i,onclick:function(){fecha.value=f;}}));})(d.toISOString().slice(0,10),n++);
-        d.setUTCDate(d.getUTCDate()+7);
-      }
+    P.simulacionSemanas(periodos).forEach(function(s){
+      semanas.appendChild(el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'T'+s.trimestre+' · Semana '+s.semana,onclick:function(){fecha.value=s.fecha;}}));
     });
+    var interruptor = el('button',{type:'button',role:'switch','aria-checked':activa?'true':'false',
+      clase:'simulacion-interruptor'+(activa?' on':''),
+      texto: activa ? 'ACTIVADA · toque para desactivar' : 'DESACTIVADA · toque para activar',
+      onclick:function(){ if (activa) { desactivar(); } else if (fecha.value) { guardar(fecha.value); } else { aviso('Elija una fecha.','error'); } }});
     return el('section',{clase:'bloque'},[
       el('h2',{texto:'Modo de simulación académica'}),
-      el('p',{texto:'Entorno independiente. No modifica el calendario oficial ni el proyecto real. Los registros de prueba se conservan al salir del modo.'}), resumen, fecha, semanas,
+      el('p',{clase:'simulacion-estado '+(activa?'simulacion-estado-on':'simulacion-estado-off'),
+        texto: activa ? '🧪 SIMULACIÓN ACTIVADA · fecha simulada: ' + P.simulacion.fecha : 'Simulación desactivada · el portal usa la fecha real'}),
+      el('p',{texto:'Entorno independiente. No modifica el calendario oficial ni el proyecto real. Los registros de prueba se conservan al desactivar.'}),
+      interruptor,
+      el('p',{clase:'bloque-ayuda',texto:'Fecha a simular (debe estar dentro de un trimestre):'}), fecha, semanas,
       el('div',{clase:'simulacion-semanas'},[
-        el('button',{type:'button',clase:'boton',texto:'Aplicar fecha simulada',onclick:function(){if(fecha.value)guardar(fecha.value);else aviso('Elija una fecha.','error');}}),
-        el('button',{type:'button',clase:'boton boton-secundario',texto:'Volver a fecha real',onclick:function(){guardar(null);}})
+        el('button',{type:'button',clase:'boton',texto:activa?'Cambiar fecha simulada':'Activar con esta fecha',onclick:function(){if(fecha.value)guardar(fecha.value);else aviso('Elija una fecha.','error');}}),
+        activa ? el('button',{type:'button',clase:'boton boton-secundario',texto:'Desactivar (volver a fecha real)',onclick:desactivar}) : null
       ])
     ]);
   }
