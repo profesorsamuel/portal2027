@@ -1139,7 +1139,7 @@
         }));
       }
       opcionesJuego.push(boton(eliminado ? 'Restaurar' : '🗑 Eliminar juego', function () {
-        if (!eliminado && !window.confirm('¿Enviar este juego a la papelera? Se borrarán sus notas de la libreta y no se recuperarán al restaurarlo.')) return;
+        if (!eliminado && !window.confirm('¿Enviar este juego a la papelera? Se quitará de los salones vinculados. Si tiene calificaciones, el sistema impedirá eliminarlo.')) return;
         cambiarGrupo({p_a_papelera: !eliminado}, eliminado ? 'Juego restaurado sin notas anteriores.' : 'Juego enviado a la papelera.');
       }, eliminado ? '' : 'boton-peligro'));
       return el('li', {clase:'tarjeta-clase tarjeta-columna tarjeta-tarea'}, [
@@ -1167,6 +1167,7 @@
       t.ambito === 'casa' ? chip('🏠 En casa', 'ambar') : chip('🏫 En el salón', 'azul'),
       chip(enPapelera ? 'En papelera' : (t.publicada ? '👁️ Visible' : '📝 Borrador'), enPapelera ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
       t.fecha_limite ? chip('📅 Plazo: ' + C.fechaHora(t.fecha_limite), 'azul') : chip('Sin plazo', 'gris'),
+      t.tarea_compartida ? chip('Compartida con otros salones','verde') : null,
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
       nAdj ? chip('📎 ' + nAdj + (nAdj === 1 ? ' adjunto' : ' adjuntos'), 'gris') : null,
       tieneRubrica(t) ? chip('📋 Con rúbrica', 'verde') : null,
@@ -1197,7 +1198,7 @@
         try { if (await consultar(db.rpc('portal2027_tarea_tiene_notas',{p_tarea:t.id}))) { window.alert('No se puede eliminar: ya tiene notas en este u otro salón.'); return; } }
         catch(e){window.alert('No se pudo verificar la protección: '+C.textoError(e));return;}
       }
-      if (!enPapelera && !window.confirm('¿Enviar esta tarea a la papelera? Si está compartida con 7A, 7B y 7C, se eliminará en todos los salones de la misma materia. Solo se permite eliminar tareas sin calificaciones.')) { return; }
+      if (!enPapelera && !window.confirm('¿Enviar esta tarea a la papelera? Si está compartida, se enviará a la papelera en los salones del mismo grado, materia y profesor. Solo se permite eliminar tareas sin calificaciones.')) { return; }
       cambiarTarea(t, { p_a_papelera: !enPapelera }, enPapelera ? 'Tarea restaurada sin calificaciones anteriores.' : 'Tarea sin calificaciones enviada a la papelera.');
     }, enPapelera ? '' : 'boton-peligro'));
 
@@ -1836,6 +1837,7 @@
     var lista = S.verPapelera ? todas : activas;
     var sec = el('section', { clase: 'bloque bloque-tareas' }, [
       el('h2', { texto: '✏️ Tareas de la clase' }),
+      el('p', { clase: 'bloque-ayuda', texto: 'Las actividades de apreciación semanal se comparten con los salones del mismo grado, materia y profesor. Las notas y entregas son individuales.' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Tienes ' + S.mats.length + (S.mats.length === 1 ? ' estudiante' : ' estudiantes') + ' en este salón.' }),
       filtroSemanaUI(),
 
@@ -1876,7 +1878,7 @@
           var ninguno = boton('Quitar selección', function() { casillas.forEach(function(c) { c.checked = false; }); actualizarSeleccion(); });
           var borrar = boton('Eliminar seleccionados', async function() {
             var elegidos = juegos.filter(function(t) { return casillas.get(t.id).checked; }).flatMap(t=>t.etapas||[t]);
-            if (!elegidos.length || !window.confirm('¿Enviar ' + elegidos.length + ' juego(s) de esta clase a la papelera? Sus notas se borrarán y no se recuperarán al restaurarlos.')) return;
+            if (!elegidos.length || !window.confirm('¿Enviar ' + elegidos.length + ' juego(s) de esta clase a la papelera? Se quitarán de los salones vinculados. Los juegos con calificaciones están protegidos.')) return;
             var controles = Array.from(sec.querySelectorAll('button,input,select,textarea'));
             var previos = controles.map(function(c) { return c.disabled; });
             controles.forEach(function(c) { c.disabled = true; });
