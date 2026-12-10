@@ -23,6 +23,19 @@ function generarClaveTemporal() {
 const normalizarCedula = (c: string) => String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 const correoDe = (codigo: string) => codigo.toLowerCase().replace(/[^a-z0-9]/g, '') + '@' + DOMINIO;
 
+// Guarda la cédula cifrada (control de duplicados y «ver cédula» en Administración).
+// Si el estudiante ya tiene una guardada, no se cambia (reimportar no altera nada).
+// deno-lint-ignore no-explicit-any
+async function guardarCedulaPrivada(servicio: any, id: string, clave: string, soloSiFalta: boolean): Promise<string | null> {
+  if (clave.length < 6) return null;
+  if (soloSiFalta) {
+    const { data } = await servicio.from('portal2027_cedulas_privadas').select('estudiante_id').eq('estudiante_id', id).maybeSingle();
+    if (data) return null;
+  }
+  const { error } = await servicio.rpc('portal2027_guardar_cedula_privada', { p_id: id, p_cedula: clave });
+  return error ? error.message : null;
+}
+
 Deno.serve(async (req) => {
   const rechazo = comprobarSolicitudPortal(req);
   if (rechazo) return rechazo;
@@ -60,6 +73,8 @@ Deno.serve(async (req) => {
     // Se conserva "actualizado" para que el panel actual interprete la respuesta;
     // en este caso significa acceso ya vinculado, sin cambiar la contraseña.
     if (ficha.usuario_id) {
+      const ec0 = await guardarCedulaPrivada(servicio, ficha.id, clave, true);
+      if (ec0) { fallo('Acceso ya vinculado, pero no se guardó la cédula privada: ' + ec0); continue; }
       resultados.push({
         codigo,
         estado: 'actualizado',
@@ -85,6 +100,8 @@ Deno.serve(async (req) => {
     const { error: e2 } = await servicio.from('portal2027_roles_usuario')
       .upsert({ usuario_id: uid, rol: 'estudiante', asignado_por: usuario.id }, { onConflict: 'usuario_id,rol', ignoreDuplicates: true });
     if (e2) { fallo('Cuenta vinculada pero sin rol: ' + e2.message); continue; }
+    const e3 = await guardarCedulaPrivada(servicio, ficha.id, clave, false);
+    if (e3) { fallo('Cuenta creada pero no se guardó la cédula privada: ' + e3); continue; }
     resultados.push({ codigo, estado: 'creado',
       ...(usarTemporal ? { clave_temporal: claveIngreso } : {}),
     });
