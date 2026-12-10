@@ -5,8 +5,8 @@
   'use strict';
 
   var CONFIG = {
-    url: 'https://PROYECTO_SIMULACION.supabase.co',
-    clavePublicable: 'CLAVE_PUBLICABLE_SIMULACION'
+    url: 'https://gwxghgpsgvaletrqmwcn.supabase.co',
+    clavePublicable: 'PEGUE_AQUI_SU_CLAVE_sb_publishable'
   };
 
   var P = (window.portal2027 = window.portal2027 || {});
@@ -26,20 +26,26 @@
     return Date.parse(P.simulacion.fecha + 'T' + reloj + '-05:00');
   };
   P.cargarSimulacion = async function () {
-    var r = await P.db.from('portal2027_simulacion').select('fecha').eq('id',1).single();
-    if (r.error) throw r.error;
+    // Si la tabla aún no existe (0128 sin ejecutar) o falla, se usa la fecha real y NO se bloquea el ingreso.
+    var r;
+    try { r = await P.db.from('portal2027_simulacion').select('fecha').eq('id',1).single(); }
+    catch (e) { P.simulacion.fecha = null; return; }
+    if (r.error || !r.data) { P.simulacion.fecha = null; return; }
     P.simulacion.fecha = r.data.fecha;
     var b = document.getElementById('simulacion-aviso');
-    if (b) b.textContent = 'ENTORNO DE PRUEBAS · ' + (r.data.fecha || 'Fecha real') + ' · Sin datos reales';
+    if (b) {
+      if (r.data.fecha) { b.textContent = 'MODO DE SIMULACIÓN · fecha académica simulada: ' + r.data.fecha; b.hidden = false; }
+      else { b.hidden = true; }
+    }
   };
   function banner() {
     var b = document.createElement('p'); b.id = 'simulacion-aviso'; b.className = 'simulacion-aviso';
-    b.textContent = 'ENTORNO DE PRUEBAS · nunca introducir datos reales';
+    b.hidden = true; // solo se muestra cuando el administrador activa una fecha simulada
     document.body.prepend(b);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner); else banner();
-  if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(CONFIG.url) || CONFIG.url.includes('gwxghgpsgvaletrqmwcn') || CONFIG.clavePublicable === 'CLAVE_PUBLICABLE_SIMULACION') {
-    P.db = null; P.errorCarga = 'Configure un proyecto Supabase exclusivo de simulación.'; return;
+  if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(CONFIG.url) || /PEGUE_AQUI/.test(CONFIG.clavePublicable)) {
+    P.db = null; P.errorCarga = 'Falta configurar la clave publicable de Supabase en js/core/portal2027-conexion.js.'; return;
   }
   if (!window.supabase || typeof window.supabase.createClient !== 'function') {
     P.db = null;
@@ -51,8 +57,7 @@
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true,
-      storageKey: 'portal2027_simulacion_sesion'
+      detectSessionInUrl: true
     }
   });
 })();
