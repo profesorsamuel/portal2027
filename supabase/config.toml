@@ -2,7 +2,7 @@
 # Solo la busqueda de estudiantes es publica: la pantalla de entrada la llama
 # antes de iniciar sesion. Esta protegida por limite de intentos (consumirIntentoPortal)
 # y no devuelve contrasenas. Todas las demas exigen sesion (JWT) valida.
-project_id = "gwxghgpsgvaletrqmwcn"
+project_id = "PROYECTO_SIMULACION"
 
 [functions.portal2027-buscar-estudiante]
 verify_jwt = false
