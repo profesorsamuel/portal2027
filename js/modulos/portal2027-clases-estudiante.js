@@ -25,7 +25,7 @@
   // ---- Fechas: «vence mañana» se entiende mejor que una fecha suelta ----
   function diasHasta(iso) {
     var d = new Date(iso); if (isNaN(d.getTime())) { return null; }
-    var hoy = new Date(); hoy.setHours(0, 0, 0, 0); d.setHours(0, 0, 0, 0);
+    var hoy = P.fechaAcademica(); hoy.setHours(0, 0, 0, 0); d.setHours(0, 0, 0, 0);
     return Math.round((d.getTime() - hoy.getTime()) / 86400000);
   }
   function cuandoVence(iso) {
@@ -40,7 +40,7 @@
     if (!t.fecha_limite) { return { texto: 'Sin fecha límite', clase: 'plazo' }; }
     var cuando = C.fechaHora(t.fecha_limite);
     if (entregada) { return { texto: '📅 Fecha límite: ' + cuando, clase: 'plazo' }; }
-    if (new Date(t.fecha_limite).getTime() < Date.now()) {
+    if (new Date(t.fecha_limite).getTime() < P.instanteAcademico()) {
       return { texto: '⏰ Venció el ' + cuando + '. Si entregas ahora, quedará como tardía.', clase: 'plazo vencido' };
     }
     return { texto: '📅 Vence ' + cuandoVence(t.fecha_limite) + ' · ' + cuando, clase: 'plazo' + (diasHasta(t.fecha_limite) <= 1 ? ' urgente' : '') };
@@ -477,9 +477,9 @@
       resumen.hidden = todas.length === 0;
       if (!todas.length) { return; }
       if (!pend.length) { resumen.className = 'resumen-tareas resumen-ok'; resumen.textContent = '🎉 ¡Listo! No tienes tareas por entregar.'; return; }
-      var proximas = pend.filter(function (t) { return t.fecha_limite && new Date(t.fecha_limite).getTime() >= Date.now(); })
+      var proximas = pend.filter(function (t) { return t.fecha_limite && new Date(t.fecha_limite).getTime() >= P.instanteAcademico(); })
         .sort(function (x, y) { return new Date(x.fecha_limite) - new Date(y.fecha_limite); });
-      var vencidas = pend.filter(function (t) { return t.fecha_limite && new Date(t.fecha_limite).getTime() < Date.now(); }).length;
+      var vencidas = pend.filter(function (t) { return t.fecha_limite && new Date(t.fecha_limite).getTime() < P.instanteAcademico(); }).length;
       var texto = '📝 Tienes ' + plural(pend.length, 'tarea por entregar', 'tareas por entregar');
       if (proximas.length) { texto += ' · la próxima vence ' + cuandoVence(proximas[0].fecha_limite); }
       if (vencidas) { texto += ' · ' + plural(vencidas, 'ya venció', 'ya vencieron'); }

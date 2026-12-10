@@ -49,7 +49,7 @@
   }
   function fechaTexto(f) { if (!f || !/^\d{4}-\d{2}-\d{2}$/.test(String(f))) return 'Sin fecha'; var p = String(f).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function hoy() {
-    var d = new Date();
+    var d = P.fechaAcademica();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function sumarDia(f) {

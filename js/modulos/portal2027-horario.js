@@ -189,7 +189,7 @@
     else filaVacia(tb, 'Todavía no hay franjas. Use «Preparar el horario de 2027 con un clic» o agregue una franja.', 5);
   }
   function renderSemana() {
-    const g = $('semana-grid'), res = $('resumen-semana'), hoy = new Date().getDay(), cl = horario.filter((h) => h.tipo === 'clase');
+    const g = $('semana-grid'), res = $('resumen-semana'), hoy = P.fechaAcademica().getDay(), cl = horario.filter((h) => h.tipo === 'clase');
     if (!horario.length) {
       res.textContent = '';
       const vacio = el('p', { clase: 'dia-vacio', texto: 'Todavía no hay horario guardado. Baje a «Editar horario» y presione «Preparar mis clases».' });
@@ -357,7 +357,7 @@
     renderSesiones();
   }
   function renderSesiones() {
-    const f = $('filtro-sesiones').value, l = sesionesCalc.filter((s) => !f || s.asignacion_id === f), hoy = dateISO(new Date()), vis = l.slice(0, visibles);
+    const f = $('filtro-sesiones').value, l = sesionesCalc.filter((s) => !f || s.asignacion_id === f), hoy = dateISO(P.fechaAcademica()), vis = l.slice(0, visibles);
     const filas = []; let mes = '';
     for (const s of vis) {
       const fe = parseDate(s.fecha), m = fe.toLocaleDateString('es-PA', { month: 'long', year: 'numeric' });
@@ -387,6 +387,7 @@
       let ses = await query(db.auth.getUser());
       user = ses.user;
       if (!user) throw Error('Debe iniciar sesión');
+      await P.cargarSimulacion();
       let roles = await query(
         db
           .from('portal2027_roles_usuario')

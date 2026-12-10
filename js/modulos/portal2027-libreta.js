@@ -200,7 +200,7 @@
     return new Promise(function (resolver) {
       function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
       function sumar(texto, dias) { var p = texto.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + dias); return iso(d); }
-      var hoy = new Date(), lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - ((hoy.getDay() + 6) % 7));
+      var hoy = P.fechaAcademica(), lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - ((hoy.getDay() + 6) % 7));
       var dlg = document.createElement('dialog'); dlg.className = 'portal2027-semana';
       var h = document.createElement('h3'); h.textContent = 'Semana ' + numero;
       function campo(rotulo, valor) {

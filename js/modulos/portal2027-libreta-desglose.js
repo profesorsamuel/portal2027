@@ -156,7 +156,7 @@
   // Gancho de la semana activa: hoy cae entre el inicio y el fin de la semana (fechas que fija la Planificación).
   function semanaActiva(ev) {
     if (!ev.semana_inicio || !ev.semana_fin) { return false; }
-    var d = new Date(), h = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var d = P.fechaAcademica(), h = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     return h >= ev.semana_inicio && h <= ev.semana_fin;
   }
 
@@ -324,7 +324,7 @@
         ['Participación en clase', 'Pregunta', 'Tarea en salón', 'Tarea en casa'].forEach(function(tipo) {
           var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'desglose-agregar-btn'; btn.textContent = '+ ' + tipo; btn.disabled = bloqueado;
           btn.onclick = async function () {
-            var descripcion = await P.pedirTexto(tipo, 'Fecha y descripción de la actividad:', new Date().toLocaleDateString('en-CA'));
+            var descripcion = await P.pedirTexto(tipo, 'Fecha y descripción de la actividad:', P.fechaAcademica().toLocaleDateString('en-CA'));
             if (descripcion === null || descripcion.length > 120) return;
             btn.disabled = true;
             try {

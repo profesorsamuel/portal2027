@@ -91,7 +91,7 @@
     return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('es-PA', { weekday: 'short' });
   }
   function hoy() {
-    var d = new Date();
+    var d = P.fechaAcademica();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
