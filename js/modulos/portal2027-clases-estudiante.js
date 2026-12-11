@@ -580,15 +580,17 @@
                 hechas: grupo.hechas
               });
             });
+            // Ninguna sección se abre automáticamente: el estudiante decide qué ver.
             var guardada = pestanasElegidas.get(clavePestana);
-            var elegida = opciones.some(function (op) { return op.ambito === guardada; }) ? guardada :
-              (materiales.length ? 'materiales' : gruposTareas[0].pendientes ? 'salon' : gruposTareas[1].pendientes ? 'casa' : gruposTareas[0].lista.length ? 'salon' : 'casa');
+            var elegida = opciones.some(function (op) { return op.ambito === guardada; }) ? guardada : null;
             var pestanas = el('div', { clase: 'tareas-pestanas tareas-pestanas-semanales', role: 'group', 'aria-label': 'Contenido de la semana' });
             var paneles = el('div', { clase: 'tareas-paneles tareas-paneles-semanales' });
             function seleccionar(ambito) {
-              pestanasElegidas.set(clavePestana, ambito);
+              // Un segundo toque cierra la sección activa.
+              elegida = elegida === ambito ? null : ambito;
+              pestanasElegidas.set(clavePestana, elegida);
               opciones.forEach(function (opcion) {
-                var activa = opcion.ambito === ambito;
+                var activa = opcion.ambito === elegida;
                 if (opcion.boton) {
                   opcion.boton.setAttribute('aria-pressed', String(activa));
                 }
