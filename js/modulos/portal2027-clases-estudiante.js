@@ -544,6 +544,18 @@
           tareas.sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));});
           var cont = {casa:0,salon:0}; tareas.forEach(function(x){x._n=++cont[x.ambito === 'casa' ? 'casa' : 'salon'];});
           var pills = indicadores(contarTareas(tareas));
+          if (materiales.length) { pills.push(el('span', { clase: 'pill', texto: '📎 ' + materiales.length })); }
+          var bloque = el('details', { clase: 'clase-detalle' }, [
+            el('summary', null, [
+              el('span', { clase: 'clase-titulo' }, g.numero
+                ? [el('strong', { texto: 'Semana ' + g.numero }), g.tema ? el('span', { clase: 'clase-tema', texto: g.tema }) : null]
+                : [el('strong', { texto: 'Sin clase asignada' })]),
+              el('span', { clase: 'clase-pills' }, pills)
+            ])
+          ]);
+          if (materiales.length === 0 && tareas.length === 0) {
+            bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay materiales ni tareas.' }));
+          }
           if (materiales.length || tareas.length) {
             var clavePestana = JSON.stringify([sel.value, idx, id]);
             var gruposTareas = ['salon', 'casa'].map(function (ambito) {
