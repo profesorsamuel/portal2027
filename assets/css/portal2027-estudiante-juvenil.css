@@ -680,3 +680,11 @@ body[data-rol="estudiante"] .p27-pantalla-cuerpo .tabla-contenedor-rubrica { wid
   body[data-rol="estudiante"] .p27-pantalla-cuerpo > :is(.adjuntos-tarea,.entrega-hecha,.formulario-entrega,.lectura-desplegable-texto) { padding:8px; }
   body[data-rol="estudiante"] .p27-opcion { padding:10px; }
 }
+
+/* Menú principal por clases; las semanas se consultan en su propia pantalla. */
+body[data-rol="estudiante"] .p27-opcion-clase { background:#f0f7ff; border-left:4px solid #2563eb; }
+body[data-rol="estudiante"] .p27-opcion .clase-titulo { display:grid; gap:3px; min-width:0; text-align:left; }
+body[data-rol="estudiante"] .p27-opcion .clase-titulo::before { content:none !important; display:none !important; }
+body[data-rol="estudiante"] .p27-opcion .clase-titulo strong { font-size:1.12rem; color:#164569; }
+body[data-rol="estudiante"] .p27-opcion .clase-tema { white-space:normal; overflow:visible; text-overflow:clip; font-size:.9rem; color:#52677a; }
+body[data-rol="estudiante"] .p27-opcion .clase-resumen-derecha { display:grid; gap:5px; justify-items:start; }
