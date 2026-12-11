@@ -463,3 +463,8 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 /* Eliminación visible de imágenes, accesible también en móvil. */
 .pagina-clases .mat-foto-pie .mat-eliminar-visible { width: 100%; min-height: 36px; padding: 7px 4px; font-size: .8rem; border-radius: 8px; line-height: 1.25; }
 .pagina-clases .mat-eliminar-visible:disabled { opacity: .55; cursor: wait; }
+
+/* Acceso directo a las secciones de clase */
+.pagina-clases .tablero-clase-boton { touch-action: manipulation; width:100%; min-height:64px; }
+.pagina-clases .ventana-clase { min-width:0; width:100%; }
+.pagina-clases .ventana-clase-barra { scroll-margin-top: 8px; }
