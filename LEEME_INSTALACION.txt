@@ -1,0 +1,15 @@
+ACTUALIZACION: RÚBRICA LEGIBLE EN CELULAR
+
+Reemplace estos archivos en su proyecto:
+- assets/css/portal2027-estudiante-juvenil.css
+- js/modulos/portal2027-clases-comun.js
+- js/modulos/portal2027-clases-estudiante.js
+
+Qué cambia:
+1. La rúbrica del estudiante ya no se abre sola.
+2. Ahora aparece cerrada y solo se muestra al tocar "Ver rúbrica: qué se evaluará".
+3. En celular, la rúbrica se ve como tarjetas verticales legibles.
+4. Se mantiene el resaltado de "Tu nivel" cuando la tarea ya fue calificada.
+
+No requiere SQL.
+Después de subir los archivos, haga recarga fuerte del navegador (Ctrl + F5).
