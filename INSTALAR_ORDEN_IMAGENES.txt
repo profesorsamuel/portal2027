@@ -1,0 +1,4 @@
+1. En Supabase > SQL Editor > New query, pegue y ejecute supabase/migrations/0132_orden_materiales_estudiantes.sql completo. Requiere la migración 0131 previa. Si aparece error, no suba los archivos hasta resolverlo.
+2. Reemplace los archivos de js/, assets/ y pages/ en las mismas rutas de GitHub; también portal2027-clases.html de la raíz. No suba este TXT al portal si no lo desea.
+3. Recargue el portal docente y el estudiantil. Ordene una vez las imágenes existentes: el orden local anterior no se importa. Compruebe desde un estudiante y un salón relacionado.
+El orden se guarda en Supabase. La vista del estudiante lo obtiene al volver a abrir o recargar sus clases; no hay actualización en tiempo real de pestañas ya abiertas. Las imágenes ocultas no se publican. No se modifican tareas ni notas.
