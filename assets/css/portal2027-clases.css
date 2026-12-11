@@ -459,3 +459,7 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 .mat-orden-controles button { min-height:36px; }
 .mat-orden-controles button:disabled { opacity:.4; cursor:default; }
 .mat-orden-seccion { font-size:1rem; padding:.5rem; background:#edf4f8; border-radius:.4rem; margin:.8rem 0; }
+
+/* Eliminación visible de imágenes, accesible también en móvil. */
+.pagina-clases .mat-foto-pie .mat-eliminar-visible { width: 100%; min-height: 36px; padding: 7px 4px; font-size: .8rem; border-radius: 8px; line-height: 1.25; }
+.pagina-clases .mat-eliminar-visible:disabled { opacity: .55; cursor: wait; }
