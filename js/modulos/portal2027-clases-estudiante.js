@@ -544,64 +544,82 @@
           tareas.sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));});
           var cont = {casa:0,salon:0}; tareas.forEach(function(x){x._n=++cont[x.ambito === 'casa' ? 'casa' : 'salon'];});
           var pills = indicadores(contarTareas(tareas));
-          if (materiales.length) { pills.push(el('span', { clase: 'pill', texto: '📎 ' + materiales.length })); }
-          var bloque = el('details', { clase: 'clase-detalle' }, [
-            el('summary', null, [
-              el('span', { clase: 'clase-titulo' }, g.numero
-                ? [el('strong', { texto: 'Semana ' + g.numero }), g.tema ? el('span', { clase: 'clase-tema', texto: g.tema }) : null]
-                : [el('strong', { texto: 'Sin clase asignada' })]),
-              el('span', { clase: 'clase-pills' }, pills)
-            ])
-          ]);
-          if (materiales.length === 0 && tareas.length === 0) {
-            bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay materiales ni tareas.' }));
-          }
-          if (materiales.length) {
-            bloque.appendChild(el('h4', { clase: 'seccion-titulo', texto: '📎 Material de la semana' }));
-            recursos(materiales, aviso).forEach(function (n) { bloque.appendChild(n); });
-          }
-
-          if (tareas.length) {
+          if (materiales.length || tareas.length) {
             var clavePestana = JSON.stringify([sel.value, idx, id]);
             var gruposTareas = ['salon', 'casa'].map(function (ambito) {
               var lista = tareas.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === ambito; });
               return { ambito: ambito, lista: lista, pendientes: contarTareas(lista).pendientes, hechas: contarTareas(lista).hechas };
             });
-            var elegida = pestanasElegidas.get(clavePestana) ||
-              (gruposTareas[0].pendientes ? 'salon' : gruposTareas[1].pendientes ? 'casa' : gruposTareas[0].lista.length ? 'salon' : 'casa');
-            var pestanas = el('div', { clase: 'tareas-pestanas', role: 'group', 'aria-label': 'Tipo de tarea' });
-            var paneles = el('div', { clase: 'tareas-paneles' });
-            function seleccionar(ambito) {
-              pestanasElegidas.set(clavePestana, ambito);
-              gruposTareas.forEach(function (grupo) {
-                var activa = grupo.ambito === ambito;
-                grupo.boton.setAttribute('aria-pressed', String(activa));
-                grupo.panel.hidden = !activa;
+            var opciones = [];
+            {
+              opciones.push({
+                ambito: 'materiales',
+                nombre: 'Materiales',
+                resumen: materiales.length + ' material' + (materiales.length === 1 ? '' : 'es')
               });
             }
             gruposTareas.forEach(function (grupo) {
-              var nombre = grupo.ambito === 'casa' ? '🏠 En casa' : '🏫 En el salón';
-              var activa = grupo.ambito === elegida;
-              grupo.boton = el('button', { clase: 'tareas-pestana', type: 'button', 'aria-pressed': String(activa),
-                onclick: function () { seleccionar(grupo.ambito); } }, [
-                el('span', { texto: nombre }),
-                el('span', { clase: 'tareas-pestana-contador', texto: grupo.pendientes + ' pendientes · ' + grupo.hechas + ' hechas' })
+              opciones.push({
+                ambito: grupo.ambito,
+                nombre: grupo.ambito === 'casa' ? 'Tareas en casa' : 'Tareas en clase',
+                resumen: grupo.pendientes + ' pendientes · ' + grupo.hechas + ' hechas',
+                lista: grupo.lista,
+                pendientes: grupo.pendientes,
+                hechas: grupo.hechas
+              });
+            });
+            var guardada = pestanasElegidas.get(clavePestana);
+            var elegida = opciones.some(function (op) { return op.ambito === guardada; }) ? guardada :
+              (materiales.length ? 'materiales' : gruposTareas[0].pendientes ? 'salon' : gruposTareas[1].pendientes ? 'casa' : gruposTareas[0].lista.length ? 'salon' : 'casa');
+            var pestanas = el('div', { clase: 'tareas-pestanas tareas-pestanas-semanales', role: 'group', 'aria-label': 'Contenido de la semana' });
+            var paneles = el('div', { clase: 'tareas-paneles tareas-paneles-semanales' });
+            function seleccionar(ambito) {
+              pestanasElegidas.set(clavePestana, ambito);
+              opciones.forEach(function (opcion) {
+                var activa = opcion.ambito === ambito;
+                if (opcion.boton) {
+                  opcion.boton.setAttribute('aria-pressed', String(activa));
+                }
+                if (opcion.panel) { opcion.panel.hidden = !activa; }
+              });
+            }
+            opciones.forEach(function (opcion) {
+              var activa = opcion.ambito === elegida;
+              opcion.boton = el('button', {
+                clase: 'tareas-pestana tareas-pestana-' + opcion.ambito,
+                type: 'button',
+                'aria-pressed': String(activa),
+                onclick: function () { seleccionar(opcion.ambito); }
+              }, [
+                el('span', { clase: 'tareas-pestana-titulo', texto: opcion.nombre }),
+                el('span', { clase: 'tareas-pestana-contador', texto: opcion.resumen })
               ]);
-              grupo.panel = el('div', { clase: 'tareas-panel', hidden: !activa });
-              pestanas.appendChild(grupo.boton);
-              paneles.appendChild(grupo.panel);
+              opcion.panel = el('div', { clase: 'tareas-panel tareas-panel-' + opcion.ambito, hidden: !activa });
+              pestanas.appendChild(opcion.boton);
+              paneles.appendChild(opcion.panel);
+            });
+            var panelMateriales = opciones.find(function (op) { return op.ambito === 'materiales'; });
+            if (panelMateriales) {
+              panelMateriales.panel.appendChild(el('h4', { clase: 'seccion-titulo', texto: '📎 Material de la semana' }));
+              if (materiales.length) { recursos(materiales, aviso).forEach(function (n) { panelMateriales.panel.appendChild(n); }); } else { panelMateriales.panel.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay materiales en esta semana.' })); }
+            }
+            gruposTareas.forEach(function (grupo) {
+              var opcion = opciones.find(function (op) { return op.ambito === grupo.ambito; });
+              if (!opcion) { return; }
               function mostrarLista(destino, lista) {
                 if (lista.length) destino.appendChild(el('ul', { clase: 'lista-tareas' }, lista.map(function (t) { return tarjetaTarea(t, datos.matricula_id); })));
               }
               var porHacer = grupo.lista.filter(function (t) { return !t.entrega; });
               var entregadas = grupo.lista.filter(function (t) { return t.entrega && t.entrega.estado !== 'revisada'; });
               var revisadas = grupo.lista.filter(function (t) { return t.entrega && t.entrega.estado === 'revisada'; });
-              if (!grupo.lista.length) grupo.panel.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay tareas en esta pestaña.' }));
-              if (porHacer.length) grupo.panel.appendChild(el('h4',{clase:'seccion-titulo',texto:'Por realizar · '+porHacer.length}));
-              mostrarLista(grupo.panel, porHacer);
+              if (!grupo.lista.length) opcion.panel.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay tareas en esta pestaña.' }));
+              if (porHacer.length) {
+                opcion.panel.appendChild(el('h4', { clase: 'seccion-titulo titulo-tareas', texto: 'Por realizar · ' + porHacer.length }));
+                mostrarLista(opcion.panel, porHacer);
+              }
               if (entregadas.length) {
-                grupo.panel.appendChild(el('h4', { clase: 'seccion-titulo', texto: 'Entregadas · ' + entregadas.length }));
-                mostrarLista(grupo.panel, entregadas);
+                opcion.panel.appendChild(el('h4', { clase: 'seccion-titulo', texto: 'Entregadas · ' + entregadas.length }));
+                mostrarLista(opcion.panel, entregadas);
               }
               if (revisadas.length) {
                 var archivo = el('details', { clase: 'tarea-desplegable' }, [
@@ -610,7 +628,7 @@
                 var interior = el('div', { clase: 'tarea-contenido' });
                 mostrarLista(interior, revisadas);
                 archivo.appendChild(interior);
-                grupo.panel.appendChild(archivo);
+                opcion.panel.appendChild(archivo);
               }
             });
             bloque.appendChild(pestanas);
