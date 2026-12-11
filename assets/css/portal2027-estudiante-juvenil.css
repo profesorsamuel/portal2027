@@ -419,45 +419,114 @@ body[data-rol="estudiante"] .duelo-accion small { color: #475569; font-size: .78
 body[data-rol="estudiante"] .tarea-compacta > .duelo-revisada { background: #effaf5; border-left-color: #24845e; }
 body[data-rol="estudiante"] .duelo-revisada .duelo-nota { color: #166534; font-weight: 600; }
 
-/* Mis clases: jerarquía visual y controles cómodos en pantallas pequeñas. */
-body[data-rol="estudiante"] .clases-alumno-ux { min-width:0; overflow-wrap:anywhere; }
-.clases-alumno-ux *, .clases-alumno-ux *::before, .clases-alumno-ux *::after { box-sizing:border-box; }
-body[data-rol="estudiante"] .clases-alumno-ux .materia-cabecera { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
-body[data-rol="estudiante"] .clases-alumno-ux .clase-detalle > summary { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:56px; }
-.clases-alumno-ux .clase-resumen-derecha,.clases-alumno-ux .clase-titulo,.clases-alumno-ux .clase-pills { min-width:0;max-width:100%; }
-.clases-alumno-ux .clase-pills { display:flex;flex-wrap:wrap;gap:5px; }
-.clases-alumno-ux .pill { white-space:normal; font-size:.8rem; }
-.clases-alumno-ux .pill-pendiente { background:#fff0d4;color:#854600; }
-.clases-alumno-ux .pill-ok { background:#e0f5e8;color:#166534; }
-body[data-rol="estudiante"] .clases-alumno-ux .tarea-compacta > .tarea-compacta-detalle > summary { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px;min-height:54px;font-size:1rem; }
-body[data-rol="estudiante"] .clases-alumno-ux .duelo-tarjeta:not([open]) > :not(summary) { display:none; }
-.clases-alumno-ux .duelo-tarjeta > summary { cursor:pointer;list-style:none;min-height:48px; }
-.clases-alumno-ux .duelo-tarjeta > summary::-webkit-details-marker { display:none; }
-.clases-alumno-ux .duelo-tarjeta > summary::after { content:'▾'; color:#345b80; }
-.clases-alumno-ux .duelo-tarjeta[open] > summary::after { content:'▴'; }
-.clases-alumno-ux .tareas-pestana { min-height:60px;font-size:1rem; }
-.clases-alumno-ux .tareas-pestana-contador { font-size:.8rem;line-height:1.35; }
-.clases-alumno-ux :is(button,a.boton,summary,.selector-archivos) { touch-action:manipulation; }
-.clases-alumno-ux :is(button,a.boton,.selector-archivos) { min-height:44px;white-space:normal; }
-.clases-alumno-ux :is(input,textarea,select) { max-width:100%;font-size:16px; }
-@media(max-width:600px){
- body[data-rol="estudiante"] .clases-alumno-ux { padding:8px;width:100%;max-width:100%; }
- body[data-rol="estudiante"] .clases-alumno-ux .materia-tarjeta { border-radius:13px;margin-top:12px; }
- body[data-rol="estudiante"] .clases-alumno-ux .clase-detalle { margin:7px 4px;border-radius:10px; }
- body[data-rol="estudiante"] .clases-alumno-ux .clase-detalle > summary { grid-template-columns:minmax(0,1fr);padding:10px; }
- .clases-alumno-ux .clase-detalle > :not(summary) { margin-inline:5px; }
- .clases-alumno-ux .clase-resumen-derecha { text-align:left;align-items:flex-start; }
- .clases-alumno-ux .clases-barra { display:grid;grid-template-columns:minmax(0,1fr);gap:10px; }
- .clases-alumno-ux .selector-trimestre select { width:100%;min-height:44px; }
- .clases-alumno-ux .progreso-cifras { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px; }
- .clases-alumno-ux .progreso-cifras > span { padding:6px 3px;text-align:center;font-size:.78rem; }
- .clases-alumno-ux .progreso-cifras strong { display:block;font-size:1.35rem; }
- body[data-rol="estudiante"] .clases-alumno-ux .tarea-compacta > .tarea-compacta-detalle > summary { grid-template-columns:minmax(0,1fr);gap:5px; }
- .clases-alumno-ux .tarea-compacta .estado { justify-self:start;width:fit-content; }
- .clases-alumno-ux .tarea-contenido { padding:8px;min-width:0; }
- .clases-alumno-ux .tarea-tarjeta { min-width:0; }
- .clases-alumno-ux .tarea-cabecera { flex-wrap:wrap;gap:6px; }
- .clases-alumno-ux .tarea-titulo { font-size:1rem;white-space:normal; }
- .clases-alumno-ux .tarea-tarjeta a.boton,.clases-alumno-ux .boton-entregar { width:100%; }
- .clases-alumno-ux .mosaico { grid-template-columns:repeat(2,minmax(0,1fr)); }
+
+/* Rúbrica legible en celular: se abre al tocar y se muestra como tarjetas, no como tabla aplastada. */
+body[data-rol="estudiante"] .evaluacion-tarea { gap: .65rem; }
+body[data-rol="estudiante"] .mi-nota-tarea { font-size: 1rem; line-height: 1.45; }
+body[data-rol="estudiante"] .mi-nivel-detalle { line-height: 1.55; }
+body[data-rol="estudiante"] .que-se-evaluara {
+  padding: .65rem .8rem;
+  border: 2px dashed #0f766e;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f2fbfa 0%, #ffffff 100%);
+}
+body[data-rol="estudiante"] .que-se-evaluara > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #134e4a;
+}
+body[data-rol="estudiante"] .que-se-evaluara > summary::-webkit-details-marker { display: none; }
+body[data-rol="estudiante"] .que-se-evaluara > summary::after {
+  content: '▾';
+  flex: 0 0 auto;
+  font-size: 1rem;
+  color: #0f766e;
+  transition: transform .2s ease;
+}
+body[data-rol="estudiante"] .que-se-evaluara[open] > summary::after { transform: rotate(180deg); }
+body[data-rol="estudiante"] .que-se-evaluara .tabla-contenedor-rubrica {
+  margin-top: .7rem;
+  border: 1px solid #d7ece8;
+  border-radius: 14px;
+  background: #fff;
+}
+body[data-rol="estudiante"] .tabla-rubrica .rubrica-descripcion { line-height: 1.6; }
+body[data-rol="estudiante"] .tabla-rubrica .rubrica-nota { font-weight: 800; }
+@media (max-width: 680px) {
+  body[data-rol="estudiante"] .que-se-evaluara { padding: .7rem; }
+  body[data-rol="estudiante"] .que-se-evaluara > summary { font-size: .98rem; }
+  body[data-rol="estudiante"] .tabla-contenedor-rubrica { overflow: visible; border: 0; background: transparent; }
+  body[data-rol="estudiante"] .tabla-rubrica,
+  body[data-rol="estudiante"] .tabla-rubrica tbody,
+  body[data-rol="estudiante"] .tabla-rubrica tr,
+  body[data-rol="estudiante"] .tabla-rubrica td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  body[data-rol="estudiante"] .tabla-rubrica thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  body[data-rol="estudiante"] .tabla-rubrica tbody { display: grid; gap: .85rem; }
+  body[data-rol="estudiante"] .tabla-rubrica tr {
+    border: 1px solid #d9e7ef;
+    border-left: 5px solid #1d4ed8;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .05);
+  }
+  body[data-rol="estudiante"] .tabla-rubrica .rubrica-fila-actual {
+    border-left-color: #d97706;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, .18);
+  }
+  body[data-rol="estudiante"] .tabla-rubrica td {
+    padding: .72rem .82rem;
+    border: 0;
+    border-top: 1px solid #e8eef5;
+    font-size: .98rem;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    background: #fff;
+  }
+  body[data-rol="estudiante"] .tabla-rubrica tr > td:first-child { border-top: 0; }
+  body[data-rol="estudiante"] .tabla-rubrica td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: .3rem;
+    font-size: .74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #0f4c5c;
+  }
+  body[data-rol="estudiante"] .tabla-rubrica .rubrica-nota {
+    font-size: 1.12rem;
+    color: #0f172a;
+  }
+  body[data-rol="estudiante"] .tabla-rubrica .rubrica-nivel-nombre {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  body[data-rol="estudiante"] .tabla-rubrica .rubrica-tu-nivel {
+    display: inline-flex;
+    margin-left: .45rem;
+    margin-top: .25rem;
+    vertical-align: middle;
+  }
 }
