@@ -86,6 +86,24 @@
   C.urlSegura = function(valor) { try { var u = new URL(valor); return /^https?:$/.test(u.protocol) ? u.href : null; } catch(e) { return null; } };
   C.enlace = function(valor, titulo) { var url = C.urlSegura(valor); return url ? P.el('a', { clase: 'boton boton-secundario boton-chico', href: url, target: '_blank', rel: 'noopener noreferrer', texto: titulo || 'Abrir enlace' }) : null; };
 
+  // Orden único para la cuadrícula docente y la galería del estudiante.
+  C.tituloFoto = function(m) { return String(m.titulo || m.archivo_nombre || 'Foto').replace(/\.(jpe?g|png)$/i, '').trim(); };
+  C.grupoFoto = function(m) { return C.tituloFoto(m).replace(/\s*\d+\s*$/, '').trim() || 'Fotos'; };
+  C.estadoFoto = function(m) { return m.eliminado_en ? 2 : m.publicado === false ? 1 : 0; };
+  C.ordenarFotos = function(lista) {
+    var min = new Map();
+    function rango(m) { return m.orden_presentacion == null ? Infinity : Number(m.orden_presentacion); }
+    function clave(m) { return C.estadoFoto(m) + ':' + C.grupoFoto(m); }
+    function natural(a,b) { return a.localeCompare(b,'es',{numeric:true,sensitivity:'base'}); }
+    lista.forEach(function(m) { var k=clave(m); min.set(k,Math.min(min.has(k)?min.get(k):Infinity,rango(m))); });
+    return lista.slice().sort(function(a,b) {
+      var ga=C.grupoFoto(a), gb=C.grupoFoto(b);
+      return C.estadoFoto(a)-C.estadoFoto(b) || min.get(clave(a))-min.get(clave(b)) ||
+        Number(/^clase\b/i.test(gb))-Number(/^clase\b/i.test(ga)) || natural(ga,gb) || ga.localeCompare(gb) ||
+        rango(a)-rango(b) || natural(C.tituloFoto(a),C.tituloFoto(b)) || String(a.material_compartido||a.id).localeCompare(String(b.material_compartido||b.id));
+    });
+  };
+
   C.visorImagenes = function(materiales, inicial, bucket) {
     bucket = bucket || C.BUCKET_MATERIALES;
     var fotos = materiales.filter(function(m) { return m.archivo_ruta && /\.(jpe?g|png)$/i.test(m.archivo_nombre || '') && !m.eliminado_en; });

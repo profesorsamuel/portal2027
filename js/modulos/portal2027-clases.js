@@ -445,55 +445,31 @@
 
   /* ---------- ayudas de materiales (fila y foto) ---------- */
   function esFoto(m) { return !!m.archivo_ruta && /\.(jpe?g|png)$/i.test(m.archivo_nombre || ''); }
-  function fotosDeLaClase(m) { return ordenarFotos(S.materiales.filter(function (x) { return (x.clase_id || null) === (m.clase_id || null) && !x.eliminado_en; })); }
-  // Agrupa fotos por su título sin el número final («Confiable Verificable 3» → «Confiable Verificable»).
-  // Primero los grupos que empiezan con «clase»; después las explicaciones. Dentro de cada grupo, por número.
-  function tituloFoto(m) { return String(m.titulo || m.archivo_nombre || 'Foto').replace(/\.(jpe?g|png)$/i, '').trim(); }
-  function grupoFoto(m) { return tituloFoto(m).replace(/\s*\d+\s*$/, '').trim() || 'Fotos'; }
-  function esGrupoClase(g) { return /^clase\b/i.test(g); }
-  function compararNatural(a, b) { return a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }); }
-  // Orden de temas por asignación, trimestre y clase, conservado en este navegador.
-  var ordenMemoria = Object.create(null);
-  function claveOrden() { return 'portal2027:orden-fotos:v1:' + S.asig.id + ':' + S.trimestreId + ':' + S.claseId; }
-  function leerOrden() {
-    var k = claveOrden();
-    if (ordenMemoria[k]) return ordenMemoria[k];
-    try { var v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
-  }
-  var ordenImagenMemoria = Object.create(null);
-  function claveOrdenImagen(g) { return claveOrden() + ':imagenes:' + g.estado + ':' + g.nombre; }
-  function leerOrdenImagen(g) {
-    var k = claveOrdenImagen(g);
-    if (ordenImagenMemoria[k]) return ordenImagenMemoria[k];
-    try { var v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+  function fotosDeLaClase(m) { return ordenarFotos(S.materiales.filter(function (x) { return esFoto(x) && (x.clase_id || null) === (m.clase_id || null) && !x.eliminado_en; })); }
+  function grupoFoto(m) { return C.grupoFoto(m); }
+  function ordenarFotos(lista) { return C.ordenarFotos(lista); }
+  var guardandoOrden = false;
+  function gruposActuales() { return gruposDeFotos(S.materiales.filter(function(m) { return esFoto(m) && !m.eliminado_en && (m.clase_id||null) === S.claseId; })); }
+  async function persistirOrden(grupos) {
+    if (guardandoOrden) return;
+    guardandoOrden = true;
+    var y=window.scrollY;
+    try {
+      await accion('Guardando orden…', 'Orden guardado para los estudiantes y salones relacionados.', async function() {
+        var ids = grupos.flatMap(function(g) { return g.fotos.map(function(m) { return m.id; }); });
+        var r = await db.rpc('portal2027_ordenar_materiales', {p_asignacion:S.asig.id,p_trimestre:S.trimestreId,p_clase:S.claseId,p_ids:ids});
+        if (r.error) throw r.error;
+      });
+      window.scrollTo(0,y);
+    } finally { guardandoOrden=false; }
   }
   function guardarOrdenImagen(g, origen, destino) {
-    var ids = g.fotos.map(function(m) { return m.id; });
-    if (origen === destino || origen < 0 || destino < 0 || origen >= ids.length || destino >= ids.length) return;
-    ids.splice(destino, 0, ids.splice(origen, 1)[0]);
-    var k = claveOrdenImagen(g), ok = true;
-    ordenImagenMemoria[k] = ids;
-    try { localStorage.setItem(k, JSON.stringify(ids)); } catch (_) { ok = false; }
-    var y = window.scrollY;
-    dibujar(); window.scrollTo(0, y);
-    aviso(ok ? 'Orden de imágenes guardado en este navegador.' : 'Orden temporal: el navegador no permitió guardarlo.', ok ? 'ok' : 'info');
-  }
-  function ordenarFotos(lista) {
-    var orden = leerOrden();
-    function rango(g) { var i = orden.indexOf(g); return i < 0 ? Infinity : i; }
-    function estadoFoto(m) { return m.eliminado_en ? 2 : m.publicado ? 0 : 1; }
-    var cache = Object.create(null);
-    function rangoImagen(m, nombre) {
-      var g = { estado: estadoFoto(m), nombre: nombre }, k = claveOrdenImagen(g);
-      if (!cache[k]) cache[k] = leerOrdenImagen(g);
-      var i = cache[k].indexOf(m.id); return i < 0 ? Infinity : i;
-    }
-    return lista.slice().sort(function (a, b) {
-      var ga = grupoFoto(a), gb = grupoFoto(b);
-      return estadoFoto(a) - estadoFoto(b) || (rango(ga) - rango(gb)) ||
-        (Number(esGrupoClase(gb)) - Number(esGrupoClase(ga))) || compararNatural(ga, gb) ||
-        ga.localeCompare(gb) || (rangoImagen(a, ga) - rangoImagen(b, gb)) || compararNatural(tituloFoto(a), tituloFoto(b));
-    });
+    if (guardandoOrden || origen === destino || origen < 0 || destino < 0 || origen >= g.fotos.length || destino >= g.fotos.length) return;
+    var grupos=gruposActuales();
+    var actual=grupos.find(function(x) {return x.estado===g.estado && x.nombre===g.nombre;});
+    if (!actual || actual.fotos[origen].id!==g.fotos[origen].id) return;
+    actual.fotos.splice(destino,0,actual.fotos.splice(origen,1)[0]);
+    persistirOrden(grupos);
   }
   function gruposDeFotos(fotos) {
     var grupos = [];
@@ -506,16 +482,12 @@
     return grupos;
   }
   function moverGrupoFotos(nombre, paso, grupos) {
-    var nombres = grupos.map(function(g) { return g.nombre; });
-    var i = nombres.indexOf(nombre), j = i + paso;
-    if (i < 0 || j < 0 || j >= nombres.length) return;
-    nombres[i] = nombres[j]; nombres[j] = nombre;
-    var orden = leerOrden().filter(function(g) { return nombres.indexOf(g) < 0; }).concat(nombres);
-    var k = claveOrden(); ordenMemoria[k] = orden;
-    var persistido = true;
-    try { localStorage.setItem(k, JSON.stringify(orden)); } catch (_) { persistido = false; }
-    dibujar();
-    aviso(persistido ? 'Orden guardado en este navegador.' : 'Orden cambiado temporalmente; el navegador no permitió guardarlo.', persistido ? 'ok' : 'info');
+    if (guardandoOrden || !grupos.length) return;
+    var todos=gruposActuales(), estado=grupos[0].estado;
+    var i=todos.findIndex(function(g){return g.estado===estado && g.nombre===nombre;}), j=i+paso;
+    if(i<0 || j<0 || j>=todos.length || todos[j].estado!==estado) return;
+    var aux=todos[i]; todos[i]=todos[j]; todos[j]=aux;
+    persistirOrden(todos);
   }
   async function abrirMaterial(m) {
     try { await C.abrir(C.BUCKET_MATERIALES, m.archivo_ruta); } catch (e) { aviso('No se pudo abrir el archivo. ' + C.textoError(e), 'error'); }
@@ -611,7 +583,7 @@
     var fotos = lista.filter(esFoto);
     var otros = lista.filter(function (m) { return !esFoto(m); });
     var grupos = gruposDeFotos(fotos);
-    var partes = [el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: 'Arrastre el control ⠿ de cada imagen con el ratón o el dedo, o use las flechas. Las visibles aparecen primero. El orden de presentación se guarda en este navegador.' })];
+    var partes = [el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: 'Arrastre el control ⠿ de cada imagen con el ratón o el dedo, o use las flechas. Las visibles aparecen primero. El orden se guarda para todos los estudiantes y salones relacionados.' })];
     ['✓ Imágenes visibles', 'Temas por presentar', 'Papelera'].forEach(function(titulo, estado) {
       var filas = grupos.filter(function(g) { return g.estado === estado; });
       if (!filas.length) return;

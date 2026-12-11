@@ -111,7 +111,7 @@
 
   // Fotos arriba (mosaico) y el resto como filas. Devuelve una lista de nodos.
   function recursos(lista, aviso) {
-    var fotos = lista.filter(esFoto);
+    var fotos = C.ordenarFotos(lista.filter(esFoto));
     var otros = lista.filter(function (x) { return !esFoto(x); });
     fotos.forEach(function (x) { if (x.enlace) { otros.push({ titulo: x.titulo, enlace: x.enlace, tipo: 'enlace' }); } });
     var salida = [];
