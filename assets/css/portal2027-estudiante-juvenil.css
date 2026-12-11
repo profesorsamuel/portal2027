@@ -589,3 +589,60 @@ body[data-rol="estudiante"] .archivo-descripcion { font-size:.85rem; }
  body[data-rol="estudiante"] .clases-alumno-ux .que-se-evaluara { min-width:0; padding:6px; }
  body[data-rol="estudiante"] .que-se-evaluara .tabla-contenedor-rubrica { border:0; background:transparent; overflow:visible; }
 }
+
+/* Semana con botones: Materiales, En el salón y En casa. */
+body[data-rol="estudiante"] .tareas-pestanas-semanales {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+  margin-top: .95rem;
+  margin-bottom: .85rem;
+}
+body[data-rol="estudiante"] .tareas-pestanas-semanales .tareas-pestana {
+  min-height: 62px;
+  padding: .7rem .45rem;
+  border-radius: 14px;
+  align-items: center;
+  text-align: center;
+}
+body[data-rol="estudiante"] .tareas-pestanas-semanales .tareas-pestana-titulo {
+  font-size: .96rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+body[data-rol="estudiante"] .tareas-pestanas-semanales .tareas-pestana-contador {
+  font-size: .76rem;
+  line-height: 1.25;
+}
+body[data-rol="estudiante"] .tareas-pestanas-semanales .tareas-pestana-materiales[aria-pressed="true"] {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #075985;
+  box-shadow: inset 0 -3px #0284c7;
+}
+body[data-rol="estudiante"] .tareas-pestanas-semanales .tareas-pestana-salon[aria-pressed="true"] {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1e40af;
+  box-shadow: inset 0 -3px #2563eb;
+}
+body[data-rol="estudiante"] .tareas-pestanas-semanales .tareas-pestana-casa[aria-pressed="true"] {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+  box-shadow: inset 0 -3px #d97706;
+}
+body[data-rol="estudiante"] .tareas-paneles-semanales > .tareas-panel { min-width: 0; }
+body[data-rol="estudiante"] .tareas-panel-materiales .seccion-titulo { margin-top: 0; }
+@media (max-width: 640px) {
+  body[data-rol="estudiante"] .tareas-pestanas-semanales {
+    grid-template-columns: 1fr;
+    gap: .45rem;
+  }
+  body[data-rol="estudiante"] .tareas-pestanas-semanales .tareas-pestana {
+    min-height: 54px;
+    padding: .7rem;
+  }
+  body[data-rol="estudiante"] .tareas-pestanas-semanales .tareas-pestana-contador {
+    font-size: .8rem;
+  }
+}
