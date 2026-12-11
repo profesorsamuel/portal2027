@@ -362,14 +362,14 @@
   // Tabla simple «Nota · Nivel · Qué se revisará»; marca con «Tu nivel» la fila donde quedó el estudiante.
   C.tablaRubricaEstudiante = function (niveles, indiceActual) {
     var el = P.el;
-    return el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-datos tabla-rubrica' }, [
+    return el('div', { clase: 'tabla-contenedor tabla-contenedor-rubrica' }, [el('table', { clase: 'tabla-datos tabla-rubrica' }, [
       el('thead', null, [el('tr', null, ['Nota', 'Nivel', 'Qué se revisará'].map(function (h) { return el('th', { scope: 'col', texto: h }); }))]),
       el('tbody', null, niveles.map(function (n, i) {
         var es = i === indiceActual;
         return el('tr', { clase: es ? 'rubrica-fila-actual' : null }, [
-          el('td', { clase: 'rubrica-nota', texto: n.nota }),
-          el('td', { clase: 'rubrica-nivel-nombre' }, [n.nombre, es ? el('span', { clase: 'rubrica-tu-nivel', texto: 'Tu nivel' }) : null]),
-          el('td', { texto: n.descripcion })
+          el('td', { clase: 'rubrica-nota', 'data-label': 'Nota', texto: n.nota }),
+          el('td', { clase: 'rubrica-nivel-nombre', 'data-label': 'Nivel' }, [n.nombre, es ? el('span', { clase: 'rubrica-tu-nivel', texto: 'Tu nivel' }) : null]),
+          el('td', { clase: 'rubrica-descripcion', 'data-label': 'Qué se revisará', texto: n.descripcion })
         ]);
       }))
     ])]);
