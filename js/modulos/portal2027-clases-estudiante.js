@@ -588,9 +588,9 @@
           } else cuerpo.appendChild(n);
         });
       }
-      function semana(d,destino,id,materia) {
+      function semana(d,destino,id,materia,padre) {
         var cab=resumenDe(d), titulo=cab.querySelector('.clase-titulo').textContent.trim();
-        var cuerpo=crear(id,'inicio',titulo,materia);
+        var cuerpo=crear(id,padre,titulo,materia);
         enlace(destino,id,titulo,null,hijos(cab));
         var pest=d.querySelector('.tareas-pestanas-semanales'), paneles=d.querySelector('.tareas-paneles-semanales');
         if(!pest || !paneles) {hijos(d).filter(function(x){return x!==cab;}).forEach(function(x){cuerpo.appendChild(x);});return;}
@@ -611,10 +611,11 @@
         hijos(m).forEach(function(d,di){
           if(!d.matches('.clase-detalle')) return;
           if(d.matches('.clase-bloque')) {
-            var encabezado=d.firstElementChild;
-            grupo.appendChild(el('div',{clase:'p27-bloque-titulo'},hijos(encabezado)));
-            hijos(d).filter(function(x){return x.matches('.clase-detalle');}).forEach(function(w,wi){semana(w,grupo,'m'+mi+'/s'+(w.dataset.semana || di+'-'+wi),nombre);});
-          } else semana(d,grupo,'m'+mi+'/s'+(d.dataset.semana || di),nombre);
+            var encabezado=d.firstElementChild, titulo=encabezado.querySelector('strong').textContent;
+            var cid='m'+mi+'/c'+di, cuerpoClase=crear(cid,'inicio',titulo,nombre);
+            enlace(grupo,cid,titulo,null,hijos(encabezado)).classList.add('p27-opcion-clase');
+            hijos(d).filter(function(x){return x.matches('.clase-detalle');}).forEach(function(w,wi){semana(w,cuerpoClase,cid+'/s'+(w.dataset.semana || wi),titulo,cid);});
+          } else semana(d,grupo,'m'+mi+'/s'+(d.dataset.semana || di),nombre,'inicio');
         }); m.remove();
       });
       while(!pantallas.has(anterior) && anterior.indexOf('/')>=0) anterior=anterior.slice(0,anterior.lastIndexOf('/'));
