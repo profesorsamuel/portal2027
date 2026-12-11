@@ -468,3 +468,12 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 .pagina-clases .tablero-clase-boton { touch-action: manipulation; width:100%; min-height:64px; }
 .pagina-clases .ventana-clase { min-width:0; width:100%; }
 .pagina-clases .ventana-clase-barra { scroll-margin-top: 8px; }
+
+/* Reordenar imágenes de una clase con puntero táctil o ratón. */
+.mat-orden-imagen { display:flex; gap:4px; align-items:center; }
+.mat-orden-imagen button { min-height:44px; min-width:40px; border:1px solid #a5c8d9; border-radius:7px; background:#fff; color:#174764; font:inherit; font-size:.82rem; font-weight:700; }
+.mat-orden-imagen button:disabled { opacity:.35; }
+.mat-orden-imagen .mat-arrastrar-foto { flex:1; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
+.mat-arrastrar-foto:active { cursor:grabbing; }
+.bloque-materiales .mat-foto.mat-arrastrando { opacity:.45; outline:2px dashed #176caa; }
+.bloque-materiales .mat-foto.mat-destino { outline:3px solid #176caa; outline-offset:2px; background:#e1f0ff; }
