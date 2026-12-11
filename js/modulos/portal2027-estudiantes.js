@@ -1086,8 +1086,7 @@
           } });
           return el('tr', null, [
             el('td', { clase: 'codigo-estudiante', title: e.codigo, texto: e.codigo }), el('td', { texto: nombreEst(e) }),
-        el('td', null, [contactoDirecto(e.telefono_estudiante)]),
-        el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), contactoDirecto(e.telefono_acudiente)]), el('td', { texto: textoSexo(e.sexo) }),
+            el('td', { texto: textoSexo(e.sexo) || 'Sin especificar' }),
             el('td', { texto: m.salon ? m.salon.nombre : '' }), el('td', { texto: m.estado }),
             el('td', null, [el('div', { texto: e.correo_estudiante || 'Sin correo' }), contactoDirecto(e.telefono_estudiante)]),
             el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), contactoDirecto(e.telefono_acudiente)]),
@@ -1096,7 +1095,7 @@
             el('td', null, [el('div', { clase: 'cabecera-acciones' }, [editar, ver, invitar, el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'Eliminar',onclick:async function(){if(!await P.confirmar('Eliminar estudiante','Eliminar definitivamente a '+nombreEst(e)+' y sus datos académicos asociados de todos los años. Esta acción no se puede deshacer.','Eliminar'))return;try{await consultar(db.from('portal2027_estudiantes').delete().eq('id',e.id).select('id').single());delete cacheCedulas[e.id];await cargarBase();await dibujarLista();aviso.mostrar('Estudiante eliminado.','ok');}catch(err){aviso.mostrar('No se pudo eliminar: '+err.message,'error');}}})])])
           ]);
         });
-        cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cédula', 'Cuenta', ''], filas,
+        cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cédula', 'Cuenta', 'Acciones'], filas,
           anios.length ? (q ? 'No hay coincidencias en este salón.' : 'No hay estudiantes matriculados en el salón ' + salonElegido + ' para este año.') : 'Primero cree un año lectivo.', true));
 
       }
