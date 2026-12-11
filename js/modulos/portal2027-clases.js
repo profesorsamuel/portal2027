@@ -460,15 +460,39 @@
     if (ordenMemoria[k]) return ordenMemoria[k];
     try { var v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
   }
+  var ordenImagenMemoria = Object.create(null);
+  function claveOrdenImagen(g) { return claveOrden() + ':imagenes:' + g.estado + ':' + g.nombre; }
+  function leerOrdenImagen(g) {
+    var k = claveOrdenImagen(g);
+    if (ordenImagenMemoria[k]) return ordenImagenMemoria[k];
+    try { var v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+  }
+  function guardarOrdenImagen(g, origen, destino) {
+    var ids = g.fotos.map(function(m) { return m.id; });
+    if (origen === destino || origen < 0 || destino < 0 || origen >= ids.length || destino >= ids.length) return;
+    ids.splice(destino, 0, ids.splice(origen, 1)[0]);
+    var k = claveOrdenImagen(g), ok = true;
+    ordenImagenMemoria[k] = ids;
+    try { localStorage.setItem(k, JSON.stringify(ids)); } catch (_) { ok = false; }
+    var y = window.scrollY;
+    dibujar(); window.scrollTo(0, y);
+    aviso(ok ? 'Orden de imágenes guardado en este navegador.' : 'Orden temporal: el navegador no permitió guardarlo.', ok ? 'ok' : 'info');
+  }
   function ordenarFotos(lista) {
     var orden = leerOrden();
     function rango(g) { var i = orden.indexOf(g); return i < 0 ? Infinity : i; }
     function estadoFoto(m) { return m.eliminado_en ? 2 : m.publicado ? 0 : 1; }
+    var cache = Object.create(null);
+    function rangoImagen(m, nombre) {
+      var g = { estado: estadoFoto(m), nombre: nombre }, k = claveOrdenImagen(g);
+      if (!cache[k]) cache[k] = leerOrdenImagen(g);
+      var i = cache[k].indexOf(m.id); return i < 0 ? Infinity : i;
+    }
     return lista.slice().sort(function (a, b) {
       var ga = grupoFoto(a), gb = grupoFoto(b);
       return estadoFoto(a) - estadoFoto(b) || (rango(ga) - rango(gb)) ||
         (Number(esGrupoClase(gb)) - Number(esGrupoClase(ga))) || compararNatural(ga, gb) ||
-        ga.localeCompare(gb) || compararNatural(tituloFoto(a), tituloFoto(b));
+        ga.localeCompare(gb) || (rangoImagen(a, ga) - rangoImagen(b, gb)) || compararNatural(tituloFoto(a), tituloFoto(b));
     });
   }
   function gruposDeFotos(fotos) {
@@ -515,7 +539,46 @@
   }
 
   // Foto en cuadrícula compacta: miniatura que abre la presentación, ✕ para quitarla y acciones mínimas.
-  function tarjetaFoto(m) {
+  // Pointer Events: mismo control para ratón, dedo y lápiz. Solo el asa captura el gesto.
+  function asaOrdenFoto(g, i) {
+    var asa = el('button', { type: 'button', clase: 'mat-arrastrar-foto', texto: '⠿ ' + (i+1) + ' · Arrastrar', 'aria-label': 'Mover imagen ' + (i+1) + '. Use las flechas del teclado o arrastre.' });
+    asa.addEventListener('keydown', function(e) {
+      var paso = ({ArrowLeft:-1, ArrowUp:-1, ArrowRight:1, ArrowDown:1})[e.key];
+      if (!paso) return; e.preventDefault(); guardarOrdenImagen(g, i, i+paso);
+    });
+    asa.addEventListener('pointerdown', function(e) {
+      if (!e.isPrimary || e.button !== 0) return;
+      e.preventDefault();
+      var tarjeta = asa.closest('.mat-foto'), lista = tarjeta.parentElement;
+      var tarjetas = Array.from(lista.children), destino = -1, id = e.pointerId, frame = 0, x = e.clientX, y = e.clientY;
+      asa.setPointerCapture(id); tarjeta.classList.add('mat-arrastrando');
+      function marcar() {
+        tarjetas.forEach(function(t) { t.classList.remove('mat-destino'); });
+        var t = document.elementFromPoint(x,y); t = t && t.closest('.mat-foto');
+        destino = tarjetas.indexOf(t);
+        if (destino >= 0 && destino !== i) tarjetas[destino].classList.add('mat-destino');
+      }
+      function desplazar() {
+        var dy = y < 65 ? -12 : y > window.innerHeight-65 ? 12 : 0;
+        if (dy) { window.scrollBy(0,dy); marcar(); }
+        frame = requestAnimationFrame(desplazar);
+      }
+      function mover(ev) { if (ev.pointerId !== id) return; x=ev.clientX; y=ev.clientY; marcar(); }
+      function terminar(ev) {
+        if (ev.pointerId !== id) return;
+        if (ev.type === 'pointerup') mover(ev);
+        cancelAnimationFrame(frame);
+        asa.removeEventListener('pointermove', mover); asa.removeEventListener('pointerup', terminar); asa.removeEventListener('pointercancel', terminar); asa.removeEventListener('lostpointercapture', terminar);
+        tarjeta.classList.remove('mat-arrastrando'); tarjetas.forEach(function(t) { t.classList.remove('mat-destino'); });
+        if (asa.hasPointerCapture(id)) asa.releasePointerCapture(id);
+        if (ev.type === 'pointerup') guardarOrdenImagen(g, i, destino);
+      }
+      asa.addEventListener('pointermove', mover); asa.addEventListener('pointerup', terminar); asa.addEventListener('pointercancel', terminar); asa.addEventListener('lostpointercapture', terminar);
+      frame = requestAnimationFrame(desplazar);
+    });
+    return asa;
+  }
+  function tarjetaFoto(m, g, i) {
     var enPapelera = !!m.eliminado_en;
     var miniatura = C.miniatura(m);
     var marco = enPapelera
@@ -533,6 +596,9 @@
       pie.push(menuUX('⋯ Más opciones', [boton('Abrir archivo', function () { abrirMaterial(m); }), campo('Mover a clase', selectorMover(m, 'material'))]));
     }
     return el('li', { clase: 'mat-foto' + (enPapelera ? ' mat-foto-papelera' : '') }, [
+      !enPapelera && g && g.fotos.length > 1 ? el('div', { clase: 'mat-orden-imagen' }, [asaOrdenFoto(g, i),
+        el('button', { type: 'button', texto: '←', title: 'Mover antes', 'aria-label': 'Mover imagen antes', disabled: i === 0, onclick: function() { guardarOrdenImagen(g, i, i-1); } }),
+        el('button', { type: 'button', texto: '→', title: 'Mover después', 'aria-label': 'Mover imagen después', disabled: i === g.fotos.length-1, onclick: function() { guardarOrdenImagen(g, i, i+1); } })]) : null,
       marco,
       enPapelera ? boton('↩ Restaurar', function () { cambiarPapelera(m, false); }) : null,
       el('p', { clase: 'mat-foto-nombre', texto: m.titulo || m.archivo_nombre || 'Foto', title: m.archivo_nombre || m.titulo || '' }),
@@ -545,14 +611,14 @@
     var fotos = lista.filter(esFoto);
     var otros = lista.filter(function (m) { return !esFoto(m); });
     var grupos = gruposDeFotos(fotos);
-    var partes = [el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: 'Las imágenes visibles aparecen primero. Use las flechas para ordenar los temas ocultos. El orden se guarda en este navegador.' })];
+    var partes = [el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: 'Arrastre el control ⠿ de cada imagen con el ratón o el dedo, o use las flechas. Las visibles aparecen primero. El orden de presentación se guarda en este navegador.' })];
     ['✓ Imágenes visibles', 'Temas por presentar', 'Papelera'].forEach(function(titulo, estado) {
       var filas = grupos.filter(function(g) { return g.estado === estado; });
       if (!filas.length) return;
       partes.push(el('h3', { clase: 'mat-orden-seccion', texto: titulo }));
       filas.forEach(function(g, i) {
         var controles = [];
-        if (estado === 1) {
+        if (estado !== 2) {
           [-1, 1].forEach(function(paso) {
             var b = boton(paso < 0 ? '↑ Subir' : '↓ Bajar', function() { moverGrupoFotos(g.nombre, paso, filas); });
             b.disabled = i + paso < 0 || i + paso >= filas.length;
@@ -562,7 +628,7 @@
         }
         partes.push(el('div', { clase: 'mat-foto-grupo' }, [
           el('div', { clase: 'mat-orden-cabecera' }, [el('h3', { clase: 'mat-foto-grupo-titulo', texto: (estado === 1 ? (i+1) + '. ' : '') + g.nombre + ' (' + g.fotos.length + ')' }), el('div', { clase: 'mat-orden-controles' }, controles)]),
-          el('ul', { clase: 'fotos-cuadricula' }, g.fotos.map(tarjetaFoto))
+          el('ul', { clase: 'fotos-cuadricula' }, g.fotos.map(function(m, i) { return tarjetaFoto(m, g, i); }))
         ]));
       });
     });
