@@ -465,7 +465,7 @@
         var soloPractica = !dueloEvaluado(t), revisada = t.entrega && t.entrega.estado === 'revisada';
         var titulo = 'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo;
         var practica = el('a',{clase:'boton '+(soloPractica ? 'boton-principal' : 'boton-secundario boton-practica-opcional'),texto:'Practicar sin calificación',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+'&practica=1',target:'_blank',rel:'noopener'});
-        return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase},[
+        return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase,'data-tarea':t.id},[
           el('details',{clase:'tarea-tarjeta duelo-tarjeta'+(revisada?' duelo-revisada':'')},[
             el('summary',{clase:'tarea-cabecera'},[el('strong',{clase:'tarea-titulo',texto:(revisada?'✓ ':'')+titulo}),el('span',{clase:'estado '+estado.clase,texto:revisada?'Revisada ✓':soloPractica?'Práctica':t.entrega?estado.texto:'Por realizar'})]),
             revisada ? el('p',{clase:'duelo-nota',texto:'Ejercicio completado'+(t.notaCircuito!=null?' · Nota: '+t.notaCircuito.toFixed(1)+' / 5.0':'')}) : el('p',{texto:t.circuitoIds ? t.circuitoEtapas+' etapas de aprendizaje' : 'Ejercicio interactivo'}),
@@ -480,7 +480,7 @@
       ]);
       var cuerpo=el('ul',{clase:'tarea-contenido'},[contenido]);
       detalle.appendChild(cuerpo);
-      return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase},[detalle]);
+      return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase,'data-tarea':t.id},[detalle]);
     }
 
     function contarTareas(tareas) {
@@ -513,6 +513,124 @@
     }
 
     var pestanasElegidas = new Map();
+    var pantallaActual = 'inicio', pantallas = new Map();
+    // Las pantallas son hermanas, no cajas dentro de cajas. Se conservan los nodos
+    // originales (formularios, archivos, eventos y funciones de calificación).
+    function navegarPantallas() {
+      if (typeof cont.querySelectorAll !== 'function' || typeof cont.matches !== 'function') return;
+      var materias = Array.from(cont.children), anterior = pantallaActual;
+      pantallas = new Map();
+      function crear(id, padre, titulo, detalle) {
+        var vista = el('section', {clase:'p27-pantalla', hidden:true, 'aria-label':titulo});
+        if (padre !== null) {
+          vista.appendChild(el('header',{clase:'p27-pantalla-barra'},[
+            el('button',{type:'button',clase:'p27-regresar',texto:'← Regresar',onclick:function(){mostrarPantalla(padre,true);}}),
+            el('div',null,[el('small',{texto:detalle || 'Mis clases y tareas'}),el('h3',{texto:titulo,tabindex:'-1'})])
+          ]));
+        }
+        var cuerpo = el('div',{clase:'p27-pantalla-cuerpo'});
+        vista.appendChild(cuerpo); cont.appendChild(vista);
+        pantallas.set(id,{vista:vista,cuerpo:cuerpo,padre:padre});
+        return cuerpo;
+      }
+      function enlace(destino,id,titulo,sub,nodos) {
+        var b=el('button',{type:'button',clase:'p27-opcion',onclick:function(){mostrarPantalla(id,true);}},[
+          el('span',{clase:'p27-opcion-texto'},nodos || [el('strong',{texto:titulo}),sub ? el('small',{texto:sub}):null]),
+          el('span',{'aria-hidden':'true',clase:'p27-flecha',texto:'›'})
+        ]); destino.appendChild(b); return b;
+      }
+      function hijos(n){return Array.from(n.children);}
+      function resumenDe(d){return d.firstElementChild;}
+      function seccionTarea(n, destino, id, contexto, titulo) {
+        var cuerpo=crear(id,contexto.id,titulo,contexto.titulo);
+        var boton=el('div'); enlace(boton,id,titulo,null);
+        n.parentNode.insertBefore(boton,n); cuerpo.appendChild(n);
+        if(n.tagName==='DETAILS') {
+          var cab=n.firstElementChild; if(cab && cab.tagName==='SUMMARY') cab.remove();
+          hijos(n).forEach(function(x){cuerpo.appendChild(x);}); n.remove();
+        }
+      }
+      function tarea(fila,destino,id,padre,semana) {
+        var d=fila.firstElementChild; if(!d || d.tagName!=='DETAILS') {destino.appendChild(fila);return;}
+        var cab=resumenDe(d), fuerte=cab.querySelector('strong'), titulo=fuerte?fuerte.textContent:cab.textContent;
+        var cuerpo=crear(id,padre,titulo,semana);
+        enlace(destino,id,titulo,null,hijos(cab));
+        var contexto={id:id,titulo:titulo};
+        if(d.classList.contains('duelo-tarjeta')) {
+          hijos(d).filter(function(x){return x!==cab;}).forEach(function(x){cuerpo.appendChild(x);}); return;
+        }
+        var lista=d.querySelector('.tarea-contenido'), tarjeta=lista && lista.firstElementChild;
+        if(!tarjeta) return;
+        var opciones=el('div',{clase:'p27-tarea-opciones'});
+        cuerpo.appendChild(opciones);
+        hijos(tarjeta).forEach(function(n){
+          if(n.matches('.tarea-numero,.tarea-cabecera')) return;
+          opciones.appendChild(n);
+          if(n.matches('.lectura-desplegable')) seccionTarea(n,opciones,id+'/instrucciones',contexto,n.firstElementChild.textContent);
+          else if(n.matches('.adjuntos-tarea')) seccionTarea(n,opciones,id+'/adjuntos',contexto,'Material de la tarea');
+          else if(n.matches('.formulario-entrega')) seccionTarea(n,opciones,id+'/entregar',contexto,'Entregar mi tarea');
+          else if(n.matches('.entrega-hecha')) seccionTarea(n,opciones,id+'/entrega',contexto,'Ver mi entrega');
+          else if(n.matches('.evaluacion-tarea')) {
+            var rub=n.querySelector('.que-se-evaluara');
+            if(rub) seccionTarea(rub,n,id+'/rubrica',contexto,'Rúbrica de evaluación');
+            var nivel=n.querySelector('.lectura-desplegable');
+            if(nivel) seccionTarea(nivel,n,id+'/nivel',contexto,'Descripción de tu nivel');
+          }
+        });
+      }
+      function listaTareas(panel,cuerpo,id,semana) {
+        hijos(panel).forEach(function(n){
+          if(n.matches('.lista-tareas')) hijos(n).forEach(function(f,i){tarea(f,cuerpo,id+'/t/'+(f.dataset.tarea || i),id,semana);});
+          else if(n.matches('details.tarea-desplegable')) {
+            var rid=id+'/revisadas', rc=crear(rid,id,'Tareas revisadas',semana);
+            enlace(cuerpo,rid,n.firstElementChild.textContent,null);
+            var interior=n.querySelector('.tarea-contenido'); if(interior) listaTareas(interior,rc,rid,semana);
+          } else cuerpo.appendChild(n);
+        });
+      }
+      function semana(d,destino,id,materia) {
+        var cab=resumenDe(d), titulo=cab.querySelector('.clase-titulo').textContent.trim();
+        var cuerpo=crear(id,'inicio',titulo,materia);
+        enlace(destino,id,titulo,null,hijos(cab));
+        var pest=d.querySelector('.tareas-pestanas-semanales'), paneles=d.querySelector('.tareas-paneles-semanales');
+        if(!pest || !paneles) {hijos(d).filter(function(x){return x!==cab;}).forEach(function(x){cuerpo.appendChild(x);});return;}
+        hijos(pest).forEach(function(b,i){
+          var panel=paneles.children[i], nombre=b.querySelector('.tareas-pestana-titulo').textContent;
+          var tipo=panel.classList.contains('tareas-panel-materiales')?'materiales':panel.classList.contains('tareas-panel-casa')?'casa':'salon';
+          var sid=id+'/'+tipo, sc=crear(sid,id,nombre,titulo);
+          enlace(cuerpo,sid,nombre,b.querySelector('.tareas-pestana-contador').textContent);
+          if(tipo==='materiales') hijos(panel).forEach(function(x){sc.appendChild(x);});
+          else listaTareas(panel,sc,sid,titulo);
+        });
+      }
+      var inicio=crear('inicio',null,'Mis clases y tareas');
+      materias.forEach(function(m,mi){
+        if(!m.matches('.materia-tarjeta')) {inicio.appendChild(m);return;}
+        var cab=m.querySelector('.materia-cabecera'), nombre=cab.querySelector('h3').textContent;
+        var grupo=el('section',{clase:'p27-materia'},[cab]); inicio.appendChild(grupo);
+        hijos(m).forEach(function(d,di){
+          if(!d.matches('.clase-detalle')) return;
+          if(d.matches('.clase-bloque')) {
+            var encabezado=d.firstElementChild;
+            grupo.appendChild(el('div',{clase:'p27-bloque-titulo'},hijos(encabezado)));
+            hijos(d).filter(function(x){return x.matches('.clase-detalle');}).forEach(function(w,wi){semana(w,grupo,'m'+mi+'/s'+(w.dataset.semana || di+'-'+wi),nombre);});
+          } else semana(d,grupo,'m'+mi+'/s'+(d.dataset.semana || di),nombre);
+        }); m.remove();
+      });
+      while(!pantallas.has(anterior) && anterior.indexOf('/')>=0) anterior=anterior.slice(0,anterior.lastIndexOf('/'));
+      mostrarPantalla(pantallas.has(anterior)?anterior:'inicio',false);
+    }
+    function mostrarPantalla(id, desplazar) {
+      if(!pantallas.has(id)) return;
+      pantallaActual=id;
+      pantallas.forEach(function(p,k){p.vista.hidden=k!==id;});
+      sec.classList.toggle('p27-navegando',id!=='inicio');
+      if(desplazar) {
+        var vista=pantallas.get(id).vista, h=vista.querySelector('h3');
+        if(h) h.focus({preventScroll:true});
+        vista.scrollIntoView({block:'start'});
+      }
+    }
     function dibujar(datos) {
       cont.textContent = '';
       datos = Object.assign({}, datos, {materias:datos.materias.map(function(m){return Object.assign({},m,{tareas:agruparCircuitos(m.tareas)});})});
@@ -545,7 +663,7 @@
           var cont = {casa:0,salon:0}; tareas.forEach(function(x){x._n=++cont[x.ambito === 'casa' ? 'casa' : 'salon'];});
           var pills = indicadores(contarTareas(tareas));
           if (materiales.length) { pills.push(el('span', { clase: 'pill', texto: '📎 ' + materiales.length })); }
-          var bloque = el('details', { clase: 'clase-detalle' }, [
+          var bloque = el('details', { clase: 'clase-detalle', 'data-semana': id }, [
             el('summary', null, [
               el('span', { clase: 'clase-titulo' }, g.numero
                 ? [el('strong', { texto: 'Semana ' + g.numero }), g.tema ? el('span', { clase: 'clase-tema', texto: g.tema }) : null]
@@ -663,10 +781,13 @@
           bloques[info.inicio].appendChild(bloque);
         });
       });
+      navegarPantallas();
     }
 
     var ultimaFirma = '';
     async function cargar(silencioso) {
+      // No destruir una entrega en preparación por un refresco automático.
+      if (silencioso === true && (entregaOcupada || pantallaActual.indexOf('/t/') !== -1)) return true;
       try {
         var r = await db.rpc('portal2027_mis_clases', { p_trimestre: sel.value });
         if (r.error) { throw r.error; }
@@ -697,7 +818,7 @@
         return false;
       }
     }
-    sel.addEventListener('change', function () { aviso('', 'info'); cargar(); });
+    sel.addEventListener('change', function () { pantallaActual='inicio'; aviso('', 'info'); cargar(); });
     if (typeof window.addEventListener === 'function') window.addEventListener('portal2027-ficha-actualizada', function(){ cargar(); });
     cont.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
     await cargar();
