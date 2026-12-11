@@ -112,11 +112,12 @@
       b.title = x.archivo_nombre || x.titulo || '';
       acciones.push(b);
     }
-    var enlace = C.enlace(x.enlace, esEnlace && !x.archivo_ruta ? 'Abrir enlace' : 'Enlace');
+    var audio = C.esAudioEnlace(x);
+    var enlace = C.enlace(audio ? C.audioDescarga(x.enlace) : x.enlace, audio ? '⬇ Descargar audio MP3' : esEnlace && !x.archivo_ruta ? 'Abrir enlace' : 'Enlace');
     if (enlace) { enlace.className += ' boton-abrir'; acciones.push(enlace); }
     var sub = x.descripcion || (x.archivo_nombre && x.archivo_nombre !== x.titulo ? x.archivo_nombre : '');
     return el('li', { clase: 'archivo-fila' }, [
-      el('span', { clase: 'archivo-icono', 'aria-hidden': 'true', texto: esEnlace && !x.archivo_ruta ? '🔗' : icono(x.archivo_nombre) }),
+      el('span', { clase: 'archivo-icono', 'aria-hidden': 'true', texto: audio ? '🎵' : esEnlace && !x.archivo_ruta ? '🔗' : icono(x.archivo_nombre) }),
       el('div', { clase: 'archivo-info' }, [el('strong', { texto: x.titulo || x.archivo_nombre || 'Archivo' }), sub ? textoDesplegable('Ver descripción', sub, 'archivo-descripcion', false) : null]),
       el('div', { clase: 'archivo-acciones' }, acciones)
     ]);

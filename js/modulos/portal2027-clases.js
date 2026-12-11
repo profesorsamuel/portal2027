@@ -726,7 +726,7 @@
     var zonaSoltar = el('div', { clase: 'zona-soltar-adjuntos', role: 'button', tabindex: '0', 'aria-label': 'Arrastre PDF o imágenes aquí, o pulse para elegir archivos', texto: '📂 Arrastre y suelte aquí sus PDF o imágenes, o haga clic para elegir archivos.' });
     var contador = el('p', { clase: 'bloque-ayuda' });
     var resumen = el('p', { clase: 'bloque-ayuda', role: 'status', 'aria-live': 'polite' });
-    var botones = { pdf: boton('Agregar PDF', null), imagen: boton('Agregar imágenes', null), enlace: boton('Agregar enlaces', null) };
+    var botones = { pdf: boton('Agregar PDF', null), imagen: boton('Agregar imágenes', null), enlace: boton('Agregar enlaces', null), audio: boton('🎵 Agregar audio MP3', null) };
 
     function cantidad() { return t ? adjuntosDeTarea(t.id).length : pendientes.length; }
     function mostrarEstado(texto, clase) { estadoPanel.textContent = texto; estadoPanel.className = 'mensaje ' + (clase || 'info'); estadoPanel.hidden = !texto; }
@@ -734,21 +734,27 @@
     function abrirPanel(k) {
       tipo = k;
       titulo.value = ''; archivo.value = ''; enlace.value = '';
-      archivo.hidden = k === 'enlace'; enlace.hidden = k !== 'enlace';
-      aceptarBtn.hidden = k !== 'enlace';
+      var esUrl = k === 'enlace' || k === 'audio';
+      archivo.hidden = esUrl; enlace.hidden = !esUrl;
+      aceptarBtn.hidden = !esUrl;
       archivo.accept = k === 'pdf' ? '.pdf' : '.jpg,.jpeg,.png,.webp';
-      etiqueta.textContent = k === 'enlace' ? 'Escriba un enlace y presione Añadir. Puede agregar varios seguidos (https://…).'
+      etiqueta.textContent = k === 'audio' ? 'Pegue el enlace del MP3 público de Google Drive (permiso Lector) o un enlace HTTPS directo a un MP3.' : k === 'enlace' ? 'Escriba un enlace y presione Añadir. Puede agregar varios seguidos (https://…).'
         : k === 'pdf' ? 'Elija uno o varios PDF (hasta ' + F.maxMB('materiales') + ' MB cada uno).'
         : 'Elija una o varias imágenes JPG o PNG (las grandes se reducen automáticamente).';
       mostrarEstado('', 'info');
       panel.hidden = false;
-      (k === 'enlace' ? enlace : titulo).focus();
+      (esUrl ? enlace : titulo).focus();
     }
 
     // Convierte lo elegido en una lista de adjuntos. Valida antes de subir nada.
     function leerItems(archivosElegidos) {
-      if (tipo === 'enlace') {
+      if (tipo === 'enlace' || tipo === 'audio') {
         var url = enlace.value.trim();
+        if (tipo === 'audio') {
+          url = C.audioDescarga(url);
+          if (!url) { mostrarEstado('Pegue un enlace válido de un archivo de Drive o un MP3 HTTPS.', 'error'); return null; }
+          return [{ tipo: 'enlace', titulo: ('🎵 ' + (titulo.value.trim() || 'Audio MP3')).slice(0,120), enlace: url }];
+        }
         if (!C.urlSegura(url)) { mostrarEstado('Use un enlace que empiece con https:// o http://.', 'error'); return null; }
         var nombre = titulo.value.trim() || new URL(url).hostname;
         return [{ tipo: 'enlace', titulo: nombre.slice(0, 120), enlace: url }];
@@ -780,7 +786,7 @@
         var quitar = boton('Quitar', t ? function () { quitarAdjunto(a); } : function () { pendientes.splice(i, 1); dibujarLista(); });
         var contenido;
         if (a.tipo === 'enlace') {
-          contenido = [el('span', { clase: 'etiqueta-chica', texto: 'Enlace' }), C.enlace(a.enlace, a.titulo)];
+          contenido = [el('span', { clase: 'etiqueta-chica', texto: C.esAudioEnlace(a) ? 'Audio MP3' : 'Enlace' }), C.enlace(a.enlace, a.titulo)];
         } else {
           var acciones = t ? [boton('Abrir', function () { abrirAdjunto(a); })] : [];
           contenido = [el('span', { clase: 'etiqueta-chica', texto: ETIQUETA_TIPO[a.tipo] }), el('strong', { texto: a.titulo }),
@@ -823,6 +829,7 @@
     botones.pdf.addEventListener('click', function () { abrirPanel('pdf'); });
     botones.imagen.addEventListener('click', function () { abrirPanel('imagen'); });
     botones.enlace.addEventListener('click', function () { abrirPanel('enlace'); });
+    botones.audio.addEventListener('click', function () { abrirPanel('audio'); });
     cerrarBtn.addEventListener('click', cerrarPanel);
     // Enter en estos campos no debe enviar la tarea completa.
     [titulo, enlace].forEach(function (c) {
@@ -850,7 +857,7 @@
           fallos = await guardarLote(t.id, items);
         }
         if (fallos.length) { mostrarEstado('Revise lo que no se guardó.', 'error'); return; }
-        if (tipo === 'enlace') { enlace.value = ''; titulo.value = ''; mostrarEstado('Enlace añadido. Puede agregar otro.', 'ok'); enlace.focus(); }
+        if (tipo === 'enlace' || tipo === 'audio') { enlace.value = ''; titulo.value = ''; mostrarEstado('Enlace añadido. Puede agregar otro.', 'ok'); enlace.focus(); }
         else { archivo.value = ''; titulo.value = ''; cerrarPanel(); }
       } finally { procesando = false; }
     }
@@ -873,7 +880,7 @@
     return el('fieldset', { clase: 'adjuntos-tarea' }, [
       el('legend', { texto: 'Archivos y enlaces de la tarea' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Agregue PDF, imágenes o enlaces. Puede elegir varias imágenes a la vez y agregar varios enlaces.' }),
-      el('div', { clase: 'cabecera-acciones' }, [botones.pdf, botones.imagen, botones.enlace]),
+      el('div', { clase: 'cabecera-acciones' }, [botones.pdf, botones.imagen, botones.enlace, botones.audio]),
       zonaSoltar, panel, lista, contador, resumen
     ]);
   }
@@ -1098,7 +1105,7 @@
       var titulo = a.titulo || a.archivo_nombre || 'Archivo sin título';
       var detalle = a.archivo_nombre && a.archivo_nombre !== titulo ? a.archivo_nombre : '';
       var accion = a.tipo === 'enlace'
-        ? C.enlace(a.enlace, 'Abrir enlace')
+        ? C.enlace(a.enlace, C.esAudioEnlace(a) ? 'Descargar audio MP3' : 'Abrir enlace')
         : boton('Abrir archivo', function () { abrirAdjunto(a); });
       lista.appendChild(el('li', { clase: 'tarea-materiales-item' }, [
         el('span', { clase: 'tarea-materiales-tipo', texto: tipo }),

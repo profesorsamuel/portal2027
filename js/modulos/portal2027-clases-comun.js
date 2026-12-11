@@ -84,6 +84,25 @@
   };
 
   C.urlSegura = function(valor) { try { var u = new URL(valor); return /^https?:$/.test(u.protocol) ? u.href : null; } catch(e) { return null; } };
+  // Los audios se guardan como enlaces existentes, sin cambios de base de datos.
+  C.audioDescarga = function(valor) {
+    try {
+      var u = new URL(valor), id = null;
+      if (u.protocol !== 'https:') return null;
+      if (u.hostname === 'drive.google.com') {
+        var m = u.pathname.match(/^\/file\/d\/([\w-]+)(?:\/|$)/);
+        id = m ? m[1] : (/^\/(uc|open)$/.test(u.pathname) ? u.searchParams.get('id') : null);
+      } else if (u.hostname === 'drive.usercontent.google.com' && u.pathname === '/download') id = u.searchParams.get('id');
+      if (id && /^[\w-]+$/.test(id)) {
+        var d = new URL('https://drive.usercontent.google.com/download');
+        d.searchParams.set('id', id); d.searchParams.set('export','download'); d.searchParams.set('confirm','t');
+        if (u.searchParams.has('resourcekey')) d.searchParams.set('resourcekey',u.searchParams.get('resourcekey'));
+        return d.href;
+      }
+      return /\.mp3$/i.test(u.pathname) ? u.href : null;
+    } catch(e) { return null; }
+  };
+  C.esAudioEnlace = function(a) { return !!(a && /^🎵 /.test(a.titulo || '') && C.audioDescarga(a.enlace)); };
   C.enlace = function(valor, titulo) { var url = C.urlSegura(valor); return url ? P.el('a', { clase: 'boton boton-secundario boton-chico', href: url, target: '_blank', rel: 'noopener noreferrer', texto: titulo || 'Abrir enlace' }) : null; };
 
   // Orden único para la cuadrícula docente y la galería del estudiante.
