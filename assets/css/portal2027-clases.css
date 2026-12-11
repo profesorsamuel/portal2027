@@ -477,3 +477,7 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 .mat-arrastrar-foto:active { cursor:grabbing; }
 .bloque-materiales .mat-foto.mat-arrastrando { opacity:.45; outline:2px dashed #176caa; }
 .bloque-materiales .mat-foto.mat-destino { outline:3px solid #176caa; outline-offset:2px; background:#e1f0ff; }
+
+/* Edición directa, sin abrir Más opciones. */
+.pagina-clases .tarea-acciones .editar-tarea-visible,.pagina-clases .editar-tarea-visible { background:#e8f3ff;color:#174b78;border:1px solid #89b5da;font-weight:750;min-height:44px; }
+.pagina-clases .formulario-edicion { scroll-margin-top:85px;border:2px solid #a4c5e0;border-radius:12px;padding:14px;background:#f5faff; }
