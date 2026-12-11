@@ -916,7 +916,7 @@
     if (b) { vinculo.value = b.tipo_nota === 'ejercicio_escrito' ? '__crear_escrito__' : (b.tipo_nota === 'sin_nota' ? '' : '__crear_apreciacion__'); }
     var ambito = t ? (t.ambito === 'casa' ? 'casa' : 'salon') : (S.nuevaTarea === 'casa' ? 'casa' : 'salon');
     var ambitoOriginal = ambito;
-    if (auto) { ambito = 'casa'; vinculo.value = '__crear_apreciacion__'; }
+    if (auto) { ambito = 'casa'; if (!t) vinculo.value = '__crear_apreciacion__'; }
     var btnSalon = el('button', { type: 'button', texto: '🏫 En el salón' });
     var btnCasa = el('button', { type: 'button', texto: '🏠 En casa' });
     function pintarAmbito() {
@@ -930,7 +930,7 @@
     btnCasa.addEventListener('click', function () { ambito = 'casa'; pintarAmbito(); });
     pintarAmbito();
     var controlAmbito = el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;' }, [btnSalon, btnCasa]);
-    var bloqueaVinculo = t && S.entregas.some(function (e) { return e.tarea_id === t.id && e.estado === 'revisada'; });
+    var bloqueaVinculo = t && (auto || !!t.tarea_compartida || S.entregas.some(function (e) { return e.tarea_id === t.id && e.estado === 'revisada'; }));
     if (bloqueaVinculo) { vinculo.disabled = true; }
     var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : (practica ? 'Guardar práctica' : lectura ? 'Guardar lectura' : (ambito === 'casa' ? 'Guardar tarea en casa' : 'Guardar tarea en el salón')) });
     var controlNota = vinculo;
@@ -961,7 +961,7 @@
     }
     var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), auto ? el('p', {texto: practica ? 'Tarea en casa · Apreciación de la semana · nota automática de 1 a 5' : 'Tarea 1 en casa · Apreciación de la semana'}) : t ? campo('Dónde se hace', controlAmbito) : el('h3', { clase: 'tipo-tarea-nueva', texto: lectura ? 'Nueva lectura evaluada' : (ambito === 'casa' ? 'Nueva tarea en casa' : 'Nueva tarea en el salón') }), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la semana.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
-    if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'El vínculo con la libreta no se puede cambiar: ya hay entregas revisadas.' })); }
+    if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'Se conserva el vínculo con la libreta de esta tarea automática, compartida o revisada.' })); }
     var rub = null;
     if (!auto) { rub = bloqueRubrica(t, b ? b.rubrica : null); hijos.push(rub.nodo); }
     if (!auto) { hijos.push(bloqueAdjuntos(t, pendientes)); }
@@ -978,7 +978,7 @@
       if (practica && (Number(meta.value) < 10 || Number(meta.value) > 100)) { aviso('La meta debe estar entre 10 y 100 preguntas.', 'error'); return; }
       if (practica && instr.value.length > 900) { aviso('El enfoque no puede superar 900 caracteres.', 'error'); return; }
       if (lectura && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione una clase arriba. Si no existe, créela en Planificación.', 'error'); return; }
-      if (auto && !vinculo.value) { aviso('Seleccione Con nota.', 'error'); return; }
+      if (!t && auto && !vinculo.value) { aviso('Seleccione Con nota.', 'error'); return; }
       var rubricaLeida = rub ? rub.leer() : null;
       if (rubricaLeida && rubricaLeida.error) { aviso(rubricaLeida.error, 'error'); return; }
       var rubricaFinal = rubricaLeida ? rubricaLeida.niveles : [];
@@ -1017,8 +1017,8 @@
           g = await db.rpc('portal2027_actualizar_tarea', {
             p_id: t.id, p_version: t.version, p_titulo: titulo.value, p_instrucciones: contenido,
             p_fecha_limite: iso, p_limpiar_plazo: !iso,
-            p_evaluacion: evalElegida(), p_limpiar_evaluacion: (auto || !vinculo.value) && !bloqueaVinculo,
-            p_publicada: true, p_a_papelera: null
+            p_evaluacion: bloqueaVinculo ? null : evalElegida(), p_limpiar_evaluacion: !vinculo.value && !bloqueaVinculo,
+            p_publicada: null, p_a_papelera: null
           });
         } else {
           g = await db.rpc('portal2027_crear_tarea_clase', {
@@ -1170,6 +1170,28 @@
     }));
     cargarJuego(false); return panel;
   }
+  function enfocarEdicion() {
+    var f = zona.querySelector('.formulario-edicion');
+    if (f) { f.scrollIntoView({block:'nearest'}); var campo = f.querySelector('input:not([disabled]), textarea'); if (campo) campo.focus({preventScroll:true}); }
+  }
+  // Edición de actividades automáticas: no alterar sus identificadores ni vínculos.
+  function editorEspecial(t, ficha) {
+    var partes = !ficha && /^(.* · \d+\. )(.+)$/.exec(t.titulo);
+    var prefijo = ficha ? 'FICHA2027:' : (/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? 'DUELO2027: PRACTICA' : 'DUELO2027:');
+    var titulo = el('input',{type:'text',required:true,maxlength:String(120-(partes ? partes[1].length : 0)),value:partes ? partes[2] : t.titulo,disabled:ficha});
+    var texto = el('textarea',{rows:'4',maxlength:String(4000-prefijo.length-1),value:(t.instrucciones || '').slice(prefijo.length).trim()});
+    var guardar = el('button',{type:'submit',clase:'boton boton-principal-chico',texto:'Guardar cambios'});
+    var f = el('form',{clase:'formulario-clases formulario-edicion'},[
+      el('h3',{texto:ficha ? 'Editar ficha automática' : 'Editar actividad: '+t.titulo}),
+      campo('Título'+(partes ? ' de la etapa' : ''),titulo),campo('Instrucciones',texto),
+      el('p',{clase:'bloque-ayuda',texto:ficha ? 'El título fijo identifica la ficha y conserva su nota automática.' : 'Se conserva el nombre del circuito, el número de etapa, el modo de juego y sus notas.'}),
+      el('div',{clase:'cabecera-acciones'},[guardar,boton('Cancelar',function(){S.editando=null;dibujar();})])]);
+    f.addEventListener('submit',async function(e){e.preventDefault(); if(!titulo.value.trim())return; guardar.disabled=true;
+      await accion('Guardando cambios…','Actividad actualizada.',async function(){
+        await consultar(db.rpc('portal2027_actualizar_tarea',{p_id:t.id,p_version:t.version,p_titulo:ficha ? null : (partes ? partes[1] : '')+titulo.value.trim(),p_instrucciones:prefijo+' '+texto.value.trim(),p_fecha_limite:null,p_limpiar_plazo:false,p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:null})); S.editando=null;
+      }); guardar.disabled=false;
+    }); return f;
+  }
   function tarjetaTarea(t, numero, selectorJuego) {
     if (/^DUELO2027:/.test(t.instrucciones || '')) {
       var eliminado = !!t.eliminada_en;
@@ -1177,6 +1199,7 @@
       function cambiarGrupo(cambios, mensaje){ accion('Guardando…',mensaje,async()=>{for(const x of etapas){await consultar(db.rpc('portal2027_actualizar_tarea',Object.assign({p_id:x.id,p_version:x.version,p_titulo:null,p_instrucciones:null,p_fecha_limite:null,p_limpiar_plazo:false,p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:null},cambios)));}}); }
       var opcionesJuego = [];
       if (!eliminado) {
+        opcionesJuego.push(boton(S.editando === t.id ? 'Cerrar edición' : '✏️ Editar tarea', function(){S.editando=S.editando===t.id?null:t.id;dibujar();enfocarEdicion();},'boton-relleno editar-tarea-visible'));
         opcionesJuego.push(el('a', {texto:'🎮 Abrir juego', href:P.raiz+'duelo-cientifico.html?tarea='+encodeURIComponent(t.id), target:'_blank', rel:'noopener'}));
         opcionesJuego.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
           cambiarGrupo({p_publicada: !t.publicada}, t.publicada ? 'Juego oculto.' : 'Juego publicado.');
@@ -1191,7 +1214,8 @@
         el('h3', {texto:'Tarea '+(numero||'—')+' · '+t.titulo+(t.etapas?' · '+etapas.length+' etapas':'')}),
         !eliminado ? panelJuego(t) : null,
         chip(eliminado ? 'En papelera' : (t.publicada ? 'Visible' : 'Oculto'), eliminado ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
-        el('div', {clase:'cabecera-acciones tarea-acciones'}, opcionesJuego)
+        el('div', {clase:'cabecera-acciones tarea-acciones'}, opcionesJuego),
+        !eliminado && S.editando === t.id ? el('div',null,etapas.map(function(x){return editorEspecial(x,false);})) : null
       ]);
     }
     if (/^FICHA2027:/.test(t.instrucciones || '')) {
@@ -1199,6 +1223,8 @@
       return el('li',{clase:'tarjeta-clase tarjeta-columna tarjeta-tarea'},[
         el('h3',{texto:'Tarea '+numero+' · '+t.titulo}),
         chip('Apreciación 1 · automática','verde'),
+        !t.eliminada_en ? boton(S.editando===t.id?'Cerrar edición':'✏️ Editar tarea',function(){S.editando=S.editando===t.id?null:t.id;dibujar();enfocarEdicion();},'boton-relleno editar-tarea-visible') : null,
+        !t.eliminada_en && S.editando===t.id ? editorEspecial(t,true) : null,
         el('p',{texto:t.instrucciones.replace(/^FICHA2027: /,'')}),
         el('p',{texto:'No requiere archivos. La nota se actualiza al guardar la ficha.'}),
         el('ul',null,S.mats.map(function(m){var n=notas.find(function(x){return x.matricula_id===m.id;});return el('li',{texto:nombreEst(m)+' · '+(n && n.valor!=null ? Number(n.valor).toFixed(1)+' / 5'+(Number(n.valor)===5?' · Completa':' · Calificada (puede completar datos)'):'Pendiente')});}))
@@ -1225,7 +1251,7 @@
       if (!/^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '')) {
         acciones.unshift(boton(S.calificando === t.id ? '✖ Cerrar notas' : '📝 Poner notas', function () { abrirCalificar(t); }, 'boton-relleno'));
       }
-      acciones.push(boton('✏️ Editar', function () { S.editando = t.id; dibujar(); }));
+      acciones.unshift(boton(S.editando === t.id ? '✖ Cerrar edición' : '✏️ Editar tarea', function () { S.editando = S.editando === t.id ? null : t.id; dibujar(); enfocarEdicion(); }, 'boton-relleno editar-tarea-visible'));
       acciones.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
         cambiarTarea(t, { p_publicada: !t.publicada }, t.publicada ? 'Tarea oculta.' : 'Tarea publicada.');
       }));

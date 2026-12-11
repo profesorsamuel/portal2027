@@ -121,7 +121,7 @@
   }
 
   P.renderEstudianteClases = async function (zona) {
-    var sec = el('section', { clase: 'bloque' }, [el('h2', { texto: 'Mis clases y tareas' })]);
+    var sec = el('section', { clase: 'bloque clases-alumno-ux' }, [el('h2', { texto: 'Mis clases y tareas' })]);
     zona.appendChild(sec);
 
     var mats = await consultar(db.from('portal2027_matriculas').select('anio_id,anio:portal2027_anios(anio)'));
@@ -453,8 +453,8 @@
         var titulo = 'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo;
         var practica = el('a',{clase:'boton '+(soloPractica ? 'boton-principal' : 'boton-secundario boton-practica-opcional'),texto:'Practicar sin calificación',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+'&practica=1',target:'_blank',rel:'noopener'});
         return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase},[
-          el('div',{clase:'tarea-tarjeta duelo-tarjeta'+(revisada?' duelo-revisada':'')},[
-            el('div',{clase:'tarea-cabecera'},[el('strong',{clase:'tarea-titulo',texto:(revisada?'✓ ':'')+titulo}),el('span',{clase:'estado '+estado.clase,texto:revisada?'Revisada ✓':soloPractica?'Práctica':t.entrega?estado.texto:'Por realizar'})]),
+          el('details',{clase:'tarea-tarjeta duelo-tarjeta'+(revisada?' duelo-revisada':'')},[
+            el('summary',{clase:'tarea-cabecera'},[el('strong',{clase:'tarea-titulo',texto:(revisada?'✓ ':'')+titulo}),el('span',{clase:'estado '+estado.clase,texto:revisada?'Revisada ✓':soloPractica?'Práctica':t.entrega?estado.texto:'Por realizar'})]),
             revisada ? el('p',{clase:'duelo-nota',texto:'Ejercicio completado'+(t.notaCircuito!=null?' · Nota: '+t.notaCircuito.toFixed(1)+' / 5.0':'')}) : el('p',{texto:t.circuitoIds ? t.circuitoEtapas+' etapas de aprendizaje' : 'Ejercicio interactivo'}),
             el('div',{clase:'duelo-accion'},[practica,el('small',{texto:'Intentos ilimitados · No requiere código'})]),
             soloPractica || revisada ? null : el('div',{clase:'duelo-accion'},[el('a',{clase:'boton boton-principal',texto:'Realizar ejercicio evaluado',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+(t.circuitoIds?'&etapas='+encodeURIComponent(t.circuitoIds.join(',')):''),target:'_blank',rel:'noopener'}),el('small',{texto:'Requiere código del docente'})])
@@ -567,12 +567,12 @@
               });
             }
             gruposTareas.forEach(function (grupo) {
-              var nombre = grupo.ambito === 'casa' ? 'En casa' : 'En el salón';
+              var nombre = grupo.ambito === 'casa' ? '🏠 En casa' : '🏫 En el salón';
               var activa = grupo.ambito === elegida;
               grupo.boton = el('button', { clase: 'tareas-pestana', type: 'button', 'aria-pressed': String(activa),
                 onclick: function () { seleccionar(grupo.ambito); } }, [
                 el('span', { texto: nombre }),
-                el('span', { clase: 'tareas-pestana-contador', texto: grupo.pendientes + ' pendientes · ' + grupo.hechas + ' realizadas' })
+                el('span', { clase: 'tareas-pestana-contador', texto: grupo.pendientes + ' pendientes · ' + grupo.hechas + ' hechas' })
               ]);
               grupo.panel = el('div', { clase: 'tareas-panel', hidden: !activa });
               pestanas.appendChild(grupo.boton);
@@ -584,6 +584,7 @@
               var entregadas = grupo.lista.filter(function (t) { return t.entrega && t.entrega.estado !== 'revisada'; });
               var revisadas = grupo.lista.filter(function (t) { return t.entrega && t.entrega.estado === 'revisada'; });
               if (!grupo.lista.length) grupo.panel.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay tareas en esta pestaña.' }));
+              if (porHacer.length) grupo.panel.appendChild(el('h4',{clase:'seccion-titulo',texto:'Por realizar · '+porHacer.length}));
               mostrarLista(grupo.panel, porHacer);
               if (entregadas.length) {
                 grupo.panel.appendChild(el('h4', { clase: 'seccion-titulo', texto: 'Entregadas · ' + entregadas.length }));
