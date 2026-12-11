@@ -1,0 +1,24 @@
+Reemplace los archivos respetando sus rutas. No requiere SQL. Los HTML y el cargador Excel únicamente actualizan la versión común de caché (salvo los cambios en JS y CSS indicados).
+portal2027-clases.html
+duelo-cientifico.html
+index.html
+confirmacion_docentes_el_jiral.html
+pages/portal2027-consejero.html
+pages/portal2027-reporte.html
+pages/portal2027-profesor.html
+pages/portal2027-clases.html
+pages/portal2027-admin.html
+pages/portal2027-estudiante.html
+pages/portal2027-seguimiento.html
+pages/portal2027-planificacion.html
+pages/portal2027-prompt-planificacion.html
+pages/portal2027-asistencia.html
+pages/portal2027-horario.html
+pages/portal2027-inscripcion.html
+pages/portal2027-libreta.html
+pages/portal2027-ejercicios.html
+assets/css/portal2027-estudiante-juvenil.css
+pages/ejercicios/portal2027-ejemplo-suma.html
+pages/ejercicios/portal2027-ciencias9-clase1-origen.html
+js/core/portal2027-excel.js
+js/modulos/portal2027-clases-estudiante.js
