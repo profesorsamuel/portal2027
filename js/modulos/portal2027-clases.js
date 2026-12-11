@@ -84,7 +84,8 @@
   async function cargar() {
     var a = S.asig.id, t = S.trimestreId;
     var r = await Promise.all([
-      consultar(db.rpc('portal2027_materiales_compartidos', { p_asignacion: a, p_trimestre: t })).then(function (filas) { return filas.sort(function (x,y) { return String(y.creado_en).localeCompare(String(x.creado_en)); }); }),
+      // La migración 0131 replica materiales por asignación; consultar solo el salón actual.
+      consultar(db.from('portal2027_materiales').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en', { ascending: false })),
       consultar(db.from('portal2027_tareas').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en')),
       consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden,semana').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
       consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
@@ -502,7 +503,7 @@
     });
   }
   function cambiarPapelera(m, aPapelera) {
-    accion('Guardando…', aPapelera ? 'Quitado. Puede recuperarlo con «Mostrar papelera».' : 'Material restaurado.', async function () {
+    return accion('Guardando…', aPapelera ? 'Quitado. Puede recuperarlo con «Mostrar papelera».' : 'Material restaurado.', async function () {
       var g = await db.rpc('portal2027_actualizar_material', { p_id: m.id, p_publicado: null, p_a_papelera: aPapelera });
       if (g.error) { throw g.error; }
     });
@@ -524,7 +525,12 @@
     if (enPapelera) { pie.push(chip('En papelera', 'rojo')); }
     else {
       pie.push(visibilidadUX(m.publicado, function () { alternarVisible(m); }));
-      pie.push(menuUX('⋯ Más opciones', [boton('Abrir archivo', function () { abrirMaterial(m); }), campo('Mover a clase', selectorMover(m, 'material')), botonQuitar(m, false)]));
+      pie.push(el('button', { clase: 'boton-quitar mat-eliminar-visible', type: 'button', texto: '🗑 Eliminar imagen', 'aria-label': 'Eliminar imagen ' + (m.titulo || m.archivo_nombre || ''), onclick: async function (ev) {
+        if (!window.confirm('¿Enviar esta imagen a la papelera?\n' + (m.titulo || m.archivo_nombre || '') + '\nSi está sincronizada, se quitará también de los salones relacionados. Puede restaurarla desde la papelera.')) return;
+        var b = ev.currentTarget; b.disabled = true;
+        try { await cambiarPapelera(m, true); } finally { b.disabled = false; }
+      } }));
+      pie.push(menuUX('⋯ Más opciones', [boton('Abrir archivo', function () { abrirMaterial(m); }), campo('Mover a clase', selectorMover(m, 'material'))]));
     }
     return el('li', { clase: 'mat-foto' + (enPapelera ? ' mat-foto-papelera' : '') }, [
       marco,
