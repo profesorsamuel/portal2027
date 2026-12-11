@@ -132,7 +132,7 @@
 
     var sel = el('select', { 'aria-label': 'Trimestre' }, trims.map(function (t) { return el('option', { value: t.id, texto: 'Trimestre ' + t.numero }); }));
     var msg = el('p', { clase: 'mensaje aviso-fijo', role: 'status', 'aria-live': 'polite', hidden: true });
-    var resumen = el('p', { clase: 'resumen-tareas', hidden: true });
+    var resumen = el('div', { clase: 'resumen-tareas', hidden: true });
     var cont = el('div', { clase: 'clases-contenido' });
     sec.appendChild(el('div', { clase: 'clases-barra' }, [resumen, el('label', { clase: 'selector-trimestre' }, ['Trimestre', sel])]));
     sec.appendChild(msg);
@@ -470,21 +470,33 @@
       return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase},[detalle]);
     }
 
+    function contarTareas(tareas) {
+      var obligatorias = tareas.filter(function(t) { return !/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || ''); });
+      var hechas = obligatorias.filter(function(t) { return !!t.entrega; }).length;
+      return { pendientes: obligatorias.length - hechas, hechas: hechas, total: obligatorias.length };
+    }
+    function indicadores(c) {
+      return [el('span', {clase:'pill pill-pendiente', texto:c.pendientes+' pendientes'}),
+        el('span', {clase:'pill pill-ok', texto:c.hechas+' realizadas'})];
+    }
     function resumirPendientes(datos) {
-      var todas = [];
-      datos.materias.forEach(function (m) { m.tareas.forEach(function (t) { todas.push(t); }); });
-      var pend = todas.filter(function (t) { return !t.entrega; });
-      resumen.hidden = todas.length === 0;
-      if (!todas.length) { return; }
-      if (!pend.length) { resumen.className = 'resumen-tareas resumen-ok'; resumen.textContent = '🎉 ¡Listo! No tienes tareas por entregar.'; return; }
-      var proximas = pend.filter(function (t) { return t.fecha_limite && new Date(t.fecha_limite).getTime() >= P.instanteAcademico(); })
-        .sort(function (x, y) { return new Date(x.fecha_limite) - new Date(y.fecha_limite); });
-      var vencidas = pend.filter(function (t) { return t.fecha_limite && new Date(t.fecha_limite).getTime() < P.instanteAcademico(); }).length;
-      var texto = '📝 Tienes ' + plural(pend.length, 'tarea por entregar', 'tareas por entregar');
-      if (proximas.length) { texto += ' · la próxima vence ' + cuandoVence(proximas[0].fecha_limite); }
-      if (vencidas) { texto += ' · ' + plural(vencidas, 'ya venció', 'ya vencieron'); }
-      resumen.className = 'resumen-tareas' + (vencidas ? ' resumen-vencida' : (proximas.length && diasHasta(proximas[0].fecha_limite) <= 1 ? ' resumen-urgente' : ''));
-      resumen.textContent = texto;
+      var todas = datos.materias.reduce(function(a,m){return a.concat(m.tareas);}, []);
+      var c = contarTareas(todas);
+      var porcentaje = c.total ? Math.round(c.hechas/c.total*100) : 0;
+      resumen.hidden = false;
+      resumen.className = 'resumen-tareas resumen-progreso';
+      resumen.textContent = '';
+      resumen.appendChild(el('div',{clase:'progreso-cifras'},[
+        el('span',{clase:'progreso-pendiente'},[el('strong',{texto:String(c.pendientes)}),' Pendientes']),
+        el('span',{clase:'progreso-hecho'},[el('strong',{texto:String(c.hechas)}),' Realizadas']),
+        el('span',{clase:'progreso-total'},[el('strong',{texto:String(c.total)}),' Total'])
+      ]));
+      resumen.appendChild(el('progress',{max:100,value:porcentaje,'aria-label':'Progreso de tareas'}));
+      resumen.appendChild(el('small',{texto:c.total ? porcentaje+'% completado' : 'Sin tareas obligatorias publicadas'}));
+      var pend = todas.filter(function(t){return !t.entrega && !/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '');});
+      var vencidas = pend.filter(function(t){return t.fecha_limite && new Date(t.fecha_limite).getTime() < P.instanteAcademico();}).length;
+      var proximas = pend.filter(function(t){return t.fecha_limite && new Date(t.fecha_limite).getTime() >= P.instanteAcademico();}).sort(function(a,b){return new Date(a.fecha_limite)-new Date(b.fecha_limite);});
+      if(vencidas || proximas.length) resumen.appendChild(el('small',{clase:'progreso-plazo',texto:(vencidas ? vencidas+' vencidas' : '')+(vencidas && proximas.length ? ' · ' : '')+(proximas.length ? 'Próxima vence '+cuandoVence(proximas[0].fecha_limite) : '')}));
     }
 
     var pestanasElegidas = new Map();
@@ -497,10 +509,7 @@
         return;
       }
       datos.materias.forEach(function (m, idx) {
-        var porEntregar = m.tareas.filter(function (t) { return !t.entrega; }).length;
-        var cabeza = [el('h3', { texto: m.materia })];
-        if (porEntregar) { cabeza.push(el('span', { clase: 'pill pill-pendiente', texto: plural(porEntregar, 'tarea por entregar', 'tareas por entregar') })); }
-        else if (m.tareas.length) { cabeza.push(el('span', { clase: 'pill pill-ok', texto: 'Todo entregado 🎉' })); }
+        var cabeza = [el('h3', { texto: m.materia }), el('span',{clase:'clase-pills'},indicadores(contarTareas(m.tareas)))];
         var materia = el('section', { clase: 'materia-tarjeta color-' + (idx % 6) }, [el('div', { clase: 'materia-cabecera' }, cabeza)]);
         cont.appendChild(materia);
         var grupos = {};
@@ -521,11 +530,9 @@
           });
           tareas.sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));});
           var cont = {casa:0,salon:0}; tareas.forEach(function(x){x._n=++cont[x.ambito === 'casa' ? 'casa' : 'salon'];});
-          var pendientes = tareas.filter(function (t) { return !t.entrega; }).length;
-          var pills = [];
-          if (pendientes) { pills.push(el('span', { clase: 'pill pill-pendiente', texto: '✏️ ' + pendientes + ' por entregar' })); }
+          var pills = indicadores(contarTareas(tareas));
           if (materiales.length) { pills.push(el('span', { clase: 'pill', texto: '📎 ' + materiales.length })); }
-          var bloque = el('details', { clase: 'clase-detalle', open: pendientes > 0 || pos === 0 || tareas.some(function(t){return /^DUELO2027:/.test(t.instrucciones || "");}) }, [
+          var bloque = el('details', { clase: 'clase-detalle' }, [
             el('summary', null, [
               el('span', { clase: 'clase-titulo' }, g.numero
                 ? [el('strong', { texto: 'Semana ' + g.numero }), g.tema ? el('span', { clase: 'clase-tema', texto: g.tema }) : null]
@@ -545,7 +552,7 @@
             var clavePestana = JSON.stringify([sel.value, idx, id]);
             var gruposTareas = ['salon', 'casa'].map(function (ambito) {
               var lista = tareas.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === ambito; });
-              return { ambito: ambito, lista: lista, pendientes: lista.filter(function (t) { return !t.entrega; }).length };
+              return { ambito: ambito, lista: lista, pendientes: contarTareas(lista).pendientes, hechas: contarTareas(lista).hechas };
             });
             var elegida = pestanasElegidas.get(clavePestana) ||
               (gruposTareas[0].pendientes ? 'salon' : gruposTareas[1].pendientes ? 'casa' : gruposTareas[0].lista.length ? 'salon' : 'casa');
@@ -565,7 +572,7 @@
               grupo.boton = el('button', { clase: 'tareas-pestana', type: 'button', 'aria-pressed': String(activa),
                 onclick: function () { seleccionar(grupo.ambito); } }, [
                 el('span', { texto: nombre }),
-                el('span', { clase: 'tareas-pestana-contador', texto: grupo.pendientes + ' pendientes' })
+                el('span', { clase: 'tareas-pestana-contador', texto: grupo.pendientes + ' pendientes · ' + grupo.hechas + ' realizadas' })
               ]);
               grupo.panel = el('div', { clase: 'tareas-panel', hidden: !activa });
               pestanas.appendChild(grupo.boton);
@@ -600,8 +607,9 @@
           if (!bloques[info.inicio]) {
             var etiqueta = info.apreciacion ? 'Apreciación '+info.apreciacion : '';
             if (info.ejercicio) etiqueta += (etiqueta ? ' · ' : '') + (info.inicio === 12 ? 'Aplicación del ejercicio ' : 'Ejercicio ') + info.ejercicio;
-            var conjunto = el('details', { clase:'clase-detalle', open:true }, [
-              el('summary', null, [el('span', {clase:'clase-titulo'}, [el('strong',{texto:info.titulo}), el('span',{clase:'clase-tema',texto:info.periodo})]), el('span',{clase:'clase-pills',texto:etiqueta})])
+            var tareasBloque = m.tareas.filter(function(t){var i=P.evaluacion.bloqueSemana(t.clase_numero);return i && i.inicio===info.inicio;});
+            var conjunto = el('details', { clase:'clase-detalle clase-bloque' }, [
+              el('summary', null, [el('span', {clase:'clase-titulo'}, [el('strong',{texto:info.titulo}), el('span',{clase:'clase-tema',texto:info.periodo})]), el('span',{clase:'clase-resumen-derecha'},[el('small',{texto:etiqueta}),el('span',{clase:'clase-pills'},indicadores(contarTareas(tareasBloque)))])])
             ]);
             bloques[info.inicio] = conjunto;
             materia.appendChild(conjunto);
@@ -631,7 +639,7 @@
           r.data.materias.forEach(function (m) { m.tareas.forEach(function (t) { if (porTarea[t.id]) { t.evaluacion = porTarea[t.id]; } }); });
         } catch (e) { console.warn('Rúbricas del estudiante no disponibles', e); }
         var firma = JSON.stringify(r.data);
-        if (silencioso === true && firma === ultimaFirma) return true;
+        if (firma === ultimaFirma && cont.children.length && silencioso === true) return true;
         ultimaFirma = firma;
         dibujar(r.data);
         return true;
@@ -653,6 +661,6 @@
       if (document.visibilityState !== "hidden" && !sec.querySelector("dialog[open]")) cargar(true);
     }, 12000);
     }
-    if (typeof window.addEventListener === 'function') window.addEventListener('focus', function(){ if(sec.isConnected) cargar(); });
+    if (typeof window.addEventListener === 'function') window.addEventListener('focus', function(){ if(sec.isConnected) cargar(true); });
   };
 })();
