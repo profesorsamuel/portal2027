@@ -1,3 +1,3 @@
-1. En Supabase, SQL Editor, ejecute primero supabase/migrations/0136_tareas.sql.
-2. Copie los dos HTML y el JS en GitHub conservando sus rutas. Recargue con Ctrl+F5.
-3. Marque Ocultar tarea antes de guardar. Espere a que terminen las cargas. Use Publicar cuando desee mostrarla. Compruebe la vista del estudiante y los salones sincronizados.
+Reemplace en GitHub los archivos incluidos respetando sus carpetas, incluido README.md en la raíz. No hace falta subir este instructivo.
+Si ya ejecutó 0136_tareas.sql en Supabase, no lo repita. Si aún no lo ha ejecutado, aplíquelo en SQL Editor antes de actualizar el portal.
+Recargue con Ctrl+F5 y revise la nueva ejecución de GitHub Actions.

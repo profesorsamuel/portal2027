@@ -17,7 +17,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0135`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0136`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -252,3 +252,6 @@ La plataforma está hecha para usarse sobre todo desde el celular. Ver [docs/DIS
 
 ### Migración 0135
 `0135_lecturas.sql` permite crear y editar lecturas evaluadas de hasta 20 000 caracteres. Ejecute esta migración después de la 0134 y antes de publicar los módulos de clases del profesor y del estudiante.
+
+### Migración 0136
+`0136_tareas.sql` permite guardar tareas ocultas y adjuntar hasta 50 archivos o enlaces por tarea.
