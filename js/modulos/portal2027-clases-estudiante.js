@@ -446,7 +446,58 @@
     }
 
     // «Tu entrega»: fotos en miniatura y un botón por archivo.
-    function vistaEntrega(en) {
+    function vistaEntrega(en, t) {
+      function botonEliminar(a) {
+        if (!a.ruta || !en.id || en.estado !== 'entregada' || en.nota_profesor != null ||
+            (t.evaluacion && t.evaluacion.nota != null) || !Number.isInteger(en.version)) return null;
+        const quitar = boton('🗑 Eliminar', async function () {
+          if (entregaOcupada || quitar.disabled) return;
+          const ultimo = adjuntos.length === 1;
+          const detalle = ultimo ? 'La tarea volverá a «Por entregar». Sube el archivo correcto. Se aplicará el plazo de la tarea.' :
+            'Los demás archivos de tu entrega se conservarán.';
+          if (!window.confirm('¿Eliminar «' + a.nombre + '» de tu entrega?\n\n' + detalle + '\n\nNo podrás deshacerlo.')) return;
+          entregaOcupada = true;
+          const controles = Array.from(sec.querySelectorAll('button,input,select,textarea'));
+          const previos = controles.map(c => c.disabled);
+          controles.forEach(c => { c.disabled = true; });
+          quitar.textContent = 'Eliminando…';
+          let retirado = false;
+          try {
+            const resp = await db.rpc('portal2027_retirar_mi_archivo', {
+              p_tarea:t.id, p_entrega:en.id, p_version:en.version, p_ruta:a.ruta
+            });
+            if (resp.error) throw resp.error;
+            retirado = true;
+            let pendiente = false;
+            if (resp.data.en_storage) {
+              try {
+                const borrado = await db.storage.from(C.BUCKET_ENTREGAS).remove([a.ruta]);
+                pendiente = !!borrado.error || !borrado.data || !borrado.data.length;
+              } catch (e) { pendiente = true; }
+            }
+            if (!await cargar()) {
+              aviso('Se retiró el archivo. Recarga la página para ver tu entrega.', 'info'); return;
+            }
+            const mensaje = resp.data.restantes === 0 ? 'Tarea por entregar. Sube el archivo correcto.' : 'Se conservaron los demás archivos.';
+            aviso((pendiente ? 'Archivo retirado. No se confirmó el borrado en el almacenamiento. ' : 'Archivo eliminado. ') + mensaje, pendiente?'info':'ok');
+          } catch(e) {
+            const m = String(e && e.message || '');
+            if (/PROTEGIDA|CONFLICTO/.test(m)) await cargar();
+            aviso(retirado ? 'Archivo retirado. Recarga la página.' :
+              /PROTEGIDA/.test(m) ? 'Esta entrega ya fue revisada, tiene nota o el trimestre está cerrado. Consulta al profesor.' :
+              /CONFLICTO/.test(m) ? 'Tu entrega cambió. Revísala de nuevo.' :
+              e && e.code === 'PGRST202' ? 'Falta activar la eliminación en el portal. Avisa al profesor.' :
+              'No se pudo confirmar la eliminación. Recarga la página y revisa tu entrega.', 'error');
+          } finally {
+            entregaOcupada = false;
+            controles.forEach((c,i)=>{c.disabled=previos[i];});
+            quitar.textContent='🗑 Eliminar';
+          }
+        },'mosaico-boton');
+        quitar.setAttribute('aria-label','Eliminar de mi entrega: '+a.nombre);
+        return quitar;
+      }
+
       var adjuntos = Array.isArray(en.archivos) && en.archivos.length ? en.archivos : [{ ruta: en.archivo_ruta, nombre: en.archivo_nombre }];
       var fotos = adjuntos.filter(function (a) { return ES_FOTO.test(a.nombre || ''); }).map(function (a) {
         return { id: a.ruta, titulo: a.nombre, archivo_ruta: a.ruta, archivo_nombre: a.nombre };
@@ -467,7 +518,7 @@
         } else {
           miniatura = el('div', { clase: 'mosaico-foto mosaico-quieta', 'aria-hidden': 'true' }, [el('span', { clase: 'mosaico-vacio', texto: icono(a.nombre) })]);
         }
-        return el('li', null, [miniatura, boton('Abrir ' + a.nombre, function () { return abrirArchivo(a); }, 'mosaico-boton')]);
+        return el('li', null, [miniatura, boton('Abrir ' + a.nombre, function () { return abrirArchivo(a); }, 'mosaico-boton'), botonEliminar(a)].filter(Boolean));
       }));
       var videos = adjuntos.filter(function (a) { return C.esVideo(a.nombre); }).map(function (a) {
         return el('div', { clase: 'entrega-video-bloque' }, [el('p', { clase: 'bloque-ayuda', texto: '🎬 ' + a.nombre }), C.reproductor(C.BUCKET_ENTREGAS, a.ruta, a.nombre)]);
@@ -819,9 +870,9 @@
       ];
       var anexos = Array.isArray(t.adjuntos) ? t.adjuntos : [];
       if (anexos.length) {
-        hijos.push(el('div', { clase: 'adjuntos-tarea' }, [el('h4', { texto: '📎 Material de la tarea' })].concat(recursos(anexos, aviso))));
+        hijos.push(el('div', { clase: 'adjuntos-tarea' }, [el('h4', { texto: '📎 Material del profesor' })].concat(recursos(anexos, aviso))));
       }
-      if (en && !en.soloNota) { hijos.push(vistaEntrega(en)); }
+      if (en && !en.soloNota) { hijos.push(vistaEntrega(en, t)); }
       if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId)); }
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
     }
