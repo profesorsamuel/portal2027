@@ -432,19 +432,107 @@
     return el('button', { clase: 'boton-quitar', type: 'button', texto: 'Quitar material', title: 'Enviar a la papelera', 'aria-label': 'Quitar ' + (m.titulo || 'material'), onclick: function () { if (window.confirm("¿Quitar este material? Podrá recuperarlo desde la papelera.")) cambiarPapelera(m, true); } });
   }
 
+  function arrastreMaterial(fila,asa,i,mover){
+    const portada=fila.querySelector('.rm-portada');
+    portada.draggable=false;
+    portada.querySelectorAll('img').forEach(img=>img.draggable=false);
+    for(const control of [asa,portada]){
+      control.addEventListener('pointerdown',e=>{
+        const caja=fila.closest('.rm27');
+        if(!caja.classList.contains('ordenando')||!e.isPrimary||e.button!==0||S.guardandoOrden)return;
+        e.preventDefault();
+        const id=e.pointerId;
+        control.setPointerCapture(id);
+        const pista=el('div',{clase:'rm-flotante',role:'status'});
+        document.body.append(pista);
+        fila.classList.add('rm-origen');
+        let y=e.clientY,x=e.clientX,destino=null,frame,ultimo=performance.now();
+        const filas=Array.from(fila.parentNode.querySelectorAll('li[data-pos]')).filter(f=>!f.hidden);
+        const barra=caja.closest('.ventana-clase')?.querySelector('.ventana-clase-barra');
+        function actualizar(){
+          const arriba=Math.max(0,Math.min(120,barra?.getBoundingClientRect().bottom||0));
+          const punto=Math.min(innerHeight-8,Math.max(arriba+8,y));
+          const siguiente=filas.find(f=>f.getBoundingClientRect().bottom>=punto)||filas.at(-1);
+          if(destino!==siguiente){
+            destino?.classList.remove('destino27');
+            destino=siguiente;
+            destino.classList.add('destino27');
+            pista.textContent='Mover '+(i+1)+' → '+(Number(destino.dataset.pos)+1);
+          }
+          pista.style.top=Math.max(8,Math.min(innerHeight-55,y-62))+'px';
+          pista.style.left=Math.max(8,Math.min(innerWidth-pista.offsetWidth-8,x+14))+'px';
+          return Math.max(-1,Math.min(1,Math.max(0,y-innerHeight+95)/95-Math.max(0,arriba+95-y)/95));
+        }
+        function ciclo(t){
+          if(!fila.isConnected){fin();return;}
+          const velocidad=actualizar();
+          if(velocidad)window.scrollBy({top:velocidad*Math.min(40,t-ultimo)*0.85,behavior:'instant'});
+          ultimo=t;
+          frame=requestAnimationFrame(ciclo);
+        }
+        function cancelar(ev){if(ev.key==='Escape')fin();}
+        function fin(ev){
+          if(ev&&ev.pointerId!==id)return;
+          cancelAnimationFrame(frame);
+          document.removeEventListener('keydown',cancelar);
+          control.onpointermove=control.onpointerup=control.onpointercancel=control.onlostpointercapture=null;
+          if(control.hasPointerCapture(id))control.releasePointerCapture(id);
+          if(ev?.type==='pointerup'){x=ev.clientX;y=ev.clientY;actualizar();}
+          fila.classList.remove('rm-origen');
+          destino?.classList.remove('destino27');
+          pista.remove();
+          if(ev?.type==='pointerup'&&destino&&x>=0&&x<=innerWidth)mover(Number(destino.dataset.pos));
+        }
+        control.onpointermove=ev=>{if(ev.pointerId===id){x=ev.clientX;y=ev.clientY;}};
+        control.onpointerup=control.onlostpointercapture=control.onpointercancel=fin;
+        document.addEventListener('keydown',cancelar);
+        actualizar();frame=requestAnimationFrame(ciclo);
+      });
+    }
+    portada.addEventListener('click',ev=>{
+      if(fila.closest('.ordenando')){ev.preventDefault();ev.stopImmediatePropagation();}
+    },true);
+  }
+
   function ordenarFila(fila,x,lista,tipo){
     const i=lista.indexOf(x);
     if(i<0||lista.length<2||!S.claseId)return fila;
     fila.dataset.pos=i;
-    function mover(j){
+    async function mover(j){
       if(j===i||j<0||j>=lista.length)return;
       const copia=lista.slice();copia.splice(i,1);copia.splice(j,0,x);
       const ids=copia.sort((a,b)=>Number(C.lectura(b))-Number(C.lectura(a))).flatMap(t=>(t.etapas||[t]).map(y=>y.id));
-      accion('Ordenando…','Orden actualizado.',()=>consultar(db.rpc('portal2027_orden_unidad',{p_clase:S.claseId,p_tipo:tipo,p_ids:ids})));
+      const clase=S.claseId;
+      const guardar=()=>consultar(db.rpc('portal2027_orden_unidad',{p_clase:clase,p_tipo:tipo,p_ids:ids}));
+      if(tipo!=='material')return accion('Ordenando…','Orden actualizado.',guardar);
+      if(S.guardandoOrden)return;
+      S.guardandoOrden=true;
+      const caja=fila.closest('.rm27');
+      caja.inert=true;
+      const selector=fila.querySelector('.rm-puesto');
+      selector.value=String(i+1);
+      try{
+        const ok=await accion('Ordenando…','Material movido al puesto '+(j+1)+'.',guardar);
+        if(ok&&S.claseId===clase&&S.ventana==='material'){
+          const nueva=zona.querySelector('.rm-fila[data-pos="'+j+'"]');
+          if(nueva){
+            nueva.scrollIntoView({block:'center',behavior:'instant'});
+            nueva.classList.add('rm-movido');
+            nueva.querySelector('.rm-puesto')?.focus({preventScroll:true});
+          }
+        }
+      }finally{S.guardandoOrden=false;caja.inert=false;}
     }
     const asa=boton(tipo==='material'?'⠿':'⠿ Arrastrar',()=>{},'asa27');
     asa.setAttribute('aria-label','Arrastrar '+x.titulo);
-    asa.onpointerdown=e=>{
+    if(tipo==='material'){
+      const puesto=el('select',{clase:'rm-puesto',title:'Mover directamente a otra posición','aria-label':'Mover '+x.titulo+' al puesto'},
+        lista.map((_,n)=>el('option',{value:String(n+1),texto:String(n+1).padStart(2,'0'),selected:n===i})));
+      puesto.onchange=()=>mover(Number(puesto.value)-1);
+      fila.querySelector('.rm-num').replaceWith(puesto);
+      fila.classList.add('rm-movible');
+      arrastreMaterial(fila,asa,i,mover);
+    }else asa.onpointerdown=e=>{
       e.preventDefault();asa.setPointerCapture(e.pointerId);
       let destino=fila;
       asa.onpointermove=ev=>{
@@ -489,7 +577,7 @@
         listaUI.children[i].hidden=!mostrar;
         if(mostrar)n++;
       });
-      avisoLista.textContent=modo?'Arrastra desde ⠿ o usa las flechas. Cada cambio se guarda automáticamente.':!n?'Sin coincidencias. Cambia la búsqueda o el filtro.':n!==lista.length?n+' de '+lista.length+' recursos':'';
+      avisoLista.textContent=modo?'Arrastra la foto o el título. Acércate al borde para desplazarte. También puedes elegir el puesto en el número.':!n?'Sin coincidencias. Cambia la búsqueda o el filtro.':n!==lista.length?n+' de '+lista.length+' recursos':activos.length>1&&S.claseId?'Toca el número para cambiar de puesto o pulsa Ordenar para arrastrar.':'';
       avisoLista.hidden=!avisoLista.textContent;
     }
     buscar.oninput=filtro.onchange=filtrar;
