@@ -481,3 +481,9 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 /* Edición directa, sin abrir Más opciones. */
 .pagina-clases .tarea-acciones .editar-tarea-visible,.pagina-clases .editar-tarea-visible { background:#e8f3ff;color:#174b78;border:1px solid #89b5da;font-weight:750;min-height:44px; }
 .pagina-clases .formulario-edicion { scroll-margin-top:85px;border:2px solid #a4c5e0;border-radius:12px;padding:14px;background:#f5faff; }
+
+.adjuntos-tarea .zona-soltar-adjuntos {
+  display:block; padding:22px 12px; text-align:center; border:2px dashed #28778b;
+  border-radius:12px; background:#edf9fc; color:#14455b; cursor:pointer; font-weight:600;
+}
+.adjuntos-tarea .zona-soltar-adjuntos.arrastrando { background:#b2eedc; }
