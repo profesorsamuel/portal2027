@@ -345,31 +345,171 @@
       return en.tardia ? { texto: 'Entregada (tardía)', clase: 'estado-tardia' } : { texto: 'Entregada ✓', clase: 'estado-entregada' };
     }
 
+    function resultadoLectura(detalle,nota){
+      const r=/Nota:\s*([\d.,]+)\s*\/\s*5\s*·\s*(\d+) palabras correctas\/min\s*·\s*(\d+) de (\d+) correctas\s*·\s*(\d+) segundos/i.exec(detalle||'');
+      if(!r||!Number(r[4]))return el('p',{texto:detalle||'Lectura entregada'});
+      const segundos=Number(r[5]), bien=Number(r[3]), total=Number(r[4]);
+      const tiempo=Math.floor(segundos/60)+' min '+String(segundos%60).padStart(2,'0')+' s';
+      const datos=[
+        ['⭐ Calificación',String(nota??r[1])+' / 5'],
+        ['🎯 Precisión',(100*bien/total).toFixed(1)+' %'],
+        ['🟢 Reconocidas',bien],['🔴 Omitidas o no reconocidas',total-bien],
+        ['⏱️ Tiempo',tiempo],['📈 Palabras correctas por minuto',r[2]]
+      ];
+      const grid=el('div');
+      Object.assign(grid.style,{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,155px),1fr))',gap:'10px'});
+      datos.forEach(([label,value])=>{
+        const n=el('strong',{texto:String(value)});
+        Object.assign(n.style,{display:'block',fontSize:'1.3rem',color:'#113e60'});
+        const card=el('div',null,[el('span',{texto:label}),n]);
+        Object.assign(card.style,{padding:'12px',background:'#eef6fc',borderRadius:'12px',color:'#244962'});
+        grid.append(card);
+      });
+      return el('section',null,[el('h3',{texto:'Mi resultado de lectura'}),grid,el('p',{texto:'Se evaluaron '+total+' palabras hasta la última reconocida. El reconocimiento de voz puede equivocarse.'})]);
+    }
+
     function lecturaEvaluada(t) {
       var box = el('div', {clase:'bloque'}), texto = t.instrucciones.split('\n').slice(1).join('\n'), palabras = texto.trim().split(/\s+/), spans = [], rec, inicio, resultado, activo = false;
       var estado = el('p',{role:'status',texto:'Permite el micrófono. La voz puede procesarse por el proveedor del navegador; la nota es estimada.'});
       var cuerpo = el('p',{style:'font-size:1.25rem;line-height:2'});
-      palabras.forEach(function(w){var sp=el('span',{texto:w+' '}); spans.push(sp); cuerpo.appendChild(sp);});
+      cuerpo.style.whiteSpace='pre-wrap';
+      cuerpo.style.fontSize='1.25rem';
+      cuerpo.style.lineHeight='1.85';
+      texto.trim().split(/(\s+)/).forEach(function(w){
+        if(!w)return;
+        if(/^\s+$/.test(w)){cuerpo.appendChild(document.createTextNode(w));return;}
+        var sp=el('span',{texto:w}); spans.push(sp); cuerpo.appendChild(sp);
+      });
       var normal = function(w){return w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');};
-      var guardar = el('button',{type:'button',clase:'boton',texto:'Reintentar guardar',hidden:true});
-      async function enviar(){guardar.disabled=true; try {var r=await db.rpc('portal2027_guardar_lectura',resultado); if(r.error)throw r.error; estado.textContent=r.data.detalle+' · Guardada en la libreta'; guardar.hidden=true; iniciar.disabled=true; abrir.disabled=true; cerrar.onclick=function(){dialogo.close();cargar();};}catch(e){estado.textContent='No se guardó: '+(e.message||e);guardar.hidden=false;}finally{guardar.disabled=false;}}
+      const dialogo=el('dialog',{clase:'lectura-pantalla'});
+      const abrir=el('button',{type:'button',clase:'boton boton-principal',texto:'🎤 Comenzar lectura'});
+      const cerrar=el('button',{type:'button',clase:'boton',texto:'Volver a tareas'});
+      const iniciar=el('button',{type:'button',clase:'boton boton-principal',texto:'🎤 Comenzar lectura'});
+      const detener=el('button',{type:'button',clase:'boton',texto:'Finalizar lectura',disabled:true});
+      const guardar=el('button',{type:'button',clase:'boton',texto:'Reintentar guardar',hidden:true});
+      const grabar=el('input',{type:'checkbox'});
+      const soporte=!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
+      grabar.disabled=!soporte;
+      const permiso=el('label',null,[grabar,' Grabar para escucharme al terminar']);
+      const privacidad=el('p',{texto:soporte?'El audio es temporal y se elimina al cerrar la lectura. El navegador puede enviar tu voz a su servicio de reconocimiento.':'Este navegador no permite la reproducción temporal. El reconocimiento puede procesar tu voz en línea.'});
+      const resumen=el('section',{hidden:true});
+      Object.assign(resumen.style,{maxWidth:'850px',margin:'auto',padding:'16px'});
+      const cifras=el('div'),audioBox=el('div'),infoAudio=el('p',{role:'status'});
+      resumen.append(cifras,infoAudio,audioBox);
+      let leidas=0,correctas=0,sesion=0,guardada=false,grabador,flujo,url,player,observador;
+      function liberar(){
+        flujo?.getTracks().forEach(track=>track.stop());
+        flujo=null;
+      }
+      function borrar(){
+        if(grabador){
+          grabador.onstop=grabador.ondataavailable=grabador.onerror=null;
+          try{if(grabador.state!=='inactive')grabador.stop();}catch(_){}
+          grabador=null;
+        }
+        liberar();
+        if(player){player.pause();player.removeAttribute('src');player.load();player=null;}
+        if(url)URL.revokeObjectURL(url);
+        url=null;audioBox.replaceChildren();infoAudio.textContent='';
+      }
+      function salir(){
+        sesion++;activo=false;observador?.disconnect();
+        window.removeEventListener('pagehide',salir);
+        try{rec?.abort();}catch(_){}
+        borrar();
+        if(dialogo.open)dialogo.close();
+        if(guardada&&sec.isConnected)cargar();
+      }
+      async function preparar(turno){
+        if(!grabar.checked||!soporte)return;
+        try{
+          const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+          if(turno!==sesion||!dialogo.open){stream.getTracks().forEach(track=>track.stop());return;}
+          flujo=stream;
+          const g=new MediaRecorder(stream,{audioBitsPerSecond:32000}),partes=[];
+          grabador=g;
+          g.ondataavailable=e=>{if(turno===sesion&&e.data.size)partes.push(e.data);};
+          g.onerror=()=>{if(turno===sesion){liberar();infoAudio.textContent='No se pudo grabar el audio temporal.';}};
+          g.onstop=()=>{
+            if(turno!==sesion||!dialogo.open)return;
+            liberar();
+            if(!partes.length){infoAudio.textContent='No se obtuvo audio.';return;}
+            const blob=new Blob(partes,{type:g.mimeType||partes[0].type});
+            partes.length=0;
+            url=URL.createObjectURL(blob);
+            player=el('audio',{controls:true,'aria-label':'Reproducir mi lectura'});
+            player.style.width='100%';player.src=url;
+            player.onerror=()=>{if(turno===sesion)infoAudio.textContent='Este navegador no pudo reproducir el audio.';};
+            audioBox.replaceChildren(el('h3',{texto:'🔊 Reproducir mi lectura'}),player,el('small',{texto:'Escúchala antes de volver a tareas. Al salir se elimina el audio.'}));
+          };
+          g.start(1000);
+        }catch(_){
+          if(turno!==sesion)return;
+          borrar();grabar.checked=false;
+          infoAudio.textContent='No se pudo grabar. Puedes realizar la lectura sin reproducción.';
+        }
+      }
+      async function enviar(){
+        const turno=sesion;
+        guardar.disabled=true;cerrar.disabled=true;
+        try{
+          const r=await db.rpc('portal2027_guardar_lectura',resultado);
+          if(turno!==sesion)return;
+          if(r.error)throw r.error;
+          cifras.replaceChildren(resultadoLectura(r.data.detalle,r.data.nota));
+          guardada=true;estado.textContent='Nota guardada en la libreta.';guardar.hidden=true;abrir.disabled=true;
+        }catch(e){
+          if(turno===sesion){estado.textContent='No se guardó la nota. '+(e.message||e);guardar.hidden=false;}
+        }finally{guardar.disabled=false;cerrar.disabled=false;}
+      }
       guardar.onclick=enviar;
-      var dialogo=el('dialog',{clase:'lectura-pantalla'});
-      var abrir=el('button',{type:'button',clase:'boton boton-principal',texto:'🎤 Comenzar lectura'});
-      var cerrar=el('button',{type:'button',clase:'boton',texto:'Volver a tareas'});
-      var iniciar=el('button',{type:'button',clase:'boton boton-principal',texto:'🎤 Comenzar lectura'});
-      var detener=el('button',{type:'button',clase:'boton',texto:'Finalizar lectura',disabled:true});
-      var leidas=0, correctas=0;
-      function finalizar(){if(!activo)return; activo=false; detener.disabled=true; try{rec.stop();}catch(e){} if(!inicio||!correctas){estado.textContent='No se reconoció lectura. Intenta nuevamente.';iniciar.disabled=false;return;} resultado={p_tarea:t.id,p_seg:Math.max(2,(Date.now()-inicio)/1000),p_leidas:leidas,p_correctas:correctas};estado.textContent='Guardando nota…';enviar();}
+      function finalizar(){
+        if(!activo)return;
+        activo=false;detener.disabled=true;
+        try{rec.stop();}catch(_){}
+        if(!inicio||!correctas){borrar();estado.textContent='No se reconoció lectura. Intenta nuevamente.';iniciar.disabled=false;return;}
+        const seg=Math.max(2,(Date.now()-inicio)/1000);
+        resultado={p_tarea:t.id,p_seg:seg,p_leidas:leidas,p_correctas:correctas};
+        try{if(grabador?.state==='recording')grabador.stop();}catch(_){}
+        liberar();
+        iniciar.hidden=detener.hidden=true;resumen.hidden=false;
+        estado.textContent='Guardando nota…';dialogo.scrollTop=0;enviar();
+      }
       detener.onclick=finalizar;
-      iniciar.onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||!window.isSecureContext){estado.textContent='Abre el portal HTTPS en Chrome o Safari compatible.';return;} rec=new SR();rec.lang='es-PA';rec.continuous=true;rec.interimResults=true;inicio=0;leidas=0;correctas=0;activo=true;iniciar.disabled=true;detener.disabled=false;spans.forEach(function(s){s.style.background='';});
-      rec.onresult=function(e){if(!activo)return;var voz=[];for(var i=0;i<e.results.length;i++)voz=voz.concat(e.results[i][0].transcript.trim().split(/\s+/));if(!inicio&&voz.length)inicio=Date.now();var p=0,c=0, marcas=[];voz.forEach(function(w){w=normal(w);if(!w||p>=palabras.length)return;for(var k=0;k<4&&p+k<palabras.length;k++){if(w===normal(palabras[p+k])){for(var j=0;j<k;j++)marcas[p+j]='red';p+=k;marcas[p++]='green';c++;return;}}});leidas=p;correctas=c;spans.forEach(function(s,i){s.style.background=marcas[i]==='green'?'#bbf7d0':marcas[i]==='red'?'#fecaca':'';});estado.textContent=p+' de '+palabras.length+' palabras reconocidas';if(p===palabras.length)finalizar();};
-      rec.onerror=function(e){if(!activo)return;activo=false;iniciar.disabled=false;detener.disabled=true;estado.textContent='Micrófono: '+e.error+'. Intenta nuevamente.';};rec.onend=function(){if(activo){activo=false;iniciar.disabled=false;detener.disabled=true;estado.textContent='El reconocimiento se interrumpió. Intenta nuevamente.';}};try{rec.start();}catch(e){activo=false;iniciar.disabled=false;detener.disabled=true;estado.textContent=e.message;}};
-      cerrar.onclick=function(){if(activo){activo=false;try{rec.abort();}catch(e){} iniciar.disabled=false;detener.disabled=true;}dialogo.close();};
-      dialogo.addEventListener('cancel',function(e){e.preventDefault();cerrar.click();});
-      abrir.onclick=function(){dialogo.showModal();iniciar.click();};
-      dialogo.append(el('header',{clase:'lectura-barra'},[cerrar,el('strong',{texto:t.titulo})]),cuerpo,el('footer',{clase:'lectura-controles'},[iniciar,detener,estado,guardar]));
-      box.append(abrir,dialogo);return box;
+      iniciar.onclick=async()=>{
+        const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+        if(!SR||!window.isSecureContext){estado.textContent='Abre el portal por HTTPS en un navegador con reconocimiento de voz.';return;}
+        const turno=++sesion;
+        borrar();inicio=0;leidas=correctas=0;iniciar.disabled=true;detener.disabled=true;
+        estado.textContent='Preparando el micrófono…';
+        await preparar(turno);
+        if(turno!==sesion||!dialogo.open)return;
+        function interrumpir(mensaje){
+          if(turno!==sesion||!activo)return;
+          activo=false;borrar();iniciar.disabled=false;detener.disabled=true;estado.textContent=mensaje;
+        }
+        activo=true;
+        try{
+          rec=new SR();rec.lang='es-PA';rec.continuous=true;rec.interimResults=true;
+          spans.forEach(s=>s.style.background='');
+          rec.onstart=()=>{if(turno===sesion&&activo){estado.textContent=infoAudio.textContent||'Ya puedes leer en voz alta.';detener.disabled=false;}};
+      rec.onresult=function(e){if(turno!==sesion||!activo)return;var voz=[];for(var i=0;i<e.results.length;i++)voz=voz.concat(e.results[i][0].transcript.trim().split(/\s+/));if(!inicio&&voz.length)inicio=Date.now();var p=0,c=0, marcas=[];voz.forEach(function(w){w=normal(w);if(!w||p>=palabras.length)return;for(var k=0;k<4&&p+k<palabras.length;k++){if(w===normal(palabras[p+k])){for(var j=0;j<k;j++)marcas[p+j]='red';p+=k;marcas[p++]='green';c++;return;}}});leidas=p;correctas=c;spans.forEach(function(s,i){s.style.background=marcas[i]==='green'?'#bbf7d0':marcas[i]==='red'?'#fecaca':'';});estado.textContent=p+' de '+palabras.length+' palabras reconocidas';if(p===palabras.length)finalizar();};
+          rec.onerror=e=>interrumpir('Micrófono: '+e.error+'. Intenta nuevamente.');
+          rec.onend=()=>interrumpir('El reconocimiento se interrumpió. Intenta nuevamente.');
+          rec.start();
+        }catch(e){interrumpir(e.message);}
+      };
+      cerrar.onclick=salir;
+      dialogo.addEventListener('cancel',e=>{e.preventDefault();if(!cerrar.disabled)salir();});
+      abrir.onclick=()=>{
+        dialogo.showModal();
+        window.addEventListener('pagehide',salir);
+        observador=new MutationObserver(()=>{if(!dialogo.isConnected)salir();});
+        observador.observe(document.body,{childList:true,subtree:true});
+        iniciar.click();
+      };
+      dialogo.append(el('header',{clase:'lectura-barra'},[cerrar,el('strong',{texto:t.titulo})]),resumen,cuerpo,el('footer',{clase:'lectura-controles'},[iniciar,detener,estado,guardar]));
+      box.append(permiso,privacidad,abrir,dialogo);return box;
     }
     // Etapa 3: «¿Qué se evaluará?» (rúbrica) y, ya calificada, la nota y el nivel donde quedó.
     function bloqueEvaluacion(t) {
@@ -411,7 +551,7 @@
           textoDesplegable('📝 Ver instrucciones', 'Conversa con el tutor, aclara dudas y practica usando el PDF de la clase. Debes contestar bien al menos '+t.instrucciones.split('\n')[0].split(':')[1]+' preguntas; tu nota de 1 a 5 entra a la apreciación de la semana.', 'tarea-instrucciones', true),
           en ? el('p',{texto:en.comentario || 'Práctica completada'}) : P.practicaChat(t, cargar)]);
       }
-      if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 Tarea '+t._n+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}), en ? el('p',{texto:en.comentario || 'Lectura entregada'}) : lecturaEvaluada(t)]);
+      if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 Tarea '+t._n+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}), en ? resultadoLectura(en.comentario,t.evaluacion?.nota) : lecturaEvaluada(t)]);
       var hijos = [
 
         el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null]),

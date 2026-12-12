@@ -927,6 +927,25 @@
     var meta = el('input', {type:'number',min: practica ? '10' : '30',max: practica ? '100' : '300',required:auto,value: auto && t ? t.instrucciones.split('\n')[0].split(':')[1] : (practica ? '30' : '120')});
     if (auto && t) instr.value = t.instrucciones.split('\n').slice(1).join('\n');
     if (practica && instr.value.trim() === TEXTO_PRACTICA) { instr.value = ''; }
+    const contadorLectura=lectura?el('small',{role:'status',id:'cuenta-lectura-'+(t?t.id:'nueva')}):null;
+    if(lectura){
+      instr.removeAttribute('maxlength');
+      instr.rows=12;
+      instr.style.minHeight='15rem';
+      instr.style.lineHeight='1.6';
+      instr.style.fontSize='16px';
+      instr.setAttribute('aria-describedby',contadorLectura.id);
+      function contarLectura(){
+        const texto=instr.value.trim(),n=Array.from(texto).length;
+        const palabras=texto?texto.split(/\s+/).length:0;
+        const error=n>20000?'Reduce la lectura en '+(n-20000)+' caracteres para guardar.':'';
+        instr.setCustomValidity(error);
+        contadorLectura.textContent=palabras+' palabras · '+n+' / 20 000 caracteres'+(error?' · '+error:'');
+        contadorLectura.style.color=error?'#ac2424':'#195776';
+      }
+      instr.addEventListener('input',contarLectura);
+      contarLectura();
+    }
     var plazo = el('input', { type: 'datetime-local', value: t ? C.aInputFecha(t.fecha_limite) : '' });
     var usados = {};
     S.tareas.forEach(function (x) { if (x.evaluacion_id && (!t || x.id !== t.id)) { usados[x.evaluacion_id] = true; } });
@@ -986,7 +1005,7 @@
     const periodo=S.plan.find(c=>c.id===S.claseId)?.numero;
     if(!t && [12,13].includes(periodo))controlNota=el('strong',{texto:C.nombreUnidad(periodo)});
     if(t&&!t.evaluacion_id&&t.clase_id)vinculo.value='__crear_apreciacion__';
-    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
+    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'Se conserva el vínculo con la libreta de esta tarea automática, compartida o revisada.' })); }
     var rub = null;
@@ -1000,7 +1019,7 @@
       ev.preventDefault();
       if (!titulo.value.trim()) { aviso('Escriba el título de la tarea.', 'error'); return; }
       if (lectura && !instr.value.trim()) { aviso('Escriba el texto de lectura.', 'error'); return; }
-      if (lectura && instr.value.length > 3980) { aviso('La lectura supera 3980 caracteres.', 'error'); return; }
+      if (lectura && Array.from(instr.value.trim()).length > 20000) { aviso('La lectura supera 20 000 caracteres.', 'error'); return; }
       if (practica && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione una clase arriba. El chatbot usa el PDF de esa clase.', 'error'); return; }
       if (practica && (Number(meta.value) < 10 || Number(meta.value) > 100)) { aviso('La meta debe estar entre 10 y 100 preguntas.', 'error'); return; }
       if (practica && instr.value.length > 900) { aviso('El enfoque no puede superar 900 caracteres.', 'error'); return; }
@@ -1011,7 +1030,7 @@
       var rubricaFinal = rubricaLeida ? rubricaLeida.niveles : [];
       var rubricaCambio = !!rub && rub.cambio(rubricaFinal);
       var falloRubrica = null;
-      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + meta.value + '\n' + instr.value.trim() : instr.value;
+      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : instr.value;
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
       // desglose de esa semana y la libreta muestra una sola nota semanal (el promedio de sus actividades).
