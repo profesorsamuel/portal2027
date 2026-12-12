@@ -633,6 +633,20 @@
         vista.scrollIntoView({block:'start'});
       }
     }
+    function tituloConTemas(info, ids, grupos) {
+      var lineas = [el('strong', { texto: info.titulo })];
+      ids.forEach(function (id) {
+        var semana = grupos[id], n = Number(semana.numero);
+        if (!(n >= info.inicio && n <= info.fin)) return;
+        var tema = String(semana.tema || '').trim();
+        lineas.push(el('span', { clase: 'clase-tema' }, [
+          el('b', { texto: 'Semana ' + n }),
+          el('span', { texto: tema ? ' · ' + tema : '' })
+        ]));
+      });
+      return el('span', { clase: 'clase-titulo' }, lineas);
+    }
+
     function dibujar(datos) {
       cont.textContent = '';
       datos = Object.assign({}, datos, {materias:datos.materias.map(function(m){return Object.assign({},m,{tareas:agruparCircuitos(m.tareas)});})});
@@ -775,7 +789,7 @@
             if (info.ejercicio) etiqueta += (etiqueta ? ' · ' : '') + (info.inicio === 12 ? 'Aplicación del ejercicio ' : 'Ejercicio ') + info.ejercicio;
             var tareasBloque = m.tareas.filter(function(t){var i=P.evaluacion.bloqueSemana(t.clase_numero);return i && i.inicio===info.inicio;});
             var conjunto = el('details', { clase:'clase-detalle clase-bloque' }, [
-              el('summary', null, [el('span', {clase:'clase-titulo'}, [el('strong',{texto:info.titulo}), el('span',{clase:'clase-tema',texto:info.periodo})]), el('span',{clase:'clase-resumen-derecha'},[el('small',{texto:etiqueta}),el('span',{clase:'clase-pills'},indicadores(contarTareas(tareasBloque)))])])
+              el('summary', null, [tituloConTemas(info, ids, grupos), el('span',{clase:'clase-resumen-derecha'},[el('small',{texto:etiqueta}),el('span',{clase:'clase-pills'},indicadores(contarTareas(tareasBloque)))])])
             ]);
             bloques[info.inicio] = conjunto;
             materia.appendChild(conjunto);
