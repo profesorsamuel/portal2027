@@ -389,9 +389,9 @@
       const guardar=el('button',{type:'button',clase:'boton',texto:'Reintentar guardar',hidden:true});
       const grabar=el('input',{type:'checkbox'});
       const soporte=!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
-      grabar.disabled=!soporte;
+      grabar.disabled=!soporte;grabar.checked=soporte;
       const permiso=el('label',null,[grabar,' Grabar para escucharme al terminar']);
-      const privacidad=el('p',{texto:soporte?'El audio es temporal y se elimina al cerrar la lectura. El navegador puede enviar tu voz a su servicio de reconocimiento.':'Este navegador no permite la reproducción temporal. El reconocimiento puede procesar tu voz en línea.'});
+      const privacidad=el('p',{texto:soporte?'Al pulsar Comenzar lectura con la casilla marcada, se grabará automáticamente. El audio es temporal y se elimina al cerrar la lectura. El navegador puede enviar tu voz a su servicio de reconocimiento.':'Este navegador no permite la reproducción temporal. El reconocimiento puede procesar tu voz en línea.'});
       const resumen=el('section',{hidden:true});
       Object.assign(resumen.style,{maxWidth:'850px',margin:'auto',padding:'16px'});
       const cifras=el('div'),audioBox=el('div'),infoAudio=el('p',{role:'status'});
@@ -442,7 +442,7 @@
             player.onerror=()=>{if(turno===sesion)infoAudio.textContent='Este navegador no pudo reproducir el audio.';};
             audioBox.replaceChildren(el('h3',{texto:'🔊 Reproducir mi lectura'}),player,el('small',{texto:'Escúchala antes de volver a tareas. Al salir se elimina el audio.'}));
           };
-          g.start(1000);
+          // Iniciar al abrirse el reconocimiento para conservar la primera sílaba.
         }catch(_){
           if(turno!==sesion)return;
           borrar();grabar.checked=false;
@@ -502,6 +502,15 @@
         const turno=sesion, base=leidas, aciertos=correctas;
         const motor=rec=new SR();
         const vigente=()=>turno===sesion&&motor===rec&&activo;
+        const pista=flujo?.getAudioTracks()[0];
+        function sinGrabacion(){
+          if(!vigente()||!flujo)return;
+          activo=false;pararReloj();
+          try{motor.abort();}catch(_){}
+          borrar();grabar.checked=false;
+          infoAudio.textContent='Se desactivó la grabación para recuperar el reconocimiento.';
+          escuchar();
+        }
         function pausar(mensaje){
           if(!vigente())return;
           activo=false;pausa=leidas>0;pararReloj();
@@ -520,8 +529,9 @@
         function tic(){
           if(!vigente())return;
           const s=Math.floor(tiempo()/1000);
-          reloj.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+          reloj.textContent=(grabador?.state==='recording'?'🔴 Grabando · ':'')+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
           const espera=Date.now()-ultimo;
+          if(espera>10000&&flujo&&leidas===base){sinGrabacion();return;}
           if(espera>8000){
             reintentar.hidden=false;
             estado.textContent=(iniciado?'No llegan palabras nuevas. ':'El micrófono no responde. ')+
@@ -533,8 +543,11 @@
         motor.onstart=()=>{
           if(!vigente())return;
           iniciado=true;detener.disabled=false;
-          if(grabador?.state==='paused'){try{grabador.resume();}catch(_){}}
-          estado.textContent=(infoAudio.textContent?infoAudio.textContent+' ':'')+'🎙️ Escuchando. Lee en voz alta «'+siguiente()+'».';
+          try{
+            if(grabador?.state==='inactive')grabador.start(1000);
+            else if(grabador?.state==='paused')grabador.resume();
+          }catch(_){sinGrabacion();return;}
+          estado.textContent=(infoAudio.textContent?infoAudio.textContent+' ':'')+(grabador?'🔴 Grabando · ':'')+'🎙️ Escuchando. Lee en voz alta «'+siguiente()+'».';
         };
         motor.onspeechstart=()=>{
           if(!vigente())return;
@@ -571,7 +584,9 @@
             'Oí «'+voz.slice(-4).join(' ')+'». Lee desde «'+siguiente()+'».';
           if(p===palabras.length)finalizar();
         };
-        motor.onerror=e=>pausar(({
+        motor.onerror=e=>{
+          if(flujo&&['audio-capture','no-speech','aborted'].includes(e.error)){sinGrabacion();return;}
+          pausar(({
           'not-allowed':'Activa el permiso de micrófono del sitio y del navegador en el celular.',
           'service-not-allowed':'El servicio de voz está bloqueado. Abre el portal en otro navegador compatible.',
           'audio-capture':'El micrófono está ocupado o no disponible. Cierra otras aplicaciones de audio.',
@@ -579,8 +594,16 @@
           'no-speech':'No se detectó voz. Acerca el teléfono y lee en voz alta.',
           'language-not-supported':'Idioma no disponible. Vuelve a intentar con español alternativo.'
         })[e.error]||'Reconocimiento interrumpido. '+e.error);
-        motor.onend=()=>pausar('El navegador detuvo el reconocimiento.');
-        try{motor.start();}catch(e){pausar(e.message);}
+        };
+        motor.onend=()=>{
+          if(flujo&&leidas===base){sinGrabacion();return;}
+          pausar('El navegador detuvo el reconocimiento.');
+        };
+        try{
+          // Usar la misma pista para el reconocimiento y la grabación local.
+          if(pista)motor.start(pista);
+          else motor.start();
+        }catch(e){if(flujo)sinGrabacion();else pausar(e.message);}
       }
       function comenzar(){
         iniciar.disabled=true;estado.textContent='Preparando el micrófono…';
