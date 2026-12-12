@@ -565,6 +565,64 @@
       listaUI.querySelectorAll('details').forEach(d=>d.open=false);
       filtrar();
     },'rm-orden');
+    const opciones=[];
+    let seleccionando=false;
+    const iniciar=boton('Seleccionar',()=>{
+      seleccionando=!seleccionando;
+      iniciar.textContent=seleccionando?'Cancelar':'Seleccionar';
+      ordenar.disabled=seleccionando;
+      caja.classList.toggle('seleccion-material',seleccionando);
+      for(const {check,fila} of opciones){
+        check.checked=false;
+        if(seleccionando)fila.querySelector('.rm-editar[aria-expanded="true"]')?.click();
+      }
+      filtrar();
+    });
+    iniciar.hidden=!activos.length;
+    const todos=boton('Seleccionar todos',()=>{
+      const marcar=opciones.some(o=>!o.fila.hidden&&!o.check.checked);
+      for(const o of opciones)o.check.checked=marcar&&!o.fila.hidden;
+      actualizarSeleccion();
+    });
+    const quitar=boton('Eliminar (0)',async()=>{
+      const lote=opciones.filter(o=>o.check.checked&&!o.fila.hidden);
+      if(!lote.length||caja.inert)return;
+      const nombres=lote.slice(0,6).map(o=>'• '+o.nombre).join('\n');
+      if(!window.confirm('¿Enviar a la papelera los materiales seleccionados ('+lote.length+')?\n\n'+nombres+
+        (lote.length>6?'\n… y '+(lote.length-6)+' más':'')+
+        '\n\nTambién se quitarán las copias sincronizadas en los salones vinculados.'))return;
+      caja.inert=true;
+      const fallos=[];
+      try{
+        const ok=await accion('Enviando a la papelera…','Materiales enviados a la papelera: '+lote.length,async()=>{
+          for(const o of lote){
+            try{
+              const r=await db.rpc('portal2027_actualizar_material',{p_id:o.m.id,p_publicado:null,p_a_papelera:true});
+              if(r.error||r.data===false)throw r.error||new Error('Sin cambios');
+              o.check.checked=false;
+            }catch(e){console.error(e);fallos.push(o.nombre);}
+          }
+        });
+        if(ok&&fallos.length)window.alert('Enviados a la papelera: '+(lote.length-fallos.length)+' de '+lote.length+'. No se pudo confirmar el envío de:\n'+fallos.join('\n'));
+      }finally{caja.inert=false;actualizarSeleccion();}
+    },'boton-peligro');
+    const barra=el('div',{clase:'rm-seleccion'},[iniciar,todos,quitar]);
+    function actualizarSeleccion(){
+      iniciar.disabled=caja.classList.contains('ordenando');
+      todos.hidden=quitar.hidden=!seleccionando;
+      let n=0,disponibles=0;
+      for(const {fila,check} of opciones){
+        if(fila.hidden)check.checked=false;
+        else disponibles++;
+        fila.classList.toggle('marcado',check.checked);
+        if(check.checked)n++;
+      }
+      todos.disabled=!disponibles;
+      todos.textContent=n&&n===disponibles?'Desmarcar todos':'Seleccionar todos ('+disponibles+')';
+      quitar.disabled=!n;
+      quitar.textContent='Eliminar ('+n+')';
+      if(seleccionando)avisoLista.textContent=disponibles?'Solo se seleccionan los resultados actuales. Al filtrar se desmarcan los que dejan de aparecer.':'Sin materiales para seleccionar.';
+    }
     ordenar.hidden=activos.length<2||!S.claseId;
     const limpiar=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     function filtrar(){
@@ -578,12 +636,13 @@
         if(mostrar)n++;
       });
       avisoLista.textContent=modo?'Arrastra la foto o el título. Acércate al borde para desplazarte. También puedes elegir el puesto en el número.':!n?'Sin coincidencias. Cambia la búsqueda o el filtro.':n!==lista.length?n+' de '+lista.length+' recursos':activos.length>1&&S.claseId?'Toca el número para cambiar de puesto o pulsa Ordenar para arrastrar.':'';
+      actualizarSeleccion();
       avisoLista.hidden=!avisoLista.textContent;
     }
     buscar.oninput=filtro.onchange=filtrar;
     const total=el('strong',{texto:activos.length+(activos.length===1?' material':' materiales')});
     caja.append(el('div',{clase:'rm-total'},[total,el('span',{texto:visibles+' visibles · '+(activos.length-visibles)+' ocultos'}),ordenar]),
-      el('div',{clase:'rm-filtro'},[buscar,filtro]),avisoLista,listaUI);
+      el('div',{clase:'rm-filtro'},[buscar,filtro]),barra,avisoLista,listaUI);
     lista.forEach(m=>{
       const i=activos.indexOf(m), papelera=i<0;
       const tipo=esFoto(m)?'Imagen':m.archivo_nombre?.split('.').pop().toUpperCase()||(m.enlace?'Enlace':'Texto');
@@ -624,6 +683,10 @@
       const player=C.reproductorMaterial(m);
       if(player){player.className='rm-player';fila.append(player);}
       ordenarFila(fila,m,activos,'material');
+      const check=el('input',{type:'checkbox','aria-label':'Seleccionar '+nombre});
+      check.onchange=actualizarSeleccion;
+      fila.prepend(el('label',{clase:'rm-check'},[check]));
+      opciones.push({fila,check,m,nombre});
     });
     if(S.ordenandoMateriales===S.claseId && S.claseId&&!ordenar.hidden)ordenar.click();
     filtrar();
