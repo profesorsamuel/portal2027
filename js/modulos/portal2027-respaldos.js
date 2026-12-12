@@ -1,5 +1,5 @@
 /* portal2027-respaldos.js — respaldos (guía, etapa 9, parte B). Solo administración.
-   El portal NO hace copias: aquí se ANOTA, con su resultado real, cada copia hecha fuera de Supabase
+   En el registro manual se anota, con su resultado real, cada copia hecha fuera de Supabase
    (scripts/portal2027-respaldo-db.sh y portal2027-respaldo-storage.mjs) o cada ensayo de restauración.
    Un tipo sin copia exitosa registrada se muestra como tal: nunca se presume que existe.
    Se escribe solo con portal2027_registrar_respaldo; la base vuelve a validar todo. */
@@ -39,9 +39,46 @@
   P.renderRespaldosAdmin = async function (zona) {
     var sec = el('section', { clase: 'bloque' }, [
       el('h2', { texto: 'Respaldos' }),
-      el('p', { clase: 'bloque-ayuda', texto: 'El portal no hace copias por sí mismo. Aquí se anota cada copia que usted hace fuera de Supabase (base y archivos) y cada ensayo de restauración, con su resultado real. Nunca escriba claves ni cadenas de conexión.' })
+      el('p', { clase: 'bloque-ayuda', texto: 'El panel de Windows muestra los cortes académicos. En el registro manual se anota cada copia que usted hace fuera de Supabase (base y archivos) y cada ensayo de restauración, con su resultado real. Nunca escriba claves ni cadenas de conexión.' })
     ]);
     zona.appendChild(sec);
+    var panelPC = el('section',{clase:'bloque'});
+    var resumen = el('p',{role:'status',texto:'Consultando el respaldo de Windows…'});
+    var consultar = el('button',{type:'button',clase:'boton boton-secundario',texto:'Actualizar estado'});
+    var previo = el('button',{type:'button',clase:'boton',texto:'Crear copia de emergencia en servidor'});
+    var mensaje = el('p',{role:'status'});
+    panelPC.append(el('h3',{texto:'Respaldo automático · Windows'}), resumen, consultar, previo, mensaje);
+    sec.appendChild(panelPC);
+    async function estadoPC(){
+      consultar.disabled=true;
+      try{
+        var r=await db.rpc('portal2027_archivo_pc',{accion:'estado',argumentos:{}});
+        if(r.error) throw r.error;
+        previo.hidden=false;
+        if(!r.data){resumen.textContent='Sin confirmación de descarga. Configure el agente de Windows.';return;}
+        var d=r.data.detalle;
+        var demora=Date.now()-Date.parse(r.data.momento)>15*60000;
+        resumen.textContent=(demora?'Sin confirmación reciente. ':'')+'Último informe del PC '+fecha(r.data.momento)+
+         ' · Corte '+fecha(d.corte)+' · Notas '+d.notas+' · Asistencias '+d.asistencia+
+         ' · Comportamiento '+d.conducta+' · Archivos nuevos '+d.archivos_nuevos+' · Incidencias '+d.pendientes;
+      }catch(e){
+        previo.hidden=true;
+        resumen.textContent='Respaldo automático no disponible. Revise la instalación SQL, la conexión y la cuenta autorizada.';
+      }finally{consultar.disabled=false;}
+    }
+    previo.hidden=true;
+    consultar.onclick=estadoPC;
+    previo.onclick=async function(){
+      previo.disabled=true;
+      try{
+        var r=await db.rpc('portal2027_archivo_pc',{accion:'previo',argumentos:{}});
+        if(r.error) throw r.error;
+        mensaje.textContent=r.data==='ocupado'?'Ya hay una copia en curso. Intente de nuevo.':'Copia de emergencia creada en el servidor. Pendiente de descarga por el agente.';
+      }catch(e){mensaje.textContent='No se pudo confirmar la copia de emergencia.';}
+      finally{previo.disabled=false;}
+    };
+    estadoPC();
+
     var cuerpo = el('div');
     sec.appendChild(cuerpo);
     await dibujar(cuerpo);
@@ -143,3 +180,4 @@
     return el('div', { clase: 'doc-subbloque' }, [el('h3', { texto: 'Anotar un respaldo' }), form, msg]);
   }
 })();
+
