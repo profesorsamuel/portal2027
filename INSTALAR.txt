@@ -1,0 +1,3 @@
+1. En Supabase, SQL Editor, ejecute primero supabase/migrations/0136_tareas.sql.
+2. Copie los dos HTML y el JS en GitHub conservando sus rutas. Recargue con Ctrl+F5.
+3. Marque Ocultar tarea antes de guardar. Espere a que terminen las cargas. Use Publicar cuando desee mostrarla. Compruebe la vista del estudiante y los salones sincronizados.
