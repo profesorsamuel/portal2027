@@ -688,3 +688,21 @@ body[data-rol="estudiante"] .p27-opcion .clase-titulo::before { content:none !im
 body[data-rol="estudiante"] .p27-opcion .clase-titulo strong { font-size:1.12rem; color:#164569; }
 body[data-rol="estudiante"] .p27-opcion .clase-tema { white-space:normal; overflow:visible; text-overflow:clip; font-size:.9rem; color:#52677a; }
 body[data-rol="estudiante"] .p27-opcion .clase-resumen-derecha { display:grid; gap:5px; justify-items:start; }
+
+/* Materiales del estudiante */
+.unidades27 .galeria-materiales {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));
+  gap:16px; width:100%; min-width:0; padding:0; margin:8px 0; list-style:none;
+}
+.galeria-materiales > li { min-width:0; }
+.galeria-materiales .material-documento { grid-column:1/-1; }
+.galeria-materiales button.mosaico-foto { aspect-ratio:3/2; background:white; border:1px solid #b6cddb; box-shadow:0 2px 6px #12355014; }
+.galeria-materiales button.mosaico-foto img {object-fit:contain; background:white}
+.galeria-materiales button.mosaico-foto::after {display:none}
+.galeria-materiales button.mosaico-foto:is(:hover,:focus-visible) {outline:3px solid #007875;outline-offset:2px}
+.galeria-materiales .pie-material {display:block; margin-top:7px; color:#174565; font-size:1rem; font-weight:650; text-align:center; overflow-wrap:anywhere}
+@media(max-width:650px){
+ .unidades27 .galeria-materiales {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+ .galeria-materiales .pie-material {font-size:.9rem}
+}
+@media(max-width:340px){.unidades27 .galeria-materiales {grid-template-columns:1fr}}
