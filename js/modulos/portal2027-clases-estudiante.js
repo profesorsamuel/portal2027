@@ -450,7 +450,10 @@
       function botonEliminar(a) {
         if (!a.ruta || !en.id || en.estado !== 'entregada' || en.nota_profesor != null ||
             (t.evaluacion && t.evaluacion.nota != null) || !Number.isInteger(en.version)) return null;
-        const quitar = boton('🗑 Eliminar', async function () {
+        const quitar = el('button', {
+          type: 'button', clase: 'boton boton-secundario boton-chico mosaico-boton',
+          texto: '🗑 Eliminar', 'aria-label': 'Eliminar de mi entrega: ' + a.nombre,
+          onclick: async function () {
           if (entregaOcupada || quitar.disabled) return;
           const ultimo = adjuntos.length === 1;
           const detalle = ultimo ? 'La tarea volverá a «Por entregar». Sube el archivo correcto. Se aplicará el plazo de la tarea.' :
@@ -493,8 +496,8 @@
             controles.forEach((c,i)=>{c.disabled=previos[i];});
             quitar.textContent='🗑 Eliminar';
           }
-        },'mosaico-boton');
-        quitar.setAttribute('aria-label','Eliminar de mi entrega: '+a.nombre);
+          }
+        });
         return quitar;
       }
 
