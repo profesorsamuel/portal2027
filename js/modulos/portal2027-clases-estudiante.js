@@ -10,6 +10,140 @@
   var C = P.clases;
   var F = P.archivos;
 
+  // Compresión local de entregas. Nunca se sube el original si supera el límite.
+  const LIMITE_VIDEO = 25000000, SEGUNDOS_VIDEO = 180;
+  const ayudaVideo = 'Exporta el video en MP4 a 480p, con sonido y hasta 25 MB. Luego vuelve a elegirlo.';
+  function esperarVideo(v, evento, iniciar, ms) {
+    return new Promise((resolve,reject)=>{
+      const fin = (error)=>{
+        clearTimeout(timer);
+        v.removeEventListener(evento, listo);
+        v.removeEventListener('error', fallo);
+        if(error) reject(error); else resolve();
+      };
+      const listo=()=>fin(), fallo=()=>fin(new Error('No se pudo leer este video. '+ayudaVideo));
+      const timer=setTimeout(fallo,ms);
+      v.addEventListener(evento,listo);
+      v.addEventListener('error',fallo);
+      try { iniciar(); } catch(e) { fallo(); }
+    });
+  }
+  async function duracionVideo(v,url){
+    await esperarVideo(v,'loadedmetadata',()=>{v.src=url;},20000);
+    if(!Number.isFinite(v.duration)){
+      await esperarVideo(v,'seeked',()=>{v.currentTime=1e7;},20000);
+      await esperarVideo(v,'seeked',()=>{v.currentTime=0;},10000);
+    }
+    if(!Number.isFinite(v.duration)||v.duration<=0||!v.videoWidth||!v.videoHeight)
+      throw new Error('No se pudo comprobar la duración. '+ayudaVideo);
+    return v.duration;
+  }
+  async function prepararVideo(original, informar) {
+    const grande=original.size>LIMITE_VIDEO;
+    const v=document.createElement('video');
+    v.playsInline=true; v.preload='metadata';
+    const url=URL.createObjectURL(original);
+    let audio,despertador;
+    try {
+      informar('Comprobando la duración del video…',0);
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(grande && AC && window.MediaRecorder) {
+        try { audio=new AC(); audio.resume().catch(()=>{}); } catch(e) {}
+      }
+      const dur=await duracionVideo(v,url);
+      if(dur>SEGUNDOS_VIDEO)throw new Error('El video supera los 3 minutos. Recórtalo y vuelve a seleccionarlo.');
+      if(!grande)return original;
+      if(!audio || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream)
+        throw new Error(ayudaVideo);
+      const tipo=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']
+        .find(x=>MediaRecorder.isTypeSupported(x));
+      if(!tipo)throw new Error(ayudaVideo);
+      if(navigator.wakeLock)try{despertador=await navigator.wakeLock.request('screen');}catch(e){}
+      const salida=audio.createMediaStreamDestination();
+      const fuente=audio.createMediaElementSource(v);
+      fuente.connect(salida);
+      for(const alto of [720,480]){
+        if(alto===480) await esperarVideo(v,'seeked',()=>{v.currentTime=0;},10000);
+        const lienzo=document.createElement('canvas');
+        const escala=Math.min(1,alto/Math.min(v.videoWidth,v.videoHeight),(alto===720?1280:854)/Math.max(v.videoWidth,v.videoHeight));
+        lienzo.width=2*Math.max(1,Math.round(v.videoWidth*escala/2));
+        lienzo.height=2*Math.max(1,Math.round(v.videoHeight*escala/2));
+        const ctx=lienzo.getContext('2d',{alpha:false});
+        const flujo=lienzo.captureStream(24);
+        const pista=salida.stream.getAudioTracks()[0].clone();
+        flujo.addTrack(pista);
+        let grabador,temporizador,dibujo,exceso=false;
+        const trozos=[];
+        let total=0;
+        try{
+          const tasa=Math.floor(Math.min(2400000, LIMITE_VIDEO*8/dur*0.84-96000)*(alto===720?1:0.65));
+          grabador=new MediaRecorder(flujo,{mimeType:tipo,videoBitsPerSecond:tasa,audioBitsPerSecond:96000});
+          const mensaje=alto===720?'Comprimiendo':'Segundo intento a menor resolución';
+          informar(mensaje+'… Mantén esta pantalla abierta.',0);
+          await new Promise((resolve,reject)=>{
+            let terminado=false,ultimo=-1;
+            const error=()=>reject(new Error('Se interrumpió la conversión. '+ayudaVideo));
+            const pintar=()=>{
+              if(v.readyState>=2)ctx.drawImage(v,0,0,lienzo.width,lienzo.height);
+              const porcentaje=Math.min(99,Math.floor(100*v.currentTime/dur));
+              if(porcentaje!==ultimo){
+                informar(mensaje+' '+porcentaje+' %. Mantén la pantalla abierta.',porcentaje);
+                ultimo=porcentaje;
+              }
+              if(!terminado)dibujo=requestAnimationFrame(pintar);
+            };
+            grabador.ondataavailable=e=>{
+              total+=e.data.size;
+              if(total>LIMITE_VIDEO) {
+                exceso=true;
+                if(grabador.state==='recording'){v.pause();grabador.stop();}
+              }else if(e.data.size)trozos.push(e.data);
+            };
+            grabador.onerror=error;
+            grabador.onstop=()=>terminado||exceso?resolve():error();
+            v.onerror=error;
+            v.onended=()=>{
+              terminado=true;
+              if(grabador.state==='recording')grabador.stop();
+            };
+            temporizador=setTimeout(error,dur*1600+20000);
+            v.onplaying=()=>{
+              if(grabador.state!=='inactive')return;
+              try{
+                if(audio.state!=='running')return error();
+                pintar();grabador.start(1000);
+              }catch(e){error();}
+            };
+            v.play().catch(error);
+          });
+          if(exceso)continue;
+          if(!total)throw new Error(ayudaVideo);
+          const ext=tipo.startsWith('video/mp4')?'mp4':'webm';
+          const final=new File(trozos,original.name.replace(/\.[^.]+$/,'').slice(0,175)+'-comprimido.'+ext,{type:'video/'+ext});
+          const prueba=document.createElement('video'),enlace=URL.createObjectURL(final);
+          prueba.preload='metadata';
+          try{
+            const largo=await duracionVideo(prueba,enlace);
+            if(largo>SEGUNDOS_VIDEO || Math.abs(largo-dur)>Math.min(1,dur*0.1))
+              throw new Error('No se pudo conservar la duración completa. '+ayudaVideo);
+          }finally{prueba.removeAttribute('src');prueba.load();URL.revokeObjectURL(enlace);}
+          informar('Video preparado. '+(final.size/1e6).toFixed(1)+' MB.',100);
+          return final;
+        }finally{
+          v.onplaying=v.onerror=v.onended=null;v.pause();
+          clearTimeout(temporizador);cancelAnimationFrame(dibujo);
+          if(grabador && grabador.state==='recording')grabador.stop();
+          flujo.getTracks().forEach(t=>t.stop());
+        }
+      }
+      throw new Error('El video sigue pesando más de 25 MB. '+ayudaVideo);
+    }finally{
+      v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url);
+      if(audio)audio.close().catch(()=>{});
+      if(despertador)despertador.release().catch(()=>{});
+    }
+  }
+
   async function consultar(q) { var r = await q; if (r.error) { throw r.error; } return r.data; }
 
   var ES_FOTO = /\.(jpe?g|png)$/i;
@@ -167,7 +301,7 @@
         el('span', { clase: 'selector-icono', 'aria-hidden': 'true', texto: '📷' }),
         el('span', { clase: 'selector-texto' }, [
           el('strong', { texto: en ? 'Elegir otras fotos o un video' : 'Elegir fotos, un video o un documento' }),
-          el('small', { texto: 'Hasta 15 fotos JPG/PNG, o 1 video MP4/MOV/WEBM (máx. ' + (F.VIDEO.maxBytes / 1048576) + ' MB), o un documento (máx. ' + F.maxMB('entregas') + ' MB)' })
+          el('small', { texto: 'Hasta 15 fotos JPG/PNG, o 1 video MP4/MOV/WEBM (hasta 3 minutos, máximo final de 25 MB), o un documento (máx. ' + F.maxMB('entregas') + ' MB)' })
         ]),
         archivo
       ]);
@@ -175,7 +309,7 @@
         el('h5', { clase: 'entrega-titulo-form', texto: en ? 'Cambiar mi entrega' : 'Entrega tu tarea' }),
         selector,
         en ? el('p', { clase: 'bloque-ayuda', texto: 'Si entregas de nuevo, estos archivos reemplazan todo lo de tu entrega actual.' }) : null,
-        el('p', { clase: 'bloque-ayuda ayuda-video', texto: '🎬 Video: grábalo horizontal, de 1 a 3 minutos y en calidad 720p para que pese poco. Si tu teléfono lo guarda más grande de ' + (F.VIDEO.maxBytes / 1048576) + ' MB, recórtalo antes de subirlo.' }),
+        el('p', { clase: 'bloque-ayuda ayuda-video', texto: '🎬 Graba en horizontal. Si el video supera 25 MB, intentaremos reducirlo en tu dispositivo antes de enviarlo. Puede tardar tanto como el video. Mantén la página abierta.' }),
         lista, el('label', { clase: 'campo-comentario' }, ['Comentario (opcional)', coment]), enviar, progreso, estadoEntrega
       ]);
       function dibujarFotos() {
@@ -215,15 +349,22 @@
             var it = { original: elegidas[i], final: null, ruta: null, subida: false, error: '' };
             items.push(it);
             try {
-              it.final = await C.reducirImagen(it.original);
+              if (F.esVideo(it.original)) {
+                progreso.max=100; progreso.hidden=false;
+                try{
+                  it.final=await prepararVideo(it.original,function(msg,n){
+                    estadoEntrega.textContent=msg; progreso.value=n;
+                  });
+                }finally{progreso.hidden=true;}
+              } else {it.final = await C.reducirImagen(it.original);}
               var v = C.validar(it.final, 'entregas'); if (v.error) { throw new Error(v.error); }
             } catch (e) {
               console.error('Preparar adjunto', it.original.name, e);
-              it.error = F.errorTamano(it.final || it.original, 'entregas') || 'No se pudo preparar. Quite este archivo y elija otro de los formatos permitidos.';
+              it.error = F.esVideo(it.original) ? (e instanceof Error && !(e instanceof DOMException) ? e.message : ayudaVideo) : F.errorTamano(it.final || it.original, 'entregas') || 'No se pudo preparar. Quite este archivo y elija otro de los formatos permitidos.';
             }
             dibujarFotos();
           }
-          estadoEntrega.textContent = items.some(function (it) { return it.error; }) ? 'Quita los archivos con errores para continuar.' : 'Archivos preparados. Guardando la entrega automáticamente…';
+          estadoEntrega.textContent = items.some(function (it) { return it.error; }) ? (items.find(x=>x.error).error+' Quita el archivo para elegir otro.') : 'Archivos preparados. Guardando la entrega automáticamente…';
         } finally {
           preparando = false; entregaOcupada = false; archivo.disabled = false; sel.disabled = false; enviar.disabled = false; dibujarFotos();
           if (items.length && items.every(function (it) { return !!it.final && !it.error; })) { f.requestSubmit(); }
@@ -245,6 +386,7 @@
           for (var i = 0; i < items.length; i++) {
             var it = items[i];
             estadoEntrega.textContent = (i + 1) + ' de ' + items.length + ': ' + it.original.name + (F.esVideo(it.final) ? ' · Subiendo el video, puede tardar unos minutos. No cierres esta página.' : '');
+            if (F.esVideo(it.final) && it.final.size > LIMITE_VIDEO) throw new Error(ayudaVideo);
             if (!it.subida) {
               try {
                 if (!it.ruta) {
