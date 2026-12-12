@@ -173,8 +173,16 @@ Deno.serve(async (req) => {
 
     try {
       // PDF(s) de la clase, del bloque "Material de la clase".
+      const {data: origen,error: eo}=await servicio.from('portal2027_plan_clases').select('numero,trimestre_id')
+        .eq('id',ctx.clase_id).eq('asignacion_id',ctx.asignacion_id).eq('visible_estudiantes',true).is('eliminada_en',null).single();
+      if(eo||!origen) throw eo||new Error('Clase no disponible');
+      const n=origen.numero, base=n-n%2;
+      const {data: plan,error: ep}=await servicio.from('portal2027_plan_clases').select('id')
+        .eq('asignacion_id',ctx.asignacion_id).eq('trimestre_id',origen.trimestre_id).eq('visible_estudiantes',true)
+        .is('eliminada_en',null).in('numero',n>=2&&n<=11?[base,base+1]:[n]);
+      if(ep||!plan?.length) throw ep||new Error('Clase no disponible');
       const { data: mats, error: em } = await servicio.from('portal2027_materiales')
-        .select('archivo_ruta,archivo_nombre,creado_en').eq('asignacion_id', ctx.asignacion_id).eq('clase_id', ctx.clase_id)
+        .select('archivo_ruta,archivo_nombre,creado_en').eq('asignacion_id', ctx.asignacion_id).in('clase_id',plan.map((c:any)=>c.id)).eq('publicado',true).order('orden_presentacion',{nullsFirst:false})
         .is('eliminado_en', null).not('archivo_ruta', 'is', null).order('creado_en', { ascending: false });
       if (em) throw em;
       const pdfs = (mats || []).filter((m: any) => /\.pdf$/i.test(m.archivo_nombre || ''));
