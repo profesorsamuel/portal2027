@@ -491,3 +491,8 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 .adjunto-asa { touch-action:none; cursor:grab; user-select:none; padding:10px; font-size:20px; }
 .adjunto-moviendo { outline:2px dashed #287799; opacity:.65; }
 .adjunto-ordenable button { min-height:36px; }
+
+/* Control directo de publicación de tareas */
+.tarea-chips .tarea-visibilidad-directa { cursor: pointer; font: inherit; font-size: .85rem; font-weight: 700; min-height: 36px; padding: .35rem .75rem; }
+.tarea-visibilidad-directa:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.tarea-visibilidad-directa:disabled { opacity: .65; cursor: wait; }
