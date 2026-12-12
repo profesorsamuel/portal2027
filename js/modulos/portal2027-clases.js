@@ -1218,7 +1218,7 @@
   }
 
   function cambiarTarea(t, cambios, ok) {
-    accion('Guardando…', ok, async function () {
+    return accion('Guardando…', ok, async function () {
       var args = { p_id: t.id, p_version: t.version, p_titulo: null, p_instrucciones: null, p_fecha_limite: null, p_limpiar_plazo: false,
         p_evaluacion: null, p_limpiar_evaluacion: false, p_publicada: null, p_a_papelera: null };
       Object.keys(cambios).forEach(function (k) { args[k] = cambios[k]; });
@@ -1393,7 +1393,17 @@
     var nAdj = adjuntosDeTarea(t.id).length;
     var chips = [
 
-      chip(enPapelera ? 'En papelera' : (t.publicada ? '👁️ Visible' : '🔒 Oculta · Solo docente'), enPapelera ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
+      enPapelera ? chip('En papelera', 'rojo') : el('button', {
+        type: 'button', clase: 'chip tarea-visibilidad-directa ' + (t.publicada ? 'chip-verde' : 'chip-gris'),
+        role: 'switch', 'aria-checked': String(!!t.publicada), 'aria-label': 'Visible para estudiantes',
+        title: t.publicada ? 'Ocultar tarea' : 'Publicar tarea',
+        texto: t.publicada ? '👁️ Visible · Ocultar' : '🔒 Oculta · Publicar',
+        onclick: async function (e) {
+          var control = e.currentTarget; control.disabled = true;
+          try { await cambiarTarea(t, { p_publicada: !t.publicada }, t.publicada ? 'Tarea oculta.' : 'Tarea publicada.'); }
+          finally { control.disabled = false; }
+        }
+      }),
       t.fecha_limite ? chip('📅 Plazo: ' + C.fechaHora(t.fecha_limite), 'azul') : chip('Sin plazo', 'gris'),
       t.tarea_compartida ? chip('Compartida con otros salones','verde') : null,
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
