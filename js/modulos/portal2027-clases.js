@@ -966,9 +966,8 @@
       el('div', { clase: 'cabecera-acciones' }, [botones.pdf, botones.imagen, botones.enlace, botones.audio]),
       zonaSoltar, panel, lista, contador, resumen
     ]);
-    zonaSoltar.style.cssText='display:block;padding:22px 12px;text-align:center;border:2px dashed #28778b;border-radius:12px;background:#edf9fc;color:#14455b;cursor:pointer;font-weight:600';
     zonaSoltar.textContent='📂 Suelte aquí imágenes o PDF, o toque para elegir archivos';
-    function resaltar(activo){ zonaSoltar.style.background=activo?'#b2eedc':'#edf9fc'; }
+    function resaltar(activo){ zonaSoltar.classList.toggle("arrastrando",activo); }
     bloque.addEventListener('dragover',function(e){e.preventDefault();resaltar(true);});
     bloque.addEventListener('dragleave',function(e){if(!bloque.contains(e.relatedTarget))resaltar(false);});
     bloque.addEventListener('drop',function(e){
