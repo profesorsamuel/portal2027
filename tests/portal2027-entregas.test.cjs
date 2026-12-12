@@ -4,9 +4,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 class Elemento {
+  append(...items) { items.forEach(x=>this.appendChild(x)); }
+  scrollIntoView() {}
+  querySelector(tag) { return this.todos().find(x=>x.tag===tag); }
+
   constructor(tag, props = {}, hijos = []) {
     this.tag = tag; Object.assign(this, props); this.children = hijos.filter(Boolean);
-    this.classList = { add() {} }; this.events = {}; this.disabled = !!props.disabled; this.value = props.value || ''; this.texto = props.texto || '';
+    this.classList = { add() {},toggle() {} }; this.events = {}; this.disabled = !!props.disabled; this.value = props.value || ''; this.texto = props.texto || '';
   }
   requestSubmit() { this.pendiente = this.events.submit({ preventDefault() {} }); }
   addEventListener(nombre, fn) { this.events[nombre] = fn; }
@@ -21,7 +25,7 @@ const raiz = path.resolve(__dirname, '..');
 async function entorno(entrega = null) {
   const registro = { uploads: [], rpc: [], errores: [], reducir: [] };
   let falla = true, guardada = entrega;
-  const tarea = { id: 'tarea', titulo: '<img src=x onerror=alert(1)>', entrega: guardada };
+  const tarea = { id: 'tarea',clase_id:'c', titulo: '<img src=x onerror=alert(1)>', entrega: guardada };
   const zona = el('div');
   const db = {
     from(tabla) {
@@ -36,8 +40,8 @@ async function entorno(entrega = null) {
       async createSignedUrl() { return { error: { message: 'no existe' } }; }
     }; } },
     async rpc(nombre, args) {
-      if (nombre === 'portal2027_mis_clases') {
-        return { data: { matricula_id: 'mat', materias: [{ materia: 'Ciencias', materiales: [], tareas: [{ ...tarea, entrega: guardada }] }] } };
+      if (nombre === 'portal2027_mis_unidades') {
+        return { data: { matricula_id: 'mat', materias: [{ materia: 'Ciencias',plan:[{id:'c',numero:2,tema:'Célula'}], materiales: [], tareas: [{ ...tarea, entrega: guardada }] }] } };
       }
       if (nombre === 'portal2027_mis_rubricas') { return { data: [] }; }
       registro.rpc.push({ nombre, args });
@@ -56,8 +60,12 @@ async function entorno(entrega = null) {
     console: { error: (...x) => registro.errores.push(x) } };
   vm.createContext(contexto);
   vm.runInContext(fs.readFileSync(path.join(raiz, 'js/core/portal2027-archivos.js'), 'utf8'), contexto);
+  vm.runInContext(fs.readFileSync(path.join(raiz,'js/modulos/portal2027-clases-comun.js'),'utf8'),contexto);
+  Object.assign(contexto.window.portal2027.clases,C);
   vm.runInContext(fs.readFileSync(path.join(raiz, 'js/modulos/portal2027-clases-estudiante.js'), 'utf8'), contexto);
   await contexto.window.portal2027.renderEstudianteClases(zona);
+  zona.todos().find(x=>x.tag==='button'&&x.clase==='unidad27').onclick();
+  zona.todos().find(x=>x.tag==='button'&&x.texto.includes('Tareas (')).onclick();
   const buscar = fn => zona.todos().find(fn);
   return { zona, registro, buscar, conectar: () => { falla = false; } };
 }
