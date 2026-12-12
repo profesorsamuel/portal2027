@@ -780,6 +780,10 @@
   }
 
   async function abrirAdjunto(a) {
+    if (a.tipo === 'imagen' && a.archivo_ruta && /\.(jpe?g|png|webp|gif)$/i.test(a.archivo_nombre || '') && C.visorImagenes) {
+      var fotos = adjuntosDeTarea(a.tarea_id).filter(function (f) { return f.tipo === 'imagen' && f.archivo_ruta; });
+      if (fotos.some(function (f) { return f.id === a.id; })) { C.visorImagenes(fotos, a, C.BUCKET_MATERIALES); return; }
+    }
     try { await C.abrir(C.BUCKET_MATERIALES, a.archivo_ruta); }
     catch (e) { aviso('No se pudo abrir el archivo. ' + C.textoError(e), 'error'); }
   }

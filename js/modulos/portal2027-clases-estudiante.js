@@ -146,7 +146,7 @@
 
   async function consultar(q) { var r = await q; if (r.error) { throw r.error; } return r.data; }
 
-  var ES_FOTO = /\.(jpe?g|png)$/i;
+  var ES_FOTO = /\.(jpe?g|png|webp|gif)$/i;
   var ICONO_ARCHIVO = { pdf: '📕', doc: '📝', docx: '📝', ppt: '📊', pptx: '📊', xls: '📗', xlsx: '📗', txt: '📄', mp4: '🎬', mov: '🎬', webm: '🎬' };
 
   function icono(nombre) { var m = /\.([A-Za-z0-9]+)$/.exec(nombre || ''); return (m && ICONO_ARCHIVO[m[1].toLowerCase()]) || '📎'; }
@@ -284,8 +284,8 @@
   }
 
   // Fotos arriba (mosaico) y el resto como filas. Devuelve una lista de nodos.
-  function recursos(lista, aviso) {
-    var fotos = C.ordenarFotos(lista.filter(esFoto));
+  function recursos(lista, aviso, ordenAdjuntos) {
+    var fotos = ordenAdjuntos ? lista.filter(esFoto).sort(function(a,b){ return Number(a.orden || 0)-Number(b.orden || 0); }) : C.ordenarFotos(lista.filter(esFoto));
     var otros = lista.filter(function (x) { return !esFoto(x); });
     fotos.forEach(function (x) { if (x.enlace) { otros.push({ titulo: x.titulo, enlace: x.enlace, tipo: 'enlace' }); } });
     var salida = [];
@@ -899,7 +899,7 @@
       ];
       var anexos = Array.isArray(t.adjuntos) ? t.adjuntos : [];
       if (anexos.length) {
-        hijos.push(el('div', { clase: 'adjuntos-tarea' }, [el('h4', { texto: '📎 Material del profesor' })].concat(recursos(anexos, aviso))));
+        hijos.push(el('div', { clase: 'adjuntos-tarea' }, [el('h4', { texto: '📎 Material del profesor' })].concat(recursos(anexos, aviso, true))));
       }
       if (en && !en.soloNota) { hijos.push(vistaEntrega(en, t)); }
       if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId)); }

@@ -125,7 +125,7 @@
 
   C.visorImagenes = function(materiales, inicial, bucket) {
     bucket = bucket || C.BUCKET_MATERIALES;
-    var fotos = materiales.filter(function(m) { return m.archivo_ruta && /\.(jpe?g|png)$/i.test(m.archivo_nombre || '') && !m.eliminado_en; });
+    var fotos = materiales.filter(function(m) { return m.archivo_ruta && /\.(jpe?g|png|webp|gif)$/i.test(m.archivo_nombre || '') && !m.eliminado_en; });
     var indice = fotos.findIndex(function(m) { return m.id === inicial.id; });
     if (indice < 0) return;
     var escala=1, x=0, y=0, cerrado=false, simulado=false, activo=false, ocupado=false, secuencia=0, orientacion=0;
@@ -220,6 +220,12 @@
       if(!g.pan&&escala===1&&Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.3){pasar(dx<0?1:-1);return;}
       if(!g.mov&&Math.hypot(dx,dy)<12&&dt<350){var ahora=Date.now();if(ultimo&&ahora-ultimo.t<320&&Math.hypot(px-ultimo.x,py-ultimo.y)<35){cancelarToque();zoomA(escala>1?1:2.5,px,py);ultimo=null;}else{ultimo={t:ahora,x:px,y:py};if(activo){cancelarToque();toqueTimer=setTimeout(function(){toqueTimer=null;ultimo=null;if(!cerrado)alternarMenu();},325);}}}else ultimo=null;
     }
+    // La rueda amplía/reduce alrededor del puntero, sin desplazar la página.
+    marco.addEventListener('wheel',function(e){
+      e.preventDefault();
+      var delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?marco.clientHeight:1);
+      zoomA(escala*Math.exp(-limitar(delta,-240,240)*.0025),e.clientX,e.clientY);
+    },{passive:false});
     if(window.PointerEvent){
       marco.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();try{marco.setPointerCapture(e.pointerId);}catch(err){}iniciar(e.pointerId,e.clientX,e.clientY);});
       marco.addEventListener('pointermove',function(e){mover(e.pointerId,e.clientX,e.clientY);});
