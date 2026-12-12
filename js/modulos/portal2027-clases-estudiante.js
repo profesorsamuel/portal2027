@@ -221,6 +221,32 @@
     return t;
   }
 
+  function galeriaMateriales(archivos, c, aviso) {
+    const fotos = archivos.filter(esFoto);
+    const base = x => pieFoto(x).replace(/\s+\d+$/, '').trim().toLowerCase();
+    const frecuencias = new Map();
+    for (const x of fotos) frecuencias.set(base(x), (frecuencias.get(base(x)) || 0) + 1);
+    const clase = C.nombreUnidad(c.numero).toLowerCase();
+    const tema = (c.tema || '').trim().toLowerCase();
+    let indice = 0;
+    return el('ul', {clase:'galeria-materiales'}, archivos.map(x => {
+      if (!esFoto(x)) return el('li', {clase:'material-documento'}, [
+        el('ul',{clase:'archivos-lista'},[filaArchivo(x,aviso)])
+      ]);
+      const titulo = base(x);
+      const unico = titulo && frecuencias.get(titulo) === 1 && titulo !== tema &&
+        titulo !== clase && !titulo.startsWith(clase + ' ');
+      const etiqueta = 'Imagen ' + (++indice) + (unico ? ' · ' + pieFoto(x) : '');
+      const img = el('img', {alt:'',hidden:true,decoding:'async'});
+      const foto = el('button', {clase:'mosaico-foto',type:'button',
+        'aria-label':'Ampliar ' + etiqueta + ' de ' + fotos.length,
+        onclick:()=>C.visorImagenes(fotos,x,C.BUCKET_MATERIALES)
+      }, [el('span',{clase:'mosaico-vacio','aria-hidden':'true',texto:'▧'}),img]);
+      cargarMiniatura(foto,img,C.BUCKET_MATERIALES,x.archivo_ruta);
+      return el('li',null,[foto,el('span',{clase:'pie-material',texto:etiqueta})]);
+    }));
+  }
+
   function mosaico(fotos, bucket, galeria) {
     return el('ul', { clase: 'mosaico' }, fotos.map(function (x) {
       var img = el('img', { alt: '', hidden: true, decoding: 'async' });
@@ -1010,9 +1036,8 @@
         panel.append(boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('📝 Tareas ('+tareas.length+') ›',()=>ir(id+'/tareas'),'accion27'));
       }else if(seccion==='materiales'){
-        const fotos=archivos.filter(esFoto);
         if(!archivos.length)panel.append(el('p',{texto:'Sin materiales publicados.'}));
-        for(const x of archivos)panel.append(esFoto(x)?mosaico([x],C.BUCKET_MATERIALES,fotos):el('ul',{clase:'archivos-lista'},[filaArchivo(x,aviso)]));
+        else panel.append(galeriaMateriales(archivos,c,aviso));
       }else{
         if(!tareas.length)panel.append(el('p',{texto:'Sin tareas publicadas.'}));
         const lista=el('ul',{clase:'lista-tareas'});
