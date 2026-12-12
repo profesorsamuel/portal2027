@@ -871,6 +871,25 @@
       });
     }
 
+    var moviendo = false, origen = null;
+    async function moverAdjunto(desde, hasta) {
+      if (moviendo || procesando || desde === hasta) return;
+      var filas = t ? adjuntosDeTarea(t.id) : pendientes;
+      if (desde < 0 || hasta < 0 || desde >= filas.length || hasta >= filas.length) return;
+      filas.splice(hasta, 0, filas.splice(desde, 1)[0]);
+      if (!t) { dibujarLista(); return; }
+      moviendo = true;
+      resumen.textContent = 'Guardando orden…';
+      try {
+        var r = await db.rpc('portal2027_ordenar_adjuntos_tarea', {p_tarea:t.id, p_ids:filas.map(function(a){return a.id;})});
+        if (r.error) throw r.error;
+        filas.forEach(function(a,i){a.orden=i+1;});
+        S.adjuntos.sort(function(a,b){return a.orden-b.orden;});
+        resumen.textContent = 'Orden guardado.';
+      } catch(e) { resumen.textContent = 'No se pudo guardar el orden: ' + C.textoError(e); }
+      finally { moviendo=false; dibujarLista(); }
+    }
+
     function dibujarLista() {
       lista.textContent = '';
       var filas = t ? adjuntosDeTarea(t.id) : pendientes;
@@ -884,7 +903,26 @@
           contenido = [el('span', { clase: 'etiqueta-chica', texto: ETIQUETA_TIPO[a.tipo] }), el('strong', { texto: a.titulo }),
             el('small', { texto: a.archivo_nombre || (a.archivo && a.archivo.name) || '' })].concat(acciones);
         }
-        lista.appendChild(el('li', null, [el('div', { clase: 'lista-adjuntos-fila' }, contenido.concat([quitar]))]));
+        var arriba = boton('↑', function(){moverAdjunto(i,i-1);});
+        var abajo = boton('↓', function(){moverAdjunto(i,i+1);});
+        arriba.disabled = i === 0; abajo.disabled = i === filas.length-1;
+        arriba.setAttribute('aria-label','Subir '+a.titulo); abajo.setAttribute('aria-label','Bajar '+a.titulo);
+        var asa = el('span',{clase:'adjunto-asa',texto:'☰',title:'Arrastre para mover'});
+        var fila = el('li', {clase:'adjunto-ordenable'}, [el('div', { clase: 'lista-adjuntos-fila' }, [asa,el('strong',{texto:String(i+1)+'.'})].concat(contenido,[arriba,abajo,quitar]))]);
+        asa.addEventListener('pointerdown',function(e){
+          if(e.button!==0 || moviendo || procesando)return;
+          e.preventDefault(); asa.setPointerCapture(e.pointerId); origen=i; fila.classList.add('adjunto-moviendo');
+        });
+        asa.addEventListener('pointerup',function(e){
+          if(origen===null)return;
+          var destino=document.elementFromPoint(e.clientX,e.clientY);
+          var li=destino && destino.closest('.adjunto-ordenable');
+          var j=Array.from(lista.children).indexOf(li), inicio=origen;
+          origen=null; fila.classList.remove('adjunto-moviendo');
+          if(j>=0)moverAdjunto(inicio,j);
+        });
+        asa.addEventListener('pointercancel',function(){origen=null;fila.classList.remove('adjunto-moviendo');});
+        lista.appendChild(fila);
       });
       contador.textContent = filas.length + ' de ' + MAX_ADJUNTOS + ' adjuntos' + (t ? '' : ' (se guardarán al crear la tarea)');
       Object.keys(botones).forEach(function (k) { botones[k].disabled = !S.adjuntosDisponibles || filas.length >= MAX_ADJUNTOS; });
@@ -930,7 +968,7 @@
 
     var procesando = false;
     async function agregarSeleccion(archivosElegidos) {
-      if (procesando) { return; }
+      if (procesando || moviendo) { return; }
       var items = leerItems(archivosElegidos);
       if (!items) { return; }
       var libres = MAX_ADJUNTOS - cantidad();
@@ -962,7 +1000,7 @@
     dibujarLista();
     var bloque = el('fieldset', { clase: 'adjuntos-tarea' }, [
       el('legend', { texto: 'Archivos y enlaces de la tarea' }),
-      el('p', { clase: 'bloque-ayuda', texto: 'Agregue PDF, imágenes o enlaces. Puede elegir varias imágenes a la vez y agregar varios enlaces.' }),
+      el('p', { clase: 'bloque-ayuda', texto: 'Agregue PDF, imágenes o enlaces. Puede elegir varias imágenes a la vez. Arrastre ☰ o use ↑ ↓ para cambiar el orden.' }),
       el('div', { clase: 'cabecera-acciones' }, [botones.pdf, botones.imagen, botones.enlace, botones.audio]),
       zonaSoltar, panel, lista, contador, resumen
     ]);
