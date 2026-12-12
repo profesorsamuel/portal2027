@@ -487,3 +487,7 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
   border-radius:12px; background:#edf9fc; color:#14455b; cursor:pointer; font-weight:600;
 }
 .adjuntos-tarea .zona-soltar-adjuntos.arrastrando { background:#b2eedc; }
+
+.adjunto-asa { touch-action:none; cursor:grab; user-select:none; padding:10px; font-size:20px; }
+.adjunto-moviendo { outline:2px dashed #287799; opacity:.65; }
+.adjunto-ordenable button { min-height:36px; }
