@@ -709,7 +709,7 @@
     return sec;
   }
   /* ---------- tareas ---------- */
-  var MAX_ADJUNTOS = 10;
+  var MAX_ADJUNTOS = 50;
   var ETIQUETA_TIPO = { pdf: 'PDF', imagen: 'Imagen', enlace: 'Enlace' };
 
   function adjuntosDeTarea(tareaId) {
@@ -959,22 +959,29 @@
     });
     zonaSoltar.addEventListener('click', function () { if (S.adjuntosDisponibles) { abrirPanel('pdf'); archivo.accept = '.pdf,.jpg,.jpeg,.png,.webp'; tipo = 'mixto'; archivo.click(); } });
     zonaSoltar.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zonaSoltar.click(); } });
-    ['dragenter', 'dragover'].forEach(function (nombre) { zonaSoltar.addEventListener(nombre, function (e) { e.preventDefault(); zonaSoltar.classList.add('arrastrando'); }); });
-    ['dragleave', 'drop'].forEach(function (nombre) { zonaSoltar.addEventListener(nombre, function (e) { e.preventDefault(); zonaSoltar.classList.remove('arrastrando'); }); });
-    zonaSoltar.addEventListener('drop', function (e) {
-      if (!S.adjuntosDisponibles || !e.dataTransfer || !e.dataTransfer.files.length) { return; }
-      var archivos = Array.prototype.slice.call(e.dataTransfer.files);
-      tipo = 'mixto';
-      agregarSeleccion(archivos);
-    });
-
     dibujarLista();
-    return el('fieldset', { clase: 'adjuntos-tarea' }, [
+    var bloque = el('fieldset', { clase: 'adjuntos-tarea' }, [
       el('legend', { texto: 'Archivos y enlaces de la tarea' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Agregue PDF, imágenes o enlaces. Puede elegir varias imágenes a la vez y agregar varios enlaces.' }),
       el('div', { clase: 'cabecera-acciones' }, [botones.pdf, botones.imagen, botones.enlace, botones.audio]),
       zonaSoltar, panel, lista, contador, resumen
     ]);
+    zonaSoltar.style.cssText='display:block;padding:22px 12px;text-align:center;border:2px dashed #28778b;border-radius:12px;background:#edf9fc;color:#14455b;cursor:pointer;font-weight:600';
+    zonaSoltar.textContent='📂 Suelte aquí imágenes o PDF, o toque para elegir archivos';
+    function resaltar(activo){ zonaSoltar.style.background=activo?'#b2eedc':'#edf9fc'; }
+    bloque.addEventListener('dragover',function(e){e.preventDefault();resaltar(true);});
+    bloque.addEventListener('dragleave',function(e){if(!bloque.contains(e.relatedTarget))resaltar(false);});
+    bloque.addEventListener('drop',function(e){
+      e.preventDefault();e.stopPropagation();resaltar(false);
+      if(!S.adjuntosDisponibles || !e.dataTransfer || !e.dataTransfer.files.length)return;
+      if(procesando){resumen.textContent='Espere a que termine la carga y vuelva a soltar estos archivos.';return;}
+      if(panel.hidden || tipo==='audio' || tipo==='enlace') abrirPanel('imagen');
+      tipo='mixto';
+      archivo.accept='.pdf,.jpg,.jpeg,.png,.webp';
+      etiqueta.textContent='Elija imágenes o PDF.';
+      agregarSeleccion(Array.from(e.dataTransfer.files));
+    });
+    return bloque;
   }
 
   function formTarea(t) {
@@ -1071,6 +1078,9 @@
     var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'Se conserva el vínculo con la libreta de esta tarea automática, compartida o revisada.' })); }
+    var oculta=el('input',{type:'checkbox'});
+    oculta.checked=t ? !t.publicada : false;
+    hijos.push(el('label',{clase:'etiqueta-check'},[oculta,'Ocultar tarea a los estudiantes (solo docente). Podrá publicarla después.']));
     var rub = null;
     if (!auto) { rub = bloqueRubrica(t, b ? b.rubrica : null); hijos.push(rub.nodo); }
     if (!auto) { hijos.push(bloqueAdjuntos(t, pendientes)); }
@@ -1127,14 +1137,14 @@
             p_id: t.id, p_version: t.version, p_titulo: titulo.value, p_instrucciones: contenido,
             p_fecha_limite: iso, p_limpiar_plazo: !iso,
             p_evaluacion: bloqueaVinculo ? null : evalElegida(), p_limpiar_evaluacion: !vinculo.value && !bloqueaVinculo,
-            p_publicada: null, p_a_papelera: null
+            p_publicada: !oculta.checked, p_a_papelera: null
           });
         } else {
-          g = S.claseId ? await db.rpc('portal2027_nueva_actividad',{
+          g = S.claseId ? await db.rpc('portal2027_nueva_actividad_visible',{p_publicada:!oculta.checked,
             p_clase:S.claseId,p_titulo:titulo.value,p_instrucciones:contenido,p_fecha_limite:iso,p_escrito:categoriaNueva==='ejercicio_escrito'
           }) : await db.rpc('portal2027_crear_tarea_clase', {
             p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_titulo: titulo.value, p_instrucciones: contenido,
-            p_fecha_limite: iso, p_evaluacion: evalElegida(), p_publicada: true, p_clase: S.claseId
+            p_fecha_limite: iso, p_evaluacion: evalElegida(), p_publicada: !oculta.checked, p_clase: S.claseId
           });
           if (!g.error) { nuevaId = g.data; }
         }
@@ -1346,7 +1356,7 @@
     var nAdj = adjuntosDeTarea(t.id).length;
     var chips = [
 
-      chip(enPapelera ? 'En papelera' : (t.publicada ? '👁️ Visible' : '📝 Borrador'), enPapelera ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
+      chip(enPapelera ? 'En papelera' : (t.publicada ? '👁️ Visible' : '🔒 Oculta · Solo docente'), enPapelera ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
       t.fecha_limite ? chip('📅 Plazo: ' + C.fechaHora(t.fecha_limite), 'azul') : chip('Sin plazo', 'gris'),
       t.tarea_compartida ? chip('Compartida con otros salones','verde') : null,
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
