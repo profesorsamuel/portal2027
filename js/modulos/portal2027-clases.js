@@ -56,9 +56,6 @@
       el('summary', { texto: texto }), el('div', { clase: 'ux-menu-cuerpo' }, hijos)
     ]);
   }
-  function visibilidadUX(publicado, fn) {
-    return el('button', { clase: 'ux-visibilidad', type: 'button', role: 'switch', 'aria-checked': String(!!publicado), 'aria-label': 'Los estudiantes lo ven', texto: 'Los estudiantes lo ven: ' + (publicado ? 'Sí' : 'No'), onclick: fn });
-  }
   function chip(texto, tipo) { return el('span', { clase: 'chip' + (tipo ? ' chip-' + tipo : ''), texto: texto }); }
   function campo(texto, control) { return el('label', null, [texto, control]); }
 
@@ -385,6 +382,7 @@
           p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_titulo: titulo.value, p_descripcion: desc.value,
           p_ruta: ruta, p_nombre: nombre, p_publicado: true, p_clase: S.claseId, p_enlace: enlace.value || null
         });
+        if(!g.error) S.tipoMaterial=null;
         if (g.error) {
           if (subido) { await db.storage.from(C.BUCKET_MATERIALES).remove([ruta]); }   // no deja archivos sueltos
           throw g.error;
@@ -400,28 +398,16 @@
     return f;
   }
 
-  function filaMaterial(m) {
-    var enPapelera = !!m.eliminado_en;
-    var acciones = [];
-    if (m.archivo_ruta && !enPapelera) {
-      acciones.push(boton('Abrir archivo', function () { abrirMaterial(m); }));
-    }
-    if (C.urlSegura(m.enlace)) acciones.push(C.enlace(m.enlace, 'Abrir enlace'));
-    if (!enPapelera) acciones.push(visibilidadUX(m.publicado, function () { alternarVisible(m); }));
-    acciones.push(menuUX('⋯ Más opciones', [campo('Mover a clase', selectorMover(m, 'material')), botonQuitar(m, enPapelera)]));
-    return el('li', { clase: 'tarjeta-clase tarjeta-material tarjeta-material-fila' }, [
-      el('div', { clase: 'material-info' }, [
-        el('div', { clase: 'material-titulo-fila' }, [
-          el('strong', { texto: (/\.pdf$/i.test(m.archivo_nombre || '') ? '📕 ' : (m.archivo_ruta ? '🖼️ ' : '🔗 ')) + m.titulo }),
-          chip(enPapelera ? 'En papelera' : (m.publicado ? 'Visible' : 'Oculto'), enPapelera ? 'rojo' : (m.publicado ? 'verde' : 'gris'))
-        ]),
-        m.descripcion ? el('p', { clase: 'bloque-ayuda', texto: m.descripcion }) : null,
-        m.archivo_nombre ? el('p', { clase: 'bloque-ayuda', texto: m.archivo_nombre }) : null
-      ]),
-      el('div', { clase: 'material-acciones' }, acciones)
-    ]);
+  function filaMaterial(m,tipo,nombre,papelera){
+      const vista=esFoto(m)?C.miniatura(m):el('span',{clase:'rm-tipo',texto:tipo});
+      if(esFoto(m))vista.onerror=()=>vista.replaceWith(el('span',{clase:'rm-tipo',texto:'Imagen'}));
+      const abrir=ev=>{if(esFoto(m))C.visorImagenes(fotosDeLaClase(m),m);
+        else if(m.archivo_ruta)abrirMaterial(m);
+        else if(C.urlSegura(m.enlace))window.open(C.urlSegura(m.enlace),'_blank','noopener,noreferrer');
+        else ev.currentTarget.closest('li').querySelector('summary')?.click();};
+      return el('button',{type:'button',clase:'rm-portada',disabled:papelera,onclick:abrir,'aria-label':'Abrir '+nombre},[
+        vista,el('span',{clase:'rm-texto'},[el('strong',{texto:nombre}),el('small',{texto:tipo+(m.archivo_nombre&&m.archivo_nombre!==nombre?' · '+m.archivo_nombre:'')})])]);
   }
-
   /* ---------- ayudas de materiales (fila y foto) ---------- */
   function esFoto(m) { return !!m.archivo_ruta && /\.(jpe?g|png)$/i.test(m.archivo_nombre || ''); }
   function fotosDeLaClase(m){return S.materiales.filter(x=>esFoto(x)&&x.clase_id===m.clase_id&&!x.eliminado_en).sort(C.ordenUnidad);}
@@ -446,35 +432,6 @@
     return el('button', { clase: 'boton-quitar', type: 'button', texto: 'Quitar material', title: 'Enviar a la papelera', 'aria-label': 'Quitar ' + (m.titulo || 'material'), onclick: function () { if (window.confirm("¿Quitar este material? Podrá recuperarlo desde la papelera.")) cambiarPapelera(m, true); } });
   }
 
-  // Foto en cuadrícula compacta: miniatura que abre la presentación, ✕ para quitarla y acciones mínimas.
-  // Pointer Events: mismo control para ratón, dedo y lápiz. Solo el asa captura el gesto.
-
-  function tarjetaFoto(m, g, i) {
-    var enPapelera = !!m.eliminado_en;
-    var miniatura = C.miniatura(m);
-    var marco = enPapelera
-      ? el('div', { clase: 'mat-foto-marco' }, [miniatura])
-      : el('button', { clase: 'mat-foto-marco', type: 'button', title: 'Ver foto', 'aria-label': 'Presentar imágenes desde ' + (m.titulo || 'esta foto'), onclick: function () { C.visorImagenes(fotosDeLaClase(m), m); } }, [miniatura]);
-    var pie = [];
-    if (enPapelera) { pie.push(chip('En papelera', 'rojo')); }
-    else {
-      pie.push(visibilidadUX(m.publicado, function () { alternarVisible(m); }));
-      pie.push(el('button', { clase: 'boton-quitar mat-eliminar-visible', type: 'button', texto: '🗑 Eliminar imagen', 'aria-label': 'Eliminar imagen ' + (m.titulo || m.archivo_nombre || ''), onclick: async function (ev) {
-        if (!window.confirm('¿Enviar esta imagen a la papelera?\n' + (m.titulo || m.archivo_nombre || '') + '\nSi está sincronizada, se quitará también de los salones relacionados. Puede restaurarla desde la papelera.')) return;
-        var b = ev.currentTarget; b.disabled = true;
-        try { await cambiarPapelera(m, true); } finally { b.disabled = false; }
-      } }));
-      pie.push(menuUX('⋯ Más opciones', [boton('Abrir archivo', function () { abrirMaterial(m); }), campo('Mover a clase', selectorMover(m, 'material'))]));
-    }
-    return el('li', { clase: 'mat-foto' + (enPapelera ? ' mat-foto-papelera' : '') }, [
-
-      marco,
-      enPapelera ? boton('↩ Restaurar', function () { cambiarPapelera(m, false); }) : null,
-      el('p', { clase: 'mat-foto-nombre', texto: m.titulo || m.archivo_nombre || 'Foto', title: m.archivo_nombre || m.titulo || '' }),
-      el('div', { clase: 'mat-foto-pie' }, pie)
-    ]);
-  }
-
   function ordenarFila(fila,x,lista,tipo){
     const i=lista.indexOf(x);
     if(i<0||lista.length<2||!S.claseId)return fila;
@@ -485,7 +442,8 @@
       const ids=copia.sort((a,b)=>Number(C.lectura(b))-Number(C.lectura(a))).flatMap(t=>(t.etapas||[t]).map(y=>y.id));
       accion('Ordenando…','Orden actualizado.',()=>consultar(db.rpc('portal2027_orden_unidad',{p_clase:S.claseId,p_tipo:tipo,p_ids:ids})));
     }
-    const asa=boton('⠿ Arrastrar',()=>{},'asa27');
+    const asa=boton(tipo==='material'?'⠿':'⠿ Arrastrar',()=>{},'asa27');
+    asa.setAttribute('aria-label','Arrastrar '+x.titulo);
     asa.onpointerdown=e=>{
       e.preventDefault();asa.setPointerCapture(e.pointerId);
       let destino=fila;
@@ -503,25 +461,89 @@
   function listaMateriales(lista){
     lista.sort(C.ordenUnidad);
     const activos=lista.filter(m=>!m.eliminado_en);
-    return el('ul',{clase:'materiales-lista lista27'},lista.map(m=>{
-      const fila=esFoto(m)?tarjetaFoto(m):filaMaterial(m);
-      if(!m.eliminado_en){
-        const titulo=el('input',{value:m.titulo,maxlength:120}),desc=el('textarea',{texto:m.descripcion||''}),url=el('input',{type:'url',value:m.enlace||''});
-        fila.append(el('details',{clase:'editor27'},[el('summary',{texto:'Editar material'}),campo('Título',titulo),campo('Descripción',desc),m.enlace?campo('Enlace',url):null,
-          boton('Guardar material',()=>accion('Guardando…','Material actualizado.',()=>consultar(db.rpc('portal2027_editar_recurso',{p_id:m.id,p_titulo:titulo.value,p_descripcion:desc.value,p_enlace:url.value||null}))))]));
-        const player=C.reproductorMaterial(m);if(player)fila.append(player);
-      }
-      return ordenarFila(fila,m,activos,'material');
-    }));
+    const visibles=activos.filter(m=>m.publicado).length;
+    const caja=el('div',{clase:'materiales-lista rm27'});
+    const buscar=el('input',{type:'search',placeholder:'Buscar por título o archivo','aria-label':'Buscar materiales'});
+    const filtro=el('select',{'aria-label':'Filtrar por visibilidad'},['Todos','Visibles','Ocultos'].map((texto,i)=>el('option',{value:String(i),texto})));
+    const listaUI=el('ol',{clase:'rm-filas'});
+    const avisoLista=el('p',{role:'status',clase:'rm-ayuda'});
+    const ordenar=boton('↕ Ordenar',()=>{
+      const modo=caja.classList.toggle('ordenando');
+      S.ordenandoMateriales=modo?S.claseId:null;
+      ordenar.textContent=modo?'✓ Terminar':'↕ Ordenar';
+      ordenar.setAttribute('aria-pressed',String(modo));
+      buscar.disabled=filtro.disabled=modo;
+      listaUI.querySelectorAll('details').forEach(d=>d.open=false);
+      filtrar();
+    },'rm-orden');
+    ordenar.hidden=activos.length<2||!S.claseId;
+    const limpiar=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    function filtrar(){
+      const modo=caja.classList.contains('ordenando');
+      let n=0;
+      lista.forEach((m,i)=>{
+        const mostrar=modo?!m.eliminado_en:
+          limpiar([m.titulo,m.archivo_nombre,m.descripcion].join(' ')).includes(limpiar(buscar.value.trim())) &&
+          (filtro.value==='0'||(!m.eliminado_en&&m.publicado===(filtro.value==='1')));
+        listaUI.children[i].hidden=!mostrar;
+        if(mostrar)n++;
+      });
+      avisoLista.textContent=modo?'Arrastra desde ⠿ o usa las flechas. Cada cambio se guarda automáticamente.':!n?'Sin coincidencias. Cambia la búsqueda o el filtro.':n!==lista.length?n+' de '+lista.length+' recursos':'';
+      avisoLista.hidden=!avisoLista.textContent;
+    }
+    buscar.oninput=filtro.onchange=filtrar;
+    const total=el('strong',{texto:activos.length+(activos.length===1?' material':' materiales')});
+    caja.append(el('div',{clase:'rm-total'},[total,el('span',{texto:visibles+' visibles · '+(activos.length-visibles)+' ocultos'}),ordenar]),
+      el('div',{clase:'rm-filtro'},[buscar,filtro]),avisoLista,listaUI);
+    lista.forEach(m=>{
+      const i=activos.indexOf(m), papelera=i<0;
+      const tipo=esFoto(m)?'Imagen':m.archivo_nombre?.split('.').pop().toUpperCase()||(m.enlace?'Enlace':'Texto');
+      const nombre=m.titulo||m.archivo_nombre||tipo;
+      const portada=filaMaterial(m,tipo,nombre,papelera);
+      const fila=el('li',{clase:'rm-fila'},[el('span',{clase:'rm-num',texto:papelera?'–':String(i+1).padStart(2,'0')}),portada]);
+      listaUI.append(fila);
+      if(papelera){fila.append(botonQuitar(m,true));return;}
+      const visible=el('button',{type:'button',clase:'rm-estado',role:'switch','aria-checked':String(m.publicado),
+        'aria-label':'Visible para estudiantes · '+nombre,title:m.publicado?'Ocultar a los estudiantes':'Mostrar a los estudiantes',
+        texto:m.publicado?'● Visible':'○ Oculto',onclick:()=>alternarVisible(m)});
+      const titulo=el('input',{value:nombre,maxlength:120}),desc=el('textarea',{texto:m.descripcion||'',rows:2,maxlength:2000}),url=el('input',{type:'url',value:m.enlace||''});
+      const editar=el('summary',{texto:'Editar','aria-label':'Editar '+nombre});
+      const opciones=el('details',{clase:'rm-editor'},[editar]);
+      const guardar=boton('Guardar cambios',async()=>{
+        if(!titulo.value.trim()||(m.enlace&&!C.urlSegura(url.value)))return aviso('Revise el título y el enlace.','error');
+        guardar.disabled=true;
+        await accion('Guardando…','Material actualizado.',()=>consultar(db.rpc('portal2027_editar_recurso',{p_id:m.id,p_titulo:titulo.value,p_descripcion:desc.value,p_enlace:url.value||null})));
+        guardar.disabled=false;
+      },'rm-guardar');
+      const acciones=el('div',{clase:'rm-acciones'},[guardar,boton('Cancelar',()=>{titulo.value=nombre;desc.value=m.descripcion||'';url.value=m.enlace||'';opciones.open=false;})]);
+      const panel=el('div',{clase:'rm-panel editor27'},[campo('Título',titulo),campo('Descripción',desc),m.enlace?campo('Enlace',url):null,acciones,
+        el('details',{clase:'rm-mas'},[el('summary',{texto:'Mover o quitar'}),campo('Mover a clase',selectorMover(m,'material')),botonQuitar(m,false)])]);
+      opciones.append(panel);
+      fila.append(visible,opciones);
+      const player=C.reproductorMaterial(m);
+      if(player){player.className='rm-player';fila.append(player);}
+      ordenarFila(fila,m,activos,'material');
+    });
+    if(S.ordenandoMateriales===S.claseId && S.claseId&&!ordenar.hidden)ordenar.click();
+    filtrar();
+    return caja;
   }
   function seccionMateriales() {
-    var lista = S.materiales.filter(function (m) { return (m.clase_id || null) === S.claseId && (S.verPapelera || !m.eliminado_en); });
-    var sec = el('section', { clase: 'bloque bloque-materiales' }, [el('h2', { texto: '📎 Material de la clase' }), menuUX('＋ Subir material', ['pdf','imagen','archivo','enlace'].map(function(tipo, i) { return boton(['📕 PDF','🖼️ Imagen','🎵 MP3, video o documento','🔗 Enlace'][i], function() { S.tipoMaterial = tipo; dibujar(); }); }), 'ux-principal'), S.tipoMaterial ? boton('Cancelar subida', function () { S.tipoMaterial = null; dibujar(); }) : null, S.tipoMaterial ? formMaterial() : null]);
-    if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Aún no hay material. Sube el PDF de la clase para empezar.' })); }
-    else { sec.appendChild(listaMateriales(lista)); }
+    const c=S.plan.find(x=>x.id===S.claseId);
+    const lista=S.materiales.filter(m=>(m.clase_id||null)===S.claseId&&(S.verPapelera||!m.eliminado_en));
+    const tipos=[['imagen','Imágenes'],['pdf','PDF'],['archivo','Audio, video o documento'],['enlace','Enlace']];
+    const sec=el('section',{clase:'bloque bloque-materiales rm-clase'},[
+      el('small',{texto:c?C.nombreUnidad(c.numero)+' · '+C.periodo(c):'Sin clase asignada'}),
+      el('h2',{texto:c?.tema||'Materiales'}),
+      el('div',{clase:'rm-subir'},tipos.map(([tipo,nombre])=>boton('＋ '+nombre,()=>{
+        S.tipoMaterial=tipo;S.ordenandoMateriales=null;dibujar();
+      },S.tipoMaterial===tipo?'rm-elegido':''))),
+      S.tipoMaterial?boton('Cerrar formulario',()=>{S.tipoMaterial=null;dibujar();}):null,
+      S.tipoMaterial?formMaterial():null,
+      lista.length?listaMateriales(lista):el('p',{clase:'vacio-texto',texto:'Elige un formato arriba para agregar el primer material.'})
+    ]);
     return sec;
   }
-
   /* ---------- tareas ---------- */
   var MAX_ADJUNTOS = 10;
   var ETIQUETA_TIPO = { pdf: 'PDF', imagen: 'Imagen', enlace: 'Enlace' };
@@ -2136,7 +2158,7 @@
     try { dibujar(); window.scrollTo(0, 0); var barra = zona.querySelector('.ventana-clase-barra'); if (barra) barra.scrollIntoView({block:'start', behavior:'instant'}); }
     catch(e) { S.ventana = null; dibujar(); aviso('No se pudo abrir la sección. ' + C.textoError(e), 'error'); }
   }
-  function cerrarVentana() { S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
+  function cerrarVentana() { S.ordenandoMateriales=null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
   function tableroClase(){
     const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
     const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
