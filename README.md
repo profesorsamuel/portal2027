@@ -17,7 +17,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0133`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0135`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -246,3 +246,9 @@ La plataforma está hecha para usarse sobre todo desde el celular. Ver [docs/DIS
 
 ### Migración 0133
 `0133_unidades.sql` reúne las semanas de cada clase bajo un tema y un período de publicación académica editable. Aplique después de 0132. Despliegue las funciones portal2027-duelo-preguntas y portal2027-practica-chat con sus secretos ya configurados antes de publicar la web. Consulte INSTALAR_0133.md.
+
+### Migración 0134
+`0134_descripcion_opcional.sql` permite editar materiales con la descripción vacía.
+
+### Migración 0135
+`0135_lecturas.sql` permite crear y editar lecturas evaluadas de hasta 20 000 caracteres. Ejecute esta migración después de la 0134 y antes de publicar los módulos de clases del profesor y del estudiante.
