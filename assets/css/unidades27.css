@@ -1,0 +1,31 @@
+.unidades27,.unidad27,.lista27{display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;list-style:none;padding:0;margin:12px 0}
+.unidad27,.accion27,.editor27{box-sizing:border-box;min-width:0;width:100%;text-align:left;overflow-wrap:anywhere}
+.unidad27,button.accion27{background:white;border:1px solid #cbdde9;border-radius:15px;padding:16px;color:#12395b;box-shadow:0 3px 10px #16456609;font:inherit;gap:7px;margin:0}
+button.unidad27,button.accion27,.editor27 summary{cursor:pointer}
+button.unidad27:is(:hover,:focus-visible),button.accion27:is(:hover,:focus-visible){background:#eef8ff;border-color:#14729e;color:#12395b}
+.unidad27 strong{color:#116691;font-size:1rem}
+.unidad27 b{font-size:1.16rem}
+.unidad27 small,.unidades27 summary small{font-size:.9rem;color:#47627a;grid-column:1/-1}
+.unidad27 .clase-pills{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.87rem}
+.unidad27 .pill{padding:5px 9px;border-radius:16px}
+.unidad27 .pill-pendiente{color:#714900;background:#fff0bf}
+.unidad27 .pill-ok{color:#126141;background:#daf6e7}
+.unidades27 button.accion27{display:flex!important;justify-content:space-between;min-height:56px;padding:15px;font-size:1.02rem;font-weight:700;white-space:normal}
+.editor27>summary{padding:12px 0;font-weight:700;color:#154873;line-height:1.45}
+.editor27>label{display:grid;gap:5px;margin:10px 0}
+.editor27 :is(input,textarea,select),.lista27 :is(video,audio),.unidades27 :is(video,audio){max-width:100%;min-width:0;box-sizing:border-box}
+.editor27>label :is(input,textarea){width:100%;font-size:16px;padding:10px;border:1px solid #afc8dc;border-radius:9px}
+.orden27{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.orden27 button{min-height:44px;min-width:44px}
+.asa27{touch-action:none;user-select:none;cursor:grab}
+.destino27{outline:3px dashed #1279a8}
+.lista27>li,.pagina-clases .lista-clases>li{min-width:0;max-width:100%;width:auto;display:block!important;overflow-wrap:anywhere}
+.lista27 .mat-foto-marco{max-width:280px}
+.unidades27 .tarea-compacta{--tarjeta-acento:#168955!important}
+.unidades27 .pendiente27{--tarjeta-acento:#df9f18!important}
+.unidades27 .archivo-fila,.unidades27 .archivo-acciones{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+.unidades27 .archivo-acciones{max-width:100%}
+body:has(.clases-alumno-ux) .panel-cabecera,.pagina-clases .panel-cabecera{padding:12px 16px!important;min-height:0!important}
+body:has(.clases-alumno-ux) .panel-cabecera h1,.pagina-clases .panel-cabecera h1{font-size:1.18rem!important;margin:0!important}
+@media(min-width:800px){.clases-navegacion .unidades27{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.unidades27 .archivo-acciones{width:100%}.pagina-clases .bloque,.clases-alumno-ux{padding:12px!important}.unidades27 summary{white-space:normal;overflow-wrap:anywhere}.orden27 button{width:auto!important}}
