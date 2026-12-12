@@ -87,12 +87,12 @@
     return t;
   }
 
-  function mosaico(fotos, bucket) {
+  function mosaico(fotos, bucket, galeria) {
     return el('ul', { clase: 'mosaico' }, fotos.map(function (x) {
       var img = el('img', { alt: '', hidden: true, decoding: 'async' });
       var foto = el('button', {
         clase: 'mosaico-foto', type: 'button', 'aria-label': 'Ver foto' + (pieFoto(x) ? ': ' + pieFoto(x) : ''),
-        onclick: function () { C.visorImagenes(fotos, x, bucket); }
+        onclick: function () { C.visorImagenes(galeria||fotos, x, bucket); }
       }, [el('span', { clase: 'mosaico-vacio', 'aria-hidden': 'true', texto: '🖼️' }), img]);
       cargarMiniatura(foto, img, bucket, x.archivo_ruta);
       var pie = pieFoto(x);
@@ -110,7 +110,7 @@
         catch (e) { aviso('No se pudo abrir el archivo. ' + C.textoError(e), 'error'); }
       }, 'boton-abrir');
       b.title = x.archivo_nombre || x.titulo || '';
-      acciones.push(b);
+      acciones.push(b); if(C.reproductorMaterial && /\.(mp3|mp4|webm|mov)$/i.test(x.archivo_nombre||""))acciones.push(C.reproductorMaterial(x));
     }
     var audio = C.esAudioEnlace(x);
     var enlace = C.enlace(audio ? C.audioDescarga(x.enlace) : x.enlace, audio ? '⬇ Descargar audio MP3' : esEnlace && !x.archivo_ruta ? 'Abrir enlace' : 'Enlace');
@@ -403,19 +403,18 @@
       if (/^FICHA2027:/.test(t.instrucciones || '')) {
         var b=el('button',{type:'button',clase:'boton',texto:'Completar mi información'});
         b.addEventListener('click',function(){window.location.hash='apartado-0';window.dispatchEvent(new Event('popstate'));});
-        return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'Tarea '+t._n+' · '+t.titulo}),el('p',{texto:'Apreciación 1 · '+(t.notaFicha==null?'Pendiente':Number(t.notaFicha).toFixed(1)+' / 5')}),textoDesplegable('📝 Ver instrucciones', t.instrucciones.replace(/^FICHA2027: /,''), 'tarea-instrucciones', true),b]);
+        return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'Tarea '+t._n+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),el('p',{texto:'Apreciación 1 · '+(t.notaFicha==null?'Pendiente':Number(t.notaFicha).toFixed(1)+' / 5')}),textoDesplegable('📝 Ver instrucciones', t.instrucciones.replace(/^FICHA2027: /,''), 'tarea-instrucciones', true),b]);
       }
       var en = t.entrega, est = estadoTarea(en), plazo = plazoInfo(t, !!en);
       if (/^PRACTICA:\d+\n/.test(t.instrucciones || '')) {
-        return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🤖 Tarea '+t._n+' · '+t.titulo}),
+        return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🤖 Tarea '+t._n+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),
           textoDesplegable('📝 Ver instrucciones', 'Conversa con el tutor, aclara dudas y practica usando el PDF de la clase. Debes contestar bien al menos '+t.instrucciones.split('\n')[0].split(':')[1]+' preguntas; tu nota de 1 a 5 entra a la apreciación de la semana.', 'tarea-instrucciones', true),
           en ? el('p',{texto:en.comentario || 'Práctica completada'}) : P.practicaChat(t, cargar)]);
       }
-      if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 Tarea '+t._n+' · '+t.titulo}), en ? el('p',{texto:en.comentario || 'Lectura entregada'}) : lecturaEvaluada(t)]);
+      if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 Tarea '+t._n+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}), en ? el('p',{texto:en.comentario || 'Lectura entregada'}) : lecturaEvaluada(t)]);
       var hijos = [
-        t._n ? el('span', { clase: 'tarea-numero', texto: 'Tarea ' + t._n }) : null,
-        el('div', { clase: 'tarea-cabecera' }, [el('strong', { clase: 'tarea-titulo', texto: t.titulo }), el('span', { clase: 'estado ' + est.clase, texto: est.texto })]),
-        el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null, el('span', { clase: 'plazo', texto: t.ambito === 'casa' ? '🏠 En casa' : '🏫 En el salón' })]),
+
+        el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null]),
         textoDesplegable('📝 Ver instrucciones', t.instrucciones, 'tarea-instrucciones', true),
         bloqueEvaluacion(t)
       ];
@@ -423,7 +422,7 @@
       if (anexos.length) {
         hijos.push(el('div', { clase: 'adjuntos-tarea' }, [el('h4', { texto: '📎 Material de la tarea' })].concat(recursos(anexos, aviso))));
       }
-      if (en) { hijos.push(vistaEntrega(en)); }
+      if (en && !en.soloNota) { hijos.push(vistaEntrega(en)); }
       if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId)); }
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
     }
@@ -464,7 +463,7 @@
       if (/^FICHA2027:/.test(t.instrucciones || '') && t.notaFicha != null) estado={texto:'Calificada · '+Number(t.notaFicha).toFixed(1)+' / 5',clase:'estado-revisada'};
       if (/^DUELO2027:/.test(t.instrucciones || '')) {
         var soloPractica = !dueloEvaluado(t), revisada = t.entrega && t.entrega.estado === 'revisada';
-        var titulo = 'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo;
+        var titulo = 'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'');
         var practica = el('a',{clase:'boton '+(soloPractica ? 'boton-principal' : 'boton-secundario boton-practica-opcional'),texto:'Practicar sin calificación',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+'&practica=1',target:'_blank',rel:'noopener'});
         return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase,'data-tarea':t.id},[
           el('details',{clase:'tarea-tarjeta duelo-tarjeta'+(revisada?' duelo-revisada':'')},[
@@ -477,7 +476,7 @@
       }
       var contenido=contenidoTarea(t,matriculaId);
       var detalle=el('details',{clase:'tarea-desplegable tarea-compacta-detalle'},[
-        el('summary',null,[el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
+        el('summary',null,[el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
       ]);
       var cuerpo=el('ul',{clase:'tarea-contenido'},[contenido]);
       detalle.appendChild(cuerpo);
@@ -513,299 +512,78 @@
       if(vencidas || proximas.length) resumen.appendChild(el('small',{clase:'progreso-plazo',texto:(vencidas ? vencidas+' vencidas' : '')+(vencidas && proximas.length ? ' · ' : '')+(proximas.length ? 'Próxima vence '+cuandoVence(proximas[0].fecha_limite) : '')}));
     }
 
-    var pestanasElegidas = new Map();
-    var pantallaActual = 'inicio', pantallas = new Map();
-    // Las pantallas son hermanas, no cajas dentro de cajas. Se conservan los nodos
-    // originales (formularios, archivos, eventos y funciones de calificación).
-    function navegarPantallas() {
-      if (typeof cont.querySelectorAll !== 'function' || typeof cont.matches !== 'function') return;
-      var materias = Array.from(cont.children), anterior = pantallaActual;
-      pantallas = new Map();
-      function crear(id, padre, titulo, detalle) {
-        var vista = el('section', {clase:'p27-pantalla', hidden:true, 'aria-label':titulo});
-        if (padre !== null) {
-          vista.appendChild(el('header',{clase:'p27-pantalla-barra'},[
-            el('button',{type:'button',clase:'p27-regresar',texto:'← Regresar',onclick:function(){mostrarPantalla(padre,true);}}),
-            el('div',null,[el('small',{texto:detalle || 'Mis clases y tareas'}),el('h3',{texto:titulo,tabindex:'-1'})])
-          ]));
-        }
-        var cuerpo = el('div',{clase:'p27-pantalla-cuerpo'});
-        vista.appendChild(cuerpo); cont.appendChild(vista);
-        pantallas.set(id,{vista:vista,cuerpo:cuerpo,padre:padre});
-        return cuerpo;
-      }
-      function enlace(destino,id,titulo,sub,nodos) {
-        var b=el('button',{type:'button',clase:'p27-opcion',onclick:function(){mostrarPantalla(id,true);}},[
-          el('span',{clase:'p27-opcion-texto'},nodos || [el('strong',{texto:titulo}),sub ? el('small',{texto:sub}):null]),
-          el('span',{'aria-hidden':'true',clase:'p27-flecha',texto:'›'})
-        ]); destino.appendChild(b); return b;
-      }
-      function hijos(n){return Array.from(n.children);}
-      function resumenDe(d){return d.firstElementChild;}
-      function seccionTarea(n, destino, id, contexto, titulo) {
-        var cuerpo=crear(id,contexto.id,titulo,contexto.titulo);
-        var boton=el('div'); enlace(boton,id,titulo,null);
-        n.parentNode.insertBefore(boton,n); cuerpo.appendChild(n);
-        if(n.tagName==='DETAILS') {
-          var cab=n.firstElementChild; if(cab && cab.tagName==='SUMMARY') cab.remove();
-          hijos(n).forEach(function(x){cuerpo.appendChild(x);}); n.remove();
-        }
-      }
-      function tarea(fila,destino,id,padre,semana) {
-        var d=fila.firstElementChild; if(!d || d.tagName!=='DETAILS') {destino.appendChild(fila);return;}
-        var cab=resumenDe(d), fuerte=cab.querySelector('strong'), titulo=fuerte?fuerte.textContent:cab.textContent;
-        var cuerpo=crear(id,padre,titulo,semana);
-        enlace(destino,id,titulo,null,hijos(cab));
-        var contexto={id:id,titulo:titulo};
-        if(d.classList.contains('duelo-tarjeta')) {
-          hijos(d).filter(function(x){return x!==cab;}).forEach(function(x){cuerpo.appendChild(x);}); return;
-        }
-        var lista=d.querySelector('.tarea-contenido'), tarjeta=lista && lista.firstElementChild;
-        if(!tarjeta) return;
-        var opciones=el('div',{clase:'p27-tarea-opciones'});
-        cuerpo.appendChild(opciones);
-        hijos(tarjeta).forEach(function(n){
-          if(n.matches('.tarea-numero,.tarea-cabecera')) return;
-          opciones.appendChild(n);
-          if(n.matches('.lectura-desplegable')) seccionTarea(n,opciones,id+'/instrucciones',contexto,n.firstElementChild.textContent);
-          else if(n.matches('.adjuntos-tarea')) seccionTarea(n,opciones,id+'/adjuntos',contexto,'Material de la tarea');
-          else if(n.matches('.formulario-entrega')) seccionTarea(n,opciones,id+'/entregar',contexto,'Entregar mi tarea');
-          else if(n.matches('.entrega-hecha')) seccionTarea(n,opciones,id+'/entrega',contexto,'Ver mi entrega');
-          else if(n.matches('.evaluacion-tarea')) {
-            var rub=n.querySelector('.que-se-evaluara');
-            if(rub) seccionTarea(rub,n,id+'/rubrica',contexto,'Rúbrica de evaluación');
-            var nivel=n.querySelector('.lectura-desplegable');
-            if(nivel) seccionTarea(nivel,n,id+'/nivel',contexto,'Descripción de tu nivel');
-          }
-        });
-      }
-      function listaTareas(panel,cuerpo,id,semana) {
-        hijos(panel).forEach(function(n){
-          if(n.matches('.lista-tareas')) hijos(n).forEach(function(f,i){tarea(f,cuerpo,id+'/t/'+(f.dataset.tarea || i),id,semana);});
-          else if(n.matches('details.tarea-desplegable')) {
-            var rid=id+'/revisadas', rc=crear(rid,id,'Tareas revisadas',semana);
-            enlace(cuerpo,rid,n.firstElementChild.textContent,null);
-            var interior=n.querySelector('.tarea-contenido'); if(interior) listaTareas(interior,rc,rid,semana);
-          } else cuerpo.appendChild(n);
-        });
-      }
-      function semana(d,destino,id,materia,padre) {
-        var cab=resumenDe(d), titulo=cab.querySelector('.clase-titulo').textContent.trim();
-        var cuerpo=crear(id,padre,titulo,materia);
-        enlace(destino,id,titulo,null,hijos(cab));
-        var pest=d.querySelector('.tareas-pestanas-semanales'), paneles=d.querySelector('.tareas-paneles-semanales');
-        if(!pest || !paneles) {hijos(d).filter(function(x){return x!==cab;}).forEach(function(x){cuerpo.appendChild(x);});return;}
-        hijos(pest).forEach(function(b,i){
-          var panel=paneles.children[i], nombre=b.querySelector('.tareas-pestana-titulo').textContent;
-          var tipo=panel.classList.contains('tareas-panel-materiales')?'materiales':panel.classList.contains('tareas-panel-casa')?'casa':'salon';
-          var sid=id+'/'+tipo, sc=crear(sid,id,nombre,titulo);
-          enlace(cuerpo,sid,nombre,b.querySelector('.tareas-pestana-contador').textContent);
-          if(tipo==='materiales') hijos(panel).forEach(function(x){sc.appendChild(x);});
-          else listaTareas(panel,sc,sid,titulo);
-        });
-      }
-      var inicio=crear('inicio',null,'Mis clases y tareas');
-      materias.forEach(function(m,mi){
-        if(!m.matches('.materia-tarjeta')) {inicio.appendChild(m);return;}
-        var cab=m.querySelector('.materia-cabecera'), nombre=cab.querySelector('h3').textContent;
-        var grupo=el('section',{clase:'p27-materia'},[cab]); inicio.appendChild(grupo);
-        hijos(m).forEach(function(d,di){
-          if(!d.matches('.clase-detalle')) return;
-          if(d.matches('.clase-bloque')) {
-            var encabezado=d.firstElementChild, titulo=encabezado.querySelector('strong').textContent;
-            var cid='m'+mi+'/c'+di, cuerpoClase=crear(cid,'inicio',titulo,nombre);
-            enlace(grupo,cid,titulo,null,hijos(encabezado)).classList.add('p27-opcion-clase');
-            hijos(d).filter(function(x){return x.matches('.clase-detalle');}).forEach(function(w,wi){semana(w,cuerpoClase,cid+'/s'+(w.dataset.semana || wi),titulo,cid);});
-          } else semana(d,grupo,'m'+mi+'/s'+(d.dataset.semana || di),nombre,'inicio');
-        }); m.remove();
-      });
-      while(!pantallas.has(anterior) && anterior.indexOf('/')>=0) anterior=anterior.slice(0,anterior.lastIndexOf('/'));
-      mostrarPantalla(pantallas.has(anterior)?anterior:'inicio',false);
-    }
-    function mostrarPantalla(id, desplazar) {
-      if(!pantallas.has(id)) return;
-      pantallaActual=id;
-      pantallas.forEach(function(p,k){p.vista.hidden=k!==id;});
-      sec.classList.toggle('p27-navegando',id!=='inicio');
-      if(desplazar) {
-        var vista=pantallas.get(id).vista, h=vista.querySelector('h3');
-        if(h) h.focus({preventScroll:true});
-        vista.scrollIntoView({block:'start'});
-      }
-    }
-    function tituloConTemas(info, ids, grupos) {
-      var lineas = [el('strong', { texto: info.titulo })];
-      ids.forEach(function (id) {
-        var semana = grupos[id], n = Number(semana.numero);
-        if (!(n >= info.inicio && n <= info.fin)) return;
-        var tema = String(semana.tema || '').trim();
-        lineas.push(el('span', { clase: 'clase-tema' }, [
-          el('b', { texto: 'Semana ' + n }),
-          el('span', { texto: tema ? ' · ' + tema : '' })
-        ]));
-      });
-      return el('span', { clase: 'clase-titulo' }, lineas);
-    }
 
-    function dibujar(datos) {
-      cont.textContent = '';
-      datos = Object.assign({}, datos, {materias:datos.materias.map(function(m){return Object.assign({},m,{tareas:agruparCircuitos(m.tareas)});})});
-      resumirPendientes(datos);
-      if (datos.materias.length === 0) {
-        cont.appendChild(el('div', { clase: 'vacio-lindo' }, [el('span', { 'aria-hidden': 'true', texto: '🎒' }), el('p', { texto: 'Aún no hay materias asignadas a tu grupo en este trimestre.' })]));
+    var pantallaActual='inicio', datosActuales;
+    function ir(id){
+      pantallaActual=id;
+      dibujar(datosActuales);
+      sec.scrollIntoView({block:'start'});
+    }
+    function dibujar(datos){
+      datosActuales=datos;
+      cont.textContent='';
+      const materias=datos.materias.map(m=>({...m,tareas:agruparCircuitos(m.tareas)}));
+      const unidades=materias.flatMap(m=>C.unidades(m.plan||[]).map(c=>{
+        const incluye=x=>c.ids.includes(x.clase_id);
+        const tareas=m.tareas.filter(incluye).sort(C.ordenUnidad);
+        tareas.forEach((t,i)=>t._n=i+1);
+        return {m,c,tareas,archivos:m.materiales.filter(incluye).sort(C.ordenUnidad)};
+      }));
+      const [id,seccion]=pantallaActual.split('/');
+      const actual=unidades.find(x=>x.c.id===id);
+      if(!actual)pantallaActual='inicio';
+      sec.classList.toggle('p27-navegando',!!actual);
+      resumirPendientes({materias});
+      resumen.hidden=!!actual;
+      const panel=el('div',{clase:'unidades27'});
+      cont.append(panel);
+      function cabecera(u){
+        return [el('strong',{texto:C.nombreUnidad(u.c.numero)}),el('b',{texto:u.c.tema}),
+          el('small',{texto:C.periodo(u.c)}),el('span',{clase:'clase-pills'},[...indicadores(contarTareas(u.tareas)),el('span',{texto:'📎 '+u.archivos.length+' archivos'})])];
+      }
+      if(!actual){
+        if(!materias.length)panel.append(el('p',{texto:'Sin asignaturas para este trimestre.'}));
+        for(const m of materias){
+          panel.append(el('h3',{texto:m.materia}));
+          const lista=unidades.filter(u=>u.m===m);
+          if(!lista.length)panel.append(el('p',{texto:'Aún no hay clases publicadas.'}));
+          for(const u of lista)panel.append(el('button',{type:'button',clase:'unidad27',onclick:()=>ir(u.c.id)},cabecera(u)));
+        }
         return;
       }
-      datos.materias.forEach(function (m, idx) {
-        var cabeza = [el('h3', { texto: m.materia }), el('span',{clase:'clase-pills'},indicadores(contarTareas(m.tareas)))];
-        var materia = el('section', { clase: 'materia-tarjeta color-' + (idx % 6) }, [el('div', { clase: 'materia-cabecera' }, cabeza)]);
-        cont.appendChild(materia);
-        var grupos = {};
-        m.materiales.concat(m.tareas).forEach(function (x) { var id = x.clase_id || 'sin'; if (!grupos[id]) { grupos[id] = { id: id, numero: x.clase_numero, tema: x.clase_tema }; } });
-        if (!Object.keys(grupos).length) { grupos.sin = { id: 'sin' }; }
-        // Orden cronológico por semana; las semanas de un bloque comparten cabecera.
-        var bloques = {};
-        var ids = Object.keys(grupos).sort(function (a, b) { return (grupos[a].numero || -1) - (grupos[b].numero || -1); });
-        ids.forEach(function (id, pos) {
-          var g = grupos[id];
-          var materiales = m.materiales.filter(function (x) { return (x.clase_id || 'sin') === id; });
-          var tareas = m.tareas.filter(function (x) { return (x.clase_id || 'sin') === id; });
-          // Numeración y orden fijos: Tarea 1, Tarea 2… según el orden en que el profesor las creó.
-          // La numeración se conserva aunque se agrupen visualmente por estado.
-          tareas = tareas.slice().sort(function (x, y) {
-            var a = x.creado_en || '', b = y.creado_en || '';
-            return a < b ? -1 : (a > b ? 1 : 0);
-          });
-          tareas.sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));});
-          var cont = {casa:0,salon:0}; tareas.forEach(function(x){x._n=++cont[x.ambito === 'casa' ? 'casa' : 'salon'];});
-          var pills = indicadores(contarTareas(tareas));
-          if (materiales.length) { pills.push(el('span', { clase: 'pill', texto: '📎 ' + materiales.length })); }
-          var bloque = el('details', { clase: 'clase-detalle', 'data-semana': id }, [
-            el('summary', null, [
-              el('span', { clase: 'clase-titulo' }, g.numero
-                ? [el('strong', { texto: 'Semana ' + g.numero }), g.tema ? el('span', { clase: 'clase-tema', texto: g.tema }) : null]
-                : [el('strong', { texto: 'Sin clase asignada' })]),
-              el('span', { clase: 'clase-pills' }, pills)
-            ])
-          ]);
-          if (materiales.length === 0 && tareas.length === 0) {
-            bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay materiales ni tareas.' }));
+      const {c,tareas,archivos}=actual;
+      panel.append(boton('← Regresar',()=>ir(seccion?id:'inicio')),el('div',{clase:'unidad27'},cabecera(actual)));
+      if(!seccion){
+        panel.append(boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
+          boton('📝 Tareas ('+tareas.length+') ›',()=>ir(id+'/tareas'),'accion27'));
+      }else if(seccion==='materiales'){
+        const fotos=archivos.filter(esFoto);
+        if(!archivos.length)panel.append(el('p',{texto:'Sin materiales publicados.'}));
+        for(const x of archivos)panel.append(esFoto(x)?mosaico([x],C.BUCKET_MATERIALES,fotos):el('ul',{clase:'archivos-lista'},[filaArchivo(x,aviso)]));
+      }else{
+        if(!tareas.length)panel.append(el('p',{texto:'Sin tareas publicadas.'}));
+        const lista=el('ul',{clase:'lista-tareas'});
+        panel.append(lista);
+        for(const t of tareas){
+          const fila=tarjetaTarea(t,datos.matricula_id);
+          const detalle=fila.querySelector('details');
+          detalle.querySelector('summary').append(el('small',{texto:t.fecha_limite?'Entrega · '+new Date(t.fecha_limite).toLocaleString('es-PA',{timeZone:'America/Panama'}):'Sin fecha límite'}));
+          if(/^LECTURA:|^PRACTICA:|^DUELO2027:/.test(t.instrucciones||'')){
+            const nota=bloqueEvaluacion(t);if(nota)detalle.append(nota);
           }
-          if (materiales.length || tareas.length) {
-            var clavePestana = JSON.stringify([sel.value, idx, id]);
-            var gruposTareas = ['salon', 'casa'].map(function (ambito) {
-              var lista = tareas.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === ambito; });
-              return { ambito: ambito, lista: lista, pendientes: contarTareas(lista).pendientes, hechas: contarTareas(lista).hechas };
-            });
-            var opciones = [];
-            {
-              opciones.push({
-                ambito: 'materiales',
-                nombre: 'Materiales',
-                resumen: materiales.length + ' material' + (materiales.length === 1 ? '' : 'es')
-              });
-            }
-            gruposTareas.forEach(function (grupo) {
-              opciones.push({
-                ambito: grupo.ambito,
-                nombre: grupo.ambito === 'casa' ? 'Tareas en casa' : 'Tareas en clase',
-                resumen: grupo.pendientes + ' pendientes · ' + grupo.hechas + ' hechas',
-                lista: grupo.lista,
-                pendientes: grupo.pendientes,
-                hechas: grupo.hechas
-              });
-            });
-            // Ninguna sección se abre automáticamente: el estudiante decide qué ver.
-            var guardada = pestanasElegidas.get(clavePestana);
-            var elegida = opciones.some(function (op) { return op.ambito === guardada; }) ? guardada : null;
-            var pestanas = el('div', { clase: 'tareas-pestanas tareas-pestanas-semanales', role: 'group', 'aria-label': 'Contenido de la semana' });
-            var paneles = el('div', { clase: 'tareas-paneles tareas-paneles-semanales' });
-            function seleccionar(ambito) {
-              // Un segundo toque cierra la sección activa.
-              elegida = elegida === ambito ? null : ambito;
-              pestanasElegidas.set(clavePestana, elegida);
-              opciones.forEach(function (opcion) {
-                var activa = opcion.ambito === elegida;
-                if (opcion.boton) {
-                  opcion.boton.setAttribute('aria-pressed', String(activa));
-                }
-                if (opcion.panel) { opcion.panel.hidden = !activa; }
-              });
-            }
-            opciones.forEach(function (opcion) {
-              var activa = opcion.ambito === elegida;
-              opcion.boton = el('button', {
-                clase: 'tareas-pestana tareas-pestana-' + opcion.ambito,
-                type: 'button',
-                'aria-pressed': String(activa),
-                onclick: function () { seleccionar(opcion.ambito); }
-              }, [
-                el('span', { clase: 'tareas-pestana-titulo', texto: opcion.nombre }),
-                el('span', { clase: 'tareas-pestana-contador', texto: opcion.resumen })
-              ]);
-              opcion.panel = el('div', { clase: 'tareas-panel tareas-panel-' + opcion.ambito, hidden: !activa });
-              pestanas.appendChild(opcion.boton);
-              paneles.appendChild(opcion.panel);
-            });
-            var panelMateriales = opciones.find(function (op) { return op.ambito === 'materiales'; });
-            if (panelMateriales) {
-              panelMateriales.panel.appendChild(el('h4', { clase: 'seccion-titulo', texto: '📎 Material de la semana' }));
-              if (materiales.length) { recursos(materiales, aviso).forEach(function (n) { panelMateriales.panel.appendChild(n); }); } else { panelMateriales.panel.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay materiales en esta semana.' })); }
-            }
-            gruposTareas.forEach(function (grupo) {
-              var opcion = opciones.find(function (op) { return op.ambito === grupo.ambito; });
-              if (!opcion) { return; }
-              function mostrarLista(destino, lista) {
-                if (lista.length) destino.appendChild(el('ul', { clase: 'lista-tareas' }, lista.map(function (t) { return tarjetaTarea(t, datos.matricula_id); })));
-              }
-              var porHacer = grupo.lista.filter(function (t) { return !t.entrega; });
-              var entregadas = grupo.lista.filter(function (t) { return t.entrega && t.entrega.estado !== 'revisada'; });
-              var revisadas = grupo.lista.filter(function (t) { return t.entrega && t.entrega.estado === 'revisada'; });
-              if (!grupo.lista.length) opcion.panel.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay tareas en esta pestaña.' }));
-              if (porHacer.length) {
-                opcion.panel.appendChild(el('h4', { clase: 'seccion-titulo titulo-tareas', texto: 'Por realizar · ' + porHacer.length }));
-                mostrarLista(opcion.panel, porHacer);
-              }
-              if (entregadas.length) {
-                opcion.panel.appendChild(el('h4', { clase: 'seccion-titulo', texto: 'Entregadas · ' + entregadas.length }));
-                mostrarLista(opcion.panel, entregadas);
-              }
-              if (revisadas.length) {
-                var archivo = el('details', { clase: 'tarea-desplegable' }, [
-                  el('summary', null, [el('strong', { texto: '✓ Tareas revisadas (' + revisadas.length + ')' })])
-                ]);
-                var interior = el('div', { clase: 'tarea-contenido' });
-                mostrarLista(interior, revisadas);
-                archivo.appendChild(interior);
-                opcion.panel.appendChild(archivo);
-              }
-            });
-            bloque.appendChild(pestanas);
-            bloque.appendChild(paneles);
-          }
-          var info = P.evaluacion && P.evaluacion.bloqueSemana ? P.evaluacion.bloqueSemana(g.numero) : null;
-          if (!info) { materia.appendChild(bloque); return; }
-          if (!bloques[info.inicio]) {
-            var etiqueta = info.apreciacion ? 'Apreciación '+info.apreciacion : '';
-            if (info.ejercicio) etiqueta += (etiqueta ? ' · ' : '') + (info.inicio === 12 ? 'Aplicación del ejercicio ' : 'Ejercicio ') + info.ejercicio;
-            var tareasBloque = m.tareas.filter(function(t){var i=P.evaluacion.bloqueSemana(t.clase_numero);return i && i.inicio===info.inicio;});
-            var conjunto = el('details', { clase:'clase-detalle clase-bloque' }, [
-              el('summary', null, [tituloConTemas(info, ids, grupos), el('span',{clase:'clase-resumen-derecha'},[el('small',{texto:etiqueta}),el('span',{clase:'clase-pills'},indicadores(contarTareas(tareasBloque)))])])
-            ]);
-            bloques[info.inicio] = conjunto;
-            materia.appendChild(conjunto);
-          }
-          bloques[info.inicio].appendChild(bloque);
-        });
-      });
-      navegarPantallas();
+          if(!t.entrega)fila.classList.add('pendiente27');
+          lista.append(fila);
+        }
+      }
     }
+
 
     var ultimaFirma = '';
     async function cargar(silencioso) {
       // No destruir una entrega en preparación por un refresco automático.
-      if (silencioso === true && (entregaOcupada || pantallaActual.indexOf('/t/') !== -1)) return true;
+      if (silencioso === true && (entregaOcupada || cont.querySelector('details[open]:not(.duelo-tarjeta)') || Array.from(cont.querySelectorAll('audio,video')).some(x=>!x.paused))) return true;
       try {
-        var r = await db.rpc('portal2027_mis_clases', { p_trimestre: sel.value });
+        var r = await db.rpc('portal2027_mis_unidades', { p_trimestre: sel.value });
         if (r.error) { throw r.error; }
         for (var materia of (r.data.materias || [])) for (var tarea of materia.tareas) if (/^FICHA2027:/.test(tarea.instrucciones || '')) {
           var nf=await db.rpc('portal2027_mi_nota_ficha',{p_tarea:tarea.id});
@@ -819,7 +597,7 @@
           if (rb.error) { throw rb.error; }
           var porTarea = {};
           (rb.data || []).forEach(function (x) { porTarea[x.tarea_id] = x; });
-          r.data.materias.forEach(function (m) { m.tareas.forEach(function (t) { if (porTarea[t.id]) { t.evaluacion = porTarea[t.id]; } }); });
+          r.data.materias.forEach(function (m) { m.tareas.forEach(function (t) { if (porTarea[t.id]) { t.evaluacion = porTarea[t.id]; if(!t.entrega && t.evaluacion.nota!=null && !/^DUELO2027:/.test(t.instrucciones||''))t.entrega={estado:'revisada',soloNota:true}; } }); });
         } catch (e) { console.warn('Rúbricas del estudiante no disponibles', e); }
         var firma = JSON.stringify(r.data);
         if (firma === ultimaFirma && cont.children.length && silencioso === true) return true;

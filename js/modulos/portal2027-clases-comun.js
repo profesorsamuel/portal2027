@@ -13,14 +13,14 @@
     docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm'
+    mp3: 'audio/mpeg', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm'
   };
 
   var C = (P.clases = {
     BUCKET_MATERIALES: F.LIMITES.materiales.bucket,
     BUCKET_ENTREGAS: F.LIMITES.entregas.bucket,
     MAX: F.LIMITES.materiales.maxBytes,
-    ACEPTAR: '.pdf,.jpg,.jpeg,.png,.txt,.docx,.pptx,.xlsx,.mp4,.mov,.webm'
+    ACEPTAR: '.pdf,.jpg,.jpeg,.png,.txt,.docx,.pptx,.xlsx,.mp3,.mp4,.mov,.webm'
   });
 
   // Conserva archivos pequeños, documentos y PNG transparentes. El decodificador
@@ -247,7 +247,7 @@
     if (!archivo) { return { error: 'Elija un archivo.' }; }
     var m = /\.([A-Za-z0-9]+)$/.exec(archivo.name || '');
     var tipo = m ? MIME[m[1].toLowerCase()] : null;
-    if (!tipo) { return { error: 'Tipo de archivo no permitido. Use PDF, JPG, PNG, TXT, Word, PowerPoint, Excel o video (MP4, MOV, WEBM).' }; }
+    if (!tipo || (tipo==='audio/mpeg' && uso==='entregas')) { return { error: 'Tipo de archivo no permitido. Use PDF, JPG, PNG, TXT, Word, PowerPoint, Excel o video (MP4, MOV, WEBM).' }; }
     var problema = F.errorTamano(archivo, uso || 'materiales');
     if (problema) { return { error: problema }; }
     return { tipo: tipo };
@@ -430,5 +430,45 @@
   C.tareaDuplicable = function (tarea) {
     var i = (tarea && tarea.instrucciones) || '';
     return !!tarea && !tarea.eliminada_en && !/^(LECTURA|PRACTICA):\d+\n/.test(i) && !/^(DUELO2027|FICHA2027):/.test(i);
+  };
+
+  C.inicioUnidad = n => n>=2 && n<=11 ? n-n%2 : n;
+  C.nombreUnidad = n => ({1:'Introducción y diagnóstico',12:'Ejercicio 5',13:'Examen trimestral'})[n] ||
+    (n ? 'Clase '+(n<=11 ? Math.floor(n/2) : n-8) : 'Sin clase asignada');
+  C.unidades = function(plan) {
+    const grupos=new Map();
+    for(const c of plan.slice().sort((a,b)=>a.numero-b.numero)){
+      const k=C.inicioUnidad(c.numero);
+      if(!grupos.has(k)) grupos.set(k,{...c,ids:[],numero:k,inicio:c.inicio_unidad||c.fecha_inicio});
+      const u=grupos.get(k);
+      u.ids.push(c.id);
+      u.fin=u.fin_unidad||c.fin_unidad||c.fecha_fin;
+      u.visible_estudiantes=u.visible_estudiantes!==false && c.visible_estudiantes!==false;
+    }
+    return Array.from(grupos.values());
+  };
+  C.periodo = function(c){
+    const n=c.numero, fmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es-PA',{day:'numeric',month:'short',year:'numeric'}):'—';
+    return (n>=2 && n<=10?'Semanas '+n+' y '+(n+1):'Semana '+n)+' · '+fmt(c.inicio)+' – '+fmt(c.fin);
+  };
+  C.lectura=t=>/^LECTURA:\d+\n/.test(t.instrucciones||'');
+  C.ordenUnidad=(a,b)=>Number(C.lectura(b))-Number(C.lectura(a)) ||
+    (a.orden_presentacion??Infinity)-(b.orden_presentacion??Infinity) ||
+    String(a.creado_en||'').localeCompare(b.creado_en||'') || a.titulo.localeCompare(b.titulo,'es',{numeric:true}) || a.id.localeCompare(b.id);
+  C.reproductorMaterial=function(m){
+    if(!/\.(mp3|mp4|webm|mov)$/i.test(m.archivo_nombre||'')||!m.archivo_ruta)return null;
+    const box=P.el('div'), b=P.el('button',{type:'button',clase:'boton boton-secundario',texto:'▶ Reproducir'});
+    box.append(b);
+    b.onclick=async()=>{
+      b.disabled=true;
+      try{
+        const r=await db.storage.from(C.BUCKET_MATERIALES).createSignedUrl(m.archivo_ruta,3600);
+        if(r.error)throw r.error;
+        const player=document.createElement(/\.mp3$/i.test(m.archivo_nombre)?'audio':'video');
+        player.controls=true;player.src=r.data.signedUrl;box.replaceChildren(player);
+        player.play().catch(()=>{});
+      }catch(e){b.disabled=false;b.textContent='Reintentar reproducción';}
+    };
+    return box;
   };
 })();

@@ -90,16 +90,16 @@
       consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden,semana').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
       consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
     ]);
-    // Compatibilidad: permite abrir la pantalla aunque aún no se haya ejecutado la migración 0069.
+
     var consultaPlan = function (campos) { return db.from('portal2027_plan_clases').select(campos).eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('numero'); };
-    var respuestaPlan = await consultaPlan('id,numero,tema,fecha_inicio,fecha_fin,visible_estudiantes');
-    S.visibilidadDisponible = true;
-    if (respuestaPlan.error && /visible_estudiantes|schema cache|column .* does not exist/i.test(String(respuestaPlan.error.message || ''))) {
-      S.visibilidadDisponible = false;
-      respuestaPlan = await consultaPlan('id,numero,tema,fecha_inicio,fecha_fin');
+    const respuestaPlan=await consultaPlan('id,numero,tema,fecha_inicio,fecha_fin,visible_estudiantes,evaluacion_id,inicio_unidad,fin_unidad');
+    if(respuestaPlan.error)throw respuestaPlan.error;
+    S.visibilidadDisponible=true;
+    S.plan=C.unidades(respuestaPlan.data||[]);
+    for(const x of r[0].concat(r[1])){
+      const unidad=S.plan.find(c=>c.ids.includes(x.clase_id));
+      if(unidad)x.clase_id=unidad.id;
     }
-    if (respuestaPlan.error) throw respuestaPlan.error;
-    S.plan = respuestaPlan.data || [];
     if (S.claseId && !S.plan.some(function(c) { return c.id === S.claseId; })) S.claseId = null;
     S.materiales = r[0]; S.tareas = r[1]; S.evals = r[2];
     S.mats = r[3].sort(function (x, y) { return nombreEst(x).localeCompare(nombreEst(y), 'es'); });
@@ -125,7 +125,7 @@
   }
 
   function selectorMover(item, tipo) {
-    var sel = el('select', { 'aria-label': 'Mover a clase' }, [el('option', { value: '', texto: 'Sin clase asignada', selected: !item.clase_id })].concat(S.plan.map(function(c) { return el('option', { value: c.id, texto: 'Clase ' + c.numero + ' · ' + c.tema, selected: item.clase_id === c.id }); })));
+    var sel = el('select', { 'aria-label': 'Mover a clase' }, [el('option', { value: '', texto: 'Sin clase asignada', selected: !item.clase_id })].concat(S.plan.map(function(c) { return el('option', { value: c.id, texto: C.nombreUnidad(c.numero) + ' · ' + c.tema, selected: item.clase_id === c.id }); })));
     sel.addEventListener('change', function() {
       accion('Moviendo…', 'Recurso ubicado en la clase.', async function() {
         var r = await db.rpc('portal2027_ubicar_recurso_clase', { p_id: item.id, p_tipo: tipo, p_clase: sel.value || null, p_version: tipo === 'tarea' ? item.version : null });
@@ -134,43 +134,30 @@
     });
     return sel;
   }
-  function planPorBloques() {
-    return S.plan.length === 13 && S.plan.every(function(c,i){ return c.numero === i+1; });
+  function editorUnidad(c){
+    const tema=el('input',{value:c.tema,required:true,maxlength:120});
+    const inicio=el('input',{type:'date',value:c.inicio,required:true});
+    const fin=el('input',{type:'date',value:c.fin,required:true});
+    const guardar=boton('Guardar cambios',async()=>{
+      if(!tema.value.trim()||!inicio.value||!fin.value||fin.value<inicio.value)return aviso('Revise el tema y las fechas.','error');
+      guardar.disabled=true;
+      await accion('Guardando…','Clase actualizada en los salones vinculados.',()=>consultar(db.rpc('portal2027_editar_unidad',{p_clase:c.id,p_tema:tema.value,p_inicio:inicio.value,p_fin:fin.value})));
+      guardar.disabled=false;
+    });
+    return el('details',{clase:'editor27'},[el('summary',{texto:'✏️ Editar clase'}),campo('Tema',tema),campo('Inicio',inicio),campo('Finalización',fin),guardar]);
   }
-  function nombreBloque(n) {
-    if (!planPorBloques()) return 'Clase ' + n;
-    return n === 1 ? 'Introducción' : n === 12 ? 'Repaso general' : n === 13 ? 'Examen trimestral' : 'Clase ' + Math.floor(n/2);
-  }
-  function abrirSemana(id) {
-    S.claseId=id; S.vistaClase=true; S.tipoMaterial=null; S.editando=null; S.nuevaTarea=false; S.abierta=null; S.revisando=null; dibujar(); window.scrollTo(0,0);
-  }
-  function tarjetasBloques() {
-    var grupos=[[1],[2,3],[4,5],[6,7],[8,9],[10,11],[12],[13]];
-    return el('div',{clase:'clases-cuadricula'},grupos.map(function(nums){
-      var cs=S.plan.filter(function(c){return nums.indexOf(c.numero)>=0;});
-      var n=nums[0], ids=cs.map(function(c){return c.id;});
-      var nt=S.tareas.filter(function(t){return ids.indexOf(t.clase_id)>=0 && !t.eliminada_en;}).length;
-      var nm=S.materiales.filter(function(m){return ids.indexOf(m.clase_id)>=0 && !m.eliminado_en;}).length;
-      var etiqueta=n===1?'Apreciación 1':n===12?'Repaso · aplicación E5':n===13?'Examen trimestral':'Apreciación '+(n/2+1)+' · Ejercicio '+(n/2);
-      return el('div',{clase:'clase-control-visibilidad'},[
-        el('button',{type:'button',clase:'clase-selector',onclick:function(){abrirSemana(cs[0].id);}},[
-          el('span',{clase:'clase-num',texto:nombreBloque(n)}),el('strong',{texto:'Semana'+(nums.length>1?'s ':' ')+nums.join(' y ')}),
-          el('small',{texto:cs.map(function(c){return c.tema;}).join(' / ')}),el('small',{texto:cs[0].fecha_inicio+' → '+cs[cs.length-1].fecha_fin}),el('strong',{texto:etiqueta}),el('span',{texto:'📎 '+nm+' · ✏️ '+nt})]),
-        el('div',{clase:'clase-cabecera-nav'},cs.map(function(c){return boton('Semana '+c.numero,function(){abrirSemana(c.id);});}))]);
-    }).concat([boton('Sin clase asignada',function(){abrirSemana(null);})]));
+  function tareasUnidad(id,papelera){
+    return agruparJuegos(S.tareas.filter(t=>(t.clase_id||null)===id && (papelera||!t.eliminada_en))).sort(C.ordenUnidad);
   }
   function navegacionClases() {
     var sec = el('section', { clase: 'bloque clases-navegacion' }, [el('h2', { texto: '📚 Clases del trimestre' }), el('p', { clase: 'bloque-ayuda', texto: 'Seleccione una clase para agregar su PDF, imágenes, enlaces y tareas.' })]);
-    if (planPorBloques()) { sec.appendChild(tarjetasBloques()); return sec; }
-    var opciones = S.plan.concat([{ id: null, numero: null, tema: 'Sin clase asignada' }]);
-    sec.appendChild(el('div', { clase: 'clases-cuadricula' }, opciones.map(function(c) {
+    var opciones=S.plan.slice();if(S.tareas.concat(S.materiales).some(x=>!x.clase_id))opciones.push({id:null,numero:null,tema:'Sin clase asignada'});
+    sec.appendChild(el('div', { clase: 'unidades27' }, opciones.map(function(c) {
       var nm = S.materiales.filter(function(m) { return (m.clase_id || null) === c.id && !m.eliminado_en; }).length;
-      var nt = S.tareas.filter(function(t) { return (t.clase_id || null) === c.id && !t.eliminada_en; }).length;
+      var nt=tareasUnidad(c.id).length;
       var esSin = c.numero === null;
-      var selector = el('button', { type: 'button', clase: 'clase-selector' + (S.claseId === c.id ? ' activa' : ''), 'aria-pressed': S.claseId === c.id ? 'true' : 'false', onclick: function() { S.claseId = c.id; S.vistaClase = true; S.ventana = null; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); } }, [
-        el('span', { clase: 'clase-num', texto: esSin ? '·' : 'Clase ' + c.numero }),
-        el('strong', { texto: esSin ? c.tema : c.tema }),
-        c.fecha_inicio ? el('small', { clase: 'clase-fechas', texto: '📅 ' + c.fecha_inicio + ' → ' + c.fecha_fin }) : null,
+      var selector = el('button', { type: 'button', clase: 'unidad27' + (S.claseId === c.id ? ' activa' : ''), 'aria-pressed': S.claseId === c.id ? 'true' : 'false', onclick: function() { S.claseId = c.id; S.vistaClase = true; S.ventana = null; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); } }, [
+      el('strong',{texto:C.nombreUnidad(c.numero)}),esSin?null:el('b',{texto:c.tema}),esSin?null:el('small',{texto:C.periodo(c)}),
         el('span', { clase: 'clase-conteo' }, [chip('📎 ' + nm, nm ? 'azul' : ''), chip('✏️ ' + nt, nt ? 'ambar' : '')])
       ]);
       if (esSin) return selector;
@@ -192,23 +179,15 @@
 
   // Cabecera de la clase abierta: volver, anterior y siguiente.
   function cabeceraClase() {
-    var i = -1;
-    S.plan.forEach(function(c, k) { if (c.id === S.claseId) { i = k; } });
-    var actual = i >= 0 ? S.plan[i] : null;
-    function ir(id) { S.claseId = id; S.vistaClase = true; S.ventana = null; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); }
-    var ant = boton('← Anterior', function() { ir(S.plan[i - 1].id); });
-    var sig = boton('Siguiente →', function() { ir(S.plan[i + 1].id); });
-    ant.disabled = i <= 0; sig.disabled = i < 0 || i >= S.plan.length - 1;
-    var volver = boton('← Todas las clases', function() { S.vistaClase = false; S.ventana = null; S.tipoMaterial = null; S.editando = null; S.nuevaTarea = false; S.abierta = null; S.revisando = null; dibujar(); window.scrollTo(0, 0); });
-    return el('section', { clase: 'bloque clase-cabecera' }, [
-      el('div', { clase: 'clase-cabecera-fila' }, [volver, el('div', { clase: 'clase-cabecera-nav' }, [ant, sig])]),
-      el('h2', { clase: 'clase-actual', texto: actual ? nombreBloque(actual.numero) + ' · Semana ' + actual.numero + ' · ' + actual.tema : 'Sin clase asignada' }),
-      actual && actual.fecha_inicio ? el('p', { clase: 'bloque-ayuda', texto: '📅 Semana del ' + actual.fecha_inicio + ' al ' + actual.fecha_fin }) : el('p', { clase: 'bloque-ayuda', texto: 'Recursos y tareas sin clase. Use «Mover a clase» en cada uno para ubicarlos.' }),
-      actual && planPorBloques() && actual.numero >= 2 && actual.numero <= 11 ? el('div', {clase:'clase-cabecera-nav'}, S.plan.filter(function(c){return Math.floor(c.numero/2)===Math.floor(actual.numero/2);}).map(function(c){var btn = boton('Semana '+c.numero,function(){ir(c.id);}, c.id === actual.id ? 'ux-semana-activa' : ''); btn.setAttribute('aria-current', c.id === actual.id ? 'true' : 'false'); return btn;})) : null,
-      actual ? el('div', { clase: 'ux-accesos' }, [
-        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(actual.id), texto: '📋 Asistencia · Registrar conducta' }),
-        el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&semana=' + (planPorBloques() && actual.numero >= 2 && actual.numero <= 11 ? Math.floor(actual.numero/2)*2 : actual.numero), texto: '📝 Participación y notas' })
-      ]) : null
+    const c=S.plan.find(u=>u.id===S.claseId);
+    return el('section',{clase:'unidad27'},[
+      boton('← Regresar',()=>{S.vistaClase=false;dibujar();}),
+      el('strong',{texto:C.nombreUnidad(c?.numero)}),c?el('b',{texto:c.tema}):null,
+      c?el('small',{texto:C.periodo(c)}):null,c?editorUnidad(c):null,
+      c?menuUX('Asistencia y participación',[
+        el('a',{clase:'boton',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+c.id,texto:'Asistencia y conducta'}),
+        el('a',{clase:'boton',href:P.raiz+'pages/portal2027-libreta.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&semana='+c.numero,texto:'Participación y notas'})
+      ]):null
     ]);
   }
 
@@ -373,7 +352,7 @@
     var f = el('form', { clase: 'formulario-clases' }, [
       campo('Título', titulo), campo('Descripción (opcional)', desc), S.tipoMaterial === 'enlace' ? campo('Enlace de tarea o recurso', enlace) : campo('Archivo (hasta ' + F.maxMB('materiales') + ' MB)', archivo),
       S.tipoMaterial === 'enlace' ? null : F.vincularPeso(archivo, 'materiales'),
-      el('p', { clase: 'material-auto-ayuda', texto: 'Al elegir o arrastrar un archivo se guarda y publica automáticamente.' })
+      S.tipoMaterial==='enlace'?enviar:el('p',{texto:'El archivo se publica al seleccionarlo.'})
     ]);
     var guardando = false;
     if (S.tipoMaterial === 'pdf') habilitarArrastre(f, archivo, function(files) { if (files.length) { archivo.files = files; archivo.dispatchEvent(new Event('change')); } });
@@ -445,50 +424,7 @@
 
   /* ---------- ayudas de materiales (fila y foto) ---------- */
   function esFoto(m) { return !!m.archivo_ruta && /\.(jpe?g|png)$/i.test(m.archivo_nombre || ''); }
-  function fotosDeLaClase(m) { return ordenarFotos(S.materiales.filter(function (x) { return esFoto(x) && (x.clase_id || null) === (m.clase_id || null) && !x.eliminado_en; })); }
-  function grupoFoto(m) { return C.grupoFoto(m); }
-  function ordenarFotos(lista) { return C.ordenarFotos(lista); }
-  var guardandoOrden = false;
-  function gruposActuales() { return gruposDeFotos(S.materiales.filter(function(m) { return esFoto(m) && !m.eliminado_en && (m.clase_id||null) === S.claseId; })); }
-  async function persistirOrden(grupos) {
-    if (guardandoOrden) return;
-    guardandoOrden = true;
-    var y=window.scrollY;
-    try {
-      await accion('Guardando orden…', 'Orden guardado para los estudiantes y salones relacionados.', async function() {
-        var ids = grupos.flatMap(function(g) { return g.fotos.map(function(m) { return m.id; }); });
-        var r = await db.rpc('portal2027_ordenar_materiales', {p_asignacion:S.asig.id,p_trimestre:S.trimestreId,p_clase:S.claseId,p_ids:ids});
-        if (r.error) throw r.error;
-      });
-      window.scrollTo(0,y);
-    } finally { guardandoOrden=false; }
-  }
-  function guardarOrdenImagen(g, origen, destino) {
-    if (guardandoOrden || origen === destino || origen < 0 || destino < 0 || origen >= g.fotos.length || destino >= g.fotos.length) return;
-    var grupos=gruposActuales();
-    var actual=grupos.find(function(x) {return x.estado===g.estado && x.nombre===g.nombre;});
-    if (!actual || actual.fotos[origen].id!==g.fotos[origen].id) return;
-    actual.fotos.splice(destino,0,actual.fotos.splice(origen,1)[0]);
-    persistirOrden(grupos);
-  }
-  function gruposDeFotos(fotos) {
-    var grupos = [];
-    ordenarFotos(fotos).forEach(function (m) {
-      var g = grupoFoto(m), estado = m.eliminado_en ? 2 : m.publicado ? 0 : 1;
-      var ult = grupos[grupos.length - 1];
-      if (ult && ult.nombre === g && ult.estado === estado) { ult.fotos.push(m); }
-      else { grupos.push({ nombre: g, estado: estado, fotos: [m] }); }
-    });
-    return grupos;
-  }
-  function moverGrupoFotos(nombre, paso, grupos) {
-    if (guardandoOrden || !grupos.length) return;
-    var todos=gruposActuales(), estado=grupos[0].estado;
-    var i=todos.findIndex(function(g){return g.estado===estado && g.nombre===nombre;}), j=i+paso;
-    if(i<0 || j<0 || j>=todos.length || todos[j].estado!==estado) return;
-    var aux=todos[i]; todos[i]=todos[j]; todos[j]=aux;
-    persistirOrden(todos);
-  }
+  function fotosDeLaClase(m){return S.materiales.filter(x=>esFoto(x)&&x.clase_id===m.clase_id&&!x.eliminado_en).sort(C.ordenUnidad);}
   async function abrirMaterial(m) {
     try { await C.abrir(C.BUCKET_MATERIALES, m.archivo_ruta); } catch (e) { aviso('No se pudo abrir el archivo. ' + C.textoError(e), 'error'); }
   }
@@ -512,44 +448,7 @@
 
   // Foto en cuadrícula compacta: miniatura que abre la presentación, ✕ para quitarla y acciones mínimas.
   // Pointer Events: mismo control para ratón, dedo y lápiz. Solo el asa captura el gesto.
-  function asaOrdenFoto(g, i) {
-    var asa = el('button', { type: 'button', clase: 'mat-arrastrar-foto', texto: '⠿ ' + (i+1) + ' · Arrastrar', 'aria-label': 'Mover imagen ' + (i+1) + '. Use las flechas del teclado o arrastre.' });
-    asa.addEventListener('keydown', function(e) {
-      var paso = ({ArrowLeft:-1, ArrowUp:-1, ArrowRight:1, ArrowDown:1})[e.key];
-      if (!paso) return; e.preventDefault(); guardarOrdenImagen(g, i, i+paso);
-    });
-    asa.addEventListener('pointerdown', function(e) {
-      if (!e.isPrimary || e.button !== 0) return;
-      e.preventDefault();
-      var tarjeta = asa.closest('.mat-foto'), lista = tarjeta.parentElement;
-      var tarjetas = Array.from(lista.children), destino = -1, id = e.pointerId, frame = 0, x = e.clientX, y = e.clientY;
-      asa.setPointerCapture(id); tarjeta.classList.add('mat-arrastrando');
-      function marcar() {
-        tarjetas.forEach(function(t) { t.classList.remove('mat-destino'); });
-        var t = document.elementFromPoint(x,y); t = t && t.closest('.mat-foto');
-        destino = tarjetas.indexOf(t);
-        if (destino >= 0 && destino !== i) tarjetas[destino].classList.add('mat-destino');
-      }
-      function desplazar() {
-        var dy = y < 65 ? -12 : y > window.innerHeight-65 ? 12 : 0;
-        if (dy) { window.scrollBy(0,dy); marcar(); }
-        frame = requestAnimationFrame(desplazar);
-      }
-      function mover(ev) { if (ev.pointerId !== id) return; x=ev.clientX; y=ev.clientY; marcar(); }
-      function terminar(ev) {
-        if (ev.pointerId !== id) return;
-        if (ev.type === 'pointerup') mover(ev);
-        cancelAnimationFrame(frame);
-        asa.removeEventListener('pointermove', mover); asa.removeEventListener('pointerup', terminar); asa.removeEventListener('pointercancel', terminar); asa.removeEventListener('lostpointercapture', terminar);
-        tarjeta.classList.remove('mat-arrastrando'); tarjetas.forEach(function(t) { t.classList.remove('mat-destino'); });
-        if (asa.hasPointerCapture(id)) asa.releasePointerCapture(id);
-        if (ev.type === 'pointerup') guardarOrdenImagen(g, i, destino);
-      }
-      asa.addEventListener('pointermove', mover); asa.addEventListener('pointerup', terminar); asa.addEventListener('pointercancel', terminar); asa.addEventListener('lostpointercapture', terminar);
-      frame = requestAnimationFrame(desplazar);
-    });
-    return asa;
-  }
+
   function tarjetaFoto(m, g, i) {
     var enPapelera = !!m.eliminado_en;
     var miniatura = C.miniatura(m);
@@ -568,9 +467,7 @@
       pie.push(menuUX('⋯ Más opciones', [boton('Abrir archivo', function () { abrirMaterial(m); }), campo('Mover a clase', selectorMover(m, 'material'))]));
     }
     return el('li', { clase: 'mat-foto' + (enPapelera ? ' mat-foto-papelera' : '') }, [
-      !enPapelera && g && g.fotos.length > 1 ? el('div', { clase: 'mat-orden-imagen' }, [asaOrdenFoto(g, i),
-        el('button', { type: 'button', texto: '←', title: 'Mover antes', 'aria-label': 'Mover imagen antes', disabled: i === 0, onclick: function() { guardarOrdenImagen(g, i, i-1); } }),
-        el('button', { type: 'button', texto: '→', title: 'Mover después', 'aria-label': 'Mover imagen después', disabled: i === g.fotos.length-1, onclick: function() { guardarOrdenImagen(g, i, i+1); } })]) : null,
+
       marco,
       enPapelera ? boton('↩ Restaurar', function () { cambiarPapelera(m, false); }) : null,
       el('p', { clase: 'mat-foto-nombre', texto: m.titulo || m.archivo_nombre || 'Foto', title: m.archivo_nombre || m.titulo || '' }),
@@ -578,39 +475,48 @@
     ]);
   }
 
-  // PDF y enlaces en filas delgadas; las fotos juntas en una cuadrícula.
-  function listaMateriales(lista) {
-    var fotos = lista.filter(esFoto);
-    var otros = lista.filter(function (m) { return !esFoto(m); });
-    var grupos = gruposDeFotos(fotos);
-    var partes = [el('p', { clase: 'bloque-ayuda mat-foto-cuenta', texto: 'Arrastre el control ⠿ de cada imagen con el ratón o el dedo, o use las flechas. Las visibles aparecen primero. El orden se guarda para todos los estudiantes y salones relacionados.' })];
-    ['✓ Imágenes visibles', 'Temas por presentar', 'Papelera'].forEach(function(titulo, estado) {
-      var filas = grupos.filter(function(g) { return g.estado === estado; });
-      if (!filas.length) return;
-      partes.push(el('h3', { clase: 'mat-orden-seccion', texto: titulo }));
-      filas.forEach(function(g, i) {
-        var controles = [];
-        if (estado !== 2) {
-          [-1, 1].forEach(function(paso) {
-            var b = boton(paso < 0 ? '↑ Subir' : '↓ Bajar', function() { moverGrupoFotos(g.nombre, paso, filas); });
-            b.disabled = i + paso < 0 || i + paso >= filas.length;
-            b.setAttribute('aria-label', (paso < 0 ? 'Subir tema ' : 'Bajar tema ') + g.nombre);
-            controles.push(b);
-          });
-        }
-        partes.push(el('div', { clase: 'mat-foto-grupo' }, [
-          el('div', { clase: 'mat-orden-cabecera' }, [el('h3', { clase: 'mat-foto-grupo-titulo', texto: (estado === 1 ? (i+1) + '. ' : '') + g.nombre + ' (' + g.fotos.length + ')' }), el('div', { clase: 'mat-orden-controles' }, controles)]),
-          el('ul', { clase: 'fotos-cuadricula' }, g.fotos.map(function(m, i) { return tarjetaFoto(m, g, i); }))
-        ]));
-      });
-    });
-    if (otros.length) partes.push(el('ul', { clase: 'lista-clases lista-materiales-filas' }, otros.map(filaMaterial)));
-    return el('div', { clase: 'materiales-lista' }, partes);
+  function ordenarFila(fila,x,lista,tipo){
+    const i=lista.indexOf(x);
+    if(i<0||lista.length<2||!S.claseId)return fila;
+    fila.dataset.pos=i;
+    function mover(j){
+      if(j===i||j<0||j>=lista.length)return;
+      const copia=lista.slice();copia.splice(i,1);copia.splice(j,0,x);
+      const ids=copia.sort((a,b)=>Number(C.lectura(b))-Number(C.lectura(a))).flatMap(t=>(t.etapas||[t]).map(y=>y.id));
+      accion('Ordenando…','Orden actualizado.',()=>consultar(db.rpc('portal2027_orden_unidad',{p_clase:S.claseId,p_tipo:tipo,p_ids:ids})));
+    }
+    const asa=boton('⠿ Arrastrar',()=>{},'asa27');
+    asa.onpointerdown=e=>{
+      e.preventDefault();asa.setPointerCapture(e.pointerId);
+      let destino=fila;
+      asa.onpointermove=ev=>{
+        if(ev.clientY<48||ev.clientY>innerHeight-48)window.scrollBy(0,ev.clientY<48?-22:22);
+        const otra=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-pos]');
+        if(otra&&otra.parentNode===fila.parentNode){destino.classList.remove('destino27');destino=otra;destino.classList.add('destino27');}
+      };
+      asa.onlostpointercapture=()=>{destino.classList.remove('destino27');asa.onpointermove=null;asa.onpointerup=null;};
+      asa.onpointerup=()=>mover(Number(destino.dataset.pos));
+    };
+    fila.prepend(el('div',{clase:'orden27'},[asa,i?boton('↑',()=>mover(i-1)):null,i<lista.length-1?boton('↓',()=>mover(i+1)):null]));
+    return fila;
   }
-
+  function listaMateriales(lista){
+    lista.sort(C.ordenUnidad);
+    const activos=lista.filter(m=>!m.eliminado_en);
+    return el('ul',{clase:'materiales-lista lista27'},lista.map(m=>{
+      const fila=esFoto(m)?tarjetaFoto(m):filaMaterial(m);
+      if(!m.eliminado_en){
+        const titulo=el('input',{value:m.titulo,maxlength:120}),desc=el('textarea',{texto:m.descripcion||''}),url=el('input',{type:'url',value:m.enlace||''});
+        fila.append(el('details',{clase:'editor27'},[el('summary',{texto:'Editar material'}),campo('Título',titulo),campo('Descripción',desc),m.enlace?campo('Enlace',url):null,
+          boton('Guardar material',()=>accion('Guardando…','Material actualizado.',()=>consultar(db.rpc('portal2027_editar_recurso',{p_id:m.id,p_titulo:titulo.value,p_descripcion:desc.value,p_enlace:url.value||null}))))]));
+        const player=C.reproductorMaterial(m);if(player)fila.append(player);
+      }
+      return ordenarFila(fila,m,activos,'material');
+    }));
+  }
   function seccionMateriales() {
     var lista = S.materiales.filter(function (m) { return (m.clase_id || null) === S.claseId && (S.verPapelera || !m.eliminado_en); });
-    var sec = el('section', { clase: 'bloque bloque-materiales' }, [el('h2', { texto: '📎 Material de la clase' }), menuUX('＋ Subir material', ['pdf', 'imagen'].map(function(tipo, i) { return boton(['📕 PDF', '🖼️ Imagen'][i], function() { S.tipoMaterial = tipo; dibujar(); }); }), 'ux-principal'), S.tipoMaterial ? boton('Cancelar subida', function () { S.tipoMaterial = null; dibujar(); }) : null, S.tipoMaterial ? formMaterial() : null]);
+    var sec = el('section', { clase: 'bloque bloque-materiales' }, [el('h2', { texto: '📎 Material de la clase' }), menuUX('＋ Subir material', ['pdf','imagen','archivo','enlace'].map(function(tipo, i) { return boton(['📕 PDF','🖼️ Imagen','🎵 MP3, video o documento','🔗 Enlace'][i], function() { S.tipoMaterial = tipo; dibujar(); }); }), 'ux-principal'), S.tipoMaterial ? boton('Cancelar subida', function () { S.tipoMaterial = null; dibujar(); }) : null, S.tipoMaterial ? formMaterial() : null]);
     if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Aún no hay material. Sube el PDF de la clase para empezar.' })); }
     else { sec.appendChild(listaMateriales(lista)); }
     return sec;
@@ -911,7 +817,7 @@
     // Cada tarea nueva tiene una columna de calificación independiente.
     if (!t) {
       opciones = [
-        el('option', { value: '__crear_apreciacion__', texto: 'Apreciación — entra al promedio de la semana', selected: true }),
+        el('option', { value: '__crear_apreciacion__', texto: 'Apreciación — entra al promedio de la clase', selected: true }),
         el('option', { value: '__crear_escrito__', texto: 'Ejercicio escrito — nota propia de esta tarea' }),
         el('option', { value: '', texto: 'Sin nota' })
       ];
@@ -924,30 +830,18 @@
     var ambito = t ? (t.ambito === 'casa' ? 'casa' : 'salon') : (S.nuevaTarea === 'casa' ? 'casa' : 'salon');
     var ambitoOriginal = ambito;
     if (auto) { ambito = 'casa'; if (!t) vinculo.value = '__crear_apreciacion__'; }
-    var btnSalon = el('button', { type: 'button', texto: '🏫 En el salón' });
-    var btnCasa = el('button', { type: 'button', texto: '🏠 En casa' });
-    function pintarAmbito() {
-      [[btnSalon, 'salon', '#1d4ed8;background:#dbeafe;color:#1e3a8a'], [btnCasa, 'casa', '#b45309;background:#fef3c7;color:#78350f']].forEach(function (x) {
-        var activo = ambito === x[1];
-        ('flex:1;min-width:130px;padding:12px;border-radius:10px;cursor:pointer;font-weight:700;border:2px solid ' + (activo ? x[2] : '#cbd5e1;background:white;color:#334155')).split(';').forEach(function (regla) { var i = regla.indexOf(':'); if (i > 0) x[0].style.setProperty(regla.slice(0,i), regla.slice(i+1)); });
-        x[0].setAttribute('aria-pressed', String(activo));
-      });
-    }
-    btnSalon.addEventListener('click', function () { ambito = 'salon'; pintarAmbito(); });
-    btnCasa.addEventListener('click', function () { ambito = 'casa'; pintarAmbito(); });
-    pintarAmbito();
-    var controlAmbito = el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;' }, [btnSalon, btnCasa]);
+
     var bloqueaVinculo = t && (auto || !!t.tarea_compartida || S.entregas.some(function (e) { return e.tarea_id === t.id && e.estado === 'revisada'; }));
     if (bloqueaVinculo) { vinculo.disabled = true; }
-    var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : (practica ? 'Guardar práctica' : lectura ? 'Guardar lectura' : (ambito === 'casa' ? 'Guardar tarea en casa' : 'Guardar tarea en el salón')) });
+    var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : (practica ? 'Guardar práctica' : lectura ? 'Guardar lectura' : 'Guardar tarea') });
     var controlNota = vinculo;
     if (!t && !auto) {
       // Mantener el select como fuente del valor que usa el guardado, pero mostrar botones de un clic.
       vinculo.style.display = 'none';
       var botonesNota = [
-        ['__crear_apreciacion__', '⭐ Apreciación (promedio de la semana)', '#15803d;background:#dcfce7;color:#166534'],
+        ['__crear_apreciacion__', '⭐ Apreciación (promedio de la clase)', '#15803d;background:#dcfce7;color:#166534'],
         ['__crear_escrito__', '✏️ Ejercicio escrito', '#1d4ed8;background:#dbeafe;color:#1e3a8a'],
-        ['', '○ Sin nota', '#475569;background:#e2e8f0;color:#334155']
+
       ].map(function (x) {
         var b = el('button', { type: 'button', texto: x[1] });
         b.addEventListener('click', function () { vinculo.value = x[0]; actualizarBotonesNota(); });
@@ -966,7 +860,10 @@
       ]);
       actualizarBotonesNota();
     }
-    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), auto ? el('p', {texto: practica ? 'Tarea en casa · Apreciación de la semana · nota automática de 1 a 5' : 'Tarea 1 en casa · Apreciación de la semana'}) : t ? campo('Dónde se hace', controlAmbito) : el('h3', { clase: 'tipo-tarea-nueva', texto: lectura ? 'Nueva lectura evaluada' : (ambito === 'casa' ? 'Nueva tarea en casa' : 'Nueva tarea en el salón') }), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la semana.'}) : null, campo('Plazo (opcional)', plazo),
+    const periodo=S.plan.find(c=>c.id===S.claseId)?.numero;
+    if(!t && [12,13].includes(periodo))controlNota=el('strong',{texto:C.nombreUnidad(periodo)});
+    if(t&&!t.evaluacion_id&&t.clase_id)vinculo.value='__crear_apreciacion__';
+    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'Se conserva el vínculo con la libreta de esta tarea automática, compartida o revisada.' })); }
     var rub = null;
@@ -1007,7 +904,7 @@
       if (!t) { S.nuevaTarea = false; S.borrador = null; }
       var guardada = await accion('Guardando tarea…', t ? 'Tarea actualizada.' : 'Tarea creada.', async function () {
         var g;
-        if (categoriaNueva) {
+        if (categoriaNueva && (t || !S.claseId)) {
           var clase = S.plan.find(function (c) { return c.id === (t ? t.clase_id : S.claseId); });
           var temaColumna = (clase ? 'Semana ' + clase.numero + ' · ' : '') + titulo.value.trim();
           var creada = await db.rpc('portal2027_crear_evaluacion', {
@@ -1028,7 +925,9 @@
             p_publicada: null, p_a_papelera: null
           });
         } else {
-          g = await db.rpc('portal2027_crear_tarea_clase', {
+          g = S.claseId ? await db.rpc('portal2027_nueva_actividad',{
+            p_clase:S.claseId,p_titulo:titulo.value,p_instrucciones:contenido,p_fecha_limite:iso,p_escrito:categoriaNueva==='ejercicio_escrito'
+          }) : await db.rpc('portal2027_crear_tarea_clase', {
             p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_titulo: titulo.value, p_instrucciones: contenido,
             p_fecha_limite: iso, p_evaluacion: evalElegida(), p_publicada: true, p_clase: S.claseId
           });
@@ -1036,7 +935,7 @@
         }
         if (g.error) { throw g.error; }
         var idTarea = t ? t.id : nuevaId;
-        if (idTarea && (t ? ambitoElegido !== ambitoOriginal : ambitoElegido !== 'salon')) {
+        if (idTarea && (t ? ambitoElegido !== ambitoOriginal : !S.claseId && ambitoElegido !== 'salon')) {
           var ra = await db.rpc('portal2027_definir_ambito_tarea', { p_id: idTarea, p_ambito: ambitoElegido });
           if (ra.error) { throw ra.error; }
         }
@@ -1241,16 +1140,16 @@
     var ev = t.evaluacion_id ? evalPorId(t.evaluacion_id) : null;
     var nAdj = adjuntosDeTarea(t.id).length;
     var chips = [
-      t.ambito === 'casa' ? chip('🏠 En casa', 'ambar') : chip('🏫 En el salón', 'azul'),
+
       chip(enPapelera ? 'En papelera' : (t.publicada ? '👁️ Visible' : '📝 Borrador'), enPapelera ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
       t.fecha_limite ? chip('📅 Plazo: ' + C.fechaHora(t.fecha_limite), 'azul') : chip('Sin plazo', 'gris'),
       t.tarea_compartida ? chip('Compartida con otros salones','verde') : null,
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
       nAdj ? chip('📎 ' + nAdj + (nAdj === 1 ? ' adjunto' : ' adjuntos'), 'gris') : null,
       tieneRubrica(t) ? chip('📋 Con rúbrica', 'verde') : null,
-      S.filtroSemana === 'todas' ? chip(claseDeTarea(t) ? 'Clase ' + claseDeTarea(t).numero : 'Sin clase', 'azul') : null
+      null
     ];
-    var acciones = [selectorMover(t, 'tarea')];
+    var acciones = t.tarea_compartida?[]:[selectorMover(t,'tarea')];
     if (!enPapelera) {
       acciones.unshift(boton(S.abierta === t.id ? '✖ Cerrar entregas' : '📥 Ver entregas', function () {
         S.abierta = S.abierta === t.id ? null : t.id; S.revisando = null; dibujar();
@@ -1307,7 +1206,7 @@
     var cerrar = boton('Cancelar', function () { S.panelTarea = null; dibujar(); });
     if (S.panelTarea.tipo === 'duplicar') {
       var destino = el('select', { 'aria-label': 'Clase de destino' }, [el('option', { value: '', texto: 'Sin clase asignada', selected: !t.clase_id })].concat(S.plan.map(function (c) {
-        return el('option', { value: c.id, texto: nombreBloque(c.numero) + ' · Semana ' + c.numero + ' · ' + c.tema, selected: t.clase_id === c.id });
+        return el('option', { value: c.id, texto: C.nombreUnidad(c.numero) + ' · ' + c.tema, selected: t.clase_id === c.id });
       })));
       var crear = el('button', { clase: 'boton boton-principal-chico', type: 'button', texto: 'Crear copia' });
       crear.addEventListener('click', async function () {
@@ -1401,7 +1300,7 @@
     function llenar() {
       sel.textContent = '';
       sel.appendChild(el('option', { value: '', texto: S.plantillasTarea ? (S.plantillasTarea.length ? 'Elegir una plantilla…' : 'Aún no tiene plantillas guardadas') : 'Cargando plantillas…' }));
-      (S.plantillasTarea || []).forEach(function (p) { sel.appendChild(el('option', { value: p.id, texto: '⭐ ' + p.nombre + (p.ambito === 'casa' ? ' · en casa' : ' · en el salón') })); });
+      (S.plantillasTarea || []).forEach(function (p) { sel.appendChild(el('option', { value: p.id, texto: '⭐ ' + p.nombre })); });
       usar.disabled = borrar.disabled = !sel.value;
     }
     sel.addEventListener('change', function () { usar.disabled = borrar.disabled = !sel.value; });
@@ -1619,7 +1518,7 @@
   async function cargarPromedioSemana(t) {
     var datos = S.notasTarea[t.id];
     var clase = claseDeTarea(t);
-    var ev = datos && datos.modo === 'desglose' && clase ? S.evals.filter(function (e) { return e.categoria === 'apreciacion' && Number(e.semana) === Number(clase.numero); })[0] : null;
+    var ev=datos && datos.modo==='desglose' && clase?evalPorId(clase.evaluacion_id):null;
     if (!ev) { delete S.promSemana[t.id]; return; }
     try {
       var filas = await consultar(db.from('portal2027_notas').select('matricula_id,valor').eq('evaluacion_id', ev.id));
@@ -1752,7 +1651,7 @@
 
     var f = el('form', { clase: 'formulario-clases panel-calificar' }, [
       el('h3', { texto: 'Notas de «' + t.titulo + '»' }),
-      el('p', { clase: 'bloque-ayuda', texto: 'Escriba la nota o pulse un número. Enter pasa al siguiente estudiante. ' + (datos.modo === 'desglose' ? 'Cada nota entra al promedio de la semana en la libreta: la libreta calcula la nota semanal con las notas de las tareas y aquí se muestra en «Promedio de la semana» al guardar.' : 'Cada nota queda en su columna de la libreta.') + ' Una casilla vacía no borra una nota ya puesta.' }),
+      el('p', { clase: 'bloque-ayuda', texto: 'Escriba la nota o pulse un número. Enter pasa al siguiente estudiante. ' + (datos.modo === 'desglose' ? 'Cada nota entra al promedio de la clase en la libreta: la libreta calcula la nota semanal con las notas de las tareas y aquí se muestra en «Promedio de la semana» al guardar.' : 'Cada nota queda en su columna de la libreta.') + ' Una casilla vacía no borra una nota ya puesta.' }),
       el('label', { clase: 'etiqueta-check calificar-auto' }, [autoToque, ' ⚡ Guardar al tocar un número (solo si el estudiante aún no tiene nota; cambiar una nota ya puesta pide motivo)']),
       conNivel ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver rúbrica de esta tarea' }), tablaRubrica(t.rubrica)]) : null,
       tabla, resumen, bloqueMotivo,
@@ -1801,20 +1700,6 @@
     return f;
   }
 
-  // Filtro por semana: ver las tareas de otra clase o de todo el trimestre sin salir de esta pantalla.
-  function filtroSemanaUI() {
-    var actual = S.filtroSemana === null ? '' : S.filtroSemana;
-    var opciones = [el('option', { value: '', texto: 'Solo esta clase', selected: actual === '' }), el('option', { value: 'todas', texto: 'Todas las semanas', selected: actual === 'todas' })]
-      .concat(S.plan.map(function (c) { return el('option', { value: c.id, texto: nombreBloque(c.numero) + ' · Semana ' + c.numero + ' · ' + c.tema, selected: actual === c.id }); }))
-      .concat([el('option', { value: '__sin__', texto: 'Sin clase asignada', selected: actual === '__sin__' })]);
-    var sel = el('select', { 'aria-label': 'Mostrar tareas' }, opciones);
-    sel.addEventListener('change', function () {
-      S.filtroSemana = sel.value === '' ? null : sel.value;
-      S.abierta = null; S.revisando = null; S.calificando = null; S.editando = null; S.panelTarea = null;
-      dibujar();
-    });
-    return el('div', { clase: 'filtro-semana' }, [campo('Mostrar tareas', sel), S.filtroSemana !== null ? el('p', { clase: 'bloque-ayuda', texto: 'Las tareas nuevas se siguen creando en la clase que tiene abierta.' }) : null]);
-  }
 
   // Vista semanal conjunta: usa las mismas RPC y permisos de la calificación existente.
   async function abrirLibretaSemanal(tareas, numeros) {
@@ -1846,7 +1731,7 @@
     var guardar=boton('Guardar todas las notas',function(){guardarCeldas(celdas);},'boton-relleno');
     var cab=el('tr',null,[el('th',{scope:'col',texto:'Estudiante'})].concat(columnas.map(function(col,i){
       var semana=claseDeTarea(col.t);
-      return el('th',{scope:'col'},[el('strong',{texto:'Tarea '+(numeros[col.t.id] || i+1)+' · '+col.t.titulo}),el('small',{texto:(semana?'Semana '+semana.numero+' · ':'')+(col.t.ambito==='casa'?'En casa':'En el salón')}),col.error?el('small',{texto:'Error: '+col.error}):col.d.modo==='sin_nota'?el('small',{texto:'Sin nota vinculada'}):col.d.modo==='circuito'?el('small',{texto:'Circuito · nota automática'}):null]);
+      return el('th',{scope:'col'},[el('strong',{texto:'Tarea '+(numeros[col.t.id] || i+1)+' · '+col.t.titulo}),el('small',{texto:semana?C.nombreUnidad(semana.numero):''}),col.error?el('small',{texto:'Error: '+col.error}):col.d.modo==='sin_nota'?el('small',{texto:'Sin nota vinculada'}):col.d.modo==='circuito'?el('small',{texto:'Circuito · nota automática'}):null]);
     })));
     var filas=alumnos.map(function(m,i){return el('tr',null,[el('th',{scope:'row',texto:nombreEst(m)})].concat(columnas.map(function(col,j){
       var t=col.t,en=entregaDe(t.id,m.id), n=col.d&&(col.d.notas||[]).find(x=>x.matricula_id===m.id);
@@ -1890,41 +1775,14 @@
     }
   }
 
-  function seccionTareas(soloAmbito) {
-    // Numerar solo las tareas activas de la clase. Las tareas en papelera
-    // no consumen números; al restaurarlas se recalcula el orden visible.
-    if (S.filtroDe !== S.claseId) { S.filtroDe = S.claseId; S.filtroSemana = null; }   // al cambiar de clase vuelve a «Esta clase»
-    var vistaTodas = S.filtroSemana === 'todas';
-    var todas = S.tareas.filter(function (t) { return C.tareaEnFiltro(t, S.filtroSemana, S.claseId); }).slice().sort(function (x, y) {
-      return x.creado_en < y.creado_en ? -1 : (x.creado_en > y.creado_en ? 1 : (x.id < y.id ? -1 : 1));
-    });
-    todas = agruparJuegos(todas);
-    if (soloAmbito) todas = todas.filter(function(t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === soloAmbito; });
-    var activas = todas.filter(function (t) { return !t.eliminada_en; });
-    var numeros = {};
-    var clasesVisibles = {};
-    activas.forEach(function (t) { clasesVisibles[t.clase_id || ''] = true; });
-    Object.keys(clasesVisibles).forEach(function (claveClase) { ['salon','casa'].forEach(function(a) { activas.filter(function(t){return (t.clase_id || '') === claveClase && (t.ambito === 'casa' ? 'casa' : 'salon') === a;}).sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));}).forEach(function(t,i){numeros[t.id]=i+1;}); }); });
-    todas.sort(function(x,y){return Number(/^LECTURA:\d+\n/.test(y.instrucciones || ''))-Number(/^LECTURA:\d+\n/.test(x.instrucciones || ''));});
-    if (vistaTodas) {   // en «Todas las semanas» se ordena por clase (el orden anterior se conserva dentro de cada clase)
-      var ordenClase = {};
-      S.plan.forEach(function (c) { ordenClase[c.id] = c.numero; });
-      todas.sort(function (x, y) { return (ordenClase[x.clase_id] || 999) - (ordenClase[y.clase_id] || 999); });
-    }
-    activas = todas.filter(function(t){return !t.eliminada_en;});
-    var lista = S.verPapelera ? todas : activas;
-    var sec = el('section', { clase: 'bloque bloque-tareas' }, [
-      el('h2', { texto: soloAmbito === 'salon' ? '✏️ Tareas en el salón' : soloAmbito === 'casa' ? '✏️ Tareas en casa' : '✏️ Tareas de la clase' }),
+  function seccionTareas(){
+    const lista=tareasUnidad(S.claseId,S.verPapelera),activas=lista.filter(t=>!t.eliminada_en);
+    const numeros=Object.fromEntries(activas.map((t,i)=>[t.id,String(i+1).padStart(2,'0')]));
+    var sec=el('section',{clase:'bloque bloque-tareas'},[
       el('p', { clase: 'bloque-ayuda', texto: 'Las actividades de apreciación semanal se comparten con los salones del mismo grado, materia y profesor. Las notas y entregas son individuales.' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Tienes ' + S.mats.length + (S.mats.length === 1 ? ' estudiante' : ' estudiantes') + ' en este salón.' }),
-      filtroSemanaUI(),
-
-      S.nuevaTarea ? boton('Cancelar tarea', function () { S.nuevaTarea = false; S.borrador = null; dibujar(); }) : soloAmbito ? boton(soloAmbito === 'salon' ? '＋ Nueva tarea en el salón' : '＋ Nueva tarea en casa', function () { S.nuevaTarea = soloAmbito; S.borrador = null; dibujar(); }, 'boton-relleno') : menuUX('＋ Nueva tarea', [
-        boton('🏫 En el salón', function () { S.nuevaTarea = 'salon'; S.borrador = null; dibujar(); }),
-        boton('🏠 Para la casa', function () { S.nuevaTarea = 'casa'; S.borrador = null; dibujar(); })
-      ], 'ux-principal'),
-      (S.nuevaTarea === 'casa' || S.nuevaTarea === 'lectura' || S.nuevaTarea === 'practica') ? el('div', { clase: 'formulario-clases' }, [
-        el('h3', { texto: 'Nueva tarea en casa' }),
+      boton(S.nuevaTarea?'Cancelar tarea':'＋ Nueva tarea',()=>{S.nuevaTarea=S.nuevaTarea?false:'casa';S.borrador=null;dibujar();},'boton-relleno'),
+      S.nuevaTarea ? el('div',{clase:'formulario-clases'},[
         el('p', { texto: 'Seleccione el tipo de actividad antes de completar el formulario.' }),
         el('div', { clase: 'cabecera-acciones' }, [
           boton('📝 Tarea normal', function () { if (S.nuevaTarea !== 'casa' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'casa'; dibujar(); } }, S.nuevaTarea === 'casa' ? 'boton-relleno' : ''),
@@ -1936,19 +1794,12 @@
       S.nuevaTarea ? formTarea(null) : null
     ]);
     sec.appendChild(menuUX('⋯ Más opciones', [botonCopiar('📋 Copiar lista de alumnos'), boton('🎮 Crear actividad interactiva', function () { window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId), new URL(P.raiz || './', location.href)), '_blank', 'noopener'); })]));
-    var calificables = activas.slice();
-    var accesoNotas = boton(soloAmbito === 'salon' ? '📊 Calificar tareas del salón' : soloAmbito === 'casa' ? '📊 Calificar tareas en casa' : '📊 Calificar todas las tareas de la semana', function () {
-      abrirLibretaSemanal(calificables, numeros).catch(function(e){ aviso('No se pudo abrir la tabla: '+C.textoError(e), 'error'); });
-    }, 'boton-relleno acceso-notas-semana');
-    sec.appendChild(el('div', {clase:'acceso-notas-panel'}, [accesoNotas, el('p',{texto:calificables.length+' tareas · '+S.mats.length+' estudiantes · '+(soloAmbito === 'salon' ? 'En el salón' : soloAmbito === 'casa' ? 'En casa' : 'En casa y en el salón')})]));
-    if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: S.filtroSemana === null ? 'Aún no hay tareas. Pulsa Nueva tarea para empezar.' : 'No hay tareas para este filtro.' })); }
+    if([12,13].includes(S.plan.find(c=>c.id===S.claseId)?.numero)){
+      sec.querySelectorAll('.formulario-clases .cabecera-acciones button').forEach(b=>{if(/Lectura evaluada|Práctica con chatbot/.test(b.textContent))b.hidden=true;});
+    }
+    if(!lista.length)sec.append(el('p',{texto:'Aún no hay tareas.'}));
     else {
-      [['salon', '🏫 Tareas en el salón'], ['casa', '🏠 Tareas en casa']].filter(function (g) { return !soloAmbito || g[0] === soloAmbito; }).forEach(function (g) {
-        var grupo = lista.filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === g[0]; });
-        sec.appendChild(el('h3', { clase: 'seccion-titulo', texto: g[1] + ' (' + grupo.length + ')' }));
-
-        if (!grupo.length) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: g[0] === 'casa' ? 'No hay tareas para casa en esta clase.' : 'No hay tareas para el salón en esta clase.' })); }
-        else {
+      const grupo=lista;
           var juegos = grupo.filter(function(t) { return !t.eliminada_en && /^DUELO2027:/.test(t.instrucciones || ''); });
           var casillas = new Map();
           var contador = el('span', { role: 'status', texto: '0 seleccionados' });
@@ -1988,11 +1839,14 @@
               casillas.set(t.id,c); c.addEventListener('change', actualizarSeleccion);
               selector = el('label', {style:'display:flex;align-items:center;gap:8px;cursor:pointer;'}, [c, 'Seleccionar juego']);
             }
-            return tarjetaTarea(t, numeros[t.id], selector);
+            const fila=tarjetaTarea(t,numeros[t.id],selector);
+            const detalle=el('details',{clase:'editor27'},[el('summary',{texto:'Tarea '+(numeros[t.id]||'—')+' · '+t.titulo+' · '+S.entregas.filter(e=>e.tarea_id===t.id).length+' entregas'})]);
+            detalle.open=[S.editando,S.abierta,S.calificando,S.panelTarea?.id].includes(t.id);
+            detalle.append(...Array.from(fila.childNodes));fila.append(detalle);
+            return ordenarFila(fila,t,activas,'tarea');
           })));
           actualizarSeleccion();
-        }
-      });
+
     }
     return sec;
   }
@@ -2274,10 +2128,7 @@
     zona.appendChild(tableroClase());
   }
 
-  /* ---------- ventanas de la clase ----------
-     La clase se muestra como un tablero con tres botones; cada uno abre su
-     propia ventana para no tener todo el material en una sola pantalla. */
-  var VENTANAS = { salon: '🏫 Tareas en el salón', casa: '🏠 Tareas en casa', material: '📎 Material de la clase' };
+  var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
     S.ventana = clave; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
@@ -2286,31 +2137,17 @@
     catch(e) { S.ventana = null; dibujar(); aviso('No se pudo abrir la sección. ' + C.textoError(e), 'error'); }
   }
   function cerrarVentana() { S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
-  function contarTareas(ambito) {
-    if (S.filtroDe !== S.claseId) { S.filtroDe = S.claseId; S.filtroSemana = null; }
-    return agruparJuegos(S.tareas.filter(function (t) { return !t.eliminada_en && C.tareaEnFiltro(t, S.filtroSemana, S.claseId); }))
-      .filter(function (t) { return (t.ambito === 'casa' ? 'casa' : 'salon') === ambito; }).length;
-  }
-  function tableroClase() {
-    var cuentas = {
-      salon: contarTareas('salon'),
-      casa: contarTareas('casa'),
-      material: S.materiales.filter(function (m) { return (m.clase_id || null) === S.claseId && !m.eliminado_en; }).length
-    };
-    var detalle = { salon: ' tareas', casa: ' tareas', material: ' archivos' };
-    return el('section', { clase: 'bloque tablero-clase' }, [
-      el('p', { clase: 'bloque-ayuda', texto: 'Toque una opción para abrirla.' }),
-      el('div', { clase: 'tablero-clase-botones' }, Object.keys(VENTANAS).map(function (k) {
-        var tarjeta = el('button', { type: 'button', clase: 'tablero-clase-boton', 'aria-label': VENTANAS[k] }, [
-          el('strong', { texto: VENTANAS[k] }), el('span', { texto: cuentas[k] + detalle[k] })
-        ]);
-        tarjeta.addEventListener('click', function (ev) { ev.preventDefault(); abrirVentana(k); });
-        return tarjeta;
-      }))
+  function tableroClase(){
+    const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
+    const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
+    return el('section',{clase:'unidades27'},[
+      boton('📁 Materiales ('+materiales.length+') ›',()=>abrirVentana('material'),'accion27'),
+      boton('📝 Tareas ('+tareas.length+') ›',()=>abrirVentana('tareas'),'accion27'),
+      boton('📊 Revisar y calificar · '+pendientes+' por revisar',()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
     ]);
   }
   function ventanaClase() {
-    var cuerpo = S.ventana === 'material' ? seccionMateriales() : seccionTareas(S.ventana);
+    var cuerpo = S.ventana === 'material' ? seccionMateriales() : seccionTareas();
     return el('div', { clase: 'ventana-clase' }, [
       el('div', { clase: 'ventana-clase-barra' }, [
         boton('← Volver', cerrarVentana, 'boton-relleno'),
@@ -2368,7 +2205,7 @@
       S.vistaClase = false;
       // Si llega desde el calendario de Planificación, abrir esa clase directamente.
       var clasePedida = params.get('clase');
-      if (clasePedida && S.plan.some(function (c) { return c.id === clasePedida; })) { S.claseId = clasePedida; S.vistaClase = true; }
+      const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
       dibujar();
     } catch (e) {
       errorPantalla('No se pudo abrir la pantalla. ' + C.textoError(e));

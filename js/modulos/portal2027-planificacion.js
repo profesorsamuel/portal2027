@@ -159,7 +159,7 @@
   async function cargar() {
     var a = S.asig.id, t = S.trimestreId;
     var r = await Promise.all([
-      consultar(db.from('portal2027_plan_clases').select('id,numero,tema,fecha_inicio,fecha_fin,version,evaluacion_id')
+      consultar(db.from('portal2027_plan_clases').select('id,numero,tema,fecha_inicio,fecha_fin,version,evaluacion_id,inicio_unidad,fin_unidad')
         .eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('fecha_inicio').order('numero')),
       consultar(db.from('portal2027_sesiones_asistencia').select('fecha').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).limit(1000)),
       consultar(db.from('portal2027_cierres').select('cerrado').eq('asignacion_id', a).eq('trimestre_id', t).maybeSingle())
@@ -400,7 +400,7 @@
     var cursor = t.fecha_inicio, dia = diaSemana(cursor);
     if (dia !== 1) cursor = moverDias(cursor, -(dia === 0 ? 6 : dia - 1));
     var n = 0, ocupadas = 0, libres = 0;
-    function bloque(n) { return n===1?'Introducción':n===12?'Repaso general':n===13?'Examen trimestral':'Clase '+Math.floor(n/2); }
+    function bloque(n) { return n===1?'Introducción':n===12?'Ejercicio 5':n===13?'Examen trimestral':'Clase '+Math.floor(n/2); }
     var totalSemanas = 0, cuenta = cursor;
     while (cuenta <= t.fecha_fin && totalSemanas < 55) { totalSemanas++; cuenta = moverDias(cuenta, 7); }
     sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Semana 1: repaso y actualización. Ejercicios cada dos semanas de contenido, desde la semana 4. Penúltima semana: repaso general. Última semana: examen trimestral.' }));
@@ -424,7 +424,7 @@
         el('span', { texto: !completa ? 'Fuera del período' : (c ? (totalSemanas===13?bloque(n):'Clase '+c.numero) + ': ' + c.tema : 'Disponible') })
       ]);
       if (completa) {
-        var etiqueta = n === 1 ? 'Repaso y actualización de datos' : n === totalSemanas ? 'Examen trimestral' : n === totalSemanas - 1 ? 'Repaso general · Ejercicio ' + Math.floor((n - 2) / 2) + ' · ' + fechaConDia(cursor) : n >= 4 && n % 2 === 0 ? 'Ejercicio ' + ((n - 2) / 2) + ' · ' + fechaConDia(cursor) : '';
+        var etiqueta = n === 1 ? 'Repaso y actualización de datos' : n === totalSemanas ? 'Examen trimestral' : n === totalSemanas - 1 ? 'Ejercicio 5 · Ejercicio ' + Math.floor((n - 2) / 2) + ' · ' + fechaConDia(cursor) : n >= 4 && n % 2 === 0 ? 'Ejercicio ' + ((n - 2) / 2) + ' · ' + fechaConDia(cursor) : '';
         if (etiqueta) tarjeta.appendChild(el('span', { clase: 'plan-cal-evaluacion' + (n >= 4 && n % 2 === 0 && n < totalSemanas ? ' plan-cal-ejercicio' : ''), texto: etiqueta }));
       }
       cuadricula.appendChild(tarjeta);
@@ -486,7 +486,7 @@
     dibujar();
   }
   function navegacionPlan() {
-    var opciones = [['clases', '📚 Ver clases'], ['agregar', '➕ Agregar clase'], ['pegar', '📋 Pegar varias'], ['grupos', '👥 Sincronizar grupos']];
+    var opciones = [['clases', '📚 Ver clases'], ['agregar', 'Configurar calendario'], ['pegar', '📋 Pegar varias'], ['grupos', '👥 Sincronizar grupos']];
     return el('nav', { clase: 'plan-navegacion', 'aria-label': 'Secciones de planificación' }, opciones.map(function (op) {
       return el('button', { type: 'button', clase: 'plan-pestana' + (pestañaPlan === op[0] ? ' activa' : ''), 'aria-pressed': pestañaPlan === op[0] ? 'true' : 'false', texto: op[1], onclick: function () { cambiarPestañaPlan(op[0]); } });
     }));
@@ -496,7 +496,7 @@
     btn.disabled = true;
     try {
       var t = S.trimestres.find(function(x){return x.id === S.trimestreId;});
-      var grupos = [S.asig]; // Crear primero en el grupo seleccionado, sin depender de permisos de otros grupos.
+      var grupos = [S.asig,...S.hermanas];
       var creados = 0;
       for (var g of grupos) {
         var cierre = await consultar(db.from('portal2027_cierres').select('cerrado').eq('asignacion_id',g.id).eq('trimestre_id',t.id).maybeSingle());
@@ -534,9 +534,10 @@
       ]), S.cerrado ? el('p', { clase: 'mensaje info', texto: 'Este trimestre está cerrado: la planificación no se puede cambiar.' }) : null]),
       navegacionPlan(),
       el('button', {type:'button', clase:'boton boton-secundario', disabled:S.cerrado, texto:'Crear ejercicios y examen en libreta', onclick:function(e){prepararEjercicios(e.currentTarget);}}),
-      pestañaPlan === 'clases' ? calendarioSeguro() : null,
-      pestañaPlan === 'clases' ? dibujarActiva() : null,
-      pestañaPlan === 'clases' ? dibujarTabla() : null,
+      pestañaPlan === 'clases' ? el('section',{clase:'unidades27'},S.plan.length?P.clases.unidades(S.plan).map(c=>el('a',{
+        clase:'unidad27',href:P.raiz+'pages/portal2027-clases.html?asignacion='+encodeURIComponent(S.asig.id)+'&trimestre='+encodeURIComponent(S.trimestreId)+'&clase='+encodeURIComponent(c.id)
+      },[el('strong',{texto:P.clases.nombreUnidad(c.numero)}),el('b',{texto:c.tema}),el('small',{texto:P.clases.periodo(c)})])):[el('p',{texto:'Configure el calendario del trimestre para comenzar.'})]) : null,
+      pestañaPlan === 'agregar' ? dibujarTabla() : null,
       pestañaPlan === 'agregar' ? dibujarFormulario() : null,
       pestañaPlan === 'pegar' ? dibujarLote() : null,
       pestañaPlan === 'grupos' ? (dibujarGrupos() || el('section', { clase: 'bloque' }, [el('h2', { texto: 'Grupos del mismo nivel' }), el('p', { texto: 'No hay otros grupos de este nivel para sincronizar.' })])) : null
