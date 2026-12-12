@@ -15,7 +15,7 @@ Deno.serve(async req=>{
  if(typeof tipo!=='string'||!Object.hasOwn(tipos,tipo))return responder({error:'Tipo de ejercicio inválido'},400);
  const {data:c,error:ec}=await db.from('portal2027_plan_clases').select('asignacion_id,trimestre_id').eq('id',clase).is('eliminada_en',null).single(); if(ec||!c)return responder({error:'Clase no disponible'},403);
  const {data:perm,error:ep}=await db.rpc('portal2027_puede_editar_asignacion',{p_asignacion:c.asignacion_id}); if(ep||!perm)return responder({error:'Solo el docente autorizado puede generar preguntas'},403);
- const {data:mats,error:em}=await db.rpc('portal2027_materiales_compartidos',{p_asignacion:c.asignacion_id,p_trimestre:c.trimestre_id}); const m=Array.isArray(mats)?mats.find(x=>x.id===material&&x.clase_id===clase&&!x.eliminado_en):null; if(em||!m?.archivo_ruta||!/\.pdf$/i.test(m.archivo_nombre||''))return responder({error:'PDF no disponible'},404);
+ const {data:mats,error:em}=await db.rpc('portal2027_pdf_unidad',{p_clase:clase}); const m=Array.isArray(mats)?mats.find(x=>x.id===material&&!x.eliminado_en):null; if(em||!m?.archivo_ruta||!/\.pdf$/i.test(m.archivo_nombre||''))return responder({error:'PDF no disponible'},404);
  const {data:blob,error:eb}=await db.storage.from('portal2027-materiales').download(m.archivo_ruta); if(eb||!blob||blob.size>20*1024*1024)return responder({error:'No se pudo leer el PDF o supera 20 MB'},400);
  const account=Deno.env.get('CLOUDFLARE_ACCOUNT_ID')||'', key=(Deno.env.get('CLOUDFLARE_API_TOKEN')||'').trim().replace(/^Bearer\s+/i,''); if(!/^[a-f0-9]{32}$/i.test(account)||!key)return responder({error:'Configure los secretos de Cloudflare'},503);
  const base=`https://api.cloudflare.com/client/v4/accounts/${account}/ai`, auth={Authorization:'Bearer '+key};
