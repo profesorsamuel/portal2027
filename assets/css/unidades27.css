@@ -109,3 +109,20 @@ body.pagina-clases .rm-subir button:is(:hover,.rm-elegido),body.pagina-clases .r
 @container(max-width:420px){
  body.pagina-clases .rm27 .rm-acciones button.boton{flex:1 0 100%;min-height:44px}
 }
+
+/* Posición absoluta dentro de todos los materiales activos. */
+.rm27 .rm-fila.rm-movible{grid-template-columns:64px minmax(0,1fr) auto auto}
+body.pagina-clases .rm27 select.rm-puesto{width:100%;min-width:0;max-width:100%;padding:6px 3px;min-height:44px;border-radius:10px;border:1px solid #b2cede;background-color:#edf6ff;color:#104972;cursor:pointer;font:700 16px system-ui;text-align:center;appearance:auto}
+.rm27.ordenando .rm-movible .rm-portada{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rm27.ordenando .rm-portada img{pointer-events:none}
+.rm27.ordenando .rm-fila.rm-origen{opacity:.65}
+.rm27.ordenando .rm-fila.destino27,.rm27 .rm-fila.rm-movido{background:#e1f8ef;outline:2px solid #118561}
+.rm-flotante{position:fixed;pointer-events:none;z-index:99999;border-radius:10px;background:#104469;color:white;font:700 16px system-ui;padding:10px 14px;box-shadow:0 3px 12px #102c4740}
+.rm27 .rm-ayuda{line-height:1.45;margin:0 0 12px}
+@container(max-width:590px){
+ .rm27 .rm-fila.rm-movible{grid-template-columns:58px repeat(2,minmax(0,1fr))}
+ .rm27.ordenando .rm-movible .orden27{grid-column:1/-1;justify-content:center}
+ .rm27 .rm-movible .rm-portada{gap:7px}
+ .rm27 .rm-movible .rm-estado{padding:10px 2px}
+}
+.pagina-clases:has(.rm27) .estado-panel.ok{pointer-events:none}
