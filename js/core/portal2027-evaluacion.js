@@ -66,7 +66,7 @@
     var n = Number(valor);
     if (!Number.isInteger(n) || n < 1 || n > 13) return null;
     if (n === 1) return { inicio:1, fin:1, titulo:'Introducción', apreciacion:1, ejercicio:null, periodo:'Semana 1' };
-    if (n === 12) return { inicio:12, fin:12, titulo:'Repaso general', apreciacion:null, ejercicio:5, periodo:'Semana 12' };
+    if (n === 12) return { inicio:12, fin:12, titulo:'Ejercicio 5', apreciacion:null, ejercicio:5, periodo:'Semana 12' };
     if (n === 13) return { inicio:13, fin:13, titulo:'Examen trimestral', apreciacion:null, ejercicio:null, periodo:'Semana 13' };
     var c = Math.floor(n/2), i = c*2;
     return { inicio:i, fin:i+1, titulo:'Clase '+c, apreciacion:c+1, ejercicio:c, periodo:'Semanas '+i+' y '+(i+1) };
