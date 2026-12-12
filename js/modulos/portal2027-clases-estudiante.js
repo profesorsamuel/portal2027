@@ -413,7 +413,7 @@
         url=null;audioBox.replaceChildren();infoAudio.textContent='';
       }
       function salir(){
-        sesion++;activo=false;observador?.disconnect();
+        sesion++;activo=false;pausa=false;pararReloj();observador?.disconnect();
         window.removeEventListener('pagehide',salir);
         try{rec?.abort();}catch(_){}
         borrar();
@@ -463,42 +463,136 @@
         }finally{guardar.disabled=false;cerrar.disabled=false;}
       }
       guardar.onclick=enviar;
+      const progreso=el('progress',{max:palabras.length,value:0,'aria-label':'Avance de lectura'});
+      progreso.style.width='100%';
+      const reloj=el('strong',{texto:'00:00'});
+      const reintentar=el('button',{type:'button',clase:'boton',texto:'Reintentar micrófono',hidden:true});
+      let relojId,acumulado=0,intento=0,pausa=false;
+      const tiempo=()=>acumulado+(inicio?Date.now()-inicio:0);
+      function pararReloj(){
+        clearInterval(relojId);acumulado=tiempo();inicio=0;
+      }
+      function mostrarInicio(){
+        iniciar.hidden=false;iniciar.disabled=false;
+        iniciar.textContent=leidas?'🎤 Continuar lectura':'🎤 Reintentar micrófono';
+        reintentar.hidden=true;
+      }
+      function siguiente(){
+        return palabras.slice(leidas,leidas+4).join(' ');
+      }
       function finalizar(){
-        if(!activo)return;
-        activo=false;detener.disabled=true;
-        try{rec.stop();}catch(_){}
-        if(!inicio||!correctas){borrar();estado.textContent='No se reconoció lectura. Intenta nuevamente.';iniciar.disabled=false;return;}
-        const seg=Math.max(2,(Date.now()-inicio)/1000);
-        resultado={p_tarea:t.id,p_seg:seg,p_leidas:leidas,p_correctas:correctas};
-        try{if(grabador?.state==='recording')grabador.stop();}catch(_){}
+        if(!activo&&!pausa)return;
+        activo=false;pausa=false;detener.disabled=true;reintentar.hidden=true;
+        pararReloj();
+        try{rec?.stop();}catch(_){}
+        if(!correctas){borrar();estado.textContent='No se reconocieron palabras. No se guardó ninguna nota.';mostrarInicio();return;}
+        resultado={p_tarea:t.id,p_seg:Math.max(2,acumulado/1000),p_leidas:leidas,p_correctas:correctas};
+        try{if(grabador&&grabador.state!=='inactive')grabador.stop();}catch(_){}
         liberar();
-        iniciar.hidden=detener.hidden=true;resumen.hidden=false;
+        iniciar.hidden=detener.hidden=progreso.hidden=reloj.hidden=true;resumen.hidden=false;
         estado.textContent='Guardando nota…';dialogo.scrollTop=0;enviar();
       }
       detener.onclick=finalizar;
-      iniciar.onclick=async()=>{
+      function escuchar(){
         const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-        if(!SR||!window.isSecureContext){estado.textContent='Abre el portal por HTTPS en un navegador con reconocimiento de voz.';return;}
-        const turno=++sesion;
-        borrar();inicio=0;leidas=correctas=0;iniciar.disabled=true;detener.disabled=true;
-        estado.textContent='Preparando el micrófono…';
-        await preparar(turno);
-        if(turno!==sesion||!dialogo.open)return;
-        function interrumpir(mensaje){
-          if(turno!==sesion||!activo)return;
-          activo=false;borrar();iniciar.disabled=false;detener.disabled=true;estado.textContent=mensaje;
+        if(!SR||!window.isSecureContext){
+          estado.textContent='Este navegador no ofrece reconocimiento de voz. Abre el enlace directamente en Chrome o Safari con HTTPS.';
+          iniciar.hidden=true;detener.hidden=true;return;
         }
-        activo=true;
-        try{
-          rec=new SR();rec.lang='es-PA';rec.continuous=true;rec.interimResults=true;
-          spans.forEach(s=>s.style.background='');
-          rec.onstart=()=>{if(turno===sesion&&activo){estado.textContent=infoAudio.textContent||'Ya puedes leer en voz alta.';detener.disabled=false;}};
-      rec.onresult=function(e){if(turno!==sesion||!activo)return;var voz=[];for(var i=0;i<e.results.length;i++)voz=voz.concat(e.results[i][0].transcript.trim().split(/\s+/));if(!inicio&&voz.length)inicio=Date.now();var p=0,c=0, marcas=[];voz.forEach(function(w){w=normal(w);if(!w||p>=palabras.length)return;for(var k=0;k<4&&p+k<palabras.length;k++){if(w===normal(palabras[p+k])){for(var j=0;j<k;j++)marcas[p+j]='red';p+=k;marcas[p++]='green';c++;return;}}});leidas=p;correctas=c;spans.forEach(function(s,i){s.style.background=marcas[i]==='green'?'#bbf7d0':marcas[i]==='red'?'#fecaca':'';});estado.textContent=p+' de '+palabras.length+' palabras reconocidas';if(p===palabras.length)finalizar();};
-          rec.onerror=e=>interrumpir('Micrófono: '+e.error+'. Intenta nuevamente.');
-          rec.onend=()=>interrumpir('El reconocimiento se interrumpió. Intenta nuevamente.');
-          rec.start();
-        }catch(e){interrumpir(e.message);}
-      };
+        const turno=sesion, base=leidas, aciertos=correctas;
+        const motor=rec=new SR();
+        const vigente=()=>turno===sesion&&motor===rec&&activo;
+        function pausar(mensaje){
+          if(!vigente())return;
+          activo=false;pausa=leidas>0;pararReloj();
+          try{motor.abort();}catch(_){}
+          if(!pausa){borrar();grabar.checked=false;}
+          else if(grabador?.state==='recording'){try{grabador.pause();}catch(_){}}
+          mostrarInicio();detener.disabled=!pausa;
+          estado.textContent=mensaje+(pausa?' Continúa desde «'+siguiente()+'».':' No se guardó nota.');
+        }
+        reintentar.onclick=()=>pausar('Se detuvo el micrófono. Pulsa el botón para volver a activarlo.');
+        activo=true;pausa=false;intento++;
+        iniciar.hidden=true;reintentar.hidden=true;detener.disabled=true;
+        motor.lang=intento===1?'es-PA':'es-ES';
+        motor.continuous=true;motor.interimResults=true;motor.maxAlternatives=1;
+        let ultimo=Date.now(),iniciado=false;
+        function tic(){
+          if(!vigente())return;
+          const s=Math.floor(tiempo()/1000);
+          reloj.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+          const espera=Date.now()-ultimo;
+          if(espera>8000){
+            reintentar.hidden=false;
+            estado.textContent=(iniciado?'No llegan palabras nuevas. ':'El micrófono no responde. ')+
+              'Comprueba el permiso del micrófono y la conexión. Lee «'+siguiente()+'».';
+          }
+          if(espera>30000)pausar('No llegaron palabras durante 30 segundos. Revisa el micrófono y la conexión.');
+        }
+        clearInterval(relojId);relojId=setInterval(tic,500);
+        motor.onstart=()=>{
+          if(!vigente())return;
+          iniciado=true;detener.disabled=false;
+          if(grabador?.state==='paused'){try{grabador.resume();}catch(_){}}
+          estado.textContent=(infoAudio.textContent?infoAudio.textContent+' ':'')+'🎙️ Escuchando. Lee en voz alta «'+siguiente()+'».';
+        };
+        motor.onspeechstart=()=>{
+          if(!vigente())return;
+          if(!inicio)inicio=Date.now();
+
+          estado.textContent='🟢 Voz detectada. Sigue leyendo.';
+        };
+        motor.onresult=e=>{
+          if(!vigente())return;
+          let voz=[];
+          for(let i=0;i<e.results.length;i++){
+            const frase=e.results[i][0]?.transcript?.trim();
+            if(frase)voz.push(...frase.split(/\s+/));
+          }
+          if(!voz.length)return;
+          if(!inicio)inicio=Date.now();
+          ultimo=Date.now();reintentar.hidden=true;
+          let p=base,c=aciertos;
+          const marcas=[];
+          for(const palabra of voz){
+            const w=normal(palabra);
+            if(!w||p>=palabras.length)continue;
+            for(let k=0;k<4&&p+k<palabras.length;k++){
+              if(w!==normal(palabras[p+k]))continue;
+              for(let j=0;j<k;j++)marcas[p+j]='red';
+              p+=k;marcas[p++]='green';c++;break;
+            }
+          }
+          for(let i=base;i<Math.max(leidas,p);i++){
+            spans[i].style.background=marcas[i]==='green'?'#bbf7d0':marcas[i]==='red'?'#fecaca':'';
+          }
+          leidas=p;correctas=c;progreso.value=p;
+          estado.textContent=p>base?'🟢 '+c+' correctas · '+p+' de '+palabras.length+' palabras':
+            'Oí «'+voz.slice(-4).join(' ')+'». Lee desde «'+siguiente()+'».';
+          if(p===palabras.length)finalizar();
+        };
+        motor.onerror=e=>pausar(({
+          'not-allowed':'Activa el permiso de micrófono del sitio y del navegador en el celular.',
+          'service-not-allowed':'El servicio de voz está bloqueado. Abre el portal en otro navegador compatible.',
+          'audio-capture':'El micrófono está ocupado o no disponible. Cierra otras aplicaciones de audio.',
+          'network':'Error de conexión con el servicio de voz. Prueba con otra red.',
+          'no-speech':'No se detectó voz. Acerca el teléfono y lee en voz alta.',
+          'language-not-supported':'Idioma no disponible. Vuelve a intentar con español alternativo.'
+        })[e.error]||'Reconocimiento interrumpido. '+e.error);
+        motor.onend=()=>pausar('El navegador detuvo el reconocimiento.');
+        try{motor.start();}catch(e){pausar(e.message);}
+      }
+      function comenzar(){
+        iniciar.disabled=true;estado.textContent='Preparando el micrófono…';
+        if(pausa){escuchar();return;}
+        const turno=++sesion;
+        borrar();pararReloj();acumulado=leidas=correctas=progreso.value=0;
+        reloj.textContent='00:00';spans.forEach(s=>s.style.background='');
+        if(grabar.checked&&soporte&&(window.SpeechRecognition||window.webkitSpeechRecognition)){
+          preparar(turno).then(()=>{if(turno===sesion&&dialogo.open)escuchar();});
+        }else escuchar();
+      }
+      iniciar.onclick=comenzar;
       cerrar.onclick=salir;
       dialogo.addEventListener('cancel',e=>{e.preventDefault();if(!cerrar.disabled)salir();});
       abrir.onclick=()=>{
@@ -506,9 +600,9 @@
         window.addEventListener('pagehide',salir);
         observador=new MutationObserver(()=>{if(!dialogo.isConnected)salir();});
         observador.observe(document.body,{childList:true,subtree:true});
-        iniciar.click();
+        iniciar.hidden=false;detener.hidden=false;intento=0;comenzar();
       };
-      dialogo.append(el('header',{clase:'lectura-barra'},[cerrar,el('strong',{texto:t.titulo})]),resumen,cuerpo,el('footer',{clase:'lectura-controles'},[iniciar,detener,estado,guardar]));
+      dialogo.append(el('header',{clase:'lectura-barra'},[cerrar,el('strong',{texto:t.titulo})]),resumen,cuerpo,el('footer',{clase:'lectura-controles'},[reloj,iniciar,detener,estado,progreso,reintentar,guardar]));
       box.append(permiso,privacidad,abrir,dialogo);return box;
     }
     // Etapa 3: «¿Qué se evaluará?» (rúbrica) y, ya calificada, la nota y el nivel donde quedó.
