@@ -17,7 +17,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0132`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0133`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -243,3 +243,6 @@ La plataforma está hecha para usarse sobre todo desde el celular. Ver [docs/DIS
 
 ### Migración 0132
 `0132_orden_materiales_estudiantes.sql` guarda el orden de los materiales de clase en Supabase para compartirlo entre la vista docente y la estudiantil. Aplíquela después de la migración 0131.
+
+### Migración 0133
+`0133_unidades.sql` reúne las semanas de cada clase bajo un tema y un período de publicación académica editable. Aplique después de 0132. Despliegue las funciones portal2027-duelo-preguntas y portal2027-practica-chat con sus secretos ya configurados antes de publicar la web. Consulte INSTALAR_0133.md.
