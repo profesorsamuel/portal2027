@@ -126,3 +126,12 @@ body.pagina-clases .rm27 select.rm-puesto{width:100%;min-width:0;max-width:100%;
  .rm27 .rm-movible .rm-estado{padding:10px 2px}
 }
 .pagina-clases:has(.rm27) .estado-panel.ok{pointer-events:none}
+
+.rm27 .rm-seleccion{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.rm27 .rm-seleccion [hidden],.rm27:not(.seleccion-material) .rm-check,
+.rm27.seleccion-material .rm-fila:has(.rm-check)>:is(.rm-num,.rm-puesto,.rm-estado,.rm-editar){display:none!important}
+.rm27.seleccion-material .rm-check{display:grid;place-items:center;min-height:44px;cursor:pointer}
+.rm27 .rm-check input[type=checkbox]{width:23px;height:23px;min-height:0;margin:0;accent-color:#145689}
+.rm27.seleccion-material .rm-fila.marcado{background:#eaf5ff;outline:2px solid #2573ab}
+body.pagina-clases .rm27 .rm-seleccion .boton-peligro{background:#ad2334;color:white}
+.rm27 .rm-seleccion button:disabled{opacity:.5}
