@@ -461,10 +461,34 @@
     return (n>=2 && n<=10?'Semanas '+n+' y '+(n+1):'Semana '+n)+' · '+fmt(c.inicio)+' – '+fmt(c.fin);
   };
   C.lectura=t=>/^LECTURA:\d+\n/.test(t.instrucciones||'');
+  C.PROMPT_JUEGO_IA = `Actúa como diseñador de videojuegos educativos y desarrollador web. Crea un juego interactivo para aprender y repasar exclusivamente el contenido del PDF que adjunto.
+
+Mi temática favorita: [fútbol / carros / muñecas / anime / pesca / música urbana / otra].
+Mecánica preferida: [trivia, carrera de preguntas, combinaciones, reto contrarreloj u otra]. Si no la indico, elige la que mejor se adapte al tema.
+
+Primero, crea el juego como un artefacto o aplicación interactiva de Gemini, con vista previa jugable aquí mismo. Quiero poder abrirlo y probarlo de inmediato y usar las opciones disponibles para compartirlo o exportarlo. Entrega también todo el código en un único archivo HTML, con CSS y JavaScript incorporados, para descargarlo y abrirlo sin internet.
+
+Requisitos del juego:
+- Usa únicamente conceptos, definiciones, ejemplos y datos presentes en el PDF. No inventes contenido académico. Si no puedes leer el PDF, pídeme el texto antes de crear las preguntas.
+- Incluye una pantalla inicial donde pueda escribir mi nombre y elegir la temática.
+- Usa un diseño divertido, colorido y adaptable a celular y computadora, con texto legible y botones grandes.
+- Combina varias formas de jugar cuando el contenido lo permita: preguntas de selección, emparejamiento, ordenar pasos o identificar conceptos.
+- Da puntos, goles, turbo, estrellas o progreso relacionados con la temática elegida cuando acierte.
+- Si fallo, muestra una explicación breve basada en el PDF y ofrece una pista o segunda oportunidad.
+- Incluye marcador, barra de progreso, efectos visuales y un botón para activar o desactivar sonidos creados con Web Audio API.
+- Al terminar, muestra mi resultado, un resumen de lo aprendido y un botón «Jugar de nuevo».
+- No uses librerías externas ni recursos gráficos que necesiten internet. Comprueba que los botones, las respuestas, el progreso y el reinicio funcionen.
+
+PDF adjunto: [adjunta aquí el PDF].`;
+  C.promptGuiaActual = function(prompt) {
+    var texto=String(prompt||'');
+    return /^Actúa como un diseñador de videojuegos educativos y desarrollador web\. Quiero que crees una página web interactiva en un solo archivo HTML/.test(texto.trim())
+      ? C.PROMPT_JUEGO_IA : texto;
+  };
   C.separarPromptGuia = function(valor) {
     var texto = String(valor || ''), marca = '\n\n[PROMPT GUIA]\n', indice = texto.lastIndexOf(marca);
     return indice < 0 ? {instrucciones:texto,prompt:''} :
-      {instrucciones:texto.slice(0,indice),prompt:texto.slice(indice+marca.length)};
+      {instrucciones:texto.slice(0,indice),prompt:C.promptGuiaActual(texto.slice(indice+marca.length))};
   };
   C.unirPromptGuia = function(instrucciones,prompt) {
     return String(instrucciones || '').trim() + (String(prompt || '').trim() ? '\n\n[PROMPT GUIA]\n' + String(prompt).trim() : '');

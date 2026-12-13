@@ -932,13 +932,14 @@
       var prompt = C.separarPromptGuia(t.instrucciones).prompt;
       if (!prompt) return null;
       var estado = el('small', { role: 'status', 'aria-live': 'polite' });
-      var copiar = el('button', { type: 'button', clase: 'boton boton-secundario', texto: '📋 Copiar prompt para la IA' });
+      var copiar = el('button', { type: 'button', clase: 'boton boton-principal', texto: '📋 Copiar prompt completo' });
+      var texto = el('textarea', { readOnly: true, rows: '9', 'aria-label': 'Prompt para copiar y pegar', value: prompt, style: 'display:block;width:100%;box-sizing:border-box;min-height:180px;margin:12px 0;white-space:pre-wrap;font:inherit' });
       copiar.addEventListener('click', async function () {
         try { await navigator.clipboard.writeText(prompt); estado.textContent = 'Copiado. Pégalo en la IA que vas a usar.'; }
-        catch (e) { estado.textContent = 'No se pudo copiar automáticamente. Selecciona el texto y cópialo.'; }
+        catch (e) { texto.focus(); texto.select(); estado.textContent = 'Texto seleccionado. Pulsa Ctrl+C o usa Copiar en tu celular.'; }
       });
       return el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: '🤖 Prompt guía para trabajar con IA' }),
-        el('p', { clase: 'tarea-texto', style: 'white-space:pre-wrap', texto: prompt }), copiar, estado]);
+        el('p', { texto: 'Adjunta el PDF en Gemini; luego copia este texto y pégalo en el chat.' }), copiar, estado, texto]);
     }
 
     // Una práctica libre no equivale a una evaluación registrada.
