@@ -190,6 +190,14 @@
     var ocultas = new Set();
     try { ocultas = new Set(JSON.parse(window.localStorage.getItem(claveVista) || '[]')); } catch (_) {}
     function guardarVista() { try { window.localStorage.setItem(claveVista, JSON.stringify(Array.from(ocultas))); } catch (_) {} }
+    var claveFilas = 'portal2027-filas-ocultas-' + ev.id;
+    var filasOcultas = new Set();
+    try { filasOcultas = new Set(JSON.parse(window.localStorage.getItem(claveFilas) || '[]')); } catch (_) {}
+    function guardarFilas() { try { window.localStorage.setItem(claveFilas, JSON.stringify(Array.from(filasOcultas))); } catch (_) {} }
+    function actualizarResumen(elemento, titulo, cantidad) {
+      elemento.textContent = titulo + (cantidad ? ' (' + cantidad + ' ocultas)' : '');
+    }
+
 
     var encabezado = document.createElement('header'); encabezado.className = 'desglose-encabezado';
     var bloqueTitulo = document.createElement('div'); bloqueTitulo.className = 'desglose-titulos';
@@ -431,7 +439,15 @@
           var ocultar = document.createElement('label'); ocultar.className = 'desglose-ocultar-columna';
           var gancho = document.createElement('input'); gancho.type = 'checkbox'; gancho.checked = true;
           gancho.setAttribute('aria-label', 'Mostrar ' + nombreCol);
-          gancho.onchange = function () { ocultas.add(g.grupo); guardarVista(); pintar(); };
+          gancho.onchange = function () {
+            var indice = Array.prototype.indexOf.call(fila.children, th);
+            Array.prototype.forEach.call(tabla.rows, function (r) { if (r.children[indice]) r.children[indice].remove(); });
+            ocultas.add(g.grupo); pendientesVista.add(g.grupo); guardarVista();
+            Array.prototype.forEach.call(opciones.querySelectorAll('input'), function (item, n) {
+              if (grupos[n] && grupos[n].grupo === g.grupo) item.checked = false;
+            });
+            actualizarResumen(summary, 'Mostrar columnas', ocultas.size);
+          };
           var indicacion = document.createElement('span'); indicacion.textContent = 'Mostrar';
           ocultar.append(gancho, indicacion); th.appendChild(ocultar);
           var btnCol = document.createElement('button');
@@ -483,11 +499,47 @@
         var thProm = document.createElement('th'); thProm.textContent = 'Promedio semanal'; thProm.className = 'col-prom-sem'; fila.appendChild(thProm);
         thead.appendChild(fila); tabla.appendChild(thead);
 
+        var selectorFilas = document.createElement('details'); selectorFilas.className = 'desglose-selector desglose-selector-filas';
+        var resumenFilas = document.createElement('summary'); actualizarResumen(resumenFilas, 'Mostrar estudiantes', filasOcultas.size);
+        selectorFilas.appendChild(resumenFilas);
+        var opcionesFilas = document.createElement('div'); opcionesFilas.className = 'desglose-selector-opciones';
+        var filasPendientes = new Set(filasOcultas);
+        S.mats.forEach(function (mat) {
+          var etiqueta = document.createElement('label'), casilla = document.createElement('input'); casilla.type = 'checkbox';
+          casilla.checked = !filasPendientes.has(String(mat.id));
+          casilla.onchange = function () { if (casilla.checked) filasPendientes.delete(String(mat.id)); else filasPendientes.add(String(mat.id)); };
+          var nombre = document.createElement('span'); nombre.textContent = nombreEst(mat.estudiante);
+          etiqueta.append(casilla, nombre); opcionesFilas.appendChild(etiqueta);
+        });
+        var aplicarFilas = document.createElement('button'); aplicarFilas.type = 'button'; aplicarFilas.className = 'desglose-aplicar-vista';
+        aplicarFilas.textContent = 'Aplicar selección';
+        aplicarFilas.onclick = function () {
+          filasOcultas = filasPendientes; guardarFilas();
+          Array.prototype.forEach.call(body.children, function (r, i) {
+            r.hidden = filasOcultas.has(String(S.mats[i].id));
+          });
+          actualizarResumen(resumenFilas, 'Mostrar estudiantes', filasOcultas.size);
+        };
+        opcionesFilas.appendChild(aplicarFilas); selectorFilas.appendChild(opcionesFilas); contenido.appendChild(selectorFilas);
         var body = document.createElement('tbody');
         celdasPromedio = {};
         S.mats.forEach(function (mat, i) {
           var tr = document.createElement('tr'), nom = document.createElement('th');
-          nom.textContent = nombreEst(mat.estudiante); nom.className = 'col-est'; tr.appendChild(nom);
+          nom.className = 'col-est';
+          var nombreFila = document.createElement('span'); nombreFila.textContent = nombreEst(mat.estudiante);
+          var etiquetaFila = document.createElement('label'); etiquetaFila.className = 'desglose-ocultar-fila';
+          var ganchoFila = document.createElement('input'); ganchoFila.type = 'checkbox'; ganchoFila.checked = true;
+          ganchoFila.setAttribute('aria-label', 'Mostrar estudiante ' + nombreEst(mat.estudiante));
+          ganchoFila.onchange = function () {
+            tr.hidden = true; filasOcultas.add(String(mat.id)); filasPendientes.add(String(mat.id)); guardarFilas();
+            Array.prototype.forEach.call(opcionesFilas.querySelectorAll('input'), function (item, n) {
+              if (S.mats[n] && S.mats[n].id === mat.id) item.checked = false;
+            });
+            actualizarResumen(resumenFilas, 'Mostrar estudiantes', filasOcultas.size);
+          };
+          var textoFila = document.createElement('span'); textoFila.textContent = 'Mostrar';
+          etiquetaFila.append(ganchoFila, textoFila); nom.append(nombreFila, etiquetaFila); tr.appendChild(nom);
+          tr.hidden = filasOcultas.has(String(mat.id));
           visibles.forEach(function (g, j) { tr.appendChild(celdaRegistro(g, mat, i, j)); });
           var tdProm = document.createElement('td'); tdProm.className = 'col-prom-sem';
           tdProm.textContent = textoPromedio(mat.id); celdasPromedio[mat.id] = tdProm; tr.appendChild(tdProm);
