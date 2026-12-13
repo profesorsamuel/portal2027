@@ -112,3 +112,24 @@ body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summ
  display:block;flex:0 0 auto;max-width:100%;width:max-content;white-space:normal;
  overflow-wrap:normal;word-break:normal;
 }
+/* La cabecera usa dos columnas reales: contenido y control de apertura. */
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tarea-compacta-detalle>summary,
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .duelo-tarjeta>summary{
+ display:grid;grid-template-columns:minmax(0,1fr) 20px;grid-auto-rows:min-content;
+ align-content:center;align-items:start;gap:5px 8px;min-height:82px;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summary>strong{
+ grid-column:1;grid-row:1;min-width:0;max-width:100%;overflow-wrap:break-word;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summary>.estado{
+ grid-column:1;grid-row:2;justify-self:start;min-width:0;width:max-content;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summary::after{
+ grid-column:2;grid-row:1 / span 2;align-self:center;justify-self:end;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tarea-bono27 summary>.bono-etiqueta27{
+ grid-column:1;grid-row:1;justify-self:start;min-width:0;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tarea-bono27 summary>strong{grid-row:2}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tarea-bono27 summary>.estado{grid-row:3}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tarea-bono27 summary::after{grid-row:1 / span 3}
