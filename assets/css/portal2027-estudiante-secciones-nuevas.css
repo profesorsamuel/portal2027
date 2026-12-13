@@ -12,6 +12,15 @@ body[data-rol="estudiante"] .menu-estudiante .tarjeta-indicador>small{grid-colum
 body[data-rol="estudiante"] .menu-estudiante .indicador-tarea{padding:8px 11px;border-radius:11px;font-size:clamp(13px,1.6vw,16px);font-weight:800}
 body[data-rol="estudiante"] .menu-estudiante .indicador-tarea.pendiente{background:#fff0cd;color:#784c00}
 body[data-rol="estudiante"] .menu-estudiante .indicador-tarea.entregada{background:#ddf7e8;color:#116442}
+.notas-estudiante-nuevas .tabla-notas .fila-apre-detalle[hidden]{display:none!important}
+.notas-estudiante-nuevas .apre-abrir{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:5px 8px;text-align:left;color:#174e79;background:#eaf1ff;border:0;border-radius:10px;font:inherit;font-size:.88rem;font-weight:750;line-height:1.35;cursor:pointer;overflow-wrap:anywhere}
+.notas-estudiante-nuevas .apre-abrir:before{content:'▸';font-size:1.2em;color:#176c9f;transition:transform .16s ease}
+.notas-estudiante-nuevas .apre-abrir[aria-expanded="true"]:before{transform:rotate(90deg)}
+.notas-estudiante-nuevas .apre-abrir:hover{background:#dceeff}
+.notas-estudiante-nuevas .fila-apre-detalle>td{padding:9px 13px 15px!important;background:#f6faff!important}
+.notas-estudiante-nuevas .fila-apre-detalle .apre-detalle>summary{padding:4px 8px;min-height:36px;color:#356581;cursor:default;list-style:none;font-size:.8rem}
+.notas-estudiante-nuevas .fila-apre-detalle .apre-detalle>summary::marker{content:''}
+@media print{body.solo-reporte .notas-estudiante-nuevas .tabla-notas .fila-apre-detalle[hidden]{display:table-row!important}}
 @media screen {
  body[data-rol="estudiante"] :is(.ficha-estudiante-nueva,.notas-estudiante-nuevas,.agenda-estudiante-nueva){color:#173b58}
  body[data-rol="estudiante"] :is(.ficha-estudiante-nueva,.notas-estudiante-nuevas,.agenda-estudiante-nueva)>h2{font-size:clamp(23px,3vw,32px);line-height:1.2;margin:0 0 18px;color:#154773}
