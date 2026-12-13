@@ -1167,7 +1167,7 @@
 
   /* ================= ESTUDIANTE ================= */
   async function renderEstudiante(zona, info, alCargarNombre) {
-    var sec = el('section', { clase: 'bloque' }, [el('h2', { texto: 'Mi información' })]);
+    var sec = el('section', { clase: 'bloque ficha-estudiante-nueva' }, [el('h2', { texto: 'Mi información' })]);
     zona.appendChild(sec);
     var fichas = await consultar(db.from('portal2027_estudiantes')
       .select('id,codigo,nombres,apellidos,fecha_nacimiento,correo_estudiante,telefono_estudiante,nombre_acudiente,telefono_acudiente,direccion,foto_ruta,matriculas:portal2027_matriculas(estado, salon:portal2027_salones(nombre), anio:portal2027_anios(anio))')

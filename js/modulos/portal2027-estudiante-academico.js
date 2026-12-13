@@ -202,7 +202,7 @@
   }
 
   P.renderEstudianteAcademico = async function (zona, info) {
-    var sec = el('section', { clase: 'bloque reporte-imprimible' }, [el('h2', { texto: 'Mis notas y asistencia' })]);
+    var sec = el('section', { clase: 'bloque reporte-imprimible notas-estudiante-nuevas' }, [el('h2', { texto: 'Mis notas y asistencia' })]);
     var cabImpresion = el('p', { clase: 'solo-impresion' });
     zona.appendChild(sec);
     if(P.renderConsejeriaEstudianteExtra)P.renderConsejeriaEstudianteExtra(zona);
