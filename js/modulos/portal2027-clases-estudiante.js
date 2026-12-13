@@ -1077,7 +1077,7 @@
       }else{
         panel.append(el('h3',{clase:'vista27-titulo',texto:'✅ Mis tareas y retos'}));
         if(!tareas.length)panel.append(el('p',{texto:'Sin tareas publicadas.'}));
-        const lista=el('ul',{clase:'lista-tareas'});
+        const lista=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         panel.append(lista);
         for(const t of tareas){
           const fila=tarjetaTarea(t,datos.matricula_id);
