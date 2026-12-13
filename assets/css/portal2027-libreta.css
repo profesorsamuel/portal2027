@@ -324,3 +324,18 @@
 .portal2027-desglose .desglose-ocultar-fila{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:12px;color:#176487;font-weight:600;cursor:pointer}
 .portal2027-desglose .desglose-ocultar-fila input{width:17px;height:17px;accent-color:#176487;cursor:pointer}
 @media(max-width:700px){.portal2027-desglose .desglose-selector-filas{margin-left:4px}.portal2027-desglose .desglose-selector summary{font-size:12px;padding:9px}}
+
+/* Vista compacta: nombres, notas y entregas sin leyendas repetidas */
+.portal2027-desglose .tabla-desglose tbody tr{height:44px}
+.portal2027-desglose .tabla-desglose tbody th,.portal2027-desglose .tabla-desglose tbody td{padding:3px 7px}
+.portal2027-desglose .tabla-desglose thead th{padding-top:7px;padding-bottom:7px}
+.portal2027-desglose .tabla-desglose .col-est{width:190px;min-width:190px;max-width:190px}
+.portal2027-desglose .tabla-desglose tbody .col-est{white-space:normal;line-height:1.25}
+.portal2027-desglose .desglose-ocultar-fila{display:inline-flex;vertical-align:middle;margin:0 6px 0 0;min-height:0}
+.portal2027-desglose .desglose-ocultar-fila input{margin:0;width:16px;height:16px}
+.portal2027-desglose .desglose-celda{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:4px}
+.portal2027-desglose .nota-input{min-height:33px;height:33px;width:47px;box-sizing:border-box;padding:3px;text-align:center}
+.portal2027-desglose .desglose-borrar{width:21px;height:24px;flex:none}
+.portal2027-desglose .desglose-ver-entrega-compacta{border:0;border-radius:6px;padding:3px 5px;min-width:24px;min-height:28px;font-size:14px;cursor:pointer}
+@media(max-width:700px){.portal2027-desglose .tabla-desglose .col-est{width:125px;min-width:125px;max-width:125px}.portal2027-desglose .tabla-desglose tbody th,.portal2027-desglose .tabla-desglose tbody td{padding:4px}.portal2027-desglose .nota-input{min-height:36px;height:36px}}
+.portal2027-desglose .desglose-celda button.desglose-ver-entrega-compacta:not(.desglose-borrar){min-width:26px;min-height:28px;border:0;padding:2px 4px}
