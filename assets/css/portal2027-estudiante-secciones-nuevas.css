@@ -1,0 +1,49 @@
+/* Panel de información, notas y actividades del estudiante. */
+@media screen {
+ body[data-rol="estudiante"] :is(.ficha-estudiante-nueva,.notas-estudiante-nuevas,.agenda-estudiante-nueva){color:#173b58}
+ body[data-rol="estudiante"] :is(.ficha-estudiante-nueva,.notas-estudiante-nuevas,.agenda-estudiante-nueva)>h2{font-size:clamp(23px,3vw,32px);line-height:1.2;margin:0 0 18px;color:#154773}
+ body[data-rol="estudiante"] :is(.ficha-estudiante-nueva,.notas-estudiante-nuevas,.agenda-estudiante-nueva)>h3{font-size:clamp(19px,2.5vw,23px);margin:24px 0 12px;color:#174c76}
+ .ficha-estudiante-nueva .tabla-contenedor{overflow-x:auto;border:1px solid #d5e4ef;border-radius:16px;background:#fff}
+ .ficha-estudiante-nueva .formulario-ficha{gap:20px;padding:clamp(16px,3vw,28px);border:1px solid #d6e6f1;border-radius:20px;background:linear-gradient(135deg,#f6fbff,#f0f7fb);box-shadow:0 12px 28px #18447312}
+ .ficha-estudiante-nueva .formulario-ficha label{font-weight:720;gap:8px;color:#194566}
+ .ficha-estudiante-nueva .formulario-ficha input{min-height:48px;background:#fff;border:1px solid #b7cedf;border-radius:11px;font-size:16px}
+ .ficha-estudiante-nueva .formulario-ficha input:focus{border-color:#2178b1;box-shadow:0 0 0 3px #318bd229;outline:0}
+ .ficha-estudiante-nueva .formulario-ficha button[type=submit]{min-height:50px;padding:10px 20px;border-radius:12px;font-weight:750;background:#176bb0;color:#fff}
+ .ficha-estudiante-nueva .contacto-invalido{font-weight:650}
+ .notas-estudiante-nuevas>.bloque-ayuda{padding:12px 16px;border:1px solid #dce8f2;border-radius:12px;background:#f4f9fe;color:#45627a;line-height:1.5}
+ .notas-estudiante-nuevas .formulario-fila{gap:12px;align-items:end;flex-wrap:wrap}
+ .notas-estudiante-nuevas .formulario-fila select,.notas-estudiante-nuevas .formulario-fila button{min-height:46px;border-radius:11px;font-size:15px}
+ .notas-estudiante-nuevas .materia-notas{padding:clamp(15px,3vw,26px);border:1px solid #cfdfed;border-top:5px solid #2b84bf;border-radius:19px;background:linear-gradient(150deg,#f7fbff,#fff);box-shadow:0 12px 28px #143e6914}
+ .notas-estudiante-nuevas .materia-notas>h3{font-size:clamp(19px,2.6vw,25px);margin:0 0 8px;color:#173f65}
+ .notas-estudiante-nuevas .grupo-notas h4{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;color:#174f79}
+ .notas-estudiante-nuevas .tabla-contenedor{border:1px solid #d4e2ee;border-radius:14px;overflow-x:auto;background:#fff}
+ .notas-estudiante-nuevas .tabla-notas{width:100%;border-collapse:collapse}
+ .notas-estudiante-nuevas .tabla-notas :is(td,th){padding:12px 14px;line-height:1.45;border-bottom:1px solid #e6edf3}
+ .notas-estudiante-nuevas .tabla-notas th{background:#eaf3fb;color:#194c71;font-weight:760}
+ .notas-estudiante-nuevas .tabla-notas tbody tr:hover>td{background:#f7fbff}
+ .notas-estudiante-nuevas .tabla-notas td:first-child{min-width:140px}
+ .notas-estudiante-nuevas .tabla-notas .nota-valor{font-weight:800;border-radius:10px;padding:5px 9px}
+ .notas-estudiante-nuevas .apre-detalle>summary{min-height:44px;display:flex;align-items:center;padding:10px 12px;color:#17679e;border-radius:10px}
+ .notas-estudiante-nuevas .apre-detalle>summary:hover{background:#eaf4fd}
+ .notas-estudiante-nuevas .apre-grupo{margin:8px 0 13px;border-radius:12px}
+ .notas-estudiante-nuevas .promedio-final{border-radius:14px;padding:16px 19px;background:linear-gradient(100deg,#173e65,#15699e);box-shadow:0 8px 18px #174a7225}
+ .notas-estudiante-nuevas .promedio-final .pf-numero{font-size:clamp(27px,3vw,37px);color:#ffe084}
+ .agenda-estudiante-nueva .con-extra-nav{gap:10px;margin:16px 0}
+ .agenda-estudiante-nueva .con-extra-nav button{min-height:46px;padding:10px 15px;border-radius:11px;font-weight:720}
+ .agenda-estudiante-nueva .con-pago-card{padding:clamp(17px,3vw,27px);border:1px solid #c7e1da;border-left:5px solid #1d9979;border-radius:18px;background:linear-gradient(115deg,#f1fcf8,#f8fbff);box-shadow:0 9px 22px #185d4e14}
+ .agenda-estudiante-nueva .con-pago-card>strong{display:block;font-size:clamp(17px,2vw,21px);color:#175044;line-height:1.35}
+ .agenda-estudiante-nueva .con-pago-card>p{color:#3c5e62;line-height:1.55}
+ .agenda-estudiante-nueva .con-pago-card .con-extra-nav :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 15px;border-radius:11px;font-weight:730;text-decoration:none}
+ .agenda-estudiante-nueva .con-linea{padding:13px;border-radius:12px}
+ :is(.ficha-estudiante-nueva,.notas-estudiante-nuevas,.agenda-estudiante-nueva) :is(button,a,select,input,summary):focus-visible{outline:3px solid #2586c3;outline-offset:3px}
+ @media(max-width:640px){
+  .ficha-estudiante-nueva .formulario-ficha{grid-template-columns:1fr;gap:15px;padding:15px}
+  .ficha-estudiante-nueva .formulario-ficha button[type=submit]{width:100%}
+  .notas-estudiante-nuevas .materia-notas{padding:12px}
+  .notas-estudiante-nuevas .tabla-notas :is(td,th){padding:10px 7px;font-size:13px}
+  .notas-estudiante-nuevas .tabla-notas td:first-child{min-width:115px}
+  .notas-estudiante-nuevas .tabla-notas td:nth-child(2){min-width:90px}
+  .notas-estudiante-nuevas .promedio-final{gap:8px;padding:13px}
+  .agenda-estudiante-nueva .con-pago-card .con-extra-nav :is(a,button){flex:1 1 100%}
+ }
+}
