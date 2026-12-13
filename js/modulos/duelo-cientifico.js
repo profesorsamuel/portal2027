@@ -121,7 +121,7 @@ async function jugarAutonomo(modo,inicial){
  const estado=async()=>aplicar(check(await db.rpc('duelo_auto_estado',{p_intento:s.intento}).abortSignal(AbortSignal.timeout(10000))));
  function enlace(){const a=E('a','Regresar a mis clases',body);a.href='pages/portal2027-estudiante.html#apartado-3'}
  function configurar(){
-  limpiar();iniciarLatido();body.replaceChildren();++gen;
+  limpiar();iniciarLatido();body.classList.remove('finish-screen');body.replaceChildren();++gen;
   E('p','Práctica sin nota: puedes repetirla las veces que quieras.',body);
   const l=E('label','Preguntas por etapa',body);l.htmlFor='aut-k';
   const sel=E('select','',body);sel.id='aut-k';
@@ -135,7 +135,7 @@ async function jugarAutonomo(modo,inicial){
   catch(e){if(t!==gen)return;status.textContent=e.message||String(e);B('Reintentar',()=>empezar(k),body)}
  }
  function mostrar(){
-  limpiar();enviando=false;body.replaceChildren();
+  limpiar();enviando=false;body.classList.remove('finish-screen');body.replaceChildren();
   if(s.finalizado){fin();return}
   const q=s.pregunta,token=++gen;
   const prog=E('progress','',body);prog.max=s.total;prog.value=s.posicion;
@@ -202,21 +202,36 @@ async function jugarAutonomo(modo,inicial){
  }
  function fin(){
   limpiar();detenerLatido();body.replaceChildren();status.textContent='';
-  E('h2',modo==='evaluado'?'Evaluación terminada':'¡Práctica terminada!',body);
-  E('p',s.aciertos+' de '+s.total+' aciertos',body);
+  const cierre=E('div','',body,'practice-finish');
+  E('div',modo==='evaluado'?'🏆':'✨',cierre,'finish-icon');
+  E('p',modo==='evaluado'?'RESULTADO DEL CIRCUITO':'CIRCUITO DE PRÁCTICA',cierre,'finish-eyebrow');
+  E('h2',modo==='evaluado'?'¡Evaluación terminada!':'¡Práctica terminada!',cierre);
+  const resumen=E('div','',cierre,'finish-summary');
+  const totalPreguntas=Number(s.total)||0,aciertos=Number(s.aciertos)||0;
+  const calificacion=modo==='evaluado'?(s.nota==null?null:Number(s.nota)):(totalPreguntas>0?Math.round((1+4*aciertos/totalPreguntas)*10)/10:null);
+  const tarjetaNota=E('div','',resumen,'finish-stat finish-grade');
+  E('span',modo==='evaluado'?'NOTA DEL CIRCUITO':'NOTA DE PRÁCTICA',tarjetaNota,'finish-label');
+  E('strong',calificacion==null?'—':calificacion.toFixed(1),tarjetaNota,'finish-value');
+  E('span','de 5,0',tarjetaNota,'finish-unit');
+  const tarjetaAciertos=E('div','',resumen,'finish-stat');
+  E('span','RESPUESTAS CORRECTAS',tarjetaAciertos,'finish-label');
+  E('strong',aciertos+' / '+totalPreguntas,tarjetaAciertos,'finish-value');
+  E('span',totalPreguntas?Math.round(aciertos/totalPreguntas*100)+' % de aciertos':'Circuito completado',tarjetaAciertos,'finish-unit');
+  const progreso=E('progress','',cierre,'finish-progress');progreso.max=Math.max(totalPreguntas,1);progreso.value=aciertos;
   if(modo==='evaluado'){
-   E('h3','Nota del circuito: '+(s.nota==null?'—':Number(s.nota).toFixed(1)),body);
-   (s.detalle||[]).forEach(d=>E('p',d.titulo+' · '+d.aciertos+'/'+d.total+' · '+Number(d.nota).toFixed(1),body));
-   const est=E('p','',body,'final-status');
+   (s.detalle||[]).forEach(d=>E('p',d.titulo+' · '+d.aciertos+'/'+d.total+' · '+Number(d.nota).toFixed(1),cierre,'finish-detail'));
+   const est=E('p','',cierre,'final-status');
    const pintar=()=>{est.textContent=s.guardado?'✓ Nota guardada en la libreta':'⏳ Resultado guardado. La nota pasará a la libreta automáticamente.'+(s.error_nota?' ('+s.error_nota+')':'')};
    pintar();
    if(!s.guardado)reintento=setInterval(async()=>{try{await estado();pintar();if(s.guardado)clearInterval(reintento)}catch(e){console.warn('Nota pendiente',e.message||e)}},15000);
-   E('p','Si necesitas repetirla, pide autorización al profesor.',body);
+   E('p','Si necesitas repetirla, pide autorización al profesor.',cierre,'finish-hint');
    enlace();
   }else{
-   E('p','Práctica · Sin nota académica',body);
-   B('Volver a practicar',configurar,body);enlace();
+   E('p','Esta nota es orientativa y no se guarda en la libreta.',cierre,'finish-hint');
+   E('p','¡Cada intento te ayuda a mejorar! 🚀',cierre,'finish-cheer');
+   B('🔄 Volver a practicar',configurar,body).classList.add('finish-retry');enlace();
   }
+  body.classList.add('finish-screen');
  }
  const reanudar=async()=>{
   if(document.visibilityState==='hidden'||!s||s.finalizado||enviando)return;
