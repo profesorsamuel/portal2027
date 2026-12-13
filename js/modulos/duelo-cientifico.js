@@ -121,21 +121,28 @@ async function jugarAutonomo(modo,inicial){
  const estado=async()=>aplicar(check(await db.rpc('duelo_auto_estado',{p_intento:s.intento}).abortSignal(AbortSignal.timeout(10000))));
  function enlace(){const a=E('a','Regresar a mis clases',body);a.href='pages/portal2027-estudiante.html#apartado-3'}
  function configurar(){
-  limpiar();iniciarLatido();body.classList.remove('finish-screen');body.replaceChildren();++gen;
-  E('p','Práctica sin nota: puedes repetirla las veces que quieras.',body);
-  const l=E('label','Preguntas por etapa',body);l.htmlFor='aut-k';
-  const sel=E('select','',body);sel.id='aut-k';
+  limpiar();iniciarLatido();body.classList.remove('finish-screen');body.classList.add('practice-setup');body.replaceChildren();++gen;
+  const card=E('section','',body,'setup-card');
+  E('div','🎮',card,'setup-icon');
+  E('p','TU PRÓXIMO RETO',card,'setup-eyebrow');
+  E('h3','¡Prepárate para jugar!',card);
+  E('p','Elige cuántas preguntas quieres responder en cada etapa del circuito.',card,'setup-intro');
+  const choice=E('div','',card,'setup-choice');
+  const l=E('label','Preguntas por etapa',choice);l.htmlFor='aut-k';
+  const sel=E('select','',choice);sel.id='aut-k';
   [1,2,3,4,5].forEach(n=>{E('option',String(n),sel).value=String(n)});sel.value='3';
-  B('Empezar práctica',()=>empezar(Number(sel.value)),body);enlace();
+  E('p','Puedes repetir la práctica y mejorar tu nota cuando quieras.',card,'setup-note');
+  B('🚀 Empezar práctica',()=>empezar(Number(sel.value)),card).classList.add('setup-start');
+  const volver=E('a','← Regresar a mis clases',card,'setup-back');volver.href='pages/portal2027-estudiante.html#apartado-3';
  }
  async function empezar(k){
-  const t=++gen;limpiar();body.replaceChildren();status.textContent='Cargando práctica…';
+  const t=++gen;limpiar();body.classList.remove('practice-setup');body.replaceChildren();status.textContent='Cargando práctica…';
   try{aplicar(check(await db.rpc('duelo_practica_autonoma_iniciar',{p_tarea:tarea,p_por_etapa:k}).abortSignal(AbortSignal.timeout(15000))));
    if(t!==gen)return;status.textContent='';mostrar()}
   catch(e){if(t!==gen)return;status.textContent=e.message||String(e);B('Reintentar',()=>empezar(k),body)}
  }
  function mostrar(){
-  limpiar();enviando=false;body.classList.remove('finish-screen');body.replaceChildren();
+  limpiar();enviando=false;body.classList.remove('finish-screen','practice-setup');body.replaceChildren();
   if(s.finalizado){fin();return}
   const q=s.pregunta,token=++gen;
   const prog=E('progress','',body);prog.max=s.total;prog.value=s.posicion;
