@@ -186,7 +186,10 @@
     var ventana = document.createElement('dialog');
     ventana.className = 'portal2027-desglose';
     var bloqueado = S.cerrado || ev.bloqueada;
+    var claveVista = 'portal2027-columnas-ocultas-' + ev.id;
     var ocultas = new Set();
+    try { ocultas = new Set(JSON.parse(window.localStorage.getItem(claveVista) || '[]')); } catch (_) {}
+    function guardarVista() { try { window.localStorage.setItem(claveVista, JSON.stringify(Array.from(ocultas))); } catch (_) {} }
 
     var encabezado = document.createElement('header'); encabezado.className = 'desglose-encabezado';
     var bloqueTitulo = document.createElement('div'); bloqueTitulo.className = 'desglose-titulos';
@@ -397,29 +400,40 @@
           return;
         }
 
+        var numeroTarea = 0;
+        grupos.forEach(function (g) { if (g.etiqueta) g.etiqueta = 'Tarea ' + (++numeroTarea); });
         var selector = document.createElement('details'); selector.className = 'desglose-selector';
-        var summary = document.createElement('summary'); summary.textContent = '☑ Mostrar u ocultar columnas'; selector.appendChild(summary);
+        var summary = document.createElement('summary');
+        summary.textContent = 'Mostrar columnas' + (ocultas.size ? ' (' + ocultas.size + ' ocultas)' : '');
+        selector.appendChild(summary);
         var opciones = document.createElement('div'); opciones.className = 'desglose-selector-opciones';
+        var pendientesVista = new Set(ocultas);
         grupos.forEach(function (g) {
           var label = document.createElement('label'), check = document.createElement('input'); check.type = 'checkbox';
-          check.checked = !ocultas.has(g.grupo);
-          check.onchange = function () { if (check.checked) ocultas.delete(g.grupo); else ocultas.add(g.grupo); pintar(); };
+          check.checked = !pendientesVista.has(g.grupo);
+          check.onchange = function () { if (check.checked) pendientesVista.delete(g.grupo); else pendientesVista.add(g.grupo); };
           var nombre = g.etiqueta ? g.etiqueta + ' · ' + g.subtitulo : g.tipo + (g.descripcion ? ' · ' + g.descripcion : '');
           var texto = document.createElement('span'); texto.textContent = nombre; label.append(check, texto); opciones.appendChild(label);
         });
-        selector.appendChild(opciones); contenido.appendChild(selector);
+        var aplicar = document.createElement('button'); aplicar.type = 'button'; aplicar.className = 'desglose-aplicar-vista';
+        aplicar.textContent = 'Aplicar selección'; aplicar.onclick = function () { ocultas = pendientesVista; guardarVista(); pintar(); };
+        opciones.appendChild(aplicar); selector.appendChild(opciones); contenido.appendChild(selector);
         var visibles = grupos.filter(function (g) { return !ocultas.has(g.grupo); });
         var tabla = document.createElement('table'); tabla.className = 'tabla-desglose';
         var thead = document.createElement('thead'), fila = document.createElement('tr');
         var thEst = document.createElement('th'); thEst.textContent = 'Estudiante'; thEst.className = 'col-est'; fila.appendChild(thEst);
-        var numeroVisible = 0;
         visibles.forEach(function (g) {
-          if (g.etiqueta) g.etiqueta = 'Tarea ' + (++numeroVisible);
           var th = document.createElement('th'); th.className = 'col-registro';
           var nombreCol = g.etiqueta ? g.etiqueta + ' · ' + g.subtitulo : g.tipo + (g.descripcion ? ' · ' + g.descripcion : '');
           var rotulo = document.createElement('span'); rotulo.className = 'col-registro-titulo';
           rotulo.textContent = g.etiqueta ? g.etiqueta : nombreCol;
           if (g.etiqueta) { rotulo.title = g.subtitulo; }
+          var ocultar = document.createElement('label'); ocultar.className = 'desglose-ocultar-columna';
+          var gancho = document.createElement('input'); gancho.type = 'checkbox'; gancho.checked = true;
+          gancho.setAttribute('aria-label', 'Mostrar ' + nombreCol);
+          gancho.onchange = function () { ocultas.add(g.grupo); guardarVista(); pintar(); };
+          var indicacion = document.createElement('span'); indicacion.textContent = 'Mostrar';
+          ocultar.append(gancho, indicacion); th.appendChild(ocultar);
           var btnCol = document.createElement('button');
           btnCol.type = 'button'; btnCol.className = 'desglose-col-borrar'; btnCol.textContent = 'Eliminar columna';
           btnCol.title = 'Borra esta columna completa (los registros de todos los estudiantes)';
