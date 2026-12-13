@@ -485,9 +485,6 @@
             if (!entregaError) {
               var recibidas = S.mats.filter(function(m){return !!g.entregas[m.id];});
               var sinRevisar = recibidas.filter(function(m){return g.entregas[m.id].estado !== 'revisada';});
-              var resumen = document.createElement('span'); resumen.className = 'desglose-resumen-entregas';
-              resumen.textContent = recibidas.length + '/' + S.mats.length + ' entregadas · ' + sinRevisar.length + ' por revisar';
-              th.appendChild(resumen);
               var revisar = document.createElement('button'); revisar.type = 'button'; revisar.className = 'desglose-revisar-pendientes';
               revisar.textContent = sinRevisar.length ? 'Revisar pendientes' : 'Ver entregas';
               revisar.disabled = !recibidas.length;
@@ -540,7 +537,7 @@
             actualizarResumen(resumenFilas, 'Mostrar estudiantes', filasOcultas.size);
           };
           var textoFila = document.createElement('span'); textoFila.textContent = 'Mostrar';
-          etiquetaFila.append(ganchoFila, textoFila); nom.append(nombreFila, etiquetaFila); tr.appendChild(nom);
+          etiquetaFila.appendChild(ganchoFila); nom.append(etiquetaFila, nombreFila); tr.appendChild(nom);
           tr.hidden = filasOcultas.has(String(mat.id));
           visibles.forEach(function (g, j) { tr.appendChild(celdaRegistro(g, mat, i, j)); });
           var tdProm = document.createElement('td'); tdProm.className = 'col-prom-sem';
@@ -645,11 +642,15 @@
       caja.appendChild(inp);
       if (g.etiqueta) {
         var entrega = g.entregas[mat.id];
-        var ver = document.createElement(entrega ? 'button' : 'span');
-        ver.className = 'desglose-ver-entrega ' + (entrega ? (entrega.estado === 'revisada' ? 'entrega-revisada' : 'entrega-pendiente') : 'entrega-ausente');
-        ver.textContent = entrega ? (entrega.estado === 'revisada' ? '✓ Revisada · ver' : '📷 Por revisar') : 'Sin entrega';
-        if (entrega) { ver.type = 'button'; ver.onclick = function() { abrirEntrega(g, mat); }; }
-        td.appendChild(ver);
+        if (entrega) {
+          var ver = document.createElement('button'); ver.type = 'button';
+          ver.className = 'desglose-ver-entrega-compacta ' + (entrega.estado === 'revisada' ? 'entrega-revisada' : 'entrega-pendiente');
+          ver.textContent = entrega.estado === 'revisada' ? '✓' : '📷';
+          ver.title = entrega.estado === 'revisada' ? 'Entrega revisada · abrir' : 'Entrega pendiente de revisión · abrir';
+          ver.setAttribute('aria-label', ver.title + ' de ' + nombreEst(mat.estudiante));
+          ver.onclick = function () { abrirEntrega(g, mat); };
+          caja.appendChild(ver);
+        }
       }
       if (g.tipo === 'Pregunta') {
         inp.readOnly = true;
