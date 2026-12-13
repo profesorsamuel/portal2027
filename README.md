@@ -270,6 +270,13 @@ En `pages/portal2027-libreta.html`, el docente abre una apreciación y ve las ta
 
 Los botones «Mostrar columnas» y «Mostrar estudiantes» permiten elegir varios elementos. El ganchito de cada encabezado o nombre oculta solo ese elemento, sin recargar toda la tabla. La selección se conserva por apreciación en el navegador usado; no modifica las notas ni la visibilidad en otros dispositivos. El promedio semanal sigue calculándose con todas las notas, incluso si hay columnas o filas ocultas.
 
+Al escribir una nota, Enter la guarda y lleva a la siguiente fila visible de esa misma columna; Mayús+Enter sube. Las flechas recorren notas visibles arriba, abajo y a los lados; Tab avanza a la siguiente casilla visible. Las casillas automáticas o bloqueadas se omiten. Al guardar, no se pierde el foco de la siguiente nota.
+
 La tabla compacta conserva la nota y un icono para abrir una entrega existente (✓ revisada, 📷 pendiente). Se omiten los contadores del encabezado y las leyendas repetidas «Sin entrega» o «Revisada · ver». El botón del encabezado permite revisar las entregas. Al crear un registro manual se solicitan fecha y descripción en campos separados; se guardan juntas en la descripción del registro como `AAAA-MM-DD · actividad` usando la función existente.
 
 Archivos de la vista: `js/modulos/portal2027-libreta-desglose.js` y `assets/css/portal2027-libreta.css`. Para actualizar una instalación existente, publique esos dos archivos, ejecute 0138 solo si aún no se aplicó, y recargue la página con Ctrl+F5. Compruebe el orden con tareas de distintos tipos, una lectura, un circuito y una tarea movida mediante «Arrastrar».
+
+
+### Orden de tareas en las notas del estudiante
+
+La sección «Mis notas» de `portal2027-estudiante.html` consulta `portal2027_mis_unidades` para ordenar las tareas con la misma regla del panel «Clases y tareas». Las lecturas tienen prioridad y después se respeta el orden de presentación que guarda el profesor al arrastrar; las etapas de un circuito se agrupan antes de mostrarse. Se presentan juntas las tareas del salón y de casa para conservar un único orden. Los registros de participación y asistencia se muestran por separado. El archivo de esta vista es `js/modulos/portal2027-estudiante-academico.js`; la consulta de orden no cambia las calificaciones.
