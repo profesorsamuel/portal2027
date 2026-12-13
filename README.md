@@ -17,7 +17,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos de `supabase/migrations/` (de `0001` a `0137`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos aplicables de `supabase/migrations/` (hasta `0138` en esta copia). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -34,9 +34,9 @@ Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `004
 | 0048 | Restricciones sobre tablas existentes y acceso privado a Storage. Falla a propósito si falta 0047. |
 | 0049 | Tabla de control de intentos, de uso exclusivo de las Edge Functions (`service_role`). |
 | 0050 | Adjuntos de tareas (PDF, imágenes y enlaces). Instálela después de 0049 y antes de publicar la pantalla de clases con adjuntos. |
-| 0051 | Orden fijo de las tareas (Tarea 1, Tarea 2…) por orden de creación. Instálela después de 0050 y antes de publicar los módulos web. |
+| 0051 | Numeración inicial de tareas. La numeración actual del desglose se define en 0138. |
 
-Las migraciones 0052–0088 ya existen en el repositorio. Revise su finalidad y dependencias antes de aplicarlas; hay números repetidos (0058 y 0065) y scripts de reparación o limpieza que requieren revisión individual. No ejecute limpiezas de prueba sobre datos reales.
+Las migraciones posteriores a 0051 requieren revisar su finalidad y dependencias. Hay números repetidos (0058 y 0065) y scripts de reparación o limpieza que requieren revisión individual. No ejecute limpiezas de prueba sobre datos reales.
 
 `supabase/migrations/PRUEBA_MANUAL.sql` **no es una migración**: es una prueba para ejecutar a mano **después de 0049**, que termina con `rollback`. No la incluya al aplicar las migraciones en lote.
 
@@ -258,3 +258,18 @@ La plataforma está hecha para usarse sobre todo desde el celular. Ver [docs/DIS
 
 ### Migración 0137
 `0137_orden_adjuntos_tareas.sql` permite guardar y sincronizar el orden de los archivos adjuntos de las tareas. Ejecute esta migración después de la 0136.
+
+
+### Migración 0138: orden de tareas en la libreta
+
+Aplique `0138_orden_tareas_como_panel.sql` después de `0137_orden_adjuntos_tareas.sql`. Reemplaza la función `portal2027_tareas_de_semana` conservando su firma. El desglose de la apreciación toma la prioridad de lectura, el orden de presentación que el profesor guarda al mover tareas y, si no hay orden guardado, la fecha de creación. Los circuitos de varias etapas se presentan como una sola tarea y se numeran después de agruparlos. La migración `0137_orden_tareas_libreta.sql` de un paquete anterior queda sustituida por 0138: no la ejecute para esta actualización. No hay que volver a ejecutar las migraciones previas ya instaladas.
+
+### Desglose de apreciación: vista docente
+
+En `pages/portal2027-libreta.html`, el docente abre una apreciación y ve las tareas vinculadas en el mismo orden del panel «Clases y tareas», incluidas las lecturas y los circuitos. El orden de las tareas se guarda en la base; la numeración se recalcula cuando cambia el orden. Una tarea vinculada se elimina desde el panel de profesor, no desde «Eliminar columna» en el desglose. Las columnas creadas directamente en la apreciación (participación, preguntas, tarea en salón, tarea en casa u otro registro) sí conservan el botón «Eliminar columna», sujeto a los permisos y restricciones de notas existentes.
+
+Los botones «Mostrar columnas» y «Mostrar estudiantes» permiten elegir varios elementos. El ganchito de cada encabezado o nombre oculta solo ese elemento, sin recargar toda la tabla. La selección se conserva por apreciación en el navegador usado; no modifica las notas ni la visibilidad en otros dispositivos. El promedio semanal sigue calculándose con todas las notas, incluso si hay columnas o filas ocultas.
+
+La tabla compacta conserva la nota y un icono para abrir una entrega existente (✓ revisada, 📷 pendiente). Se omiten los contadores del encabezado y las leyendas repetidas «Sin entrega» o «Revisada · ver». El botón del encabezado permite revisar las entregas. Al crear un registro manual se solicitan fecha y descripción en campos separados; se guardan juntas en la descripción del registro como `AAAA-MM-DD · actividad` usando la función existente.
+
+Archivos de la vista: `js/modulos/portal2027-libreta-desglose.js` y `assets/css/portal2027-libreta.css`. Para actualizar una instalación existente, publique esos dos archivos, ejecute 0138 solo si aún no se aplicó, y recargue la página con Ctrl+F5. Compruebe el orden con tareas de distintos tipos, una lectura, un circuito y una tarea movida mediante «Arrastrar».
