@@ -1,0 +1,66 @@
+/* Mis clases y tareas: lectura clara y controles cómodos en escritorio y móvil. */
+body[data-rol="estudiante"] .clases-alumno-ux{--al-azul:#1765a7;--al-tinta:#17344f;--al-borde:#d6e4f1;color:var(--al-tinta)}
+body[data-rol="estudiante"] .clases-alumno-ux .clases-barra{gap:18px;align-items:end;margin-bottom:20px}
+body[data-rol="estudiante"] .clases-alumno-ux .resumen-progreso{border:1px solid #d9e7f4;border-radius:20px;padding:18px;background:linear-gradient(135deg,#f6fbff,#f0f6ff);box-shadow:0 10px 26px #1a457414}
+.clases-alumno-ux .progreso-cifras{gap:10px}
+.clases-alumno-ux .progreso-cifras span{min-height:76px;justify-content:center;border-radius:14px;font-size:14px;line-height:1.25}
+.clases-alumno-ux .progreso-cifras strong{font-size:clamp(23px,3vw,34px);line-height:1.1}
+.clases-alumno-ux .resumen-progreso progress{height:11px;border-radius:999px;overflow:hidden;accent-color:#15ad87}
+.clases-alumno-ux .resumen-progreso>small{font-weight:700;color:#315a79}
+.clases-alumno-ux .selector-trimestre select{border:1px solid #adcbe0;border-radius:12px;background:#fff;padding:10px 14px;min-height:48px;color:#164365;font-size:16px}
+.clases-alumno-ux .unidades27-estudiante{gap:14px;margin-top:14px}
+.clases-alumno-ux .unidades27-estudiante>h3{margin:16px 0 0;font-size:clamp(19px,2.6vw,25px);color:#154469}
+.clases-alumno-ux .unidades27-estudiante>.unidad27{display:grid!important;gap:8px;min-height:140px;padding:22px;border:1px solid #ccdfea;border-radius:20px;background:linear-gradient(135deg,#fff,#f4f9ff);box-shadow:0 9px 24px #13487712}
+.clases-alumno-ux .unidades27-estudiante>button.unidad27{position:relative;padding-right:46px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.clases-alumno-ux .unidades27-estudiante>button.unidad27:after{content:'›';position:absolute;right:19px;top:22px;color:#1669ae;font-size:32px;line-height:1}
+.clases-alumno-ux .unidades27-estudiante>button.unidad27:hover{transform:translateY(-3px);border-color:#5ca6d8;box-shadow:0 15px 30px #13487726}
+.clases-alumno-ux .unidad27 strong{color:#1765a7;font-size:.9rem}
+.clases-alumno-ux .unidad27 b{font-size:clamp(18px,2.5vw,23px);line-height:1.2;color:#17344f}
+.clases-alumno-ux .unidad27 .clase-pills{margin-top:8px;gap:8px}
+.clases-alumno-ux .unidad27 .clase-pills span{border-radius:999px;padding:5px 10px;background:#eaf3fb;font-size:.8rem;font-weight:700}
+.clases-alumno-ux .unidad27 .clase-pills .pill-pendiente{background:#fff0ce;color:#795000}
+.clases-alumno-ux .unidad27 .clase-pills .pill-ok{background:#dff8ec;color:#116441}
+.clases-alumno-ux .unidades27-estudiante>button:not(.unidad27):not(.accion27){width:max-content;max-width:100%;min-height:44px;padding:9px 16px;border:1px solid #b7d5e8;border-radius:12px;background:#eaf4fc;color:#15517c;font-weight:750;cursor:pointer}
+.clases-alumno-ux .unidades27-estudiante>button.accion27{min-height:76px;align-items:center;padding:18px 22px;border:1px solid #cadfed;border-radius:17px;background:linear-gradient(115deg,#f6fbff,#e8f3ff);color:#17517c;font-size:clamp(17px,2.4vw,20px);box-shadow:0 7px 17px #18518312;transition:transform .18s,box-shadow .18s}
+.clases-alumno-ux .unidades27-estudiante>button.accion27:hover{transform:translateY(-2px);box-shadow:0 12px 22px #18518324}
+.clases-alumno-ux .vista27-titulo{padding:0 2px;margin:15px 0 0!important}
+.clases-alumno-ux .galeria-materiales{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:18px;margin:0;padding:0;list-style:none}
+.clases-alumno-ux .galeria-materiales>li{min-width:0;padding:9px;border:1px solid #d8e6f1;border-radius:16px;background:#fff;box-shadow:0 6px 17px #16487712}
+.clases-alumno-ux .galeria-materiales .mosaico-foto{width:100%;border-radius:11px;overflow:hidden}
+.clases-alumno-ux .galeria-materiales .pie-material{display:block;padding:9px 3px 3px;text-align:center;font-weight:700;color:#205174;font-size:14px}
+.clases-alumno-ux .galeria-materiales .material-documento{grid-column:1/-1}
+.clases-alumno-ux .lista-tareas{list-style:none;margin:0;padding:0;display:grid;gap:15px}
+.clases-alumno-ux .lista-tareas>.tarea-fila{min-width:0;border:1px solid #dae5ed;border-left:5px solid #e5a833;border-radius:17px;background:#fff;box-shadow:0 8px 22px #153f6812;overflow:hidden}
+.clases-alumno-ux .lista-tareas>.tarea-fila:not(.pendiente27){border-left-color:#31aa80}
+.clases-alumno-ux .lista-tareas .tarea-tarjeta,.clases-alumno-ux .lista-tareas .tarea-compacta-detalle{border:0;background:transparent;margin:0}
+.clases-alumno-ux .lista-tareas summary{padding:17px 19px!important;background:#fffdf6;cursor:pointer;min-height:68px}
+.clases-alumno-ux .lista-tareas summary strong{font-size:clamp(16px,2vw,19px);line-height:1.3;color:#173b59}
+.clases-alumno-ux .lista-tareas summary .estado{border-radius:999px;padding:6px 10px;font-weight:750}
+.clases-alumno-ux .lista-tareas summary small{margin-top:4px;font-size:13px}
+.clases-alumno-ux .lista-tareas details[open]>summary{border-bottom:1px solid #e4edf3}
+.clases-alumno-ux .lista-tareas .tarea-contenido{padding:16px!important}
+.clases-alumno-ux .lista-tareas .tarea-tarjeta>.duelo-accion,.clases-alumno-ux .lista-tareas .duelo-tarjeta>p{margin:10px 18px}
+.clases-alumno-ux .duelo-accion .boton{min-height:52px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:750}
+.clases-alumno-ux .formulario-entrega{padding:20px!important;border-radius:16px;background:#f5f9ff;border:1px solid #d7e5f3}
+.clases-alumno-ux .formulario-entrega .selector-archivos{border:2px dashed #84afd8;border-radius:14px;background:#fff;padding:19px;min-height:100px}
+.clases-alumno-ux .formulario-entrega .selector-archivos:hover{background:#eff7ff;border-color:#307fc0}
+.clases-alumno-ux .formulario-entrega .selector-texto strong{font-size:16px}
+.clases-alumno-ux .formulario-entrega .selector-texto small,.clases-alumno-ux .formulario-entrega .bloque-ayuda{font-size:13px;line-height:1.5;color:#536c81}
+.clases-alumno-ux :is(button,a,select,summary,.selector-archivos):focus-visible{outline:3px solid #1584bd;outline-offset:3px}
+@media(max-width:640px){
+ body[data-rol="estudiante"] .clases-alumno-ux{padding:12px!important}
+ .clases-alumno-ux .clases-barra{align-items:stretch}
+ .clases-alumno-ux .resumen-progreso{padding:12px}
+ .clases-alumno-ux .progreso-cifras{gap:5px}
+ .clases-alumno-ux .progreso-cifras span{min-height:65px;font-size:11px;padding:6px 2px}
+ .clases-alumno-ux .progreso-cifras strong{font-size:23px}
+ .clases-alumno-ux .unidades27-estudiante>.unidad27{min-height:125px;padding:17px}
+ .clases-alumno-ux .unidades27-estudiante>button.accion27{min-height:64px;padding:14px}
+ .clases-alumno-ux .galeria-materiales{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .clases-alumno-ux .galeria-materiales>li{padding:5px}
+ .clases-alumno-ux .lista-tareas summary{padding:14px!important}
+ .clases-alumno-ux .lista-tareas .tarea-contenido{padding:9px!important}
+ .clases-alumno-ux .formulario-entrega{padding:12px!important}
+}
+@media(max-width:370px){.clases-alumno-ux .galeria-materiales{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.clases-alumno-ux .unidades27-estudiante>button{transition:none!important}}
