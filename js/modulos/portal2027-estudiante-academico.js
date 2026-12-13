@@ -59,16 +59,24 @@
   }
 
   function sinNumero(titulo) { return String(titulo || '').replace(/^tarea\s*\d+\s*[-·:.]\s*/i, ''); }
+  function claveTarea(titulo) { return sinNumero(titulo).replace(/\s*·\s*Nota final del circuito$/i, '').trim().toLocaleLowerCase('es'); }
 
   // Número de cada tarea con la misma regla que «Mis clases» y el panel del profesor:
   // se numeran dentro de su clase (lectura primero, orden arrastrado y creación) y un circuito cuenta como una sola.
   function numerarTareas(unidades) {
     var C = P.clases, mapa = {};
-    if (!C || !C.unidades || !C.ordenUnidad) { return mapa; }
+    if (!C || !C.ordenUnidad) { return mapa; }
     ((unidades && unidades.materias) || []).forEach(function (m) {
-      mapa[m.asignacion_id] = C.unidades(m.plan || []).map(function (u) {
+      var grupos = {};
+      (m.tareas || []).forEach(function (t) {
+        var semana = Number(t.clase_numero || ((m.plan || []).find(function (c) { return c.id === t.clase_id; }) || {}).numero);
+        if (!semana) { return; }
+        var inicio = C.inicioUnidad ? C.inicioUnidad(semana) : semana;
+        (grupos[inicio] || (grupos[inicio] = [])).push(t);
+      });
+      mapa[m.asignacion_id] = Object.keys(grupos).map(function (inicio) {
         var circuitos = {}, lista = [];
-        (m.tareas || []).filter(function (t) { return u.ids.indexOf(t.clase_id) !== -1; }).forEach(function (t) {
+        grupos[inicio].forEach(function (t) {
           var c = /^DUELO2027:/.test(t.instrucciones || '') && /^(.*) · (\d+)\. .+$/.exec(t.titulo || '');
           if (!c) { lista.push({ titulo: t.titulo, tarea: t }); return; }
           var k = JSON.stringify([t.clase_id, t.ambito || 'salon', c[1]]), n = Number(c[2]);
@@ -76,7 +84,7 @@
           else if (n < circuitos[k].etapa) { circuitos[k].tarea = t; circuitos[k].etapa = n; }
         });
         lista.sort(function (a, b) { return C.ordenUnidad(a.tarea, b.tarea); });
-        return { numero: u.numero, titulos: lista.map(function (x) { return x.titulo; }) };
+        return { numero: Number(inicio), titulos: lista.map(function (x) { return claveTarea(x.titulo); }) };
       });
     });
     return mapa;
@@ -86,7 +94,7 @@
     var C = P.clases, inicio = C && C.inicioUnidad ? C.inicioUnidad(Number(semana)) : Number(semana);
     var orden = (unidades || []).slice().sort(function (a, b) { return Number(b.numero === inicio) - Number(a.numero === inicio); });
     for (var i = 0; i < orden.length; i++) {
-      var n = orden[i].titulos.indexOf(titulo);
+      var n = orden[i].titulos.indexOf(claveTarea(titulo));
       if (n !== -1) { return n + 1; }
     }
     return null;
@@ -309,7 +317,14 @@
           var ru = await db.rpc('portal2027_mis_unidades', { p_trimestre: sel.value });
           if (ru.error) { throw ru.error; }
           numeros = numerarTareas(ru.data);
-        } catch (e3) { console.warn('Numeración de tareas no disponible', e3); }
+        } catch (e3) {
+          console.warn('Orden de unidades no disponible; consultando tareas publicadas', e3);
+          try {
+            var respaldo = await db.rpc('portal2027_mis_clases', { p_trimestre: sel.value });
+            if (respaldo.error) { throw respaldo.error; }
+            numeros = numerarTareas(respaldo.data);
+          } catch (e4) { console.warn('Numeración de tareas no disponible', e4); }
+        }
         if (mio !== turno) { return; }
         var firma = JSON.stringify([r[0].data, r[1].data, rubricas, numeros]);
         if (quieto && firma === ultimaFirma) { return; }
