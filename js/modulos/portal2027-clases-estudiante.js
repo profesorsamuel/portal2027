@@ -915,7 +915,8 @@
       var hijos = [
 
         el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null]),
-        textoDesplegable('📝 Ver instrucciones', t.instrucciones, 'tarea-instrucciones', true),
+        textoDesplegable('📝 Ver instrucciones', C.separarPromptGuia(t.instrucciones).instrucciones, 'tarea-instrucciones', true),
+        bloquePromptGuia(t),
         bloqueEvaluacion(t)
       ];
       var anexos = Array.isArray(t.adjuntos) ? t.adjuntos : [];
@@ -925,6 +926,19 @@
       if (en && !en.soloNota) { hijos.push(vistaEntrega(en, t)); }
       if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId)); }
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
+    }
+
+    function bloquePromptGuia(t) {
+      var prompt = C.separarPromptGuia(t.instrucciones).prompt;
+      if (!prompt) return null;
+      var estado = el('small', { role: 'status', 'aria-live': 'polite' });
+      var copiar = el('button', { type: 'button', clase: 'boton boton-secundario', texto: '📋 Copiar prompt para la IA' });
+      copiar.addEventListener('click', async function () {
+        try { await navigator.clipboard.writeText(prompt); estado.textContent = 'Copiado. Pégalo en la IA que vas a usar.'; }
+        catch (e) { estado.textContent = 'No se pudo copiar automáticamente. Selecciona el texto y cópialo.'; }
+      });
+      return el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: '🤖 Prompt guía para trabajar con IA' }),
+        el('p', { clase: 'tarea-texto', style: 'white-space:pre-wrap', texto: prompt }), copiar, estado]);
     }
 
     // Una práctica libre no equivale a una evaluación registrada.

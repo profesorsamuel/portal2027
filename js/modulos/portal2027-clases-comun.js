@@ -461,6 +461,14 @@
     return (n>=2 && n<=10?'Semanas '+n+' y '+(n+1):'Semana '+n)+' · '+fmt(c.inicio)+' – '+fmt(c.fin);
   };
   C.lectura=t=>/^LECTURA:\d+\n/.test(t.instrucciones||'');
+  C.separarPromptGuia = function(valor) {
+    var texto = String(valor || ''), marca = '\n\n[PROMPT GUIA]\n', indice = texto.lastIndexOf(marca);
+    return indice < 0 ? {instrucciones:texto,prompt:''} :
+      {instrucciones:texto.slice(0,indice),prompt:texto.slice(indice+marca.length)};
+  };
+  C.unirPromptGuia = function(instrucciones,prompt) {
+    return String(instrucciones || '').trim() + (String(prompt || '').trim() ? '\n\n[PROMPT GUIA]\n' + String(prompt).trim() : '');
+  };
   C.ordenUnidad=(a,b)=>Number(C.lectura(b))-Number(C.lectura(a)) ||
     (a.orden_presentacion??Infinity)-(b.orden_presentacion??Infinity) ||
     String(a.creado_en||'').localeCompare(b.creado_en||'') || a.titulo.localeCompare(b.titulo,'es',{numeric:true}) || a.id.localeCompare(b.id);

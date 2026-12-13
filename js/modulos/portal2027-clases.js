@@ -1029,7 +1029,9 @@
     var pendientes = [];
     var b = (!t && S.borrador && (S.nuevaTarea === 'salon' || S.nuevaTarea === 'casa')) ? S.borrador : null;   // plantilla de tarea (etapa 4)
     var titulo = el('input', { type: 'text', maxlength: '120', required: true, value: t ? t.titulo : (b ? b.titulo : '') });
-    var instr = el('textarea', { rows: '3', maxlength: '4000', value: t ? t.instrucciones : (b ? b.instrucciones : '') });
+    var partesGuia = C.separarPromptGuia(t ? t.instrucciones : (b ? b.instrucciones : ''));
+    var instr = el('textarea', { rows: '3', maxlength: '4000', value: partesGuia.instrucciones });
+    var promptGuia = el('textarea', { rows: '7', maxlength: '3900', placeholder: 'Escribe aquí el texto exacto que el estudiante copiará para usar en la IA.', value: partesGuia.prompt });
     var lectura = t ? /^LECTURA:\d+\n/.test(t.instrucciones || '') : S.nuevaTarea === 'lectura';
     // Práctica con chatbot: tarea en casa evaluada sola (PRACTICA:<meta>\n<indicaciones>), con el PDF de la clase.
     var practica = t ? /^PRACTICA:\d+\n/.test(t.instrucciones || '') : S.nuevaTarea === 'practica';
@@ -1116,7 +1118,7 @@
     const periodo=S.plan.find(c=>c.id===S.claseId)?.numero;
     if(!t && [12,13].includes(periodo))controlNota=el('strong',{texto:C.nombreUnidad(periodo)});
     if(t&&!t.evaluacion_id&&t.clase_id)vinculo.value='__crear_apreciacion__';
-    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
+    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), !auto ? campo('Prompts guía para la IA (opcional)', promptGuia) : null, contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'Se conserva el vínculo con la libreta de esta tarea automática, compartida o revisada.' })); }
     var oculta=el('input',{type:'checkbox'});
@@ -1144,7 +1146,8 @@
       var rubricaFinal = rubricaLeida ? rubricaLeida.niveles : [];
       var rubricaCambio = !!rub && rub.cambio(rubricaFinal);
       var falloRubrica = null;
-      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : instr.value;
+      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : C.unirPromptGuia(instr.value,promptGuia.value);
+      if (contenido.length > 4000) { aviso('Las instrucciones y el prompt guía juntos no pueden superar 4000 caracteres. Reduzca el texto.', 'error'); return; }
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
       // desglose de esa semana y la libreta muestra una sola nota semanal (el promedio de sus actividades).
@@ -1447,7 +1450,8 @@
     var hijos = [
       el('div', { clase: 'tarea-titulo-fila' }, [el('span', { clase: 'tarea-numero-prof', texto: (numero ? 'Tarea ' + numero : 'En papelera') }), el('strong', { clase: 'tarea-titulo-prof', texto: t.titulo })]),
       el('div', { clase: 'tarea-chips' }, chips),
-      t.instrucciones ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver instrucciones' }), el('p', { clase: 'tarea-texto', texto: t.instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '') })]) : null,
+      t.instrucciones ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver instrucciones' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '') })]) : null,
+      C.separarPromptGuia(t.instrucciones).prompt ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Prompts guía para la IA' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).prompt })]) : null,
       tieneRubrica(t) ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver rúbrica' }), tablaRubrica(t.rubrica)]) : null,
       /^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '') && !nAdj ? null : resumenAdjuntosProfesor(t),
       progresoEntregas(t),
