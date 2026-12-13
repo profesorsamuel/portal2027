@@ -160,10 +160,33 @@
     return h >= ev.semana_inicio && h <= ev.semana_fin;
   }
 
+  function pedirActividad(tipo) {
+    return new Promise(function (resolver) {
+      var dialogo = window.document.createElement('dialog'); dialogo.className = 'desglose-dialogo-actividad';
+      var formulario = window.document.createElement('form'); formulario.method = 'dialog';
+      var titulo = window.document.createElement('h3'); titulo.textContent = 'Nueva actividad · ' + tipo;
+      var fechaLabel = window.document.createElement('label'); fechaLabel.textContent = 'Fecha de la actividad';
+      var fecha = window.document.createElement('input'); fecha.type = 'date'; fecha.required = true;
+      var hoy = P.fechaAcademica(); fecha.value = hoy.getFullYear() + '-' + String(hoy.getMonth()+1).padStart(2,'0') + '-' + String(hoy.getDate()).padStart(2,'0');
+      fechaLabel.appendChild(fecha);
+      var descripcionLabel = window.document.createElement('label'); descripcionLabel.textContent = '¿Qué se hizo en esta actividad?';
+      var descripcion = window.document.createElement('textarea'); descripcion.required = true; descripcion.maxLength = 105; descripcion.rows = 3;
+      descripcion.placeholder = 'Ejemplo: resolvimos ejercicios sobre la célula'; descripcionLabel.appendChild(descripcion);
+      var acciones = window.document.createElement('div'); acciones.className = 'desglose-dialogo-botones';
+      var cancelar = window.document.createElement('button'); cancelar.type = 'button'; cancelar.textContent = 'Cancelar'; cancelar.onclick = function () { dialogo.close(); };
+      var aceptar = window.document.createElement('button'); aceptar.type = 'submit'; aceptar.textContent = 'Agregar actividad';
+      acciones.append(cancelar, aceptar); formulario.append(titulo, fechaLabel, descripcionLabel, acciones); dialogo.appendChild(formulario);
+      dialogo.addEventListener('close', function () { var resultado = dialogo.returnValue === 'guardar' ? fecha.value + ' · ' + descripcion.value.trim() : null; dialogo.remove(); resolver(resultado); });
+      formulario.addEventListener('submit', function (e) { if (!descripcion.value.trim()) { e.preventDefault(); descripcion.focus(); return; } dialogo.close('guardar'); });
+      window.document.body.appendChild(dialogo); dialogo.showModal();
+    });
+  }
+
   async function abrirDesglose(ev) {
     var ventana = document.createElement('dialog');
     ventana.className = 'portal2027-desglose';
     var bloqueado = S.cerrado || ev.bloqueada;
+    var ocultas = new Set();
 
     var encabezado = document.createElement('header'); encabezado.className = 'desglose-encabezado';
     var bloqueTitulo = document.createElement('div'); bloqueTitulo.className = 'desglose-titulos';
@@ -306,7 +329,7 @@
           return conDialogo('registro-nuevo|' + ev.id, async function () {
             var tipo = await P.pedirTexto('Agregar registro semanal', 'Tipo de registro (ejemplo: Tarea, Laboratorio):', 'Tarea');
             if (tipo === null || tipo.trim() === '') { return; }
-            var descripcion = await P.pedirTexto('Descripción del registro', 'Descripción del registro (puede dejarla vacía):', '');
+            var descripcion = await pedirActividad(tipo.trim());
             if (descripcion === null) { return; }
             tipo = tipo.trim();
             if (tipo.length > 40 || descripcion.length > 120) { P.aviso('Texto demasiado largo (tipo: máx. 40; descripción: máx. 120).', 'error'); return; }
@@ -324,7 +347,7 @@
         ['Participación en clase', 'Pregunta', 'Tarea en salón', 'Tarea en casa'].forEach(function(tipo) {
           var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'desglose-agregar-btn'; btn.textContent = '+ ' + tipo; btn.disabled = bloqueado;
           btn.onclick = async function () {
-            var descripcion = await P.pedirTexto(tipo, 'Fecha y descripción de la actividad:', P.fechaAcademica().toLocaleDateString('en-CA'));
+            var descripcion = await pedirActividad(tipo);
             if (descripcion === null || descripcion.length > 120) return;
             btn.disabled = true;
             try {
@@ -374,11 +397,23 @@
           return;
         }
 
+        var selector = document.createElement('details'); selector.className = 'desglose-selector';
+        var summary = document.createElement('summary'); summary.textContent = '☑ Mostrar u ocultar columnas'; selector.appendChild(summary);
+        var opciones = document.createElement('div'); opciones.className = 'desglose-selector-opciones';
+        grupos.forEach(function (g) {
+          var label = document.createElement('label'), check = document.createElement('input'); check.type = 'checkbox';
+          check.checked = !ocultas.has(g.grupo);
+          check.onchange = function () { if (check.checked) ocultas.delete(g.grupo); else ocultas.add(g.grupo); pintar(); };
+          var nombre = g.etiqueta ? g.etiqueta + ' · ' + g.subtitulo : g.tipo + (g.descripcion ? ' · ' + g.descripcion : '');
+          var texto = document.createElement('span'); texto.textContent = nombre; label.append(check, texto); opciones.appendChild(label);
+        });
+        selector.appendChild(opciones); contenido.appendChild(selector);
+        var visibles = grupos.filter(function (g) { return !ocultas.has(g.grupo); });
         var tabla = document.createElement('table'); tabla.className = 'tabla-desglose';
         var thead = document.createElement('thead'), fila = document.createElement('tr');
         var thEst = document.createElement('th'); thEst.textContent = 'Estudiante'; thEst.className = 'col-est'; fila.appendChild(thEst);
         var numeroVisible = 0;
-        grupos.forEach(function (g) {
+        visibles.forEach(function (g) {
           if (g.etiqueta) g.etiqueta = 'Tarea ' + (++numeroVisible);
           var th = document.createElement('th'); th.className = 'col-registro';
           var nombreCol = g.etiqueta ? g.etiqueta + ' · ' + g.subtitulo : g.tipo + (g.descripcion ? ' · ' + g.descripcion : '');
@@ -439,7 +474,7 @@
         S.mats.forEach(function (mat, i) {
           var tr = document.createElement('tr'), nom = document.createElement('th');
           nom.textContent = nombreEst(mat.estudiante); nom.className = 'col-est'; tr.appendChild(nom);
-          grupos.forEach(function (g, j) { tr.appendChild(celdaRegistro(g, mat, i, j)); });
+          visibles.forEach(function (g, j) { tr.appendChild(celdaRegistro(g, mat, i, j)); });
           var tdProm = document.createElement('td'); tdProm.className = 'col-prom-sem';
           tdProm.textContent = textoPromedio(mat.id); celdasPromedio[mat.id] = tdProm; tr.appendChild(tdProm);
           body.appendChild(tr);
