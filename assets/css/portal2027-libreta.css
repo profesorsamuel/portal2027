@@ -308,3 +308,13 @@
 .desglose-dialogo-botones button{min-height:44px;padding:9px 14px;border:1px solid #b5cad8;border-radius:9px;background:#fff;color:#173b53;font-weight:700;cursor:pointer}
 .desglose-dialogo-botones button[type=submit]{background:#176487;border-color:#176487;color:#fff}
 @media(max-width:700px){.portal2027-desglose .desglose-encabezado{max-height:48dvh}.portal2027-desglose .desglose-info{font-size:13px}.portal2027-desglose .desglose-cuerpo{padding:10px}.portal2027-desglose .tabla-desglose th.col-registro{width:155px;min-width:155px;max-width:155px}.portal2027-desglose .desglose-selector-opciones{display:grid;grid-template-columns:1fr}.portal2027-desglose .desglose-selector-opciones label{max-width:none}.portal2027-desglose .desglose-cerrar{width:100%}}
+
+/* Selector compacto y casilla en cada columna */
+.portal2027-desglose .desglose-selector{display:inline-block;max-width:min(100%,680px);position:relative;margin:0 0 12px;vertical-align:top}
+.portal2027-desglose .desglose-selector summary{padding:9px 14px;min-height:42px;white-space:nowrap;font-size:14px}
+.portal2027-desglose .desglose-selector-opciones{display:grid;grid-template-columns:1fr;gap:5px;max-height:min(55vh,420px);overflow:auto;padding:8px 12px 12px;min-width:min(80vw,340px)}
+.portal2027-desglose .desglose-selector-opciones label{max-width:none;padding:7px 9px;overflow-wrap:anywhere}
+.portal2027-desglose .desglose-aplicar-vista{background:#176487;color:#fff;border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer;min-height:44px}
+.portal2027-desglose .desglose-ocultar-columna{display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;color:#174c69;font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;margin:0 0 5px}
+.portal2027-desglose .desglose-ocultar-columna input{width:18px;height:18px;accent-color:#176487;cursor:pointer}
+@media(max-width:700px){.portal2027-desglose .desglose-selector{max-width:100%}.portal2027-desglose .desglose-selector-opciones{min-width:0;width:min(82vw,340px);box-sizing:border-box}.portal2027-desglose .desglose-ocultar-columna{min-height:30px}}
