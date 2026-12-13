@@ -105,3 +105,20 @@ body.teacher-editor{max-width:1500px}.teacher-editor #app{max-width:none}.teache
 .finish-screen>a{background:#243b60;border:1px solid #7893bd;color:#fff}
 .finish-screen>a:hover{background:#365478}
 @media(max-width:560px){.finish-summary{gap:9px}.finish-stat{min-height:135px;padding:12px 5px}.finish-label{font-size:.59rem}.finish-value{font-size:clamp(29px,8vw,42px)}.finish-screen .finish-retry,.finish-screen>a{display:flex;width:100%;margin:12px 0 0}}
+
+/* Inicio del circuito de práctica */
+.practice-setup{max-width:690px;margin:18px auto 48px}
+.setup-card{position:relative;overflow:hidden;text-align:center;padding:clamp(24px,5vw,48px);border:1px solid #5977a8;border-radius:28px;background:radial-gradient(circle at 50% 0%,#304978 0%,#1b2e4d 48%,#142037 100%);box-shadow:0 22px 65px #050b19a8,inset 0 1px #ffffff24}
+.setup-card:before{content:'';position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#facc15)}
+.setup-icon{font-size:clamp(50px,9vw,76px);line-height:1;margin:4px 0 14px}
+.setup-eyebrow{margin:0 0 8px;color:#aedbff;font-size:.72rem;font-weight:800;letter-spacing:.14em}
+.setup-card h3{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0 0 12px;color:#fff}
+.setup-intro{max-width:470px;margin:0 auto 24px;color:#d9e8fa;font-size:.95rem}
+.setup-choice{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:470px;margin:0 auto;padding:16px 20px;border:1px solid #6683b1;border-radius:18px;background:#101e36b8;text-align:left}
+.setup-choice label{font-weight:750;margin:0}
+.setup-choice select{width:100px;min-height:52px;margin:0;color:#fff;background:#273c5f;border:1px solid #8ba7d4;border-radius:12px;text-align:center;font-weight:800;font-size:1.15rem}
+.setup-note{max-width:470px;margin:18px auto 24px;color:#bdebd9;font-size:.83rem}
+.setup-card .setup-start{display:block;width:100%;max-width:470px;margin:0 auto;background:#45d6ad;color:#092a32;border:1px solid #9df7da;border-radius:14px;min-height:62px;font-weight:800;font-size:1.05rem;box-shadow:0 8px 25px #25bfa750}
+.setup-card .setup-start:hover{background:#80efd1;color:#092a32}
+.setup-back{display:inline-block;margin-top:22px;color:#c5ddff;font-size:.85rem;font-weight:650;text-underline-offset:4px}
+@media(max-width:560px){.setup-choice{align-items:stretch;flex-direction:column;padding:14px;text-align:center}.setup-choice select{width:100%}.setup-card .setup-start{font-size:.95rem}}
