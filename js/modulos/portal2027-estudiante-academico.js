@@ -145,8 +145,9 @@
         var infoBloque = M.bloqueSemana(e.semana);
         var nombreApre = infoBloque && infoBloque.apreciacion && Number(e.semana) === infoBloque.inicio ? 'Apreciación '+infoBloque.apreciacion+' · '+infoBloque.titulo+' · '+infoBloque.periodo : (e.semana != null ? 'Apreciación · Semana '+e.semana : (e.tipo || M.ETIQUETAS.apreciacion));
         var idDetalle = 'apre-'+String(e.id).replace(/[^a-zA-Z0-9_-]/g,'');
-        var filaDetalle = el('tr', { clase:'fila-apre-detalle', id:idDetalle, hidden:true }, [el('td',{colspan:3},[detalle])]);
-        var abrirApre = el('button', { type:'button', clase:'apre-abrir', 'aria-expanded':'false', 'aria-controls':idDetalle, texto:nombreApre });
+        // Si ya hay alguna actividad calificada, el detalle se muestra abierto para que el estudiante vea sus notas.
+        var filaDetalle = el('tr', { clase:'fila-apre-detalle', id:idDetalle, hidden:revisadas === 0 }, [el('td',{colspan:3},[detalle])]);
+        var abrirApre = el('button', { type:'button', clase:'apre-abrir', 'aria-expanded':String(revisadas > 0), 'aria-controls':idDetalle, texto:nombreApre });
         abrirApre.addEventListener('click', function () {
           filaDetalle.hidden = !filaDetalle.hidden;
           abrirApre.setAttribute('aria-expanded', String(!filaDetalle.hidden));
