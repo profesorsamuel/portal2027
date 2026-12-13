@@ -69,3 +69,29 @@ body[data-rol="estudiante"] .menu-estudiante .indicador-tarea.entregada{backgrou
   .agenda-estudiante-nueva .con-pago-card .con-extra-nav :is(a,button){flex:1 1 100%}
  }
 }
+/* Tarjetas de tareas en dos columnas; la actividad abierta ocupa toda la fila. */
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula>.tarea-fila {
+ min-width:0;margin:0;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula>.tarea-fila:has(details[open]) {
+ grid-column:1/-1;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summary {
+ min-height:76px;padding:12px!important;overflow-wrap:anywhere;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summary strong {
+ font-size:clamp(14px,1.6vw,17px);line-height:1.3;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summary small {
+ display:block;font-size:12px;line-height:1.3;
+}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summary .estado {
+ font-size:11px;padding:4px 7px;
+}
+@media(max-width:380px){
+ body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula{gap:7px}
+ body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summary{padding:9px!important}
+}
