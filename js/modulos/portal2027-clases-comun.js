@@ -461,6 +461,7 @@
     return (n>=2 && n<=10?'Semanas '+n+' y '+(n+1):'Semana '+n)+' · '+fmt(c.inicio)+' – '+fmt(c.fin);
   };
   C.lectura=t=>/^LECTURA:\d+\n/.test(t.instrucciones||'');
+  C.esBono=t=>/(?:^|\n)\[BONO2027\](?=\n|$)/.test(t?.instrucciones||'');
   C.PROMPT_JUEGO_IA = `Actúa como diseñador de videojuegos educativos y desarrollador web. Crea un juego interactivo para aprender y repasar exclusivamente el contenido del PDF que adjunto.
 
 Mi temática favorita: [fútbol / carros / muñecas / anime / pesca / música urbana / otra].
@@ -487,8 +488,9 @@ PDF adjunto: [adjunta aquí el PDF].`;
   };
   C.separarPromptGuia = function(valor) {
     var texto = String(valor || ''), marca = '\n\n[PROMPT GUIA]\n', indice = texto.lastIndexOf(marca);
-    return indice < 0 ? {instrucciones:texto,prompt:''} :
-      {instrucciones:texto.slice(0,indice),prompt:C.promptGuiaActual(texto.slice(indice+marca.length))};
+    var limpiar=s=>s.replace(/(?:^|\n\n)\[BONO2027\](?=\n|$)/,'');
+    return indice < 0 ? {instrucciones:limpiar(texto),prompt:''} :
+      {instrucciones:limpiar(texto.slice(0,indice)),prompt:C.promptGuiaActual(texto.slice(indice+marca.length))};
   };
   C.unirPromptGuia = function(instrucciones,prompt) {
     return String(instrucciones || '').trim() + (String(prompt || '').trim() ? '\n\n[PROMPT GUIA]\n' + String(prompt).trim() : '');

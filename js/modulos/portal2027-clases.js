@@ -1120,6 +1120,9 @@
     if(t&&!t.evaluacion_id&&t.clase_id)vinculo.value='__crear_apreciacion__';
     var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), !auto ? campo('Prompts guía para la IA (opcional)', promptGuia) : null, contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
+    var bono=el('input',{type:'checkbox'});
+    bono.checked=!!(t&&C.esBono(t));
+    if(!auto)hijos.push(el('label',{clase:'etiqueta-check'},[bono,'⭐ Tarea de bono (opcional): no cuenta como pendiente obligatorio.']));
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'Se conserva el vínculo con la libreta de esta tarea automática, compartida o revisada.' })); }
     var oculta=el('input',{type:'checkbox'});
     oculta.checked=t ? !t.publicada : false;
@@ -1146,7 +1149,7 @@
       var rubricaFinal = rubricaLeida ? rubricaLeida.niveles : [];
       var rubricaCambio = !!rub && rub.cambio(rubricaFinal);
       var falloRubrica = null;
-      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : C.unirPromptGuia(instr.value,promptGuia.value);
+      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : C.unirPromptGuia(instr.value.trim()+(bono.checked?'\n\n[BONO2027]':''),promptGuia.value);
       if (contenido.length > 4000) { aviso('Las instrucciones y el prompt guía juntos no pueden superar 4000 caracteres. Reduzca el texto.', 'error'); return; }
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
@@ -1413,6 +1416,7 @@
       }),
       t.fecha_limite ? chip('📅 Plazo: ' + C.fechaHora(t.fecha_limite), 'azul') : chip('Sin plazo', 'gris'),
       t.tarea_compartida ? chip('Compartida con otros salones','verde') : null,
+      C.esBono(t) ? chip('⭐ Bono · opcional','ambar') : null,
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
       nAdj ? chip('📎 ' + nAdj + (nAdj === 1 ? ' adjunto' : ' adjuntos'), 'gris') : null,
       tieneRubrica(t) ? chip('📋 Con rúbrica', 'verde') : null,
@@ -2110,9 +2114,10 @@
               selector = el('label', {style:'display:flex;align-items:center;gap:8px;cursor:pointer;'}, [c, 'Seleccionar juego']);
             }
             const fila=tarjetaTarea(t,numeros[t.id],selector);
-            const detalle=el('details',{clase:'editor27'},[el('summary',{texto:'Tarea '+(numeros[t.id]||'—')+' · '+t.titulo+' · '+S.entregas.filter(e=>e.tarea_id===t.id).length+' entregas'})]);
+            const detalle=el('details',{clase:'editor27'},[el('summary',{texto:(C.esBono(t)?'⭐ BONO · ':'')+'Tarea '+(numeros[t.id]||'—')+' · '+t.titulo+' · '+S.entregas.filter(e=>e.tarea_id===t.id).length+' entregas'})]);
             detalle.open=[S.editando,S.abierta,S.calificando,S.panelTarea?.id].includes(t.id);
             detalle.append(...Array.from(fila.childNodes));fila.append(detalle);
+            if(C.esBono(t))fila.classList.add('tarea-bono27');
             return ordenarFila(fila,t,activas,'tarea');
           })));
           actualizarSeleccion();

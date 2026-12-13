@@ -975,6 +975,7 @@
 
     function tarjetaTarea(t, matriculaId) {
       var estado=estadoTarea(t.entrega);
+      var esBono=C.esBono(t);
       if (/^FICHA2027:/.test(t.instrucciones || '') && t.notaFicha != null) estado={texto:'Calificada · '+Number(t.notaFicha).toFixed(1)+' / 5',clase:'estado-revisada'};
       if (/^DUELO2027:/.test(t.instrucciones || '')) {
         var soloPractica = !dueloEvaluado(t), revisada = t.entrega && t.entrega.estado === 'revisada';
@@ -993,13 +994,14 @@
       var detalle=el('details',{clase:'tarea-desplegable tarea-compacta-detalle'},[
         el('summary',null,[el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
       ]);
+      if(esBono)detalle.querySelector('summary').prepend(el('span',{clase:'bono-etiqueta27',texto:'⭐ BONO · OPCIONAL'}));
       var cuerpo=el('ul',{clase:'tarea-contenido'},[contenido]);
       detalle.appendChild(cuerpo);
-      return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase,'data-tarea':t.id},[detalle]);
+      return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase+(esBono?' tarea-bono27':''),'data-tarea':t.id},[detalle]);
     }
 
     function contarTareas(tareas) {
-      var obligatorias = tareas.filter(function(t) { return !/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || ''); });
+      var obligatorias = tareas.filter(function(t) { return !C.esBono(t) && !/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || ''); });
       var hechas = obligatorias.filter(function(t) { return !!t.entrega; }).length;
       return { pendientes: obligatorias.length - hechas, hechas: hechas, total: obligatorias.length };
     }
@@ -1087,7 +1089,7 @@
           if(/^LECTURA:|^PRACTICA:|^DUELO2027:/.test(t.instrucciones||'')){
             const nota=bloqueEvaluacion(t);if(nota)detalle.append(nota);
           }
-          if(!t.entrega)fila.classList.add('pendiente27');
+          if(!t.entrega && !C.esBono(t))fila.classList.add('pendiente27');
           lista.append(fila);
         }
       }
