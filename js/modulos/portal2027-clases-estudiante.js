@@ -1014,7 +1014,7 @@
       sec.classList.toggle('p27-navegando',!!actual);
       resumirPendientes({materias});
       resumen.hidden=!!actual;
-      const panel=el('div',{clase:'unidades27'});
+      const panel=el('div',{clase:'unidades27 unidades27-estudiante'});
       cont.append(panel);
       function cabecera(u){
         return [el('strong',{texto:C.nombreUnidad(u.c.numero)}),el('b',{texto:u.c.tema}),
@@ -1036,9 +1036,11 @@
         panel.append(boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('📝 Tareas ('+tareas.length+') ›',()=>ir(id+'/tareas'),'accion27'));
       }else if(seccion==='materiales'){
+        panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
         if(!archivos.length)panel.append(el('p',{texto:'Sin materiales publicados.'}));
         else panel.append(galeriaMateriales(archivos,c,aviso));
       }else{
+        panel.append(el('h3',{clase:'vista27-titulo',texto:'✅ Mis tareas y retos'}));
         if(!tareas.length)panel.append(el('p',{texto:'Sin tareas publicadas.'}));
         const lista=el('ul',{clase:'lista-tareas'});
         panel.append(lista);
