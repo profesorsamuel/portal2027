@@ -1,4 +1,5 @@
 /* Panel de información, notas y actividades del estudiante. */
+body[data-rol="estudiante"] .secciones[hidden]{display:none!important}
 @media screen {
  body[data-rol="estudiante"] :is(.ficha-estudiante-nueva,.notas-estudiante-nuevas,.agenda-estudiante-nueva){color:#173b58}
  body[data-rol="estudiante"] :is(.ficha-estudiante-nueva,.notas-estudiante-nuevas,.agenda-estudiante-nueva)>h2{font-size:clamp(23px,3vw,32px);line-height:1.2;margin:0 0 18px;color:#154773}
