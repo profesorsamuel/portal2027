@@ -2194,7 +2194,7 @@
       vistaEntrega(archivosEntrega(en), t, m),
       el('div', { clase: 'cabecera-acciones' }, archivosEntrega(en).map(function (a) {
         return boton('Abrir ' + a.nombre, async function () {
-          try { await C.abrir(C.BUCKET_ENTREGAS, a.ruta); }
+          try { if (/^https:\/\//i.test(a.ruta || '')) window.open(a.ruta, '_blank', 'noopener,noreferrer'); else await C.abrir(C.BUCKET_ENTREGAS, a.ruta); }
           catch (e) { console.error('Abrir adjunto del estudiante', e); aviso('No se pudo abrir el archivo. Inténtelo de nuevo.', 'error'); }
         });
       })),

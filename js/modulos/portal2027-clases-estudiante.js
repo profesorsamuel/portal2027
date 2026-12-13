@@ -320,6 +320,8 @@
       var en = t.entrega, items = [], preparando = false, bloqueada = false, comentarioEnviado = null;
       var archivo = el('input', { type: 'file', accept: C.ACEPTAR, multiple: true, clase: 'archivo-oculto' });
       var coment = el('input', { type: 'text', maxlength: '1000', placeholder: 'Ej.: me costó el ejercicio 3' });
+      var enlace = el('input', { type: 'url', inputmode: 'url', maxlength: '2048', placeholder: 'https://…', 'aria-label': 'Enlace de mi tarea' });
+      var enviarEnlace = el('button', { type: 'button', clase: 'boton boton-principal', texto: 'Entregar enlace' });
       var enviar = el('button', { clase: 'boton-entregar', type: 'submit', texto: 'Reintentar entrega', hidden: true });
       var lista = el('ul', { clase: 'fotos-previas', hidden: true });
       var progreso = el('progress', { max: '1', value: '0', hidden: true, 'aria-label': 'Archivos preparados para entregar' });
@@ -335,10 +337,27 @@
       var f = el('form', { clase: 'formulario-clases formulario-entrega' }, [
         el('h5', { clase: 'entrega-titulo-form', texto: en ? 'Cambiar mi entrega' : 'Entrega tu tarea' }),
         selector,
+        el('label', { clase: 'campo-comentario' }, ['O pega el enlace de tu trabajo (sin subir archivos)', enlace]), enviarEnlace,
         en ? el('p', { clase: 'bloque-ayuda', texto: 'Si entregas de nuevo, estos archivos reemplazan todo lo de tu entrega actual.' }) : null,
         el('p', { clase: 'bloque-ayuda ayuda-video', texto: '🎬 Graba en horizontal. Si el video supera 25 MB, intentaremos reducirlo en tu dispositivo antes de enviarlo. Puede tardar tanto como el video. Mantén la página abierta.' }),
         lista, el('label', { clase: 'campo-comentario' }, ['Comentario (opcional)', coment]), enviar, progreso, estadoEntrega
       ]);
+      enviarEnlace.addEventListener('click', async function () {
+        var url = enlace.value.trim();
+        if (!/^https:\/\/[^\s]+$/i.test(url)) { estadoEntrega.textContent = 'Pega un enlace válido que comience con https://'; return; }
+        if (entregaOcupada || preparando || items.length) { estadoEntrega.textContent = 'Para entregar solo un enlace, quita primero los archivos seleccionados.'; return; }
+        entregaOcupada = true; enviarEnlace.disabled = true; enlace.disabled = true;
+        estadoEntrega.textContent = 'Guardando el enlace…';
+        try {
+          var respuesta = await db.rpc('portal2027_entregar_tarea_enlace', { p_tarea: t.id, p_url: url, p_comentario: coment.value, p_version: en ? en.version : null });
+          if (respuesta.error) throw respuesta.error;
+          estadoEntrega.textContent = 'Enlace entregado.';
+          if (!await cargar()) aviso('Enlace guardado. Recarga la página para verlo.', 'info');
+          else aviso('Enlace entregado correctamente.', 'ok');
+        } catch (e) {
+          estadoEntrega.textContent = e.code === 'PGRST202' ? 'Falta instalar la actualización de enlaces en Supabase.' : 'No se pudo entregar el enlace: ' + C.textoError(e);
+        } finally { entregaOcupada = false; enviarEnlace.disabled = false; enlace.disabled = false; }
+      });
       function dibujarFotos() {
         lista.textContent = ''; lista.hidden = items.length === 0;
         items.forEach(function (it) {
@@ -475,7 +494,7 @@
     // «Tu entrega»: fotos en miniatura y un botón por archivo.
     function vistaEntrega(en, t) {
       function botonEliminar(a) {
-        if (!a.ruta || !en.id || en.estado !== 'entregada' || en.nota_profesor != null ||
+        if (!a.ruta || /^https:\/\//i.test(a.ruta) || !en.id || en.estado !== 'entregada' || en.nota_profesor != null ||
             (t.evaluacion && t.evaluacion.nota != null) || !Number.isInteger(en.version)) return null;
         const quitar = el('button', {
           type: 'button', clase: 'boton boton-secundario boton-chico mosaico-boton',
@@ -533,6 +552,7 @@
         return { id: a.ruta, titulo: a.nombre, archivo_ruta: a.ruta, archivo_nombre: a.nombre };
       });
       function abrirArchivo(a) {
+        if (/^https:\/\//i.test(a.ruta || '')) { window.open(a.ruta, '_blank', 'noopener,noreferrer'); return; }
         var foto = fotos.filter(function (x) { return x.archivo_ruta === a.ruta; })[0];
         if (foto && C.visorImagenes) { C.visorImagenes(fotos, foto, C.BUCKET_ENTREGAS); return; }
         return C.abrir(C.BUCKET_ENTREGAS, a.ruta).catch(function (e) {
