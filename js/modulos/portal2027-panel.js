@@ -302,6 +302,8 @@
     limpiar();
     contenido.appendChild(cabecera(info, nombreEstudiante));
     var zona = el('div', { clase: 'secciones' });
+    // Las secciones se cargan por separado: no mostrar la primera antes de crear el menú.
+    if (rol === 'estudiante') zona.hidden = true;
     contenido.appendChild(zona);
 
     try {
@@ -333,9 +335,11 @@
         await P.renderEstudianteAcademico(zona, info);
         await P.renderEstudianteClases(zona, info);
         menuEstudiante(zona);
+        zona.hidden = false;
       }
     } catch (e) {
       zona.appendChild(el('p', { clase: 'mensaje error', role: 'alert', texto: P.traducirError(e) }));
+      zona.hidden = false;
     }
   }
 
