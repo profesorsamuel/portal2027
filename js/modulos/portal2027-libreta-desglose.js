@@ -456,6 +456,7 @@
           btnCol.setAttribute('aria-label', 'Eliminar la columna ' + nombreCol);
           btnCol.disabled = bloqueado;
           btnCol.onclick = async function () {
+            if (g.etiqueta || infoTarea[g.grupo]) return;
             return conDialogo('borrar-columna|' + ev.id + '|' + g.grupo, async function () {
               var regs = Object.keys(g.porMat).map(function (k) { return g.porMat[k]; }).filter(Boolean);
               if (regs.length === 0) { P.aviso('Esta columna no tiene registros.', 'info'); return; }
@@ -492,7 +493,7 @@
               revisar.onclick = function(){ abrirEntrega(g, (sinRevisar[0] || recibidas[0]), !!sinRevisar.length); };
               th.appendChild(revisar);
             }
-            th.appendChild(btnCol);
+            // Las tareas vinculadas se eliminan únicamente desde Clases y tareas.
           } else { th.append(rotulo, btnCol); }
           fila.appendChild(th);
         });
