@@ -189,18 +189,30 @@
         var infoBloque = M.bloqueSemana(e.semana);
         var nombreApre = infoBloque && infoBloque.apreciacion && Number(e.semana) === infoBloque.inicio ? 'Apreciación '+infoBloque.apreciacion+' · '+infoBloque.titulo+' · '+infoBloque.periodo : (e.semana != null ? 'Apreciación · Semana '+e.semana : (e.tipo || M.ETIQUETAS.apreciacion));
         var idDetalle = 'apre-'+String(e.id).replace(/[^a-zA-Z0-9_-]/g,'');
-        // Si ya hay alguna actividad calificada, el detalle se muestra abierto para que el estudiante vea sus notas.
-        var filaDetalle = el('tr', { clase:'fila-apre-detalle', id:idDetalle, hidden:revisadas === 0 }, [el('td',{colspan:3},[detalle])]);
-        var abrirApre = el('button', { type:'button', clase:'apre-abrir', 'aria-expanded':String(revisadas > 0), 'aria-controls':idDetalle, texto:nombreApre });
-        abrirApre.addEventListener('click', function () {
-          filaDetalle.hidden = !filaDetalle.hidden;
-          abrirApre.setAttribute('aria-expanded', String(!filaDetalle.hidden));
-        });
-        filasApre.push(el('tr', { clase:'fila-apre-resumen' }, [
+        var filaDetalle = el('tr', { clase:'fila-apre-detalle', id:idDetalle, hidden:true }, [el('td',{colspan:3},[detalle])]);
+        var abrirApre = el('button', { type:'button', clase:'apre-abrir', 'aria-expanded':'false', 'aria-controls':idDetalle, texto:nombreApre });
+        var filaResumen = el('tr', { clase:'fila-apre-resumen' }, [
           el('td', null, [abrirApre]),
           el('td', { clase: 'nota-tema', texto: e.tema || '—' }),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
-        ]));
+        ]);
+        var volver = el('button', { type:'button', clase:'boton boton-secundario', texto:'← Regresar al índice de apreciaciones' });
+        detalle.insertBefore(volver, detalle.firstChild);
+        function mostrarIndice() {
+          filasApre.forEach(function (fila) {
+            fila.hidden = fila.classList.contains('fila-apre-detalle');
+            var boton = fila.querySelector('.apre-abrir');
+            if (boton) boton.setAttribute('aria-expanded', 'false');
+          });
+          abrirApre.focus();
+        }
+        abrirApre.addEventListener('click', function () {
+          filasApre.forEach(function (fila) { fila.hidden = fila !== filaResumen && fila !== filaDetalle; });
+          abrirApre.setAttribute('aria-expanded', 'true');
+          volver.focus();
+        });
+        volver.addEventListener('click', mostrarIndice);
+        filasApre.push(filaResumen);
         filasApre.push(filaDetalle);
       });
       // Ejercicio escrito: «Ejercicio 1», «Ejercicio 2»… en el orden que puso el profesor, con su tema.
@@ -314,13 +326,13 @@
         // Las tareas publicadas sirven para numerarlas igual que en «Mis clases»; sin ellas las notas se muestran sin número.
         var numeros = {};
         try {
-          var ru = await db.rpc('portal2027_mis_unidades', { p_trimestre: sel.value });
+          var ru = await db.rpc('portal2027_mi_orden_tareas', { p_trimestre: sel.value });
           if (ru.error) { throw ru.error; }
           numeros = numerarTareas(ru.data);
         } catch (e3) {
-          console.warn('Orden de unidades no disponible; consultando tareas publicadas', e3);
+          console.warn('Orden directo no disponible; consultando unidades publicadas', e3);
           try {
-            var respaldo = await db.rpc('portal2027_mis_clases', { p_trimestre: sel.value });
+            var respaldo = await db.rpc('portal2027_mis_unidades', { p_trimestre: sel.value });
             if (respaldo.error) { throw respaldo.error; }
             numeros = numerarTareas(respaldo.data);
           } catch (e4) { console.warn('Numeración de tareas no disponible', e4); }
@@ -330,14 +342,14 @@
         if (quieto && firma === ultimaFirma) { return; }
         ultimaFirma = firma;
         msg.hidden = true;
-        // Al refrescar se conservan abiertas o cerradas las apreciaciones como las dejó el estudiante.
-        var vistas = {};
-        if (quieto) { Array.from(zNotas.querySelectorAll('.fila-apre-detalle')).forEach(function (f) { vistas[f.id] = f.hidden; }); }
+        // Un refresco conserva la apreciación seleccionada, sin abrir las demás.
+        var abierta = quieto && zNotas.querySelector('.fila-apre-detalle:not([hidden])');
+        var abiertaId = abierta && abierta.id;
         dibujarNotas(zNotas, r[0].data, rubricas, numeros);
-        Object.keys(vistas).forEach(function (id) {
-          var f = zNotas.querySelector('#' + id), b = zNotas.querySelector('[aria-controls="' + id + '"]');
-          if (f && b) { f.hidden = vistas[id]; b.setAttribute('aria-expanded', String(!vistas[id])); }
-        });
+        if (abiertaId) {
+          var botonAbierto = zNotas.querySelector('[aria-controls="' + abiertaId + '"]');
+          if (botonAbierto) botonAbierto.click();
+        }
         dibujarAsistencia(zAsis, r[1].data, estados);
       } catch (e) {
         if (quieto || mio !== turno) { return; }
