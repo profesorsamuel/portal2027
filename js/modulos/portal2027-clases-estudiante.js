@@ -265,9 +265,10 @@
     var acciones = [];
     var esEnlace = x.tipo === 'enlace' || (!x.archivo_ruta && x.enlace);
     if (x.archivo_ruta) {
-      var b = boton('Abrir', async function () {
-        try { await C.abrir(C.BUCKET_MATERIALES, x.archivo_ruta); }
-        catch (e) { aviso('No se pudo abrir el archivo. ' + C.textoError(e), 'error'); }
+      var pdf = /\.pdf$/i.test(x.archivo_nombre || '');
+      var b = boton(pdf ? '⬇ Descargar PDF' : 'Abrir', async function () {
+        try { if (pdf) await C.descargar(C.BUCKET_MATERIALES,x.archivo_ruta,x.archivo_nombre); else await C.abrir(C.BUCKET_MATERIALES, x.archivo_ruta); }
+        catch (e) { aviso('No se pudo descargar o abrir el archivo. ' + C.textoError(e), 'error'); }
       }, 'boton-abrir');
       b.title = x.archivo_nombre || x.titulo || '';
       acciones.push(b); if(C.reproductorMaterial && /\.(mp3|mp4|webm|mov)$/i.test(x.archivo_nombre||""))acciones.push(C.reproductorMaterial(x));

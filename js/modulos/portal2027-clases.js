@@ -405,14 +405,14 @@
         else if(m.archivo_ruta)abrirMaterial(m);
         else if(C.urlSegura(m.enlace))window.open(C.urlSegura(m.enlace),'_blank','noopener,noreferrer');
         else ev.currentTarget.closest('li').querySelector('.rm-editar')?.click();};
-      return el('button',{type:'button',clase:'rm-portada',disabled:papelera,onclick:abrir,'aria-label':'Abrir '+nombre},[
+      return el('button',{type:'button',clase:'rm-portada',disabled:papelera,onclick:abrir,'aria-label':/\.pdf$/i.test(m.archivo_nombre||'')?'Descargar '+nombre:'Abrir '+nombre},[
         vista,el('span',{clase:'rm-texto'},[el('strong',{texto:nombre}),el('small',{texto:tipo+(m.archivo_nombre&&m.archivo_nombre!==nombre?' · '+m.archivo_nombre:'')})])]);
   }
   /* ---------- ayudas de materiales (fila y foto) ---------- */
   function esFoto(m) { return !!m.archivo_ruta && /\.(jpe?g|png)$/i.test(m.archivo_nombre || ''); }
   function fotosDeLaClase(m){return S.materiales.filter(x=>esFoto(x)&&x.clase_id===m.clase_id&&!x.eliminado_en).sort(C.ordenUnidad);}
   async function abrirMaterial(m) {
-    try { await C.abrir(C.BUCKET_MATERIALES, m.archivo_ruta); } catch (e) { aviso('No se pudo abrir el archivo. ' + C.textoError(e), 'error'); }
+    try { if (/\.pdf$/i.test(m.archivo_nombre||'')) await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre); else await C.abrir(C.BUCKET_MATERIALES, m.archivo_ruta); } catch (e) { aviso('No se pudo descargar o abrir el archivo. ' + C.textoError(e), 'error'); }
   }
   function alternarVisible(m) {
     accion('Guardando…', m.publicado ? 'Material oculto.' : 'Material visible.', async function () {
@@ -784,7 +784,7 @@
       var fotos = adjuntosDeTarea(a.tarea_id).filter(function (f) { return f.tipo === 'imagen' && f.archivo_ruta; });
       if (fotos.some(function (f) { return f.id === a.id; })) { C.visorImagenes(fotos, a, C.BUCKET_MATERIALES); return; }
     }
-    try { await C.abrir(C.BUCKET_MATERIALES, a.archivo_ruta); }
+    try { if (/\.pdf$/i.test(a.archivo_nombre||'')) await C.descargar(C.BUCKET_MATERIALES,a.archivo_ruta,a.archivo_nombre); else await C.abrir(C.BUCKET_MATERIALES, a.archivo_ruta); }
     catch (e) { aviso('No se pudo abrir el archivo. ' + C.textoError(e), 'error'); }
   }
 

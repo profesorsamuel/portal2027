@@ -333,9 +333,12 @@
 
   // Descarga normal (carpeta Descargas del navegador).
   C.descargar = async function (bucket, ruta, nombre) {
-    var url = await C.urlFirmada(bucket, ruta, 600, nombre);
+    var resultado = await db.storage.from(bucket).download(ruta);
+    if (resultado.error || !resultado.data) { throw resultado.error || new Error('No se pudo descargar el archivo'); }
+    var url = URL.createObjectURL(resultado.data);
     var a = document.createElement('a');
-    a.href = url; a.download = nombre; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    a.href = url; a.download = nombre || ruta.split('/').pop() || 'archivo.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   };
 
   C.puedeElegirCarpeta = function () { return typeof window.showDirectoryPicker === 'function'; };
