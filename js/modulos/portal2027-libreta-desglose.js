@@ -408,6 +408,7 @@
           return;
         }
 
+        // El circuito agrupa varias etapas: numerar después de agrupar y ordenar.
         var numeroTarea = 0;
         grupos.forEach(function (g) { if (g.etiqueta) g.etiqueta = 'Tarea ' + (++numeroTarea); });
         var selector = document.createElement('details'); selector.className = 'desglose-selector';
