@@ -149,7 +149,7 @@
         registros.forEach(function(x){
           if(x.valor == null && x.descripcion && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
           var esTarea = String(x.tipo || '').toLowerCase().indexOf('tarea') === 0;
-          var numero = esTarea ? numeroDeTarea((numeros || {})[m.asignacion_id], e.semana, x.titulo || x.descripcion) : null;
+          var numero = esTarea ? numeroDeTarea((numeros || {})[m.asignacion_id], x.semana || e.semana, x.titulo || x.descripcion) : null;
           gruposVista[esTarea ? 1 : 0].items.push({ x:x, numero:numero });
         });
         // Mismo orden que ve el profesor: Tarea 01, 02, 03… (las que no tienen número van al final).
