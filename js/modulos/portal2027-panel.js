@@ -234,6 +234,7 @@
     barra.appendChild(tituloActual);
 
     var insignias = {};
+    var indicadores = {};
     items.forEach(function (it) {
       var ins = el('span', { clase: 'tarjeta-insignia', hidden: true, texto: 'Pendiente' });
       insignias[it.id] = ins;
@@ -241,6 +242,8 @@
         el('span', { clase: 'tarjeta-icono', 'aria-hidden': 'true', texto: it.icono }),
         el('span', { clase: 'tarjeta-titulo', texto: it.titulo }),
         it.texto ? el('span', { clase: 'tarjeta-texto', texto: it.texto }) : null,
+        (it.titulo === 'Mis notas y asistencia' || it.titulo === 'Mis clases y tareas') ?
+          (indicadores[it.titulo] = el('span', { clase: 'tarjeta-indicador', 'aria-live': 'polite' })) : null,
         ins
       ]);
       b.addEventListener('click', function () { abrir(it.id, true); });
@@ -251,6 +254,28 @@
       items.forEach(function (it) {
         insignias[it.id].hidden = it.titulo !== 'Mi información' || it.sec.textContent.indexOf('Falta completar') === -1;
       });
+    }
+    function actualizarIndicadores() {
+      var notas = items.find(function (it) { return it.titulo === 'Mis notas y asistencia'; });
+      var tareas = items.find(function (it) { return it.titulo === 'Mis clases y tareas'; });
+      if (notas) {
+        var valores = Array.prototype.map.call(notas.sec.querySelectorAll('.materia-notas .promedio-final:not(.sin-nota) .pf-numero'), function (n) {
+          return Number(String(n.textContent).trim().replace(',', '.'));
+        }).filter(Number.isFinite);
+        var resumenNotas = indicadores[notas.titulo];
+        var promedio = valores.length && P.evaluacion ? P.evaluacion.formatear(P.evaluacion.promedio(valores)) : null;
+        resumenNotas.replaceChildren(el('small', { texto: 'Promedio que llevas' }), el('strong', { texto: promedio || 'Sin notas' }), el('small', { texto: valores.length > 1 ? 'En '+valores.length+' materias · provisional' : 'Nota provisional' }));
+      }
+      if (tareas) {
+        var resumenTareas = tareas.sec.querySelector('.resumen-progreso');
+        var pendientes = resumenTareas && resumenTareas.querySelector('.progreso-pendiente strong');
+        var entregadas = resumenTareas && resumenTareas.querySelector('.progreso-hecho strong');
+        var indicador = indicadores[tareas.titulo];
+        indicador.replaceChildren(
+          el('span', { clase: 'indicador-tarea pendiente', texto: (pendientes ? pendientes.textContent : '0')+' pendientes' }),
+          el('span', { clase: 'indicador-tarea entregada', texto: (entregadas ? entregadas.textContent : '0')+' entregadas' })
+        );
+      }
     }
     function mostrarMenu() {
       items.forEach(function (it) { it.sec.classList.add('oculta'); });
@@ -284,6 +309,8 @@
 
     zona.parentNode.insertBefore(rejilla, zona);
     zona.parentNode.insertBefore(barra, zona);
+    actualizarIndicadores();
+    new MutationObserver(actualizarIndicadores).observe(zona, { childList: true, subtree: true, characterData: true });
     desdeHash();
   }
 
