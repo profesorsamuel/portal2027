@@ -1,5 +1,9 @@
 /* Panel de información, notas y actividades del estudiante. */
 body[data-rol="estudiante"] .secciones[hidden]{display:none!important}
+body[data-rol="estudiante"] .menu-estudiante .tarjeta-foto-carnet{position:relative;display:grid;place-items:center;width:76px;height:94px;margin:0 0 6px;border:3px solid #fff;border-radius:13px;background:linear-gradient(135deg,#dbeaff,#f1f5fc);box-shadow:0 5px 15px #173d6640;overflow:hidden}
+body[data-rol="estudiante"] .menu-estudiante .tarjeta-foto-carnet .tarjeta-foto-vacia{font-size:34px;line-height:1}
+body[data-rol="estudiante"] .menu-estudiante .tarjeta-foto-carnet img:not([hidden]){position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 25%}
+body[data-rol="estudiante"] .menu-estudiante .tarjeta-foto-carnet img[hidden]{display:none!important}
 body[data-rol="estudiante"] .menu-estudiante .tarjeta-menu:has(.tarjeta-indicador){min-height:190px}
 body[data-rol="estudiante"] .menu-estudiante .tarjeta-indicador{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px;min-width:0;color:#174b72}
 body[data-rol="estudiante"] .menu-estudiante .tarjeta-indicador:has(>strong){display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
