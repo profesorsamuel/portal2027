@@ -235,11 +235,15 @@
 
     var insignias = {};
     var indicadores = {};
+    var fotoMenu = null;
     items.forEach(function (it) {
       var ins = el('span', { clase: 'tarjeta-insignia', hidden: true, texto: 'Pendiente' });
       insignias[it.id] = ins;
       var b = el('button', { clase: 'tarjeta-menu', type: 'button' }, [
-        el('span', { clase: 'tarjeta-icono', 'aria-hidden': 'true', texto: it.icono }),
+        it.titulo === 'Mi información' ? (fotoMenu = el('span', { clase: 'tarjeta-foto-carnet', 'aria-label': 'Foto del estudiante' }, [
+          el('span', { clase: 'tarjeta-foto-vacia', 'aria-hidden': 'true', texto: '👤' }),
+          el('img', { alt: '', hidden: true, decoding: 'async' })
+        ])) : el('span', { clase: 'tarjeta-icono', 'aria-hidden': 'true', texto: it.icono }),
         el('span', { clase: 'tarjeta-titulo', texto: it.titulo }),
         it.texto ? el('span', { clase: 'tarjeta-texto', texto: it.texto }) : null,
         (it.titulo === 'Mis notas y asistencia' || it.titulo === 'Mis clases y tareas') ?
@@ -256,6 +260,14 @@
       });
     }
     function actualizarIndicadores() {
+      if (fotoMenu) {
+        var ficha = items.find(function (it) { return it.titulo === 'Mi información'; });
+        var fotoFicha = ficha && ficha.sec.querySelector('.foto-marco img.foto-img');
+        var foto = fotoMenu.querySelector('img');
+        var ruta = fotoFicha && fotoFicha.src;
+        if (ruta && foto.src !== ruta) { foto.onload = function () { foto.hidden = false; }; foto.onerror = function () { foto.hidden = true; }; foto.src = ruta; if (foto.complete && foto.naturalWidth) foto.hidden = false; }
+        else if (!ruta && !foto.hidden) { foto.removeAttribute('src'); foto.hidden = true; }
+      }
       var notas = items.find(function (it) { return it.titulo === 'Mis notas y asistencia'; });
       var tareas = items.find(function (it) { return it.titulo === 'Mis clases y tareas'; });
       if (notas) {
