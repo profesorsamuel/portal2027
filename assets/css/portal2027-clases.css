@@ -537,3 +537,5 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
   .pagina-clases .bloque-tareas .tareas-cuadricula > li { padding: .4rem; }
   .pagina-clases .bloque-tareas .tareas-cuadricula .editor27 > summary { font-size: .85rem; }
 }
+body.pagina-clases .bloque-tareas .tareas-cuadricula>.tarea-bono27{border:2px solid #e2a527;background:#fff9e6;box-shadow:0 3px 10px #c1842430}
+body.pagina-clases .bloque-tareas .tareas-cuadricula>.tarea-bono27 .editor27>summary{background:#fff0bf;color:#734b00}

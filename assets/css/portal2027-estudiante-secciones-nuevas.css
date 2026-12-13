@@ -95,3 +95,6 @@ body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summ
  body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula{gap:7px}
  body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula summary{padding:9px!important}
 }
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula>.tarea-bono27{border:2px solid #dda122;border-left:6px solid #dda122;background:#fff9e9;box-shadow:0 4px 14px #b8832130}
+body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula>.tarea-bono27 summary{background:#fff4ce}
+body[data-rol="estudiante"] .clases-alumno-ux .bono-etiqueta27{display:inline-block;padding:4px 8px;border-radius:20px;background:#ffdf78;color:#674400;font-size:12px;font-weight:800}
