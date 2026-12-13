@@ -138,16 +138,25 @@
           detalle.appendChild(lista);
         });
         detalle.firstChild.textContent='Ver tareas y calificaciones · '+revisadas+'/'+total+' calificadas';
+        detalle.open = true;
         if(!total) detalle.appendChild(el('p',{clase:'vacio-texto',texto:'No hay registros individuales disponibles.'}));
         detalle.appendChild(el('div',{clase:'apre-total'},[el('strong',{texto:'Nota de apreciación'}),celdaNota(notas[e.id])]));
         detalle.appendChild(el('small',{clase:'apre-ayuda',texto:e.manual?'Nota registrada manualmente por el profesor.':'Las actividades pendientes no cuentan en el promedio.'}));
         var infoBloque = M.bloqueSemana(e.semana);
-        filasApre.push(el('tr', null, [
-          el('td', null, [el('span', { clase: 'etiqueta-tipo', texto: infoBloque && infoBloque.apreciacion && Number(e.semana) === infoBloque.inicio ? 'Apreciación '+infoBloque.apreciacion+' · '+infoBloque.titulo+' · '+infoBloque.periodo : (e.semana != null ? 'Apreciación · Semana '+e.semana : (e.tipo || M.ETIQUETAS.apreciacion)) })]),
+        var nombreApre = infoBloque && infoBloque.apreciacion && Number(e.semana) === infoBloque.inicio ? 'Apreciación '+infoBloque.apreciacion+' · '+infoBloque.titulo+' · '+infoBloque.periodo : (e.semana != null ? 'Apreciación · Semana '+e.semana : (e.tipo || M.ETIQUETAS.apreciacion));
+        var idDetalle = 'apre-'+String(e.id).replace(/[^a-zA-Z0-9_-]/g,'');
+        var filaDetalle = el('tr', { clase:'fila-apre-detalle', id:idDetalle, hidden:true }, [el('td',{colspan:3},[detalle])]);
+        var abrirApre = el('button', { type:'button', clase:'apre-abrir', 'aria-expanded':'false', 'aria-controls':idDetalle, texto:nombreApre });
+        abrirApre.addEventListener('click', function () {
+          filaDetalle.hidden = !filaDetalle.hidden;
+          abrirApre.setAttribute('aria-expanded', String(!filaDetalle.hidden));
+        });
+        filasApre.push(el('tr', { clase:'fila-apre-resumen' }, [
+          el('td', null, [abrirApre]),
           el('td', { clase: 'nota-tema', texto: e.tema || '—' }),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]));
-        filasApre.push(el('tr',null,[el('td',{colspan:3},[detalle])]));
+        filasApre.push(filaDetalle);
       });
       // Ejercicio escrito: «Ejercicio 1», «Ejercicio 2»… en el orden que puso el profesor, con su tema.
       var n = 0;
