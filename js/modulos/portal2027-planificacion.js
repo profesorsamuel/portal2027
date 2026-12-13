@@ -528,15 +528,18 @@
     }));
     selTrim.addEventListener('change', function () { S.trimestreId = selTrim.value; S.editando = null; S.previa = null; recargar(); });
     var cuerpo = el('div', { clase: 'plan-cuerpo secciones' }, [
-      el('section', { clase: 'bloque' }, [el('div', { clase: 'formulario-fila' }, [
+      el('section', { clase: 'bloque plan-filtros' }, [el('div', { clase: 'formulario-fila' }, [
         el('label', null, ['Trimestre', selTrim]),
         el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Recargar', onclick: function () { recargar('Planificación recargada.'); } })
       ]), S.cerrado ? el('p', { clase: 'mensaje info', texto: 'Este trimestre está cerrado: la planificación no se puede cambiar.' }) : null]),
       navegacionPlan(),
-      el('button', {type:'button', clase:'boton boton-secundario', disabled:S.cerrado, texto:'Crear ejercicios y examen en libreta', onclick:function(e){prepararEjercicios(e.currentTarget);}}),
-      pestañaPlan === 'clases' ? el('section',{clase:'unidades27'},S.plan.length?P.clases.unidades(S.plan).map(c=>el('a',{
-        clase:'unidad27',href:P.raiz+'pages/portal2027-clases.html?asignacion='+encodeURIComponent(S.asig.id)+'&trimestre='+encodeURIComponent(S.trimestreId)+'&clase='+encodeURIComponent(c.id)
-      },[el('strong',{texto:P.clases.nombreUnidad(c.numero)}),el('b',{texto:c.tema}),el('small',{texto:P.clases.periodo(c)})])):[el('p',{texto:'Configure el calendario del trimestre para comenzar.'})]) : null,
+      el('button', {type:'button', clase:'boton boton-secundario plan-crear-ejercicios', disabled:S.cerrado, texto:'Crear ejercicios y examen en libreta', onclick:function(e){prepararEjercicios(e.currentTarget);}}),
+      pestañaPlan === 'clases' ? el('section',{clase:'unidades27 plan-clases-tarjetas'},S.plan.length?[
+        el('div',{clase:'plan-lista-cabecera'},[el('h2',{texto:'Clases del trimestre'}),el('p',{texto:'Selecciona una clase para ver sus materiales y tareas.'})]),
+        ...P.clases.unidades(S.plan).map(c=>el('a',{
+          clase:'unidad27',href:P.raiz+'pages/portal2027-clases.html?asignacion='+encodeURIComponent(S.asig.id)+'&trimestre='+encodeURIComponent(S.trimestreId)+'&clase='+encodeURIComponent(c.id)
+        },[el('strong',{texto:P.clases.nombreUnidad(c.numero)}),el('b',{texto:c.tema}),el('small',{texto:P.clases.periodo(c)})]))
+      ]:[el('p',{texto:'Configure el calendario del trimestre para comenzar.'})]) : null,
       pestañaPlan === 'agregar' ? dibujarTabla() : null,
       pestañaPlan === 'agregar' ? dibujarFormulario() : null,
       pestañaPlan === 'pegar' ? dibujarLote() : null,
