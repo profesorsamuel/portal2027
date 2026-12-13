@@ -2102,7 +2102,7 @@
             todos.disabled = n === juegos.length;
           }
           if (juegos.length) sec.appendChild(el('div', {clase:'cabecera-acciones', style:'flex-wrap:wrap;gap:8px;'}, [todos, ninguno, borrar, contador]));
-          sec.appendChild(el('ul', { clase: 'lista-clases' }, grupo.map(function(t) {
+          sec.appendChild(el('ul', { clase: 'lista-clases tareas-cuadricula' }, grupo.map(function(t) {
             var selector = null;
             if (juegos.indexOf(t) !== -1) {
               var c = el('input', {type:'checkbox', 'aria-label':'Seleccionar ' + t.titulo});
