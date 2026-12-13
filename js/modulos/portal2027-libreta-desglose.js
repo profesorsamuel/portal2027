@@ -453,7 +453,6 @@
           var th = document.createElement('th'); th.className = 'col-registro';
           var nombreCol = g.etiqueta ? g.etiqueta + ' · ' + g.subtitulo : g.tipo + (g.descripcion ? ' · ' + g.descripcion : '');
           var rotulo = document.createElement('span'); rotulo.className = 'col-registro-titulo';
-          rotulo.textContent = g.etiqueta ? g.etiqueta : nombreCol;
           if (g.etiqueta) { rotulo.title = g.subtitulo; }
           var ocultar = document.createElement('label'); ocultar.className = 'desglose-ocultar-columna';
           var gancho = document.createElement('input'); gancho.type = 'checkbox'; gancho.checked = true;
@@ -468,7 +467,7 @@
             actualizarResumen(summary, 'Columnas', ocultas.size);
           };
           ocultar.title = 'Quitar el gancho para ocultar esta columna';
-          ocultar.appendChild(gancho); rotulo.prepend(ocultar);
+          ocultar.appendChild(gancho); rotulo.append(ocultar, g.etiqueta ? g.etiqueta : nombreCol);
           var btnCol = document.createElement('button');
           btnCol.type = 'button'; btnCol.className = 'desglose-col-borrar'; btnCol.textContent = 'Eliminar columna';
           btnCol.title = 'Borra esta columna completa (los registros de todos los estudiantes)';
