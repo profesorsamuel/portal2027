@@ -80,3 +80,28 @@ body.teacher-editor{max-width:1500px}.teacher-editor #app{max-width:none}.teache
 .retro-ok{color:#86efac}
 .retro-mal{color:#fca5a5}
 .retro-correcta{margin-top:8px;padding:10px 14px;border-radius:12px;border:2px solid #4ade80;background:#14532d;color:#dcfce7;font-weight:800}
+
+/* Resultado del circuito individual */
+.finish-screen{max-width:760px;margin:12px auto 36px;text-align:center}
+.practice-finish{position:relative;overflow:hidden;padding:clamp(24px,5vw,48px);border:1px solid #5b72aa;border-radius:28px;background:radial-gradient(circle at 50% 0%,#304c83 0%,#192b49 48%,#142036 100%);box-shadow:0 22px 65px #050b19aa, inset 0 1px #ffffff26}
+.practice-finish:before{content:'';position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#facc15)}
+.finish-icon{font-size:clamp(48px,9vw,76px);line-height:1;margin:6px 0 18px}
+.finish-eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.13em;color:#a5d5ff;margin:0 0 8px}
+.practice-finish h2{font-size:clamp(27px,5vw,46px);margin:0 0 24px;line-height:1.13;color:#fff}
+.finish-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.finish-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:160px;padding:18px 10px;background:#101d35bd;border:1px solid #536b95;border-radius:20px}
+.finish-grade{background:linear-gradient(150deg,#1c4e56,#143049);border-color:#59dfc5}
+.finish-label{color:#c9dcf6;font-size:.69rem;font-weight:800;letter-spacing:.06em}
+.finish-value{display:block;color:#fff;font-size:clamp(36px,6vw,62px);line-height:1.15;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.finish-grade .finish-value{color:#91f7dc}
+.finish-unit{font-size:.83rem;color:#d7e5fc}
+.finish-progress{display:block;height:12px;accent-color:#55dfbd;margin:0 0 20px}
+.finish-hint{margin:12px 0 0;color:#d6e4f7;font-size:.9rem}
+.finish-cheer{margin:16px 0 0;font-weight:750;color:#fce59d}
+.finish-detail{margin:8px 0;color:#e1eaff;font-size:.88rem}
+.finish-screen .finish-retry,.finish-screen>a{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:12px 23px;border-radius:14px;font-weight:750;text-decoration:none;margin:18px 6px 0}
+.finish-screen .finish-retry{background:#45d6ad;color:#092a32;border-color:#9df7da;box-shadow:0 8px 25px #25bfa750}
+.finish-screen .finish-retry:hover{background:#80efd1;color:#092a32}
+.finish-screen>a{background:#243b60;border:1px solid #7893bd;color:#fff}
+.finish-screen>a:hover{background:#365478}
+@media(max-width:560px){.finish-summary{gap:9px}.finish-stat{min-height:135px;padding:12px 5px}.finish-label{font-size:.59rem}.finish-value{font-size:clamp(29px,8vw,42px)}.finish-screen .finish-retry,.finish-screen>a{display:flex;width:100%;margin:12px 0 0}}
