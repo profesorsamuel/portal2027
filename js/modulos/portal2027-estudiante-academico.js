@@ -58,29 +58,45 @@
     return d;
   }
 
-  // Índice de tareas con la misma regla y los mismos datos que usa «Clases y tareas».
-  function ordenarTareasDeMaterias(unidades) {
-    var resultado = {};
-    (unidades && unidades.materias || []).forEach(function (materia) {
-      var orden = new Map(), tareas = (materia.tareas || []).filter(function (t) { return !t.eliminada_en; });
-      tareas.sort(P.clases.ordenUnidad);
-      tareas.forEach(function (t) {
-        var titulo = String(t.titulo || '').trim();
-        var etapa = /^(.*) · \d+\. .+$/.exec(titulo);
-        if (etapa && /^DUELO2027:/.test(t.instrucciones || '')) titulo = etapa[1];
-        if (!orden.has(titulo)) orden.set(titulo, orden.size);
+  function sinNumero(titulo) { return String(titulo || '').replace(/^tarea\s*\d+\s*[-·:.]\s*/i, ''); }
+
+  // Número de cada tarea con la misma regla que «Mis clases» y el panel del profesor:
+  // se numeran dentro de su clase (lectura primero, orden arrastrado y creación) y un circuito cuenta como una sola.
+  function numerarTareas(unidades) {
+    var C = P.clases, mapa = {};
+    if (!C || !C.unidades || !C.ordenUnidad) { return mapa; }
+    ((unidades && unidades.materias) || []).forEach(function (m) {
+      mapa[m.asignacion_id] = C.unidades(m.plan || []).map(function (u) {
+        var circuitos = {}, lista = [];
+        (m.tareas || []).filter(function (t) { return u.ids.indexOf(t.clase_id) !== -1; }).forEach(function (t) {
+          var c = /^DUELO2027:/.test(t.instrucciones || '') && /^(.*) · (\d+)\. .+$/.exec(t.titulo || '');
+          if (!c) { lista.push({ titulo: t.titulo, tarea: t }); return; }
+          var k = JSON.stringify([t.clase_id, t.ambito || 'salon', c[1]]), n = Number(c[2]);
+          if (!circuitos[k]) { circuitos[k] = { titulo: c[1], tarea: t, etapa: n }; lista.push(circuitos[k]); }
+          else if (n < circuitos[k].etapa) { circuitos[k].tarea = t; circuitos[k].etapa = n; }
+        });
+        lista.sort(function (a, b) { return C.ordenUnidad(a.tarea, b.tarea); });
+        return { numero: u.numero, titulos: lista.map(function (x) { return x.titulo; }) };
       });
-      resultado[materia.asignacion_id] = orden;
     });
-    return resultado;
+    return mapa;
+  }
+  // Si dos clases tienen una tarea con el mismo título, se prefiere la de la semana de la apreciación.
+  function numeroDeTarea(unidades, semana, titulo) {
+    var C = P.clases, inicio = C && C.inicioUnidad ? C.inicioUnidad(Number(semana)) : Number(semana);
+    var orden = (unidades || []).slice().sort(function (a, b) { return Number(b.numero === inicio) - Number(a.numero === inicio); });
+    for (var i = 0; i < orden.length; i++) {
+      var n = orden[i].titulos.indexOf(titulo);
+      if (n !== -1) { return n + 1; }
+    }
+    return null;
   }
 
-  function dibujarNotas(cont, datos, rubricas, ordenTareas) {
+  function dibujarNotas(cont, datos, rubricas, numeros) {
     cont.textContent = '';
     if (datos.materias.length === 0) { cont.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay materias asignadas a su grupo en este trimestre.' })); return; }
     datos.materias.forEach(function (m) {
       var bloque = el('div', { clase: 'materia-notas' }, [el('h3', { texto: m.materia })]);
-      var ordenMateria = ordenTareas && ordenTareas[m.asignacion_id];
       if (!m.publicada) {
         bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Notas provisionales: se actualizan conforme se registran las calificaciones.' }));
       }
@@ -97,7 +113,7 @@
       // Apreciación: de qué se trata cada nota (ejercicio virtual, laboratorio…) y su tema.
       var filasApre = [];
       evals.filter(function (e) { return e.categoria === 'apreciacion'; }).sort(function(a,b){return (a.semana || 0)-(b.semana || 0);}).forEach(function (e) {
-        var detalle = el('details', {clase:'apre-detalle'}, [el('summary', {texto: 'Ver tareas y calificaciones'})]);
+        var detalle = el('div', {clase:'apre-detalle'});
         var registros = Array.isArray(e.desglose) ? e.desglose : [];
         // La ficha automática tiene una sola representación en la apreciación 1.
         if (Number(e.semana) === 1) {
@@ -122,7 +138,7 @@
           });
           registros=salida.map(function(x){
             if(x.n===undefined)return x;
-            return {tipo:x.tipo,descripcion:x.descripcion+' · Nota final del circuito',valor:x.n?Math.round(x.suma/x.n*10)/10:null};
+            return {tipo:x.tipo,titulo:x.descripcion,descripcion:x.descripcion+' · Nota final del circuito',valor:x.n?Math.round(x.suma/x.n*10)/10:null};
           });
         })();
         // Ocultar únicamente la fila genérica vacía; nunca ocultar una nota registrada.
@@ -132,26 +148,24 @@
         var gruposVista = [ {titulo:'Asistencia y participación', items:[]}, {titulo:'Tareas', items:[]} ];
         registros.forEach(function(x){
           if(x.valor == null && x.descripcion && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
-          var tipo=String(x.tipo || '').toLowerCase();
-          gruposVista[tipo.indexOf('tarea')===0 ? 1 : 0].items.push(x);
+          var esTarea = String(x.tipo || '').toLowerCase().indexOf('tarea') === 0;
+          var numero = esTarea ? numeroDeTarea((numeros || {})[m.asignacion_id], e.semana, x.titulo || x.descripcion) : null;
+          gruposVista[esTarea ? 1 : 0].items.push({ x:x, numero:numero });
         });
-        if (ordenMateria) gruposVista[1].items.sort(function(a,b) {
-          var nombreA = String(a.descripcion || '').replace(/ · Nota final del circuito$/, '');
-          var nombreB = String(b.descripcion || '').replace(/ · Nota final del circuito$/, '');
-          var an = ordenMateria.has(nombreA) ? ordenMateria.get(nombreA) : Infinity;
-          var bn = ordenMateria.has(nombreB) ? ordenMateria.get(nombreB) : Infinity;
-          return an - bn;
-        });
+        // Mismo orden que ve el profesor: Tarea 01, 02, 03… (las que no tienen número van al final).
+        gruposVista[1].items.sort(function(a,b){ return (a.numero || Infinity) - (b.numero || Infinity) || 0; });
         var total=0, revisadas=0;
         gruposVista.forEach(function(g, gi){
           if(!g.items.length) return;
           total+=g.items.length;
-          var lista=el('div',{clase:'apre-grupo'},[el('h5',{texto:g.titulo+' · '+g.items.length})]);
-          g.items.forEach(function(x,i){
+          var lista=el('div',{clase:'apre-grupo'},[el('h5',{texto:g.titulo})]);
+          g.items.forEach(function(item){
+            var x=item.x;
             if(x.valor!=null) revisadas++;
             var nombre=x.descripcion || x.tipo || 'Actividad';
-            var contenido=[el('strong',{texto:(gi ? 'Tarea '+String(i+1).padStart(2,'0')+' · ' : '')+nombre})];
+            var contenido=[el('strong',{texto:(item.numero ? 'Tarea '+String(item.numero).padStart(2,'0')+' · '+sinNumero(nombre) : nombre)})];
             if(gi===0 && x.descripcion && x.tipo) contenido.push(el('small',{texto:x.tipo}));
+            if(gi===1) contenido.push(el('small',{texto:String(x.tipo).toLowerCase().indexOf('casa')!==-1 ? 'Para la casa' : 'En el salón'}));
             if(x.semana!=null) contenido.push(el('small',{texto:'Semana '+x.semana}));
             if(x.fecha) contenido.push(el('small',{texto:'Realizado: '+new Date(x.fecha).toLocaleString('es-PA',{timeZone:'America/Panama',dateStyle:'short',timeStyle:'short'})}));
             var nivelTarea=lineaNivel(infoNivel(rubricas,e.id,x.descripcion));
@@ -161,16 +175,15 @@
           });
           detalle.appendChild(lista);
         });
-        detalle.firstChild.textContent='Ver tareas y calificaciones · '+revisadas+'/'+total+' calificadas';
-        detalle.open = true;
         if(!total) detalle.appendChild(el('p',{clase:'vacio-texto',texto:'No hay registros individuales disponibles.'}));
         detalle.appendChild(el('div',{clase:'apre-total'},[el('strong',{texto:'Nota de apreciación'}),celdaNota(notas[e.id])]));
         detalle.appendChild(el('small',{clase:'apre-ayuda',texto:e.manual?'Nota registrada manualmente por el profesor.':'Las actividades pendientes no cuentan en el promedio.'}));
         var infoBloque = M.bloqueSemana(e.semana);
         var nombreApre = infoBloque && infoBloque.apreciacion && Number(e.semana) === infoBloque.inicio ? 'Apreciación '+infoBloque.apreciacion+' · '+infoBloque.titulo+' · '+infoBloque.periodo : (e.semana != null ? 'Apreciación · Semana '+e.semana : (e.tipo || M.ETIQUETAS.apreciacion));
         var idDetalle = 'apre-'+String(e.id).replace(/[^a-zA-Z0-9_-]/g,'');
-        var filaDetalle = el('tr', { clase:'fila-apre-detalle', id:idDetalle, hidden:true }, [el('td',{colspan:3},[detalle])]);
-        var abrirApre = el('button', { type:'button', clase:'apre-abrir', 'aria-expanded':'false', 'aria-controls':idDetalle, texto:nombreApre });
+        // Si ya hay alguna actividad calificada, el detalle se muestra abierto para que el estudiante vea sus notas.
+        var filaDetalle = el('tr', { clase:'fila-apre-detalle', id:idDetalle, hidden:revisadas === 0 }, [el('td',{colspan:3},[detalle])]);
+        var abrirApre = el('button', { type:'button', clase:'apre-abrir', 'aria-expanded':String(revisadas > 0), 'aria-controls':idDetalle, texto:nombreApre });
         abrirApre.addEventListener('click', function () {
           filaDetalle.hidden = !filaDetalle.hidden;
           abrirApre.setAttribute('aria-expanded', String(!filaDetalle.hidden));
@@ -269,11 +282,16 @@
     sec.appendChild(el('h3', { texto: 'Asistencia' }));
     sec.appendChild(zAsis);
 
-    async function cargar() {
+    var ultimaFirma = '', turno = 0;
+    async function cargar(silencioso) {
+      var mio = ++turno, quieto = silencioso === true;
       cabImpresion.textContent = 'C.E.B.G. El Jiral · Reporte de notas de ' + P.nombreCompleto(info && info.perfil) + ' · ' + sel.options[sel.selectedIndex].text + ' · ' + new Date().toLocaleDateString('es-PA');
-      msg.hidden = true;
-      zNotas.textContent = ''; zAsis.textContent = '';
-      zNotas.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
+      if (!quieto) {
+        ultimaFirma = '';
+        msg.hidden = true;
+        zNotas.textContent = ''; zAsis.textContent = '';
+        zNotas.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
+      }
       try {
         var r = await Promise.all([db.rpc('portal2027_mis_notas_completas', { p_trimestre: sel.value }), db.rpc('portal2027_mi_asistencia', { p_trimestre: sel.value })]);
         if (r[0].error) { throw r[0].error; }
@@ -285,20 +303,37 @@
           if (rr.error) { throw rr.error; }
           rubricas = rr.data || [];
         } catch (e2) { console.warn('Rúbricas del estudiante no disponibles', e2); }
-        var ordenTareas = {};
+        // Las tareas publicadas sirven para numerarlas igual que en «Mis clases»; sin ellas las notas se muestran sin número.
+        var numeros = {};
         try {
           var ru = await db.rpc('portal2027_mis_unidades', { p_trimestre: sel.value });
-          if (!ru.error) ordenTareas = ordenarTareasDeMaterias(ru.data);
-        } catch (errorOrden) { console.warn('Orden de tareas no disponible', errorOrden); }
-        dibujarNotas(zNotas, r[0].data, rubricas, ordenTareas);
+          if (ru.error) { throw ru.error; }
+          numeros = numerarTareas(ru.data);
+        } catch (e3) { console.warn('Numeración de tareas no disponible', e3); }
+        if (mio !== turno) { return; }
+        var firma = JSON.stringify([r[0].data, r[1].data, rubricas, numeros]);
+        if (quieto && firma === ultimaFirma) { return; }
+        ultimaFirma = firma;
+        msg.hidden = true;
+        // Al refrescar se conservan abiertas o cerradas las apreciaciones como las dejó el estudiante.
+        var vistas = {};
+        if (quieto) { Array.from(zNotas.querySelectorAll('.fila-apre-detalle')).forEach(function (f) { vistas[f.id] = f.hidden; }); }
+        dibujarNotas(zNotas, r[0].data, rubricas, numeros);
+        Object.keys(vistas).forEach(function (id) {
+          var f = zNotas.querySelector('#' + id), b = zNotas.querySelector('[aria-controls="' + id + '"]');
+          if (f && b) { f.hidden = vistas[id]; b.setAttribute('aria-expanded', String(!vistas[id])); }
+        });
         dibujarAsistencia(zAsis, r[1].data, estados);
       } catch (e) {
+        if (quieto || mio !== turno) { return; }
         zNotas.textContent = '';
         msg.textContent = 'No se pudo cargar. ' + P.traducirError(e);
         msg.hidden = false;
       }
     }
-    sel.addEventListener('change', cargar);
+    sel.addEventListener('change', function () { cargar(); });
+    // Lo que cambie el profesor aparece al volver a esta pestaña, sin recargar la página.
+    if (document.addEventListener) { document.addEventListener('visibilitychange', function () { if (!document.hidden) { cargar(true); } }); }
     await cargar();
   };
 })();
