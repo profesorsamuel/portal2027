@@ -204,7 +204,7 @@
     var titulo = document.createElement('h3');
     titulo.textContent = 'Desglose · Apreciación ' + ev.semana;
     var info = document.createElement('p'); info.className = 'desglose-info';
-    info.textContent = 'Cada registro tiene una nota de 0 a 5; vacío no cuenta. La nota semanal es su promedio. Enter: abajo · Tab: al lado · Flechas: moverse.';
+    info.textContent = 'Nota de 0 a 5; vacío no cuenta. Enter: siguiente estudiante · Tab: siguiente casilla · Flechas: navegar.';
     bloqueTitulo.append(titulo, info);
     var acciones = document.createElement('div'); acciones.className = 'desglose-acciones';
     var cerrar = document.createElement('button');
@@ -242,42 +242,30 @@
       var n = S.notas[clave(ev.id, matId)];
       return n && n.valor !== null && n.valor !== undefined ? String(n.valor) : '—';
     }
-    // Devuelve la casilla (fila = estudiante, col = registro) si existe, está habilitada y se ve.
-    function casilla(f, c) {
-      var x = contenido.querySelector('input[data-fila="' + f + '"][data-col="' + c + '"]');
-      return x && !x.disabled && !x.closest('tr').hidden ? x : null;
+    // Navega por casillas visibles; las filas y columnas ocultas no reciben el foco.
+    function casillaVisible(dest) {
+      return dest && !dest.disabled && !dest.closest('tr[hidden]');
     }
-    function totalColumnas() {
-      return Array.from(contenido.querySelectorAll('input[data-col]')).reduce(function (m, x) { return Math.max(m, Number(x.dataset.col) + 1); }, 0);
+    function enfocarNota(dest) {
+      if (!casillaVisible(dest)) return false;
+      dest.focus(); dest.select();
+      return true;
     }
-    // Flechas: avanza en una dirección saltando columnas sin casilla (circuito u oculta), filas ocultas y casillas bloqueadas.
     function moverCelda(inp, df, dc) {
-      var f = Number(inp.dataset.fila) + df, c = Number(inp.dataset.col) + dc, columnas = totalColumnas();
-      while (f >= 0 && f < S.mats.length && c >= 0 && c < columnas) {
-        var dest = casilla(f, c);
-        if (dest) { dest.focus(); return true; }
+      var f = Number(inp.dataset.fila), c = Number(inp.dataset.col);
+      var limite = df ? S.mats.length : Array.from(contenido.querySelectorAll('input[data-col]')).reduce(function (max, x) { return Math.max(max, Number(x.dataset.col)); }, 0) + 1;
+      for (var n = 0; n < limite; n++) {
         f += df; c += dc;
+        if (f < 0 || f >= S.mats.length || c < 0 || (!df && c >= limite)) break;
+        var dest = contenido.querySelector('input[data-fila="' + f + '"][data-col="' + c + '"]');
+        if (enfocarNota(dest)) return true;
       }
       return false;
     }
-    // Enter: baja al siguiente estudiante; al final de la columna pasa al inicio de la siguiente (Shift+Enter: al revés).
-    function enterCelda(inp, paso) {
-      if (moverCelda(inp, paso, 0)) { return true; }
-      var columnas = totalColumnas(), filas = S.mats.length;
-      for (var c = Number(inp.dataset.col) + paso; c >= 0 && c < columnas; c += paso) {
-        for (var f = paso > 0 ? 0 : filas - 1; f >= 0 && f < filas; f += paso) {
-          var dest = casilla(f, c);
-          if (dest) { dest.focus(); return true; }
-        }
-      }
-      return false;
-    }
-    // Tab: casilla de al lado y luego la fila siguiente.
     function avanzarCelda(inp, paso) {
-      var celdas = Array.from(contenido.querySelectorAll('input[data-fila][data-col]:not(:disabled)')).filter(function (x) { return !x.closest('tr').hidden; });
+      var celdas = Array.from(contenido.querySelectorAll('input[data-fila][data-col]:not(:disabled)')).filter(casillaVisible);
       var destino = celdas[celdas.indexOf(inp) + paso];
-      if (destino) { destino.focus(); return true; }
-      return false;
+      return enfocarNota(destino);
     }
 
     async function pintar() {
@@ -431,7 +419,7 @@
         grupos.forEach(function (g) { if (g.etiqueta) g.etiqueta = 'Tarea ' + (++numeroTarea); });
         var selector = document.createElement('details'); selector.className = 'desglose-selector';
         var summary = document.createElement('summary');
-        summary.textContent = 'Columnas' + (ocultas.size ? ' (' + ocultas.size + ' ocultas)' : '');
+        summary.textContent = 'Mostrar columnas' + (ocultas.size ? ' (' + ocultas.size + ' ocultas)' : '');
         selector.appendChild(summary);
         var opciones = document.createElement('div'); opciones.className = 'desglose-selector-opciones';
         var pendientesVista = new Set(ocultas);
@@ -453,6 +441,7 @@
           var th = document.createElement('th'); th.className = 'col-registro';
           var nombreCol = g.etiqueta ? g.etiqueta + ' · ' + g.subtitulo : g.tipo + (g.descripcion ? ' · ' + g.descripcion : '');
           var rotulo = document.createElement('span'); rotulo.className = 'col-registro-titulo';
+          rotulo.textContent = g.etiqueta ? g.etiqueta : nombreCol;
           if (g.etiqueta) { rotulo.title = g.subtitulo; }
           var ocultar = document.createElement('label'); ocultar.className = 'desglose-ocultar-columna';
           var gancho = document.createElement('input'); gancho.type = 'checkbox'; gancho.checked = true;
@@ -464,10 +453,10 @@
             Array.prototype.forEach.call(opciones.querySelectorAll('input'), function (item, n) {
               if (grupos[n] && grupos[n].grupo === g.grupo) item.checked = false;
             });
-            actualizarResumen(summary, 'Columnas', ocultas.size);
+            actualizarResumen(summary, 'Mostrar columnas', ocultas.size);
           };
-          ocultar.title = 'Quitar el gancho para ocultar esta columna';
-          ocultar.appendChild(gancho); rotulo.append(ocultar, g.etiqueta ? g.etiqueta : nombreCol);
+          var indicacion = document.createElement('span'); indicacion.textContent = 'Mostrar';
+          ocultar.append(gancho, indicacion); th.appendChild(ocultar);
           var btnCol = document.createElement('button');
           btnCol.type = 'button'; btnCol.className = 'desglose-col-borrar'; btnCol.textContent = 'Eliminar columna';
           btnCol.title = 'Borra esta columna completa (los registros de todos los estudiantes)';
@@ -516,7 +505,7 @@
         thead.appendChild(fila); tabla.appendChild(thead);
 
         var selectorFilas = document.createElement('details'); selectorFilas.className = 'desglose-selector desglose-selector-filas';
-        var resumenFilas = document.createElement('summary'); actualizarResumen(resumenFilas, 'Estudiantes', filasOcultas.size);
+        var resumenFilas = document.createElement('summary'); actualizarResumen(resumenFilas, 'Mostrar estudiantes', filasOcultas.size);
         selectorFilas.appendChild(resumenFilas);
         var opcionesFilas = document.createElement('div'); opcionesFilas.className = 'desglose-selector-opciones';
         var filasPendientes = new Set(filasOcultas);
@@ -534,7 +523,7 @@
           Array.prototype.forEach.call(body.children, function (r, i) {
             r.hidden = filasOcultas.has(String(S.mats[i].id));
           });
-          actualizarResumen(resumenFilas, 'Estudiantes', filasOcultas.size);
+          actualizarResumen(resumenFilas, 'Mostrar estudiantes', filasOcultas.size);
         };
         opcionesFilas.appendChild(aplicarFilas); selectorFilas.appendChild(opcionesFilas); contenido.appendChild(selectorFilas);
         var body = document.createElement('tbody');
@@ -551,8 +540,9 @@
             Array.prototype.forEach.call(opcionesFilas.querySelectorAll('input'), function (item, n) {
               if (S.mats[n] && S.mats[n].id === mat.id) item.checked = false;
             });
-            actualizarResumen(resumenFilas, 'Estudiantes', filasOcultas.size);
+            actualizarResumen(resumenFilas, 'Mostrar estudiantes', filasOcultas.size);
           };
+          var textoFila = document.createElement('span'); textoFila.textContent = 'Mostrar';
           etiquetaFila.appendChild(ganchoFila); nom.append(etiquetaFila, nombreFila); tr.appendChild(nom);
           tr.hidden = filasOcultas.has(String(mat.id));
           visibles.forEach(function (g, j) { tr.appendChild(celdaRegistro(g, mat, i, j)); });
@@ -751,8 +741,8 @@
           var l = leer();
           if (!l.ok) { return; }
           guardar();
-          var avanzar = k.key === 'Enter' ? enterCelda : avanzarCelda;
-          if (!avanzar(inp, k.shiftKey ? -1 : 1)) { inp.blur(); cerrar.focus(); }
+          if (k.key === 'Enter') moverCelda(inp, k.shiftKey ? -1 : 1, 0);
+          else avanzarCelda(inp, k.shiftKey ? -1 : 1);
         }
         else if (k.key === 'ArrowDown') { k.preventDefault(); moverCelda(inp, 1, 0); }
         else if (k.key === 'ArrowUp') { k.preventDefault(); moverCelda(inp, -1, 0); }
