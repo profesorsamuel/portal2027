@@ -282,3 +282,29 @@
 .portal2027-desglose .entrega-pendiente{background:#fff0cf;color:#794a00}
 .portal2027-desglose .entrega-ausente{color:#64748b}
 @media(max-width:700px){.portal2027-desglose .tabla-desglose th.col-registro{width:140px;min-width:140px;max-width:140px}.portal2027-desglose .desglose-revisar-pendientes{min-height:44px}}
+
+/* Libreta: columnas elegibles y formulario de actividades */
+.portal2027-desglose .desglose-encabezado{background:linear-gradient(125deg,#123554,#245a75);padding:18px clamp(14px,3vw,32px)}
+.portal2027-desglose .desglose-titulos h3{font-size:clamp(1.2rem,2vw,1.65rem)}
+.portal2027-desglose .desglose-info{font-size:14px;line-height:1.5;max-width:850px}
+.portal2027-desglose .desglose-agregar-btn{border-radius:10px;box-shadow:0 2px 5px #061d3020}
+.portal2027-desglose .desglose-agregar-btn:hover:not(:disabled){background:#e8f4ff;transform:translateY(-1px)}
+.portal2027-desglose .desglose-selector{margin:0 0 14px;background:#fff;border:1px solid #c4d9e7;border-radius:12px;box-shadow:0 2px 9px #153b5910;max-width:100%}
+.portal2027-desglose .desglose-selector summary{cursor:pointer;color:#153b59;font-weight:700;padding:13px 16px;min-height:46px;box-sizing:border-box}
+.portal2027-desglose .desglose-selector-opciones{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px;max-height:190px;overflow:auto}
+.portal2027-desglose .desglose-selector-opciones label{display:flex;align-items:center;gap:8px;padding:9px 11px;background:#f0f6fa;border:1px solid #d3e2ec;border-radius:9px;color:#173c55;font-size:14px;cursor:pointer;max-width:320px}
+.portal2027-desglose .desglose-selector-opciones input{width:18px;height:18px;accent-color:#176e8f;flex:none}
+.portal2027-desglose .tabla-desglose{font-size:14px;border-radius:12px;overflow:clip}
+.portal2027-desglose .tabla-desglose tbody tr{height:66px}
+.portal2027-desglose .tabla-desglose th.col-registro{width:180px;min-width:180px;max-width:180px;line-height:1.45}
+.desglose-dialogo-actividad{border:0;border-radius:16px;padding:0;width:min(92vw,480px);box-shadow:0 16px 60px #092a4480;color:#173b53}
+.desglose-dialogo-actividad::backdrop{background:#102a3ea6}
+.desglose-dialogo-actividad form{padding:clamp(18px,4vw,30px);display:grid;gap:17px}
+.desglose-dialogo-actividad h3{margin:0;font-size:21px}
+.desglose-dialogo-actividad label{display:grid;gap:7px;font-weight:700;font-size:14px}
+.desglose-dialogo-actividad input,.desglose-dialogo-actividad textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #afc8d7;border-radius:9px;font:inherit;font-weight:400;color:#173b53;background:white}
+.desglose-dialogo-actividad input:focus,.desglose-dialogo-actividad textarea:focus{outline:2px solid #207da4;outline-offset:1px}
+.desglose-dialogo-botones{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.desglose-dialogo-botones button{min-height:44px;padding:9px 14px;border:1px solid #b5cad8;border-radius:9px;background:#fff;color:#173b53;font-weight:700;cursor:pointer}
+.desglose-dialogo-botones button[type=submit]{background:#176487;border-color:#176487;color:#fff}
+@media(max-width:700px){.portal2027-desglose .desglose-encabezado{max-height:48dvh}.portal2027-desglose .desglose-info{font-size:13px}.portal2027-desglose .desglose-cuerpo{padding:10px}.portal2027-desglose .tabla-desglose th.col-registro{width:155px;min-width:155px;max-width:155px}.portal2027-desglose .desglose-selector-opciones{display:grid;grid-template-columns:1fr}.portal2027-desglose .desglose-selector-opciones label{max-width:none}.portal2027-desglose .desglose-cerrar{width:100%}}
