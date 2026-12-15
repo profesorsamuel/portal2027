@@ -2433,10 +2433,38 @@
         try { await cargar(); dibujar(); aviso('Datos al día.', 'ok'); } catch (e) { aviso('No se pudo recargar. ' + C.textoError(e), 'error'); }
       })
     ], 'ux-ajustes'));
+    if (S.vistaRevision) { zona.appendChild(panelRevision()); return; }
     if (!S.vistaClase) { zona.appendChild(navegacionClases()); return; }
     if (S.ventana) { zona.appendChild(ventanaClase()); return; }
     zona.appendChild(cabeceraClase());
     zona.appendChild(tableroClase());
+  }
+
+  function panelRevision() {
+    var sec = el('section', { clase: 'bloque' }, [
+      el('h2', { texto: '📥 Revisar tareas y vínculos con la libreta' }),
+      el('p', { clase: 'bloque-ayuda', texto: 'Se muestran las tareas de este trimestre. Abra la clase para ver las entregas y poner notas. Los vínculos se comprueban con la libreta de la semana correspondiente.' }),
+      boton('← Volver a clases', function () { S.vistaRevision = false; dibujar(); })
+    ]);
+    var lista = S.tareas.filter(function(t) { return !t.eliminada_en; });
+    if (!lista.length) { sec.appendChild(el('p', { texto: 'No hay tareas en este trimestre.' })); return sec; }
+    lista.forEach(function(t) {
+      var clase = S.plan.find(function(c) { return c.id === t.clase_id; });
+      var evaluacion = t.evaluacion_id ? evalPorId(t.evaluacion_id) : null;
+      var propia = evaluacion && (!evaluacion.semana || (clase && Number(evaluacion.semana) === Number(clase.numero)));
+      var semanal = !t.evaluacion_id && clase && clase.evaluacion_id && evalPorId(clase.evaluacion_id);
+      var estado = !clase ? '⚠ Sin clase o semana asignada' : t.evaluacion_id && !evaluacion ? '⚠ Columna de libreta no disponible' : evaluacion && !propia ? '⚠ La columna apunta a otra semana' : propia ? '✓ Columna propia en la libreta' : semanal ? '✓ Apreciación de la semana (desglose)' : '⚠ Sin vínculo verificable con la libreta';
+      var pendientes = S.entregas.filter(function(e) { return e.tarea_id === t.id && e.estado === 'entregada'; }).length;
+      var fila = el('div', { clase: 'bloque', style: 'margin: .6rem 0; padding: .8rem' }, [
+        el('strong', { texto: t.titulo }),
+        el('p', { texto: (clase ? 'Clase ' + clase.numero + ' · ' + clase.tema : 'Sin clase') + ' · ' + estado + ' · ' + pendientes + ' por revisar' })
+      ]);
+      if (clase) fila.appendChild(boton('Ver entregas y calificar', function() {
+        S.claseId = clase.id; S.vistaRevision = false; S.vistaClase = true; S.ventana = /^LAB2027:/.test(t.instrucciones || '') ? 'laboratorios' : 'tareas'; S.abierta = t.id; dibujar();
+      }));
+      sec.appendChild(fila);
+    });
+    return sec;
   }
 
   var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas',laboratorios:'🔬 Laboratorios virtuales'};
@@ -2515,6 +2543,7 @@
       await cargar();
       S.claseId = S.plan[0] ? S.plan[0].id : null;
       S.vistaClase = false;
+      S.vistaRevision = params.get('revisar') === '1';
       // Si llega desde el calendario de Planificación, abrir esa clase directamente.
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
