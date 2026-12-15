@@ -548,3 +548,18 @@ body.pagina-clases .bloque-tareas .tareas-cuadricula>.tarea-bono27 .editor27>sum
 .grupo-laboratorios27{background:#effaf5;border-color:#8ac9aa}
 .grupo-retos27{background:#fff9ec;border-color:#e9c77a}
 .grupo-tareas27 .boton{display:inline-block;margin:.5rem 0;min-height:44px}
+
+/* Editor y actividades de laboratorios, adaptables a pantallas pequeñas. */
+.formulario-laboratorio { width:100%; min-width:0; box-sizing:border-box; }
+.laboratorio-videos,.laboratorio-actividades { display:grid; gap:1rem; min-width:0; }
+.formulario-laboratorio .laboratorio-video { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; padding:1.25rem; border:2px solid #a3ccd4; background:#fff; min-width:0; }
+.formulario-laboratorio .laboratorio-video > label:nth-child(3),.formulario-laboratorio .laboratorio-video > h5,.formulario-laboratorio .laboratorio-video > .laboratorio-actividades,.formulario-laboratorio .laboratorio-video > .cabecera-acciones,.formulario-laboratorio .laboratorio-video > button { grid-column:1/-1; }
+.formulario-laboratorio .laboratorio-video label,.formulario-laboratorio .laboratorio-actividad label { min-width:0; }
+.formulario-laboratorio .laboratorio-video input,.formulario-laboratorio .laboratorio-video textarea,.formulario-laboratorio .laboratorio-actividad select { width:100%; min-width:0; box-sizing:border-box; font:inherit; font-size:1rem; padding:.7rem; border:1px solid #9fb8c3; border-radius:9px; }
+.formulario-laboratorio .laboratorio-video textarea { min-height:7rem; }
+.formulario-laboratorio .laboratorio-actividad { display:grid; grid-template-columns:minmax(170px,1fr) minmax(0,2fr); gap:.8rem; padding:1rem; border:1px solid #bfd5db; border-radius:12px; background:#f3f9fa; }
+.formulario-laboratorio .laboratorio-actividad > label:nth-child(3),.formulario-laboratorio .laboratorio-actividad > .cabecera-acciones { grid-column:1/-1; }
+.grupo-laboratorios27 { min-width:0; overflow-wrap:anywhere; padding:1rem; border:1px solid #b8d6dd; border-radius:12px; background:#f5fafb; }
+.grupo-laboratorios27 .laboratorio-actividad { display:grid; gap:.6rem; margin-top:1rem; padding:1rem; border-radius:10px; background:#fff; border:1px solid #c9dce1; }
+.grupo-laboratorios27 textarea,.grupo-laboratorios27 select { width:100%; box-sizing:border-box; font:inherit; padding:.7rem; min-height:3rem; }
+@media(max-width:650px){.formulario-laboratorio .laboratorio-video,.formulario-laboratorio .laboratorio-actividad {grid-template-columns:minmax(0,1fr); padding:.85rem}.formulario-laboratorio .laboratorio-video > *,.formulario-laboratorio .laboratorio-actividad > * {grid-column:1/-1}.formulario-laboratorio .cabecera-acciones {display:flex; flex-wrap:wrap; gap:.5rem}.formulario-laboratorio .cabecera-acciones button {min-height:44px}.grupo-laboratorios27 {padding:.8rem}}
