@@ -15,7 +15,6 @@ o.forEach((x,i)=>{const b=document.createElement("button");b.textContent=x;b.add
 const v=id=>(document.getElementById(id).value||"—").trim()||"—";
 function rep(){document.getElementById("out").textContent=
 `INFORME DE LABORATORIO · Ciencias Naturales 7° A
-Estudiante: ${v("nombre")}
 
 1. Video 1 (youtube.com/watch?v=MAOuHuQ8ilE)
 Observé: ${v("o1")}
