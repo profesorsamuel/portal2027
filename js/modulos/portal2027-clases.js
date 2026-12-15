@@ -2236,7 +2236,7 @@
       indicador,
       el('p', { clase: 'bloque-ayuda revision-fecha', texto: 'Entregada el ' + C.fechaHora(en.entregada_en) + (en.tardia ? ' (después del plazo)' : '') + ' · ' + (Array.isArray(en.archivos) ? en.archivos.length + ' archivo(s)' : en.archivo_nombre) }),
       en.comentario ? el('p', { clase: 'bloque-ayuda', texto: (/^LAB2027:/.test(t.instrucciones||'')?'Respuestas del laboratorio: ':'Comentario del estudiante: ') + en.comentario }) : null,
-      vistaEntrega(archivosEntrega(en), t, m),
+      /^LAB2027:/.test(t.instrucciones||'') ? el('div',{},Array.from(new Set(archivosEntrega(en).map(a=>(a.nombre.match(/^Video \d+ - /)||['Sin video asignado'])[0]))).map(grupo=>el('section',{clase:'grupo-tareas27'},[el('h4',{texto:grupo.replace(/ - $/,'')}),vistaEntrega(archivosEntrega(en).filter(a=>(a.nombre.match(/^Video \d+ - /)||['Sin video asignado'])[0]===grupo),t,m)]))) : vistaEntrega(archivosEntrega(en), t, m),
       el('div', { clase: 'cabecera-acciones' }, archivosEntrega(en).map(function (a) {
         return boton('Abrir ' + a.nombre, async function () {
           try { if (/^https:\/\//i.test(a.ruta || '')) window.open(a.ruta, '_blank', 'noopener,noreferrer'); else await C.abrir(C.BUCKET_ENTREGAS, a.ruta); }

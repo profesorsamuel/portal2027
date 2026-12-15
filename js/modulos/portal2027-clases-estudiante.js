@@ -316,7 +316,7 @@
     function aviso(texto, tipo) { msg.textContent = texto; msg.className = 'mensaje aviso-fijo ' + (tipo || 'info'); msg.hidden = !texto; }
 
     var entregaOcupada = false;
-    function formEntrega(t, matriculaId) {
+    function formEntrega(t, matriculaId, videos, paneles) {
       var esLab=/^LAB2027:/.test(t.instrucciones||'');
       var en = t.entrega, items = [], preparando = false, bloqueada = false, comentarioEnviado = null;
       var archivo = el('input', { type: 'file', accept: esLab ? 'image/jpeg,image/png' : C.ACEPTAR, multiple: true, clase: 'archivo-oculto' });
@@ -335,14 +335,25 @@
         ]),
         archivo
       ]);
+      var grupoActivo = 0, entradasLab = [];
       var f = el('form', { clase: 'formulario-clases formulario-entrega' }, [
-        el('h5', { clase: 'entrega-titulo-form', texto: en ? 'Cambiar mi entrega' : /^LAB2027:/.test(t.instrucciones||'') ? 'Entregar laboratorio · hasta 20 fotos' : 'Entrega tu tarea' }),
-        selector,
+        el('h5', { clase: 'entrega-titulo-form', texto: en ? 'Cambiar mi entrega' : /^LAB2027:/.test(t.instrucciones||'') ? 'Entregar laboratorio' : 'Entrega tu tarea' }),
+        esLab ? null : selector,
         esLab ? null : el('label', { clase: 'campo-comentario' }, ['O pega el enlace de tu trabajo (sin subir archivos)', enlace]), esLab ? null : enviarEnlace,
         en ? el('p', { clase: 'bloque-ayuda', texto: 'Si entregas de nuevo, estos archivos reemplazan todo lo de tu entrega actual.' }) : null,
-        el('p', { clase: 'bloque-ayuda ayuda-video', texto: '🎬 Graba en horizontal. Si el video supera 25 MB, intentaremos reducirlo en tu dispositivo antes de enviarlo. Puede tardar tanto como el video. Mantén la página abierta.' }),
-        lista, el('label', { clase: 'campo-comentario' }, [esLab?'Respuestas por video (opcional si adjuntas fotos)':'Comentario (opcional)', coment]), enviar, progreso, estadoEntrega
+        esLab ? null : el('p', { clase: 'bloque-ayuda ayuda-video', texto: '🎬 Graba en horizontal. Si el video supera 25 MB, intentaremos reducirlo en tu dispositivo antes de enviarlo. Puede tardar tanto como el video. Mantén la página abierta.' }),
+        esLab ? null : lista, esLab ? null : el('label', { clase: 'campo-comentario' }, [esLab?'Respuestas por video (opcional si adjuntas fotos)':'Comentario (opcional)', coment]), enviar, progreso, estadoEntrega
       ]);
+      if (esLab) {
+        videos.forEach(function(v,i){
+          var inp=el('input',{type:'file',accept:'image/jpeg,image/png',multiple:true,clase:'archivo-oculto'});
+          var prev=el('ul',{clase:'fotos-previas'});
+          entradasLab.push({input:inp,prev:prev});
+          paneles[i].appendChild(el('label',{clase:'selector-archivos'},[el('span',{texto:'📷 Agregar fotografías · Video '+(i+1)}),el('small',{texto:'De 1 a 20 fotos JPG/PNG'}),inp]));
+          paneles[i].appendChild(prev);
+          inp.addEventListener('change',function(){grupoActivo=i; prepararArchivos(inp);});
+        });
+      }
       enviarEnlace.addEventListener('click', async function () {
         var url = enlace.value.trim();
         if (!/^https:\/\/[^\s]+$/i.test(url)) { estadoEntrega.textContent = 'Pega un enlace válido que comience con https://'; return; }
@@ -360,7 +371,7 @@
         } finally { entregaOcupada = false; enviarEnlace.disabled = false; enlace.disabled = false; }
       });
       function dibujarFotos() {
-        lista.textContent = ''; lista.hidden = items.length === 0;
+        lista.textContent = ''; lista.hidden = items.length === 0; entradasLab.forEach(x=>{x.prev.textContent='';});
         items.forEach(function (it) {
           var miniatura;
           if (ES_FOTO.test(it.original.name)) {
@@ -373,18 +384,19 @@
           }
           var quitar = boton('Quitar', function () { items = items.filter(function (x) { return x !== it; }); dibujarFotos(); }, 'prev-quitar');
           quitar.disabled = preparando || entregaOcupada || bloqueada;
-          lista.appendChild(el('li', { clase: it.error ? 'prev-item con-error' : 'prev-item' }, [miniatura, el('div', { clase: 'prev-info' }, [
+          (esLab ? entradasLab[it.grupo].prev : lista).appendChild(el('li', { clase: it.error ? 'prev-item con-error' : 'prev-item' }, [miniatura, el('div', { clase: 'prev-info' }, [
             el('strong', { texto: it.original.name }),
             el('small', { texto: it.error || (it.subida ? 'Subido; pendiente de confirmar la entrega' : 'Listo para enviar ✓') }),
             !it.error && it.final ? el('small', { texto: 'Pesa ' + F.peso(it.final.size) }) : null
           ]), F.esPDF(it.original) ? F.detalleArchivo(it.original, 'entregas') : null, quitar]));
         });
       }
-      archivo.addEventListener('change', async function () {
+      archivo.addEventListener('change', function(){prepararArchivos(archivo);});
+      async function prepararArchivos(origen) {
         if (entregaOcupada || preparando || bloqueada) { return; }
-        var elegidas = Array.prototype.slice.call(archivo.files || []); archivo.value = '';
+        var elegidas = Array.prototype.slice.call(origen.files || []); origen.value = '';
         if (!elegidas.length) { return; }
-        var todas = items.map(function (it) { return it.original; }).concat(elegidas);
+        var todas = items.filter(it=>!esLab||it.grupo===grupoActivo).map(function (it) { return it.original; }).concat(elegidas);
         if(esLab && todas.some(a=>!/\.(jpe?g|png)$/i.test(a.name))){aviso('Selecciona fotos JPG o PNG.','error');return;}
         if (todas.length > 20) { aviso('Puedes adjuntar hasta 20 fotos.', 'error'); return; }
         if (todas.length > 1 && todas.some(function (a) { return !/\.(jpe?g|png)$/i.test(a.name); })) {
@@ -394,7 +406,7 @@
         estadoEntrega.textContent = 'Preparando los archivos…';
         try {
           for (var i = 0; i < elegidas.length; i++) {
-            var it = { original: elegidas[i], final: null, ruta: null, subida: false, error: '' };
+            var it = { grupo: grupoActivo, original: elegidas[i], final: null, ruta: null, subida: false, error: '' };
             items.push(it);
             try {
               if (F.esVideo(it.original)) {
@@ -412,16 +424,17 @@
             }
             dibujarFotos();
           }
-          estadoEntrega.textContent = items.some(function (it) { return it.error; }) ? (items.find(x=>x.error).error+' Quita el archivo para elegir otro.') : 'Archivos preparados. Guardando la entrega automáticamente…';
+          estadoEntrega.textContent = items.some(function (it) { return it.error; }) ? (items.find(x=>x.error).error+' Quita el archivo para elegir otro.') : (esLab?'Fotografías listas.':'Archivos preparados. Guardando la entrega automáticamente…');
         } finally {
           preparando = false; entregaOcupada = false; archivo.disabled = false; sel.disabled = false; enviar.disabled = false; dibujarFotos();
           if (!esLab && items.length && items.every(function (it) { return !!it.final && !it.error; })) { f.requestSubmit(); }
         }
-      });
+      }
       f.addEventListener('submit', async function (ev) {
         ev.preventDefault();
         if (bloqueada === 'conflicto') { return; }
         if (preparando || entregaOcupada) { aviso('Espere a que termine la preparación o subida actual.', 'info'); return; }
+        if(esLab && (!videos.length || videos.some((v,i)=>!items.some(it=>it.grupo===i)))) { estadoEntrega.textContent='Adjunta al menos una fotografía de cada video.'; return; }
         if (!items.length && !(esLab && coment.value.trim())) { aviso('Elige al menos una foto o un documento.', 'error'); return; }
         if (items.some(function (it) { return !it.final || (!it.ruta && it.error); })) { aviso('Quita los archivos que no se pudieron preparar antes de entregar.', 'error'); return; }
         entregaOcupada = true; bloqueada = true;
@@ -459,7 +472,7 @@
           }
           estadoEntrega.textContent = 'Confirmando la entrega…';
           var g = await db.rpc('portal2027_entregar_tarea_archivos', {
-            p_tarea: t.id, p_archivos: items.map(function (it) { return { ruta: it.ruta, nombre: it.final.name.slice(0, 200) }; }),
+            p_tarea: t.id, p_archivos: items.map(function (it) { return { ruta: it.ruta, nombre: ((esLab?'Video '+(it.grupo+1)+' - ':'')+it.final.name).slice(0,200) }; }),
             p_comentario: comentarioEnviado, p_version: en ? en.version : null
           });
           if (g.error) { throw g.error; }
@@ -919,6 +932,8 @@
         try{datosLab=JSON.parse((t.instrucciones.match(/^LABDATA2027: (.+)$/m)||[])[1]||'{}');}catch(e){datosLab={};}
         if(!Array.isArray(datosLab.videos))datosLab.videos=[];
       }
+      var panelesLab=[];
+      datosLab.videos=datosLab.videos.filter(x=>/^https?:\/\/[^\s]+$/i.test(x.url||''));
       var hijos = [
 
         el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null]),
@@ -927,9 +942,9 @@
         /^LAB2027:/.test(t.instrucciones||'') && datosLab.materiales ? el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Materiales para el laboratorio'}),el('p',{texto:datosLab.materiales})]) : null,
         ...datosLab.videos.filter(x=>/^https?:\/\/[^\s]+$/i.test(x.url||'')).map((x,i)=>{
           var indicaciones=[x.indicaciones||x.actividad||'',...(x.actividades||[]).map(a=>[a.consigna,...(a.opciones||[])].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n');
-          return el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)+' · '+(x.titulo||'Observa el video')}),el('a',{clase:'boton boton-principal',texto:'▶ Ver video',href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('p',{style:'white-space:pre-wrap;overflow-wrap:anywhere',texto:indicaciones})]);
+          var panel=el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)+' · '+(x.titulo||'Observa el video')}),el('a',{clase:'boton boton-principal',texto:'▶ Ver video',href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('div',{},indicaciones.split('\n').map(linea=>el('p',{texto:linea})))]); panelesLab.push(panel); return panel;
         }),
-        /^LAB2027:/.test(t.instrucciones||'') ? el('p',{clase:'bloque-ayuda',texto:'Escribe tus respuestas identificando cada video y/o adjunta hasta 20 fotos en total. Pulsa Entregar laboratorio cuando termines.'}) : null,
+        /^LAB2027:/.test(t.instrucciones||'') ? el('p',{clase:'bloque-ayuda',texto:'Responde en tu cuaderno y adjunta las fotografías debajo de cada video. Pulsa Entregar laboratorio cuando termines.'}) : null,
         bloquePromptGuia(t),
         bloqueEvaluacion(t)
       ];
@@ -938,7 +953,7 @@
         hijos.push(el('div', { clase: 'adjuntos-tarea' }, [el('h4', { texto: '📎 Material del profesor' })].concat(recursos(anexos, aviso, true))));
       }
       if (en && !en.soloNota) { hijos.push(vistaEntrega(en, t)); }
-      if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId)); }
+      if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId, datosLab.videos, panelesLab)); }
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
     }
 
