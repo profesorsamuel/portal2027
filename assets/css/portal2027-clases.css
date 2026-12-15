@@ -369,7 +369,17 @@ body.pagina-clases .bloque-tareas .lista-clases>li{background:#fff;border-color:
 .semana-matriz-dialog{position:fixed;inset:0;left:0;right:0;top:0;bottom:0;width:100%;max-width:100%;min-width:0;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;overflow:hidden}
 .semana-matriz-dialog:not([open]){display:none}
 .semana-matriz-cuerpo{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;max-width:100%}
+.semana-matriz-area{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,38%);gap:12px;flex:1;min-height:0;min-width:0;max-width:100%}
 .semana-matriz-scroll{flex:1;max-height:none;min-height:0;min-width:0;max-width:100%;width:100%;overflow:auto}
+.semana-matriz-panel{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:auto;border:1px solid #a8c4d6;background:#f5f9fc;border-radius:9px;padding:12px}
+.semana-matriz-panel h3,.semana-matriz-panel p{margin:0;overflow-wrap:anywhere}
+.semana-matriz-panel h3{font-size:1.12rem;color:#153c62}
+.semana-matriz-marco{display:grid;place-items:center;min-height:220px;flex:1;background:#e7eef4;border-radius:8px;overflow:auto}
+.semana-matriz-imagen{display:block;width:auto;max-width:100%;max-height:55vh;object-fit:contain}
+.semana-matriz-fotos-nav{display:flex;justify-content:space-between;gap:8px}
+.semana-matriz-panel label{display:flex;flex-direction:column;gap:5px;font-weight:700}
+.semana-matriz-panel input{font-size:1.1rem;max-width:130px;padding:8px}
+.semana-matriz-abrir{cursor:pointer}
 .semana-matriz-tabla [hidden]{display:none}
 .semana-matriz-columnas{margin:4px 0;padding:8px;background:#edf4fb;border-radius:7px}
 .semana-matriz-columnas[hidden]{display:none}
@@ -385,6 +395,7 @@ body.pagina-clases .bloque-tareas .lista-clases>li{background:#fff;border-color:
 .semana-matriz-dialog [role=status].error{background:#fff0ef;color:#9b1c1c}
 .semana-matriz-dialog [role=status].ok{background:#eaf7ef;color:#166534}
 @media(max-width:640px){.semana-matriz-barra input{min-width:0;width:100%}.semana-matriz-tabla tr>th:first-child{min-width:105px;max-width:125px}.semana-matriz-tabla td,.semana-matriz-tabla th{padding:7px;min-width:130px}.semana-matriz-dialog .boton{min-height:40px}}
+@media(max-width:760px){.semana-matriz-area{display:flex;flex-direction:column}.semana-matriz-scroll{flex:1;min-height:150px}.semana-matriz-panel{flex:0 0 auto;max-height:48dvh}.semana-matriz-marco{min-height:120px}.semana-matriz-imagen{max-height:25dvh}}
 
 /* UX docente: acciones progresivas, controles táctiles y diseño móvil. */
 body.pagina-clases .portal { max-width: 1280px; padding-inline: clamp(10px, 2vw, 24px); }
