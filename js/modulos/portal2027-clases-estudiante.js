@@ -348,10 +348,23 @@
         videos.forEach(function(v,i){
           var inp=el('input',{type:'file',accept:'image/jpeg,image/png',multiple:true,clase:'archivo-oculto'});
           var prev=el('ul',{clase:'fotos-previas'});
-          entradasLab.push({input:inp,prev:prev});
-          paneles[i].appendChild(el('label',{clase:'selector-archivos'},[el('span',{texto:'📷 Agregar fotografías · Video '+(i+1)}),el('small',{texto:'De 1 a 20 fotos JPG/PNG'}),inp]));
-          paneles[i].appendChild(prev);
-          inp.addEventListener('change',function(){grupoActivo=i; prepararArchivos(inp);});
+          var cam=el('input',{type:'file',accept:'image/jpeg,image/png',capture:'environment',clase:'archivo-oculto'});
+          var contador=el('p',{clase:'lab-foto-contador',texto:'0 de 20 fotografías',role:'status'});
+          var zona=el('div',{clase:'lab-foto-zona'},[
+            el('strong',{texto:'Fotografías del video '+(i+1)}),
+            el('p',{texto:'Arrastra y suelta tus fotos aquí o usa los botones.'}),
+            el('div',{clase:'lab-foto-botones'},[
+              el('button',{type:'button',clase:'lab-foto-boton',texto:'📷 Tomar foto'}),
+              el('button',{type:'button',clase:'lab-foto-boton',texto:'⬆ Subir fotos'})]),contador,inp,cam,prev]);
+          entradasLab.push({input:inp,prev:prev,contador:contador});
+          paneles[i].appendChild(zona);
+          var botones=zona.querySelectorAll('button');
+          botones[0].addEventListener('click',function(){if(!preparando&&!entregaOcupada&&!bloqueada)cam.click();});
+          botones[1].addEventListener('click',function(){if(!preparando&&!entregaOcupada&&!bloqueada)inp.click();});
+          [inp,cam].forEach(function(c){c.addEventListener('change',function(){if(preparando||entregaOcupada||bloqueada)return;grupoActivo=i;prepararArchivos(c);});});
+          zona.addEventListener('dragover',function(e){e.preventDefault();zona.classList.add('lab-foto-arrastre');});
+          zona.addEventListener('dragleave',function(){zona.classList.remove('lab-foto-arrastre');});
+          zona.addEventListener('drop',function(e){e.preventDefault();zona.classList.remove('lab-foto-arrastre');if(preparando||entregaOcupada||bloqueada)return;grupoActivo=i;prepararArchivos({files:e.dataTransfer.files,value:''});});
         });
       }
       enviarEnlace.addEventListener('click', async function () {
@@ -371,7 +384,7 @@
         } finally { entregaOcupada = false; enviarEnlace.disabled = false; enlace.disabled = false; }
       });
       function dibujarFotos() {
-        lista.textContent = ''; lista.hidden = items.length === 0; entradasLab.forEach(x=>{x.prev.textContent='';});
+        lista.textContent = ''; lista.hidden = items.length === 0; entradasLab.forEach((x,i)=>{x.prev.textContent='';x.contador.textContent=items.filter(it=>it.grupo===i).length+' de 20 fotografías';});
         items.forEach(function (it) {
           var miniatura;
           if (ES_FOTO.test(it.original.name)) {
