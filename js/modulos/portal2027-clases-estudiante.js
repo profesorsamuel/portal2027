@@ -912,11 +912,18 @@
           en ? el('p',{texto:en.comentario || 'Práctica completada'}) : P.practicaChat(t, cargar)]);
       }
       if (/^LECTURA:\d+\n/.test(t.instrucciones || '')) return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🎤 Tarea '+t._n+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}), en ? resultadoLectura(en.comentario,t.evaluacion?.nota) : lecturaEvaluada(t)]);
+      var datosLab={materiales:'',videos:[]};
+      if(/^LAB2027:/.test(t.instrucciones||'')){
+        try{datosLab=JSON.parse((t.instrucciones.match(/^LABDATA2027: (.+)$/m)||[])[1]||'{}');}catch(e){datosLab={};}
+        if(!Array.isArray(datosLab.videos))datosLab.videos=[];
+      }
       var hijos = [
 
         el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null]),
-        textoDesplegable('📝 Ver instrucciones', C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^LAB2027:\s*\S+\s*\n?/,''), 'tarea-instrucciones', true),
+        textoDesplegable('📝 Ver instrucciones', C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,''), 'tarea-instrucciones', true),
         /^LAB2027:\s*https?:\/\/\S+/i.test(t.instrucciones||'') ? el('a',{clase:'boton boton-principal',texto:'🔬 Abrir laboratorio virtual',href:(t.instrucciones.match(/^LAB2027:\s*(\S+)/)||[])[1],target:'_blank',rel:'noopener noreferrer'}) : null,
+        /^LAB2027:/.test(t.instrucciones||'') && datosLab.materiales ? el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Materiales para el laboratorio'}),el('p',{texto:datosLab.materiales})]) : null,
+        ...datosLab.videos.filter(x=>/^https?:\/\/[^\s]+$/i.test(x.url||'')).map((x,i)=>el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)}),el('a',{clase:'boton boton-principal',texto:'▶ Abrir video '+(i+1),href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('p',{texto:x.actividad||''})])),
         /^LAB2027:/.test(t.instrucciones||'') ? el('p',{clase:'bloque-ayuda',texto:'Entrega la foto de tu dibujo. El profesor calificará este laboratorio de 1 a 5 y la nota formará parte de la apreciación de la semana.'}) : null,
         bloquePromptGuia(t),
         bloqueEvaluacion(t)
