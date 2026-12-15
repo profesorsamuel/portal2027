@@ -2050,6 +2050,8 @@
       });
       selectorColumnas.querySelector('summary').textContent='Mostrar columnas ocultas ('+ocultas.size+')';
       selectorColumnas.hidden=ocultas.size===0;
+      selectorColumnas.open=false;
+      area.classList.toggle('semana-matriz-una-columna',columnas.length-ocultas.size<=1);
       controlesColumnas.textContent='';
       columnas.forEach(function(col,i){if(!ocultas.has(i))return;
         controlesColumnas.appendChild(boton('Mostrar '+(numeros[col.t.id]||i+1)+' · '+col.t.titulo,function(){ocultas.delete(i);actualizarColumnas();}));
@@ -2083,11 +2085,29 @@
       var fotos=c.en?archivosEntrega(c.en).filter(a=>a&&a.ruta):[];
       panelEntrega.append(el('h3',{texto:nombreEst(c.m)}),el('p',{texto:c.t.titulo}));
       if(!fotos.length){panelEntrega.appendChild(el('p',{texto:'Este estudiante no tiene archivos adjuntos en esta tarea.'}));return;}
-      var indice=0, estadoFoto=el('p',{role:'status','aria-live':'polite'}), imagen=el('img',{clase:'semana-matriz-imagen',alt:''});
-      var marco=el('div',{clase:'semana-matriz-marco'}), nombreFoto=el('p',{clase:'semana-matriz-nombre'});
-      var anterior=boton('← Anterior',function(){indice--;cargarFoto();});
-      var siguiente=boton('Siguiente →',function(){indice++;cargarFoto();});
-      var abrir=boton('Abrir archivo',async function(){try{await C.abrir(C.BUCKET_ENTREGAS,fotos[indice].ruta);}catch(e){estadoFoto.textContent=C.textoError(e);}});
+      var estadoFoto=el('p',{role:'status','aria-live':'polite'});
+      var galeria=el('div',{clase:'semana-matriz-galeria'});
+      fotos.forEach(function(foto,i){
+        var tarjeta=el('div',{clase:'semana-matriz-tarjeta'});
+        tarjeta.appendChild(el('strong',{texto:'Imagen '+(i+1)+' de '+fotos.length}));
+        if(/\.(jpe?g|png|gif|webp)$/i.test(foto.nombre||'')){
+          var marco=el('button',{type:'button',clase:'semana-matriz-foto-boton','aria-label':'Ampliar '+(foto.nombre||'imagen')});
+          marco.addEventListener('click',async function(){try{await C.abrir(C.BUCKET_ENTREGAS,foto.ruta);}catch(e){estadoFoto.textContent=C.textoError(e);}});
+          var img=el('img',{alt:'Entrega '+(i+1)+' de '+nombreEst(c.m),loading:'lazy',clase:'semana-matriz-imagen'});
+          marco.appendChild(img);tarjeta.appendChild(marco);
+          var token=solicitudFoto;
+          db.storage.from(C.BUCKET_ENTREGAS).createSignedUrl(foto.ruta,600).then(function(r){
+            if(token!==solicitudFoto)return;
+            if(r.error){tarjeta.appendChild(el('p',{texto:'No se pudo cargar. Pulse para abrir.'}));return;}
+            img.onerror=function(){tarjeta.appendChild(el('p',{texto:'No se pudo mostrar. Pulse para abrir.'}));};
+            img.src=r.data.signedUrl;
+          }).catch(function(e){if(token===solicitudFoto)tarjeta.appendChild(el('p',{texto:C.textoError(e)}));});
+        }else{
+          tarjeta.appendChild(boton('Abrir '+(foto.nombre||'archivo'),async function(){try{await C.abrir(C.BUCKET_ENTREGAS,foto.ruta);}catch(e){estadoFoto.textContent=C.textoError(e);}}));
+        }
+        tarjeta.appendChild(el('small',{texto:foto.nombre||'Adjunto'}));
+        galeria.appendChild(tarjeta);
+      });
       var nota=el('input',{type:'text',inputmode:'decimal',maxlength:'5',value:c.input.value,'aria-label':'Nota de '+nombreEst(c.m)+' en '+c.t.titulo});
       nota.disabled=c.input.disabled;
       nota.addEventListener('input',function(){c.input.value=nota.value;});
@@ -2101,24 +2121,8 @@
         var siguienteCelda=celdas.find(x=>x.j===c.j&&x.i>c.i&&!ocultas.has(x.j)&&x.en&&x.en.estado!=='revisada'&&archivosEntrega(x.en).some(a=>a&&a.ruta));
         if(siguienteCelda)mostrarEntrega(siguienteCelda);else estadoFoto.textContent='Nota guardada. No quedan entregas pendientes en esta tarea.';
       },'boton-relleno');
-      panelEntrega.append(nombreFoto,el('div',{clase:'semana-matriz-fotos-nav'},[anterior,siguiente]),marco,estadoFoto,abrir,campo('Nota (0 a 5)',nota),guardarActual);
-      function cargarFoto(){
-        var foto=fotos[indice], token=++solicitudFoto;
-        nombreFoto.textContent='Archivo '+(indice+1)+' de '+fotos.length+' · '+(foto.nombre||'Adjunto');
-        anterior.disabled=indice===0;siguiente.disabled=indice===fotos.length-1;
-        marco.textContent='';estadoFoto.textContent='Cargando archivo…';
-        if(!/\.(jpe?g|png|gif|webp)$/i.test(foto.nombre||'')){estadoFoto.textContent='Archivo listo. Use «Abrir archivo» para consultarlo.';return;}
-        imagen=el('img',{clase:'semana-matriz-imagen',alt:'Entrega de '+nombreEst(c.m)+': '+(foto.nombre||'foto')});
-        marco.appendChild(imagen);
-        db.storage.from(C.BUCKET_ENTREGAS).createSignedUrl(foto.ruta,600).then(function(r){
-          if(token!==solicitudFoto)return;
-          if(r.error){estadoFoto.textContent='No se pudo cargar la foto. Use «Abrir archivo».';return;}
-          imagen.onload=function(){estadoFoto.textContent='';};
-          imagen.onerror=function(){estadoFoto.textContent='No se pudo mostrar la imagen. Use «Abrir archivo».';};
-          imagen.src=r.data.signedUrl;
-        }).catch(function(e){if(token===solicitudFoto)estadoFoto.textContent=C.textoError(e);});
-      }
-      cargarFoto();
+      panelEntrega.append(galeria,estadoFoto,campo('Nota (0 a 5)',nota),guardarActual);
+
     }
     function numero(c){var s=c.input.value.trim().replace(',','.');return s===''?null:Number(s);}
     async function guardarCeldas(lista, revisar){
