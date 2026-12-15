@@ -1028,7 +1028,7 @@
   function formTarea(t) {
     var pendientes = [];
     var b = (!t && S.borrador && (S.nuevaTarea === 'salon' || S.nuevaTarea === 'casa')) ? S.borrador : null;   // plantilla de tarea (etapa 4)
-    var titulo = el('input', { type: 'text', maxlength: '120', required: true, value: t ? t.titulo : (b ? b.titulo : '') });
+    var titulo = el('input', { type: 'text', maxlength: '120', required: true, value: t ? t.titulo : (b ? b.titulo : S.nuevaTarea === 'laboratorio' ? 'Laboratorio '+String((S.plan.find(c=>c.id===S.claseId)||{}).numero||1).padStart(2,'0')+' · Clase '+String((S.plan.find(c=>c.id===S.claseId)||{}).numero||1) : '') });
     var partesGuia = C.separarPromptGuia(t ? t.instrucciones : (b ? b.instrucciones : ''));
     var instr = el('textarea', { rows: '3', maxlength: '4000', value: partesGuia.instrucciones });
     var promptGuia = el('textarea', { rows: '7', maxlength: '3900', placeholder: 'Escribe aquí el texto exacto que el estudiante copiará para usar en la IA.', value: partesGuia.prompt });
