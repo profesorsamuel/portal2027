@@ -1038,12 +1038,27 @@
     if(!Array.isArray(datosLab.videos))datosLab.videos=[];
     var materialesLab=el('textarea',{rows:'3',maxlength:'900',placeholder:'Ej.: cuaderno, lápiz, borrador, colores y regla',value:datosLab.materiales||''});
     var filasVideos=el('div',{clase:'laboratorio-videos'}),controlesVideos=[];
+    function mover(lista,item,paso){var i=lista.indexOf(item),j=i+paso;if(j<0||j>=lista.length)return;lista.splice(i,1);lista.splice(j,0,item);lista.forEach(x=>x.fila.parentNode.append(x.fila));}
     function agregarVideo(datos){
       var enlace=el('input',{type:'url',placeholder:'https://.../video',value:datos?.url||''});
-      var actividad=el('textarea',{rows:'3',maxlength:'600',placeholder:'¿Qué debe observar, responder o dibujar después de este video?',value:datos?.actividad||''});
-      var fila=el('div',{clase:'tarjeta-clase'},[campo('Enlace del video',enlace),campo('Trabajo esperado de este video',actividad)]);
-      fila.append(boton('✕ Quitar este video',()=>{fila.remove();controlesVideos=controlesVideos.filter(x=>x.fila!==fila);},'boton-peligro'));
-      controlesVideos.push({fila,enlace,actividad});filasVideos.append(fila);
+      var nombre=el('input',{type:'text',maxlength:'120',placeholder:'Ej.: Observación de células',value:datos?.titulo||''});
+      var indicaciones=el('textarea',{rows:'5',maxlength:'1200',placeholder:'Indica qué debe observar y hacer después del video',value:datos?.indicaciones||datos?.actividad||''});
+      var actividades=[],lista=el('div',{clase:'laboratorio-actividades'});
+      function agregarActividad(d){
+        d=d||{};var tipo=el('select',null,['respuesta escrita','selección múltiple','dibujo','fotografía'].map((n,i)=>el('option',{value:['texto','opciones','dibujo','foto'][i],texto:n,selected:d.tipo===['texto','opciones','dibujo','foto'][i]})));
+        var consigna=el('textarea',{rows:'2',maxlength:'500',placeholder:'Escribe la consigna',value:d.consigna||''});
+        var opciones=el('textarea',{rows:'2',maxlength:'500',placeholder:'Una opción por línea',value:(d.opciones||[]).join('\n')});
+        function actualizar(){opciones.parentNode.hidden=tipo.value!=='opciones';}tipo.addEventListener('change',actualizar);
+        var fila=el('div',{clase:'laboratorio-actividad'},[campo('Tipo de actividad',tipo),campo('Consigna',consigna),campo('Opciones de respuesta',opciones)]);
+        var item={fila,tipo,consigna,opciones};
+        fila.append(el('div',{clase:'cabecera-acciones'},[boton('↑',()=>mover(actividades,item,-1)),boton('↓',()=>mover(actividades,item,1)),boton('Eliminar actividad',()=>{fila.remove();actividades.splice(actividades.indexOf(item),1);},'boton-peligro')]));
+        actividades.push(item);lista.append(fila);actualizar();
+      }
+      (datos?.actividades||[]).forEach(agregarActividad);
+      var fila=el('div',{clase:'tarjeta-clase laboratorio-video'},[campo('Título del video',nombre),campo('Enlace del video',enlace),campo('¿Qué debes hacer después de ver este video?',indicaciones),el('h5',{texto:'Actividades de este video'}),lista,boton('＋ Agregar actividad',()=>agregarActividad({}),'boton-relleno')]);
+      var item={fila,nombre,enlace,indicaciones,actividades};
+      fila.append(el('div',{clase:'cabecera-acciones'},[boton('↑ Subir video',()=>mover(controlesVideos,item,-1)),boton('↓ Bajar video',()=>mover(controlesVideos,item,1)),boton('Eliminar video',()=>{fila.remove();controlesVideos.splice(controlesVideos.indexOf(item),1);},'boton-peligro')]));
+      controlesVideos.push(item);filasVideos.append(fila);
     }
     datosLab.videos.forEach(agregarVideo);
     var enlaceLab = el('input',{type:'url',placeholder:'https://.../laboratorio/',value:laboratorio&&t ? (t.instrucciones.match(/^LAB2027:\s*(\S+)/)||[])[1]||'' : laboratorio ? new URL('laboratorio-celula/',new URL(P.raiz||'./',location.href)).href : ''});
@@ -1136,7 +1151,7 @@
     if(!t && [12,13].includes(periodo))controlNota=el('strong',{texto:C.nombreUnidad(periodo)});
     if(t&&!t.evaluacion_id&&t.clase_id)vinculo.value='__crear_apreciacion__';
     if(laboratorio&&t)instr.value=instr.value.replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'');
-    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), laboratorio ? campo('Enlace público del laboratorio virtual',enlaceLab) : null, laboratorio ? el('p',{clase:'bloque-ayuda',texto:'Califique el laboratorio de 1 a 5. Su nota se incluirá en la apreciación de esta semana junto con las demás actividades. El estudiante abrirá el enlace y entregará su foto aquí.'}) : null, campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), !auto ? campo('Prompts guía para la IA (opcional)', promptGuia) : null, contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
+    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), laboratorio ? campo('Enlace público del laboratorio virtual',enlaceLab) : null, laboratorio ? el('p',{clase:'bloque-ayuda',texto:'Califique el laboratorio de 1 a 5. Su nota se incluirá en la apreciación de esta semana junto con las demás actividades. El estudiante abrirá el enlace y entregará su foto aquí.'}) : null, campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), !auto && !laboratorio ? campo('Prompts guía para la IA (opcional)', promptGuia) : null, contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if(laboratorio)hijos.splice(4,0,el('div',{clase:'bloque-ayuda'},[campo('Materiales que debe llevar el estudiante',materialesLab),el('h4',{texto:'Videos y actividades'}),filasVideos,boton('＋ Agregar video',()=>agregarVideo({}),'boton-relleno')]));
     var bono=el('input',{type:'checkbox'});
@@ -1158,8 +1173,8 @@
       if (!titulo.value.trim()) { aviso('Escriba el título de la tarea.', 'error'); return; }
       if(laboratorio && !/^https?:\/\/[^\s]+$/i.test(enlaceLab.value.trim())) { aviso('Escriba un enlace http o https válido para el laboratorio.', 'error'); return; }
       if(laboratorio && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione la clase y semana del laboratorio para agregar su nota a la apreciación.', 'error'); return; }
-      var videosLab=controlesVideos.map(x=>({url:x.enlace.value.trim(),actividad:x.actividad.value.trim()}));
-      if(laboratorio && videosLab.some(x=>!/^https?:\/\/[^\s]+$/i.test(x.url)||!x.actividad)){aviso('Cada video necesita un enlace válido y su actividad.', 'error');return;}
+      var videosLab=controlesVideos.map(x=>({titulo:x.nombre.value.trim(),url:x.enlace.value.trim(),indicaciones:x.indicaciones.value.trim(),actividades:x.actividades.map(a=>({tipo:a.tipo.value,consigna:a.consigna.value.trim(),opciones:a.tipo.value==='opciones'?a.opciones.value.split('\n').map(v=>v.trim()).filter(Boolean):[]}))}));
+      if(laboratorio && videosLab.some(x=>!/^https?:\/\/[^\s]+$/i.test(x.url)||!x.indicaciones||x.actividades.some(a=>!a.consigna||(a.tipo==='opciones'&&a.opciones.length<2)))){aviso('Revise el enlace, las indicaciones y las consignas de cada video.', 'error');return;}
       if(laboratorio && !t) vinculo.value='__crear_apreciacion__';
       if (lectura && !instr.value.trim()) { aviso('Escriba el texto de lectura.', 'error'); return; }
       if (lectura && Array.from(instr.value.trim()).length > 20000) { aviso('La lectura supera 20 000 caracteres.', 'error'); return; }
@@ -1173,8 +1188,8 @@
       var rubricaFinal = rubricaLeida ? rubricaLeida.niveles : [];
       var rubricaCambio = !!rub && rub.cambio(rubricaFinal);
       var falloRubrica = null;
-      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : (laboratorio?'LAB2027: '+enlaceLab.value.trim()+'\nLABDATA2027: '+JSON.stringify({materiales:materialesLab.value.trim(),videos:videosLab})+'\n':'')+C.unirPromptGuia(instr.value.trim()+(bono.checked?'\n\n[BONO2027]':''),promptGuia.value);
-      if (contenido.length > 4000) { aviso('Las instrucciones y el prompt guía juntos no pueden superar 4000 caracteres. Reduzca el texto.', 'error'); return; }
+      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : (laboratorio?'LAB2027: '+enlaceLab.value.trim()+'\nLABDATA2027: '+JSON.stringify({materiales:materialesLab.value.trim(),videos:videosLab})+'\n':'')+C.unirPromptGuia(instr.value.trim()+(bono.checked?'\n\n[BONO2027]':''),laboratorio?'':promptGuia.value);
+      if (contenido.length > 4000) { aviso('El laboratorio supera el espacio disponible (4000 caracteres). Reduzca el texto o las actividades.', 'error'); return; }
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
       // desglose de esa semana y la libreta muestra una sola nota semanal (el promedio de sus actividades).

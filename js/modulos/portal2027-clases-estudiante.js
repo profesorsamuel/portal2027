@@ -923,8 +923,30 @@
         textoDesplegable('📝 Ver instrucciones', C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,''), 'tarea-instrucciones', true),
         /^LAB2027:\s*https?:\/\/\S+/i.test(t.instrucciones||'') ? el('a',{clase:'boton boton-principal',texto:'🔬 Abrir laboratorio virtual',href:(t.instrucciones.match(/^LAB2027:\s*(\S+)/)||[])[1],target:'_blank',rel:'noopener noreferrer'}) : null,
         /^LAB2027:/.test(t.instrucciones||'') && datosLab.materiales ? el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Materiales para el laboratorio'}),el('p',{texto:datosLab.materiales})]) : null,
-        ...datosLab.videos.filter(x=>/^https?:\/\/[^\s]+$/i.test(x.url||'')).map((x,i)=>el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)}),el('a',{clase:'boton boton-principal',texto:'▶ Abrir video '+(i+1),href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('p',{texto:x.actividad||''})])),
-        /^LAB2027:/.test(t.instrucciones||'') ? el('p',{clase:'bloque-ayuda',texto:'Entrega la foto de tu dibujo. El profesor calificará este laboratorio de 1 a 5 y la nota formará parte de la apreciación de la semana.'}) : null,
+        ...datosLab.videos.filter(x=>/^https?:\/\/[^\s]+$/i.test(x.url||'')).map((x,i)=>{
+          var clave='portal2027-lab-'+t.id+'-'+matriculaId+'-'+i;
+          var borrador={};try{borrador=JSON.parse(localStorage.getItem(clave)||'{}');}catch(e){}
+          var actividades=(x.actividades||[]).map((a,j)=>{
+            var contenido,valor=borrador[j]||'';
+            if(a.tipo==='dibujo'){
+              var canvas=el('canvas',{width:'700',height:'360',style:'width:100%;height:auto;max-width:700px;background:white;border:1px solid #94a3b8;touch-action:none;border-radius:12px','aria-label':'Área para dibujar'});
+              var ctx=canvas.getContext('2d'),pintando=false;
+              if(valor){var img=new Image();img.onload=()=>ctx.drawImage(img,0,0);img.src=valor;}
+              function punto(ev){var r=canvas.getBoundingClientRect();return {x:(ev.clientX-r.left)*canvas.width/r.width,y:(ev.clientY-r.top)*canvas.height/r.height};}
+              canvas.addEventListener('pointerdown',ev=>{pintando=true;canvas.setPointerCapture(ev.pointerId);var p=punto(ev);ctx.beginPath();ctx.moveTo(p.x,p.y);});
+              canvas.addEventListener('pointermove',ev=>{if(!pintando)return;var p=punto(ev);ctx.lineWidth=3;ctx.lineCap='round';ctx.lineTo(p.x,p.y);ctx.stroke();});
+              canvas.addEventListener('pointerup',()=>{pintando=false;borrador[j]=canvas.toDataURL('image/png');localStorage.setItem(clave,JSON.stringify(borrador));});
+              contenido=el('div',null,[canvas,boton('Borrar dibujo',()=>{ctx.clearRect(0,0,canvas.width,canvas.height);delete borrador[j];localStorage.setItem(clave,JSON.stringify(borrador));})]);
+            }else if(a.tipo==='foto')contenido=el('p',{clase:'bloque-ayuda',texto:'Toma la fotografía y súbela en “Entregar laboratorio” al final.'});
+            else {
+              contenido=a.tipo==='opciones'?el('select',null,[el('option',{value:'',texto:'Elige una respuesta'})].concat((a.opciones||[]).map(v=>el('option',{value:v,texto:v,selected:valor===v})))):el('textarea',{rows:'4',placeholder:'Escribe tu respuesta aquí',value:valor});
+              contenido.addEventListener('input',()=>{borrador[j]=contenido.value;localStorage.setItem(clave,JSON.stringify(borrador));});
+            }
+            return el('div',{clase:'laboratorio-actividad'},[el('strong',{texto:'Actividad '+(j+1)+' · '+(a.consigna||'')}),contenido]);
+          });
+          return el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)+' · '+(x.titulo||'Observa el video')}),el('a',{clase:'boton boton-principal',texto:'▶ Ver video',href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('p',{texto:x.indicaciones||x.actividad||''}),...actividades]);
+        }),
+        /^LAB2027:/.test(t.instrucciones||'') ? el('p',{clase:'bloque-ayuda',texto:'Tus respuestas y dibujos se guardan en este dispositivo mientras preparas el laboratorio. Para entregarlo, adjunta las fotos solicitadas al final.'}) : null,
         bloquePromptGuia(t),
         bloqueEvaluacion(t)
       ];
