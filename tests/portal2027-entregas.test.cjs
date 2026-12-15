@@ -77,7 +77,7 @@ const esperar = async () => { for (let i = 0; i < 25; i++) await new Promise(r =
   let archivo = e.buscar(x => x.type === 'file'), form = e.buscar(x => x.tag === 'form');
   assert.equal(archivo.multiple, true);
   archivo.files = [foto('a.jpg'), foto('b.jpg'), foto('c.jpg')];
-  await archivo.events.change();
+  await archivo.events.change(); await esperar();
   await form.pendiente;
   assert.equal(e.registro.uploads.length, 3, 'Continúa tras fallo de subida');
   assert.equal(e.registro.rpc.length, 0, 'No registra una tanda incompleta');
@@ -89,19 +89,19 @@ const esperar = async () => { for (let i = 0; i < 25; i++) await new Promise(r =
   assert.equal(e.zona.todos().filter(x => x.tag === 'button' && /^Abrir /.test(x.texto)).length, 3);
 
   e = await entorno(); archivo = e.buscar(x => x.type === 'file');
-  archivo.files = Array.from({ length: 21 }, (_, i) => foto(i + '.jpg')); await archivo.events.change();
+  archivo.files = Array.from({ length: 21 }, (_, i) => foto(i + '.jpg')); await archivo.events.change(); await esperar();
   assert.equal(e.registro.reducir.length, 0, 'Rechaza 21 fotos antes de preparar');
-  archivo.files = [foto('a.jpg'), { name: 'guia.pdf', type: 'application/pdf', size: 200 }]; await archivo.events.change();
+  archivo.files = [foto('a.jpg'), { name: 'guia.pdf', type: 'application/pdf', size: 200 }]; await archivo.events.change(); await esperar();
   assert.equal(e.registro.reducir.length, 0, 'Rechaza mezcla de documento y fotos');
   const pdf = { name: 'guia.pdf', type: 'application/pdf', size: 12 * 1024 * 1024 };
-  archivo.files = [pdf]; await archivo.events.change();
+  archivo.files = [pdf]; await archivo.events.change(); await esperar();
   await e.buscar(x => x.tag === 'form').pendiente;
   assert.equal(e.registro.rpc[0].args.p_archivos[0].nombre, 'guia.pdf');
   assert.equal(e.registro.rpc[0].args.p_version, null);
 
   e = await entorno(); archivo = e.buscar(x => x.type === 'file');
   archivo.files = [{ name: 'grande.pdf', type: 'application/pdf', size: 18 * 1024 * 1024 }];
-  await archivo.events.change();
+  await archivo.events.change(); await esperar();
   assert(e.zona.todos().some(x => /Pesa 18 MB, el máximo es 15 MB/.test(x.texto)), 'Aviso de PDF excesivo antes de entregar');
   await e.buscar(x => x.tag === 'form').events.submit({ preventDefault() {} });
   assert.equal(e.registro.uploads.length, 0, 'PDF excesivo no llega a Storage');
