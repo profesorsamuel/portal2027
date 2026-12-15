@@ -300,7 +300,7 @@
           if (!porGrupo[x.grupo]) {
             var it = infoTarea[x.grupo];
             porGrupo[x.grupo] = { grupo: x.grupo, tipo: x.tipo, descripcion: x.descripcion, porMat: {},
-              entregas: entregasPorGrupo[x.grupo] || {}, numero: it ? it.numero : null, etiqueta: it ? 'Tarea ' + it.numero : null, subtitulo: it ? it.titulo : null };
+              entregas: entregasPorGrupo[x.grupo] || {}, numero: it ? it.numero : null, etiqueta: it ? (/^Laboratorio\s+\d+/i.exec(it.titulo || '') || [])[0] || 'Tarea ' + it.numero : null, subtitulo: it ? it.titulo : null };
             grupos.push(porGrupo[x.grupo]);
           }
           porGrupo[x.grupo].porMat[x.matricula_id] = x;
