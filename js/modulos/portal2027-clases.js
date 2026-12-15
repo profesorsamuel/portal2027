@@ -2037,9 +2037,26 @@
     mensaje.textContent='Escriba notas de 0 a 5. Enter baja al siguiente estudiante; las flechas de navegación permiten cambiar de celda. Las casillas vacías no borran notas.';
     var motivo=el('input',{type:'text',maxlength:'200',placeholder:'Motivo si modifica una nota existente'});
     var guardar=boton('Guardar todas las notas',function(){guardarCeldas(celdas);},'boton-relleno');
+    var ocultas = new Set();
+    var selectorColumnas = el('details',{clase:'semana-matriz-columnas'},[el('summary',{texto:'Mostrar columnas ocultas (0)'})]);
+    var controlesColumnas = el('div',{clase:'semana-matriz-opciones'});
+    selectorColumnas.appendChild(controlesColumnas);
+    function actualizarColumnas(){
+      var tablaActual = cuerpo.querySelector('.semana-matriz-tabla');
+      if (!tablaActual) return;
+      Array.prototype.forEach.call(tablaActual.querySelectorAll('tr'),function(fila){
+        Array.prototype.forEach.call(fila.children,function(celda,i){if(i>0)celda.hidden=ocultas.has(i-1);});
+      });
+      selectorColumnas.querySelector('summary').textContent='Mostrar columnas ocultas ('+ocultas.size+')';
+      selectorColumnas.hidden=ocultas.size===0;
+      controlesColumnas.textContent='';
+      columnas.forEach(function(col,i){if(!ocultas.has(i))return;
+        controlesColumnas.appendChild(boton('Mostrar '+(numeros[col.t.id]||i+1)+' · '+col.t.titulo,function(){ocultas.delete(i);actualizarColumnas();}));
+      });
+    }
     var cab=el('tr',null,[el('th',{scope:'col',texto:'Estudiante'})].concat(columnas.map(function(col,i){
       var semana=claseDeTarea(col.t);
-      return el('th',{scope:'col'},[el('strong',{texto:'Tarea '+(numeros[col.t.id] || i+1)+' · '+col.t.titulo}),el('small',{texto:semana?C.nombreUnidad(semana.numero):''}),col.error?el('small',{texto:'Error: '+col.error}):col.d.modo==='sin_nota'?el('small',{texto:'Sin nota vinculada'}):col.d.modo==='circuito'?el('small',{texto:'Circuito · nota automática'}):null]);
+      return el('th',{scope:'col'},[boton('✓ Ocultar columna',function(){ocultas.add(i);actualizarColumnas();},'semana-matriz-ocultar'),el('strong',{texto:'Tarea '+(numeros[col.t.id] || i+1)+' · '+col.t.titulo}),el('small',{texto:semana?C.nombreUnidad(semana.numero):''}),col.error?el('small',{texto:'Error: '+col.error}):col.d.modo==='sin_nota'?el('small',{texto:'Sin nota vinculada'}):col.d.modo==='circuito'?el('small',{texto:'Circuito · nota automática'}):null]);
     })));
     var filas=alumnos.map(function(m,i){return el('tr',null,[el('th',{scope:'row',texto:nombreEst(m)})].concat(columnas.map(function(col,j){
       var t=col.t,en=entregaDe(t.id,m.id), n=col.d&&(col.d.notas||[]).find(x=>x.matricula_id===m.id);
@@ -2049,12 +2066,13 @@
       input.disabled=!!col.error||!col.d||col.d.modo==='sin_nota'||col.d.modo==='circuito';
       if(col.d&&col.d.modo==='circuito')estadoCelda.textContent=v===''?'Pendiente':'Nota automática';
       var c={t:t,m:m,en:en,input:input,inicial:v,estado:estadoCelda,i:i,j:j};celdas.push(c);
-      input.addEventListener('keydown',function(e){var di=0,dj=0;if(e.key==='Enter'||e.key==='ArrowDown')di=1;else if(e.key==='ArrowUp')di=-1;else if(e.altKey&&e.key==='ArrowRight')dj=1;else if(e.altKey&&e.key==='ArrowLeft')dj=-1;else return;e.preventDefault();var next=celdas.find(x=>x.i===i+di&&x.j===j+dj&&!x.input.disabled);if(next){next.input.focus();next.input.select();}});
+      input.addEventListener('keydown',function(e){var di=0,dj=0;if(e.key==='Enter'||e.key==='ArrowDown')di=1;else if(e.key==='ArrowUp')di=-1;else if(e.altKey&&e.key==='ArrowRight')dj=1;else if(e.altKey&&e.key==='ArrowLeft')dj=-1;else return;e.preventDefault();var next=celdas.find(x=>x.i===i+di&&x.j===j+dj&&!x.input.disabled&&!ocultas.has(x.j));if(next){next.input.focus();next.input.select();}});
       var archivos=en?archivosEntrega(en).filter(a=>a&&a.ruta):[];
       return el('td',null,[input,estadoCelda,archivos.length?boton('📷 Ver entrega',function(){verEntrega(c);}):null]);
     })));});
     var tabla=el('div',{clase:'semana-matriz-scroll'},[el('table',{clase:'semana-matriz-tabla'},[el('thead',null,[cab]),el('tbody',null,filas)])]);
-    cuerpo.append(el('div',{clase:'semana-matriz-barra'},[motivo,guardar]),tabla);
+    cuerpo.append(selectorColumnas,el('div',{clase:'semana-matriz-barra'},[motivo,guardar]),tabla);
+    actualizarColumnas();
     function numero(c){var s=c.input.value.trim().replace(',','.');return s===''?null:Number(s);}
     async function guardarCeldas(lista, revisar){
       if(ocupada)return false;
@@ -2433,39 +2451,12 @@
         try { await cargar(); dibujar(); aviso('Datos al día.', 'ok'); } catch (e) { aviso('No se pudo recargar. ' + C.textoError(e), 'error'); }
       })
     ], 'ux-ajustes'));
-    if (S.vistaRevision) { zona.appendChild(panelRevision()); return; }
     if (!S.vistaClase) { zona.appendChild(navegacionClases()); return; }
     if (S.ventana) { zona.appendChild(ventanaClase()); return; }
     zona.appendChild(cabeceraClase());
     zona.appendChild(tableroClase());
   }
 
-  function panelRevision() {
-    var sec = el('section', { clase: 'bloque' }, [
-      el('h2', { texto: '📥 Revisar tareas y vínculos con la libreta' }),
-      el('p', { clase: 'bloque-ayuda', texto: 'Se muestran las tareas de este trimestre. Abra la clase para ver las entregas y poner notas. Los vínculos se comprueban con la libreta de la semana correspondiente.' }),
-      boton('← Volver a clases', function () { S.vistaRevision = false; dibujar(); })
-    ]);
-    var lista = S.tareas.filter(function(t) { return !t.eliminada_en; });
-    if (!lista.length) { sec.appendChild(el('p', { texto: 'No hay tareas en este trimestre.' })); return sec; }
-    lista.forEach(function(t) {
-      var clase = S.plan.find(function(c) { return c.id === t.clase_id; });
-      var evaluacion = t.evaluacion_id ? evalPorId(t.evaluacion_id) : null;
-      var propia = evaluacion && (!evaluacion.semana || (clase && Number(evaluacion.semana) === Number(clase.numero)));
-      var semanal = !t.evaluacion_id && clase && clase.evaluacion_id && evalPorId(clase.evaluacion_id);
-      var estado = !clase ? '⚠ Sin clase o semana asignada' : t.evaluacion_id && !evaluacion ? '⚠ Columna de libreta no disponible' : evaluacion && !propia ? '⚠ La columna apunta a otra semana' : propia ? '✓ Columna propia en la libreta' : semanal ? '✓ Apreciación de la semana (desglose)' : '⚠ Sin vínculo verificable con la libreta';
-      var pendientes = S.entregas.filter(function(e) { return e.tarea_id === t.id && e.estado === 'entregada'; }).length;
-      var fila = el('div', { clase: 'bloque', style: 'margin: .6rem 0; padding: .8rem' }, [
-        el('strong', { texto: t.titulo }),
-        el('p', { texto: (clase ? 'Clase ' + clase.numero + ' · ' + clase.tema : 'Sin clase') + ' · ' + estado + ' · ' + pendientes + ' por revisar' })
-      ]);
-      if (clase) fila.appendChild(boton('Ver entregas y calificar', function() {
-        S.claseId = clase.id; S.vistaRevision = false; S.vistaClase = true; S.ventana = /^LAB2027:/.test(t.instrucciones || '') ? 'laboratorios' : 'tareas'; S.abierta = t.id; dibujar();
-      }));
-      sec.appendChild(fila);
-    });
-    return sec;
-  }
 
   var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas',laboratorios:'🔬 Laboratorios virtuales'};
   function abrirVentana(clave) {
@@ -2543,7 +2534,6 @@
       await cargar();
       S.claseId = S.plan[0] ? S.plan[0].id : null;
       S.vistaClase = false;
-      S.vistaRevision = params.get('revisar') === '1';
       // Si llega desde el calendario de Planificación, abrir esa clase directamente.
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
