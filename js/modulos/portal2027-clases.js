@@ -1108,9 +1108,9 @@
 
     var bloqueaVinculo = t && (auto || !!t.tarea_compartida || S.entregas.some(function (e) { return e.tarea_id === t.id && e.estado === 'revisada'; }));
     if (bloqueaVinculo) { vinculo.disabled = true; }
-    var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : (practica ? 'Guardar práctica' : lectura ? 'Guardar lectura' : 'Guardar tarea') });
+    var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: t ? 'Guardar cambios' : (laboratorio ? 'Guardar laboratorio' : practica ? 'Guardar práctica' : lectura ? 'Guardar lectura' : 'Guardar tarea') });
     var controlNota = vinculo;
-    if (!t && !auto) {
+    if (!t && !auto && !laboratorio) {
       // Mantener el select como fuente del valor que usa el guardado, pero mostrar botones de un clic.
       vinculo.style.display = 'none';
       var botonesNota = [
@@ -1157,27 +1157,34 @@
     if (t) { acciones.push(boton('Cancelar', function () { S.editando = null; dibujar(); })); }
     hijos.push(el('div', { clase: 'cabecera-acciones' }, acciones));
     var f = el('form', { clase: 'formulario-clases' + (laboratorio ? ' formulario-laboratorio' : '') + (t ? ' formulario-edicion' : ' formulario-nueva') }, hijos);
+    var mensajeLocal=el('p',{clase:'mensaje error',role:'alert'});
+    mensajeLocal.hidden=true;
+    enviar.parentNode.insertBefore(mensajeLocal,enviar);
+    function errorFormulario(texto){mensajeLocal.textContent=texto;mensajeLocal.hidden=false;aviso(texto,'error');}
+    f.addEventListener('invalid',function(ev){errorFormulario(ev.target.validationMessage || 'Revise los campos del formulario.');},true);
     f.addEventListener('submit', async function (ev) {
       ev.preventDefault();
-      if (!titulo.value.trim()) { aviso('Escriba el título de la tarea.', 'error'); return; }
-      if(laboratorio && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione la clase y semana del laboratorio para agregar su nota a la apreciación.', 'error'); return; }
+      mensajeLocal.hidden=true;
+      try {
+      if (!titulo.value.trim()) { errorFormulario('Escriba el título de la tarea.'); return; }
+      if(laboratorio && !(t ? t.clase_id : S.claseId)) { errorFormulario('Seleccione la clase y semana del laboratorio para agregar su nota a la apreciación.'); return; }
       var videosLab=controlesVideos.map(x=>({titulo:x.nombre.value.trim(),url:x.enlace.value.trim(),indicaciones:x.indicaciones.value.trim()}));
-      if(laboratorio && (!videosLab.length || videosLab.some(x=>!/^https?:\/\/[^\s]+$/i.test(x.url)||!x.indicaciones))){aviso('Revise el enlace, las indicaciones de cada video.', 'error');return;}
+      if(laboratorio && (!videosLab.length || videosLab.some(x=>!/^https?:\/\/[^\s]+$/i.test(x.url)||!x.indicaciones))){errorFormulario('Revise que cada video tenga un enlace válido y sus indicaciones.');return;}
       if(laboratorio && !t) vinculo.value='__crear_apreciacion__';
-      if (lectura && !instr.value.trim()) { aviso('Escriba el texto de lectura.', 'error'); return; }
-      if (lectura && Array.from(instr.value.trim()).length > 20000) { aviso('La lectura supera 20 000 caracteres.', 'error'); return; }
-      if (practica && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione una clase arriba. El chatbot usa el PDF de esa clase.', 'error'); return; }
-      if (practica && (Number(meta.value) < 10 || Number(meta.value) > 100)) { aviso('La meta debe estar entre 10 y 100 preguntas.', 'error'); return; }
-      if (practica && instr.value.length > 900) { aviso('El enfoque no puede superar 900 caracteres.', 'error'); return; }
-      if (lectura && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione una clase arriba. Si no existe, créela en Planificación.', 'error'); return; }
-      if (!t && auto && !vinculo.value) { aviso('Seleccione Con nota.', 'error'); return; }
+      if (lectura && !instr.value.trim()) { errorFormulario('Escriba el texto de lectura.'); return; }
+      if (lectura && Array.from(instr.value.trim()).length > 20000) { errorFormulario('La lectura supera 20 000 caracteres.'); return; }
+      if (practica && !(t ? t.clase_id : S.claseId)) { errorFormulario('Seleccione una clase arriba. El chatbot usa el PDF de esa clase.'); return; }
+      if (practica && (Number(meta.value) < 10 || Number(meta.value) > 100)) { errorFormulario('La meta debe estar entre 10 y 100 preguntas.'); return; }
+      if (practica && instr.value.length > 900) { errorFormulario('El enfoque no puede superar 900 caracteres.'); return; }
+      if (lectura && !(t ? t.clase_id : S.claseId)) { errorFormulario('Seleccione una clase arriba. Si no existe, créela en Planificación.'); return; }
+      if (!t && auto && !vinculo.value) { errorFormulario('Seleccione Con nota.'); return; }
       var rubricaLeida = rub ? rub.leer() : null;
-      if (rubricaLeida && rubricaLeida.error) { aviso(rubricaLeida.error, 'error'); return; }
+      if (rubricaLeida && rubricaLeida.error) { errorFormulario(rubricaLeida.error); return; }
       var rubricaFinal = rubricaLeida ? rubricaLeida.niveles : [];
       var rubricaCambio = !!rub && rub.cambio(rubricaFinal);
       var falloRubrica = null;
       var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : (laboratorio?'LAB2027: interno'+'\nLABDATA2027: '+JSON.stringify({materiales:materialesLab.value.trim(),videos:videosLab})+'\n':'')+C.unirPromptGuia((laboratorio?'':instr.value.trim())+(bono.checked?'\n\n[BONO2027]':''),laboratorio?'':promptGuia.value);
-      if (contenido.length > 4000) { aviso('El laboratorio supera el espacio disponible (4000 caracteres). Reduzca el texto o las actividades.', 'error'); return; }
+      if (contenido.length > 4000) { errorFormulario('El laboratorio supera el espacio disponible (4000 caracteres). Reduzca el texto o las actividades.'); return; }
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
       // desglose de esa semana y la libreta muestra una sola nota semanal (el promedio de sus actividades).
@@ -1235,7 +1242,7 @@
         S.editando = null;
       });
       if (falloRubrica) { aviso('La tarea se guardó, pero NO la rúbrica. ' + C.textoError(falloRubrica) + ' Si es la primera vez, falta ejecutar la migración 0119 en Supabase. Edite la tarea para volver a intentarlo.', 'error'); }
-      if (!t && guardada === false) { S.nuevaTarea = practica ? 'practica' : lectura ? 'lectura' : ambitoElegido; S.borrador = borradorUsado; }   // si falló, el formulario sigue abierto con lo escrito
+      if (guardada === false) { if(!t){ S.nuevaTarea = laboratorio ? 'laboratorio' : practica ? 'practica' : lectura ? 'lectura' : ambitoElegido; S.borrador = borradorUsado; } errorFormulario(estado.textContent || 'No se pudo guardar.'); }   // si falló, el formulario sigue abierto con lo escrito
       // Tarea nueva: los adjuntos se suben después de crearla y se informa el resultado real.
       if (!t && nuevaId && adjuntosNuevos.length) {
         var fallidos = [];
@@ -1245,11 +1252,11 @@
           catch (e) { console.error('Adjunto de tarea nueva', e); fallidos.push(adjuntosNuevos[i].titulo + ' (' + C.textoError(e) + ')'); }
         }
         try { await cargar(); dibujar(); }
-        catch (e) { console.error('Actualizar tareas', e); aviso('La tarea se creó, pero no se pudo actualizar la pantalla. Pulse «Recargar».', 'error'); return; }
+        catch (e) { console.error('Actualizar tareas', e); errorFormulario('La tarea se creó, pero no se pudo actualizar la pantalla. Pulse «Recargar».'); return; }
         if (fallidos.length) { aviso('La tarea se creó, pero no se guardaron: ' + fallidos.join('; ') + '. Agréguelos desde Editar.', 'error'); }
         else { aviso('Tarea creada con ' + adjuntosNuevos.length + ' adjunto(s).', 'ok'); }
       }
-      enviar.disabled = false;
+      } catch(e) { console.error("Guardar formulario",e); errorFormulario(C.textoError(e)); } finally { enviar.disabled = false; }
     });
     return f;
   }
