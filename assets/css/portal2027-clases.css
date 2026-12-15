@@ -563,3 +563,11 @@ body.pagina-clases .bloque-tareas .tareas-cuadricula>.tarea-bono27 .editor27>sum
 .grupo-laboratorios27 .laboratorio-actividad { display:grid; gap:.6rem; margin-top:1rem; padding:1rem; border-radius:10px; background:#fff; border:1px solid #c9dce1; }
 .grupo-laboratorios27 textarea,.grupo-laboratorios27 select { width:100%; box-sizing:border-box; font:inherit; padding:.7rem; min-height:3rem; }
 @media(max-width:650px){.formulario-laboratorio .laboratorio-video,.formulario-laboratorio .laboratorio-actividad {grid-template-columns:minmax(0,1fr); padding:.85rem}.formulario-laboratorio .laboratorio-video > *,.formulario-laboratorio .laboratorio-actividad > * {grid-column:1/-1}.formulario-laboratorio .cabecera-acciones {display:flex; flex-wrap:wrap; gap:.5rem}.formulario-laboratorio .cabecera-acciones button {min-height:44px}.grupo-laboratorios27 {padding:.8rem}}
+
+.lab-foto-zona { margin-top: 12px; padding: 14px; border: 2px dashed #83a6bc; border-radius: 12px; background: #f5fbff; color: #16384e; }
+.lab-foto-zona.lab-foto-arrastre { background: #dcefff; border-color: #17649b; }
+.lab-foto-zona p { margin: 6px 0; }
+.lab-foto-botones { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.lab-foto-zona .lab-foto-boton { background: #17649b; color: white; border: 0; border-radius: 8px; padding: 12px 6px; min-height: 44px; font: inherit; font-weight: 600; cursor: pointer; }
+.lab-foto-contador { font-size: .85rem; }
+@media(max-width:340px){.lab-foto-botones{grid-template-columns:1fr;}}
