@@ -317,30 +317,31 @@
 
     var entregaOcupada = false;
     function formEntrega(t, matriculaId) {
+      var esLab=/^LAB2027:/.test(t.instrucciones||'');
       var en = t.entrega, items = [], preparando = false, bloqueada = false, comentarioEnviado = null;
-      var archivo = el('input', { type: 'file', accept: C.ACEPTAR, multiple: true, clase: 'archivo-oculto' });
-      var coment = el('input', { type: 'text', maxlength: '1000', placeholder: 'Ej.: me costó el ejercicio 3' });
+      var archivo = el('input', { type: 'file', accept: esLab ? 'image/jpeg,image/png' : C.ACEPTAR, multiple: true, clase: 'archivo-oculto' });
+      var coment = esLab ? el('textarea',{rows:'8',maxlength:'1000',placeholder:'Identifica cada video y escribe tus respuestas (máximo 1000 caracteres).',value:en?.comentario||''}) : el('input', { type: 'text', maxlength: '1000', placeholder: 'Ej.: me costó el ejercicio 3' });
       var enlace = el('input', { type: 'url', inputmode: 'url', maxlength: '2048', placeholder: 'https://…', 'aria-label': 'Enlace de mi tarea' });
       var enviarEnlace = el('button', { type: 'button', clase: 'boton boton-principal', texto: 'Entregar enlace' });
-      var enviar = el('button', { clase: 'boton-entregar', type: 'submit', texto: 'Reintentar entrega', hidden: true });
+      var enviar = el('button', { clase: 'boton-entregar', type: 'submit', texto: esLab ? 'Entregar laboratorio' : 'Reintentar entrega', hidden: !esLab });
       var lista = el('ul', { clase: 'fotos-previas', hidden: true });
       var progreso = el('progress', { max: '1', value: '0', hidden: true, 'aria-label': 'Archivos preparados para entregar' });
       var estadoEntrega = el('p', { role: 'status', 'aria-live': 'polite' });
       var selector = el('label', { clase: 'selector-archivos' }, [
         el('span', { clase: 'selector-icono', 'aria-hidden': 'true', texto: '📷' }),
         el('span', { clase: 'selector-texto' }, [
-          el('strong', { texto: en ? 'Elegir otras fotos o un video' : 'Elegir fotos, un video o un documento' }),
-          el('small', { texto: 'Hasta 20 fotos JPG/PNG, o 1 video MP4/MOV/WEBM (hasta 3 minutos, máximo final de 25 MB), o un documento (máx. ' + F.maxMB('entregas') + ' MB)' })
+          el('strong', { texto: esLab ? 'Agregar fotografías' : en ? 'Elegir otras fotos o un video' : 'Elegir fotos, un video o un documento' }),
+          el('small', { texto: esLab ? 'Hasta 20 fotos JPG/PNG por laboratorio' : 'Hasta 20 fotos JPG/PNG, o 1 video MP4/MOV/WEBM (hasta 3 minutos, máximo final de 25 MB), o un documento (máx. ' + F.maxMB('entregas') + ' MB)' })
         ]),
         archivo
       ]);
       var f = el('form', { clase: 'formulario-clases formulario-entrega' }, [
         el('h5', { clase: 'entrega-titulo-form', texto: en ? 'Cambiar mi entrega' : /^LAB2027:/.test(t.instrucciones||'') ? 'Entregar laboratorio · hasta 20 fotos' : 'Entrega tu tarea' }),
         selector,
-        el('label', { clase: 'campo-comentario' }, ['O pega el enlace de tu trabajo (sin subir archivos)', enlace]), enviarEnlace,
+        esLab ? null : el('label', { clase: 'campo-comentario' }, ['O pega el enlace de tu trabajo (sin subir archivos)', enlace]), esLab ? null : enviarEnlace,
         en ? el('p', { clase: 'bloque-ayuda', texto: 'Si entregas de nuevo, estos archivos reemplazan todo lo de tu entrega actual.' }) : null,
         el('p', { clase: 'bloque-ayuda ayuda-video', texto: '🎬 Graba en horizontal. Si el video supera 25 MB, intentaremos reducirlo en tu dispositivo antes de enviarlo. Puede tardar tanto como el video. Mantén la página abierta.' }),
-        lista, el('label', { clase: 'campo-comentario' }, ['Comentario (opcional)', coment]), enviar, progreso, estadoEntrega
+        lista, el('label', { clase: 'campo-comentario' }, [esLab?'Respuestas por video (opcional si adjuntas fotos)':'Comentario (opcional)', coment]), enviar, progreso, estadoEntrega
       ]);
       enviarEnlace.addEventListener('click', async function () {
         var url = enlace.value.trim();
@@ -384,6 +385,7 @@
         var elegidas = Array.prototype.slice.call(archivo.files || []); archivo.value = '';
         if (!elegidas.length) { return; }
         var todas = items.map(function (it) { return it.original; }).concat(elegidas);
+        if(esLab && todas.some(a=>!/\.(jpe?g|png)$/i.test(a.name))){aviso('Selecciona fotos JPG o PNG.','error');return;}
         if (todas.length > 20) { aviso('Puedes adjuntar hasta 20 fotos.', 'error'); return; }
         if (todas.length > 1 && todas.some(function (a) { return !/\.(jpe?g|png)$/i.test(a.name); })) {
           aviso('Para enviar varios archivos, elige solo fotos JPG o PNG. Los videos y documentos se entregan de uno en uno.', 'error'); return;
@@ -413,14 +415,14 @@
           estadoEntrega.textContent = items.some(function (it) { return it.error; }) ? (items.find(x=>x.error).error+' Quita el archivo para elegir otro.') : 'Archivos preparados. Guardando la entrega automáticamente…';
         } finally {
           preparando = false; entregaOcupada = false; archivo.disabled = false; sel.disabled = false; enviar.disabled = false; dibujarFotos();
-          if (items.length && items.every(function (it) { return !!it.final && !it.error; })) { f.requestSubmit(); }
+          if (!esLab && items.length && items.every(function (it) { return !!it.final && !it.error; })) { f.requestSubmit(); }
         }
       });
       f.addEventListener('submit', async function (ev) {
         ev.preventDefault();
         if (bloqueada === 'conflicto') { return; }
         if (preparando || entregaOcupada) { aviso('Espere a que termine la preparación o subida actual.', 'info'); return; }
-        if (!items.length) { aviso('Elige al menos una foto o un documento.', 'error'); return; }
+        if (!items.length && !(esLab && coment.value.trim())) { aviso('Elige al menos una foto o un documento.', 'error'); return; }
         if (items.some(function (it) { return !it.final || (!it.ruta && it.error); })) { aviso('Quita los archivos que no se pudieron preparar antes de entregar.', 'error'); return; }
         entregaOcupada = true; bloqueada = true;
         if (comentarioEnviado === null) { comentarioEnviado = coment.value; }
@@ -547,7 +549,7 @@
         return quitar;
       }
 
-      var adjuntos = Array.isArray(en.archivos) && en.archivos.length ? en.archivos : [{ ruta: en.archivo_ruta, nombre: en.archivo_nombre }];
+      var adjuntos = en.archivo_nombre==='Respuesta de laboratorio' ? [] : Array.isArray(en.archivos) && en.archivos.length ? en.archivos : [{ ruta: en.archivo_ruta, nombre: en.archivo_nombre }];
       var fotos = adjuntos.filter(function (a) { return ES_FOTO.test(a.nombre || ''); }).map(function (a) {
         return { id: a.ruta, titulo: a.nombre, archivo_ruta: a.ruta, archivo_nombre: a.nombre };
       });
@@ -924,29 +926,10 @@
         /^LAB2027:\s*https?:\/\/\S+/i.test(t.instrucciones||'') ? el('a',{clase:'boton boton-principal',texto:'🔬 Abrir laboratorio virtual',href:(t.instrucciones.match(/^LAB2027:\s*(\S+)/)||[])[1],target:'_blank',rel:'noopener noreferrer'}) : null,
         /^LAB2027:/.test(t.instrucciones||'') && datosLab.materiales ? el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Materiales para el laboratorio'}),el('p',{texto:datosLab.materiales})]) : null,
         ...datosLab.videos.filter(x=>/^https?:\/\/[^\s]+$/i.test(x.url||'')).map((x,i)=>{
-          var clave='portal2027-lab-'+t.id+'-'+matriculaId+'-'+i;
-          var borrador={};try{borrador=JSON.parse(localStorage.getItem(clave)||'{}');}catch(e){}
-          var actividades=(x.actividades||[]).map((a,j)=>{
-            var contenido,valor=borrador[j]||'';
-            if(a.tipo==='dibujo'){
-              var canvas=el('canvas',{width:'700',height:'360',style:'width:100%;height:auto;max-width:700px;background:white;border:1px solid #94a3b8;touch-action:none;border-radius:12px','aria-label':'Área para dibujar'});
-              var ctx=canvas.getContext('2d'),pintando=false;
-              if(valor){var img=new Image();img.onload=()=>ctx.drawImage(img,0,0);img.src=valor;}
-              function punto(ev){var r=canvas.getBoundingClientRect();return {x:(ev.clientX-r.left)*canvas.width/r.width,y:(ev.clientY-r.top)*canvas.height/r.height};}
-              canvas.addEventListener('pointerdown',ev=>{pintando=true;canvas.setPointerCapture(ev.pointerId);var p=punto(ev);ctx.beginPath();ctx.moveTo(p.x,p.y);});
-              canvas.addEventListener('pointermove',ev=>{if(!pintando)return;var p=punto(ev);ctx.lineWidth=3;ctx.lineCap='round';ctx.lineTo(p.x,p.y);ctx.stroke();});
-              canvas.addEventListener('pointerup',()=>{pintando=false;borrador[j]=canvas.toDataURL('image/png');localStorage.setItem(clave,JSON.stringify(borrador));});
-              contenido=el('div',null,[canvas,boton('Borrar dibujo',()=>{ctx.clearRect(0,0,canvas.width,canvas.height);delete borrador[j];localStorage.setItem(clave,JSON.stringify(borrador));})]);
-            }else if(a.tipo==='foto')contenido=el('p',{clase:'bloque-ayuda',texto:'Toma la fotografía y súbela en “Entregar laboratorio” al final.'});
-            else {
-              contenido=a.tipo==='opciones'?el('select',null,[el('option',{value:'',texto:'Elige una respuesta'})].concat((a.opciones||[]).map(v=>el('option',{value:v,texto:v,selected:valor===v})))):el('textarea',{rows:'4',placeholder:'Escribe tu respuesta aquí',value:valor});
-              contenido.addEventListener('input',()=>{borrador[j]=contenido.value;localStorage.setItem(clave,JSON.stringify(borrador));});
-            }
-            return el('div',{clase:'laboratorio-actividad'},[el('strong',{texto:'Actividad '+(j+1)+' · '+(a.consigna||'')}),contenido]);
-          });
-          return el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)+' · '+(x.titulo||'Observa el video')}),el('a',{clase:'boton boton-principal',texto:'▶ Ver video',href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('p',{texto:x.indicaciones||x.actividad||''}),...actividades]);
+          var indicaciones=[x.indicaciones||x.actividad||'',...(x.actividades||[]).map(a=>[a.consigna,...(a.opciones||[])].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n');
+          return el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)+' · '+(x.titulo||'Observa el video')}),el('a',{clase:'boton boton-principal',texto:'▶ Ver video',href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('p',{style:'white-space:pre-wrap;overflow-wrap:anywhere',texto:indicaciones})]);
         }),
-        /^LAB2027:/.test(t.instrucciones||'') ? el('p',{clase:'bloque-ayuda',texto:'Las respuestas y dibujos se guardan temporalmente en este dispositivo. Sube hasta 20 fotos de tu trabajo al final para entregar el laboratorio.'}) : null,
+        /^LAB2027:/.test(t.instrucciones||'') ? el('p',{clase:'bloque-ayuda',texto:'Escribe tus respuestas identificando cada video y/o adjunta hasta 20 fotos en total. Pulsa Entregar laboratorio cuando termines.'}) : null,
         bloquePromptGuia(t),
         bloqueEvaluacion(t)
       ];
