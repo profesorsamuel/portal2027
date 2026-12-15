@@ -84,7 +84,7 @@
           else if (n < circuitos[k].etapa) { circuitos[k].tarea = t; circuitos[k].etapa = n; }
         });
         lista.sort(function (a, b) { return C.ordenUnidad(a.tarea, b.tarea); });
-        return { numero: Number(inicio), titulos: lista.map(function (x) { return claveTarea(x.titulo); }) };
+        return { numero: Number(inicio), titulos: lista.map(function (x) { return claveTarea(x.titulo); }), bonos: lista.map(function (x) { return !!(C.esBono && C.esBono(x.tarea)); }) };
       });
     });
     return mapa;
@@ -98,6 +98,16 @@
       if (n !== -1) { return n + 1; }
     }
     return null;
+  }
+  function bonoSinNota(unidades, semana, titulo, valor) {
+    if (valor !== null && valor !== undefined) { return false; }
+    var C = P.clases, inicio = C && C.inicioUnidad ? C.inicioUnidad(Number(semana)) : Number(semana);
+    var orden = (unidades || []).slice().sort(function (a, b) { return Number(b.numero === inicio) - Number(a.numero === inicio); });
+    for (var i = 0; i < orden.length; i++) {
+      var n = orden[i].titulos.indexOf(claveTarea(titulo));
+      if (n !== -1) { return !!(orden[i].bonos && orden[i].bonos[n]); }
+    }
+    return false;
   }
 
   function dibujarNotas(cont, datos, rubricas, numeros) {
@@ -157,6 +167,7 @@
         registros.forEach(function(x){
           if(x.valor == null && x.descripcion && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
           var esTarea = String(x.tipo || '').toLowerCase().indexOf('tarea') === 0;
+          if(esTarea && bonoSinNota((numeros || {})[m.asignacion_id], x.semana || e.semana, x.titulo || x.descripcion, x.valor)) return;
           var numero = esTarea ? numeroDeTarea((numeros || {})[m.asignacion_id], x.semana || e.semana, x.titulo || x.descripcion) : null;
           gruposVista[esTarea ? 1 : 0].items.push({ x:x, numero:numero });
         });
