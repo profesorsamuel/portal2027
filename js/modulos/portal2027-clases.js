@@ -2034,7 +2034,7 @@
       catch(e){return {t:t,error:C.textoError(e)};}
     }));
     if (!dialog.open) return;
-    mensaje.textContent='Escriba notas de 0 a 5. Enter baja al siguiente estudiante; las flechas de navegación permiten cambiar de celda. Las casillas vacías no borran notas.';
+    mensaje.textContent=columnas.length+' actividades de esta clase ('+columnas.filter(x=>/^LAB2027:/.test(x.t.instrucciones||'')).length+' laboratorios). Escriba notas de 0 a 5. Enter baja al siguiente estudiante; las casillas vacías no borran notas.';
     var motivo=el('input',{type:'text',maxlength:'200',placeholder:'Motivo si modifica una nota existente'});
     var guardar=boton('Guardar todas las notas',function(){guardarCeldas(celdas);},'boton-relleno');
     var ocultas = new Set();
@@ -2056,7 +2056,7 @@
     }
     var cab=el('tr',null,[el('th',{scope:'col',texto:'Estudiante'})].concat(columnas.map(function(col,i){
       var semana=claseDeTarea(col.t);
-      return el('th',{scope:'col'},[boton('✓ Ocultar columna',function(){ocultas.add(i);actualizarColumnas();},'semana-matriz-ocultar'),el('strong',{texto:'Tarea '+(numeros[col.t.id] || i+1)+' · '+col.t.titulo}),el('small',{texto:semana?C.nombreUnidad(semana.numero):''}),col.error?el('small',{texto:'Error: '+col.error}):col.d.modo==='sin_nota'?el('small',{texto:'Sin nota vinculada'}):col.d.modo==='circuito'?el('small',{texto:'Circuito · nota automática'}):null]);
+      return el('th',{scope:'col'},[boton('✓ Ocultar columna',function(){ocultas.add(i);actualizarColumnas();},'semana-matriz-ocultar'),el('strong',{texto:(/^LAB2027:/.test(col.t.instrucciones||'')?'🔬 Laboratorio · ':C.esBono(col.t)?'⭐ BONO · ':'Tarea ')+(numeros[col.t.id] || i+1)+' · '+col.t.titulo}),el('small',{texto:semana?C.nombreUnidad(semana.numero):''}),col.error?el('small',{texto:'Error: '+col.error}):col.d.modo==='sin_nota'?el('small',{texto:'Sin nota vinculada'}):col.d.modo==='circuito'?el('small',{texto:'Circuito · nota automática'}):null]);
     })));
     var filas=alumnos.map(function(m,i){return el('tr',null,[el('th',{scope:'row',texto:nombreEst(m)})].concat(columnas.map(function(col,j){
       var t=col.t,en=entregaDe(t.id,m.id), n=col.d&&(col.d.notas||[]).find(x=>x.matricula_id===m.id);
