@@ -915,7 +915,9 @@
       var hijos = [
 
         el('p', { clase: 'tarea-meta' }, [el('span', { clase: plazo.clase, texto: plazo.texto }), t.vale_nota ? el('span', { clase: 'vale-nota', texto: '⭐ Cuenta para la nota' }) : null]),
-        textoDesplegable('📝 Ver instrucciones', C.separarPromptGuia(t.instrucciones).instrucciones, 'tarea-instrucciones', true),
+        textoDesplegable('📝 Ver instrucciones', C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^LAB2027:\s*\S+\s*\n?/,''), 'tarea-instrucciones', true),
+        /^LAB2027:\s*https?:\/\/\S+/i.test(t.instrucciones||'') ? el('a',{clase:'boton boton-principal',texto:'🔬 Abrir laboratorio virtual',href:(t.instrucciones.match(/^LAB2027:\s*(\S+)/)||[])[1],target:'_blank',rel:'noopener noreferrer'}) : null,
+        /^LAB2027:/.test(t.instrucciones||'') ? el('p',{clase:'bloque-ayuda',texto:'Entrega la foto de tu dibujo. El profesor calificará este laboratorio de 1 a 5 y la nota formará parte de la apreciación de la semana.'}) : null,
         bloquePromptGuia(t),
         bloqueEvaluacion(t)
       ];
@@ -995,6 +997,7 @@
         el('summary',null,[el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
       ]);
       if(esBono)detalle.querySelector('summary').prepend(el('span',{clase:'bono-etiqueta27',texto:'⭐ BONO · OPCIONAL'}));
+      if(/^LAB2027:/.test(t.instrucciones||''))detalle.querySelector('summary').prepend(el('span',{clase:'bono-etiqueta27',texto:'🔬 LABORATORIO VIRTUAL'}));
       var cuerpo=el('ul',{clase:'tarea-contenido'},[contenido]);
       detalle.appendChild(cuerpo);
       return el('li',{clase:'tarea-fila tarea-compacta '+estado.clase+(esBono?' tarea-bono27':''),'data-tarea':t.id},[detalle]);
@@ -1080,8 +1083,15 @@
       }else{
         panel.append(el('h3',{clase:'vista27-titulo',texto:'✅ Mis tareas y retos'}));
         if(!tareas.length)panel.append(el('p',{texto:'Sin tareas publicadas.'}));
-        const lista=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
-        panel.append(lista);
+        const obligatorias=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
+        const opcionales=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
+        const labs=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
+        const normales=tareas.filter(t=>!C.esBono(t)&&!/^LAB2027:/.test(t.instrucciones||''));
+        const bonos=tareas.filter(t=>C.esBono(t));
+        const laboratorios=tareas.filter(t=>!C.esBono(t)&&/^LAB2027:/.test(t.instrucciones||''));
+        panel.append(el('section',{clase:'grupo-tareas27'},[el('h4',{texto:'Obligatorias ('+normales.length+')'}),obligatorias]));
+        if(laboratorios.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'🔬 Laboratorios virtuales ('+laboratorios.length+')'}),labs]));
+        if(bonos.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-retos27'},[el('h4',{texto:'Retos opcionales ⭐ ('+bonos.length+')'}),opcionales]));
         for(const t of tareas){
           const fila=tarjetaTarea(t,datos.matricula_id);
           const detalle=fila.querySelector('details');
@@ -1090,7 +1100,7 @@
             const nota=bloqueEvaluacion(t);if(nota)detalle.append(nota);
           }
           if(!t.entrega && !C.esBono(t))fila.classList.add('pendiente27');
-          lista.append(fila);
+          (C.esBono(t)?opcionales:/^LAB2027:/.test(t.instrucciones||'')?labs:obligatorias).append(fila);
         }
       }
     }

@@ -1032,6 +1032,8 @@
     var partesGuia = C.separarPromptGuia(t ? t.instrucciones : (b ? b.instrucciones : ''));
     var instr = el('textarea', { rows: '3', maxlength: '4000', value: partesGuia.instrucciones });
     var promptGuia = el('textarea', { rows: '7', maxlength: '3900', placeholder: 'Escribe aquí el texto exacto que el estudiante copiará para usar en la IA.', value: partesGuia.prompt });
+    var laboratorio = t ? /^LAB2027:\s*\S+/.test(t.instrucciones || '') : S.nuevaTarea === 'laboratorio';
+    var enlaceLab = el('input',{type:'url',placeholder:'https://.../laboratorio/',value:laboratorio&&t ? (t.instrucciones.match(/^LAB2027:\s*(\S+)/)||[])[1]||'' : laboratorio ? new URL('laboratorio-celula/',new URL(P.raiz||'./',location.href)).href : ''});
     var lectura = t ? /^LECTURA:\d+\n/.test(t.instrucciones || '') : S.nuevaTarea === 'lectura';
     // Práctica con chatbot: tarea en casa evaluada sola (PRACTICA:<meta>\n<indicaciones>), con el PDF de la clase.
     var practica = t ? /^PRACTICA:\d+\n/.test(t.instrucciones || '') : S.nuevaTarea === 'practica';
@@ -1081,6 +1083,7 @@
       opciones.push(el('option', { value: '__crear_escrito__', texto: 'Ejercicio escrito — crear nota propia' }));
     }
     var vinculo = el('select', null, opciones);
+    if(laboratorio && !t) vinculo.value='__crear_apreciacion__';
     if (b) { vinculo.value = b.tipo_nota === 'ejercicio_escrito' ? '__crear_escrito__' : (b.tipo_nota === 'sin_nota' ? '' : '__crear_apreciacion__'); }
     var ambito = t ? (t.ambito === 'casa' ? 'casa' : 'salon') : (S.nuevaTarea === 'casa' ? 'casa' : 'salon');
     var ambitoOriginal = ambito;
@@ -1116,13 +1119,15 @@
       actualizarBotonesNota();
     }
     const periodo=S.plan.find(c=>c.id===S.claseId)?.numero;
+    if(laboratorio && !t)controlNota=el('strong',{texto:'Apreciación de la semana · nota de 1 a 5'});
     if(!t && [12,13].includes(periodo))controlNota=el('strong',{texto:C.nombreUnidad(periodo)});
     if(t&&!t.evaluacion_id&&t.clase_id)vinculo.value='__crear_apreciacion__';
-    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), !auto ? campo('Prompts guía para la IA (opcional)', promptGuia) : null, contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
+    if(laboratorio&&t)instr.value=instr.value.replace(/^LAB2027:\s*\S+\s*\n?/, '');
+    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), laboratorio ? campo('Enlace público del laboratorio virtual',enlaceLab) : null, laboratorio ? el('p',{clase:'bloque-ayuda',texto:'Califique el laboratorio de 1 a 5. Su nota se incluirá en la apreciación de esta semana junto con las demás actividades. El estudiante abrirá el enlace y entregará su foto aquí.'}) : null, campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), !auto ? campo('Prompts guía para la IA (opcional)', promptGuia) : null, contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     var bono=el('input',{type:'checkbox'});
     bono.checked=!!(t&&C.esBono(t));
-    if(!auto)hijos.push(el('label',{clase:'etiqueta-check'},[bono,'⭐ Tarea de bono (opcional): no cuenta como pendiente obligatorio.']));
+    if(!auto && !laboratorio)hijos.push(el('label',{clase:'etiqueta-check'},[bono,'⭐ Tarea de bono (opcional): no cuenta como pendiente obligatorio.']));
     if (bloqueaVinculo) { hijos.push(el('p', { clase: 'bloque-ayuda', texto: 'Se conserva el vínculo con la libreta de esta tarea automática, compartida o revisada.' })); }
     var oculta=el('input',{type:'checkbox'});
     oculta.checked=t ? !t.publicada : false;
@@ -1137,6 +1142,9 @@
     f.addEventListener('submit', async function (ev) {
       ev.preventDefault();
       if (!titulo.value.trim()) { aviso('Escriba el título de la tarea.', 'error'); return; }
+      if(laboratorio && !/^https?:\/\/[^\s]+$/i.test(enlaceLab.value.trim())) { aviso('Escriba un enlace http o https válido para el laboratorio.', 'error'); return; }
+      if(laboratorio && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione la clase y semana del laboratorio para agregar su nota a la apreciación.', 'error'); return; }
+      if(laboratorio && !t) vinculo.value='__crear_apreciacion__';
       if (lectura && !instr.value.trim()) { aviso('Escriba el texto de lectura.', 'error'); return; }
       if (lectura && Array.from(instr.value.trim()).length > 20000) { aviso('La lectura supera 20 000 caracteres.', 'error'); return; }
       if (practica && !(t ? t.clase_id : S.claseId)) { aviso('Seleccione una clase arriba. El chatbot usa el PDF de esa clase.', 'error'); return; }
@@ -1149,7 +1157,7 @@
       var rubricaFinal = rubricaLeida ? rubricaLeida.niveles : [];
       var rubricaCambio = !!rub && rub.cambio(rubricaFinal);
       var falloRubrica = null;
-      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : C.unirPromptGuia(instr.value.trim()+(bono.checked?'\n\n[BONO2027]':''),promptGuia.value);
+      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : (laboratorio?'LAB2027: '+enlaceLab.value.trim()+'\n':'')+C.unirPromptGuia(instr.value.trim()+(bono.checked?'\n\n[BONO2027]':''),promptGuia.value);
       if (contenido.length > 4000) { aviso('Las instrucciones y el prompt guía juntos no pueden superar 4000 caracteres. Reduzca el texto.', 'error'); return; }
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
@@ -2060,6 +2068,7 @@
         el('p', { texto: 'Seleccione el tipo de actividad antes de completar el formulario.' }),
         el('div', { clase: 'cabecera-acciones' }, [
           boton('📝 Tarea normal', function () { if (S.nuevaTarea !== 'casa' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'casa'; dibujar(); } }, S.nuevaTarea === 'casa' ? 'boton-relleno' : ''),
+          boton('🔬 Laboratorio virtual', function () { S.nuevaTarea = 'laboratorio'; dibujar(); }, S.nuevaTarea === 'laboratorio' ? 'boton-relleno' : ''),
           boton('🎤 Lectura evaluada', function () { if (S.nuevaTarea !== 'lectura' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'lectura'; dibujar(); } }, S.nuevaTarea === 'lectura' ? 'boton-relleno' : ''),
           boton('🤖 Práctica con chatbot', function () { if (S.nuevaTarea !== 'practica' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'practica'; dibujar(); } }, S.nuevaTarea === 'practica' ? 'boton-relleno' : '')
         ])
