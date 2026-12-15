@@ -539,3 +539,12 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 }
 body.pagina-clases .bloque-tareas .tareas-cuadricula>.tarea-bono27{border:2px solid #e2a527;background:#fff9e6;box-shadow:0 3px 10px #c1842430}
 body.pagina-clases .bloque-tareas .tareas-cuadricula>.tarea-bono27 .editor27>summary{background:#fff0bf;color:#734b00}
+@media(prefers-reduced-motion:reduce){.clases-alumno-ux .unidades27-estudiante>button{transition:none!important}}
+
+/* Grupos de actividades identificables en pantallas pequeñas. */
+.grupo-tareas27{margin:1rem 0;padding:1rem;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc}
+.grupo-tareas27 h4{margin:0 0 .75rem;font-size:1.1rem;color:#17324d}
+.grupo-tareas27 .lista-tareas{margin:0}
+.grupo-laboratorios27{background:#effaf5;border-color:#8ac9aa}
+.grupo-retos27{background:#fff9ec;border-color:#e9c77a}
+.grupo-tareas27 .boton{display:inline-block;margin:.5rem 0;min-height:44px}
