@@ -1072,27 +1072,31 @@
         return;
       }
       const {c,tareas,archivos}=actual;
+      const laboratorios=tareas.filter(t=>/^LAB2027:/.test(t.instrucciones||''));
+      const tareasNormales=tareas.filter(t=>!/^LAB2027:/.test(t.instrucciones||''));
       panel.append(boton('← Regresar',()=>ir(seccion?id:'inicio')),el('div',{clase:'unidad27'},cabecera(actual)));
       if(!seccion){
         panel.append(boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
-          boton('📝 Tareas ('+tareas.length+') ›',()=>ir(id+'/tareas'),'accion27'));
+          boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
+          boton('🔬 Laboratorios ('+laboratorios.length+') ›',()=>ir(id+'/laboratorios'),'accion27'));
       }else if(seccion==='materiales'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
         if(!archivos.length)panel.append(el('p',{texto:'Sin materiales publicados.'}));
         else panel.append(galeriaMateriales(archivos,c,aviso));
       }else{
-        panel.append(el('h3',{clase:'vista27-titulo',texto:'✅ Mis tareas y retos'}));
-        if(!tareas.length)panel.append(el('p',{texto:'Sin tareas publicadas.'}));
+        const mostrandoLabs=seccion==='laboratorios';
+        const visibles=mostrandoLabs?laboratorios:tareasNormales;
+        panel.append(el('h3',{clase:'vista27-titulo',texto:mostrandoLabs?'🔬 Mis laboratorios virtuales':'✅ Mis tareas y retos'}));
+        if(!visibles.length)panel.append(el('p',{texto:mostrandoLabs?'Aún no hay laboratorios publicados en esta clase.':'Sin tareas publicadas.'}));
         const obligatorias=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const opcionales=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const labs=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
-        const normales=tareas.filter(t=>!C.esBono(t)&&!/^LAB2027:/.test(t.instrucciones||''));
-        const bonos=tareas.filter(t=>C.esBono(t));
-        const laboratorios=tareas.filter(t=>!C.esBono(t)&&/^LAB2027:/.test(t.instrucciones||''));
-        panel.append(el('section',{clase:'grupo-tareas27'},[el('h4',{texto:'Obligatorias ('+normales.length+')'}),obligatorias]));
-        if(laboratorios.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'🔬 Laboratorios virtuales ('+laboratorios.length+')'}),labs]));
-        if(bonos.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-retos27'},[el('h4',{texto:'Retos opcionales ⭐ ('+bonos.length+')'}),opcionales]));
-        for(const t of tareas){
+        const normales=tareasNormales.filter(t=>!C.esBono(t));
+        const bonos=tareasNormales.filter(t=>C.esBono(t));
+        if(!mostrandoLabs)panel.append(el('section',{clase:'grupo-tareas27'},[el('h4',{texto:'Obligatorias ('+normales.length+')'}),obligatorias]));
+        if(mostrandoLabs && laboratorios.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Laboratorios de esta clase ('+laboratorios.length+')'}),labs]));
+        if(!mostrandoLabs && bonos.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-retos27'},[el('h4',{texto:'Retos opcionales ⭐ ('+bonos.length+')'}),opcionales]));
+        for(const t of visibles){
           const fila=tarjetaTarea(t,datos.matricula_id);
           const detalle=fila.querySelector('details');
           detalle.querySelector('summary').append(el('small',{texto:t.fecha_limite?'Entrega · '+new Date(t.fecha_limite).toLocaleString('es-PA',{timeZone:'America/Panama'}):'Sin fecha límite'}));
