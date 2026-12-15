@@ -89,8 +89,8 @@ const esperar = async () => { for (let i = 0; i < 25; i++) await new Promise(r =
   assert.equal(e.zona.todos().filter(x => x.tag === 'button' && /^Abrir /.test(x.texto)).length, 3);
 
   e = await entorno(); archivo = e.buscar(x => x.type === 'file');
-  archivo.files = Array.from({ length: 16 }, (_, i) => foto(i + '.jpg')); await archivo.events.change();
-  assert.equal(e.registro.reducir.length, 0, 'Rechaza 16 fotos antes de preparar');
+  archivo.files = Array.from({ length: 21 }, (_, i) => foto(i + '.jpg')); await archivo.events.change();
+  assert.equal(e.registro.reducir.length, 0, 'Rechaza 21 fotos antes de preparar');
   archivo.files = [foto('a.jpg'), { name: 'guia.pdf', type: 'application/pdf', size: 200 }]; await archivo.events.change();
   assert.equal(e.registro.reducir.length, 0, 'Rechaza mezcla de documento y fotos');
   const pdf = { name: 'guia.pdf', type: 'application/pdf', size: 12 * 1024 * 1024 };
