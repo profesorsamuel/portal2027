@@ -17,7 +17,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos aplicables de `supabase/migrations/` (de `0001` a `0138`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos aplicables de `supabase/migrations/` (de `0001` a `0140`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
@@ -280,3 +280,7 @@ Archivos de la vista: `js/modulos/portal2027-libreta-desglose.js` y `assets/css/
 ### Orden de tareas en las notas del estudiante
 
 La sección «Mis notas» de `portal2027-estudiante.html` consulta `portal2027_mis_unidades` para ordenar las tareas con la misma regla del panel «Clases y tareas». Las lecturas tienen prioridad y después se respeta el orden de presentación que guarda el profesor al arrastrar; las etapas de un circuito se agrupan antes de mostrarse. Se presentan juntas las tareas del salón y de casa para conservar un único orden. Los registros de participación y asistencia se muestran por separado. El archivo de esta vista es `js/modulos/portal2027-estudiante-academico.js`; la consulta de orden no cambia las calificaciones.
+
+### Migración 0140: hasta 20 fotos por entrega
+
+Aplique `0140_laboratorios_20_fotos.sql` después de 0138 para ampliar a 20 el límite de fotografías por entrega en la validación de Supabase. Publique los archivos de clases y estudiantes al mismo tiempo.
