@@ -1151,7 +1151,7 @@
     if(!t && [12,13].includes(periodo))controlNota=el('strong',{texto:C.nombreUnidad(periodo)});
     if(t&&!t.evaluacion_id&&t.clase_id)vinculo.value='__crear_apreciacion__';
     if(laboratorio&&t)instr.value=instr.value.replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'');
-    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), laboratorio ? campo('Enlace público del laboratorio virtual',enlaceLab) : null, laboratorio ? el('p',{clase:'bloque-ayuda',texto:'Califique el laboratorio de 1 a 5. Su nota se incluirá en la apreciación de esta semana junto con las demás actividades. El estudiante abrirá el enlace y entregará su foto aquí.'}) : null, campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), !auto && !laboratorio ? campo('Prompts guía para la IA (opcional)', promptGuia) : null, contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
+    var hijos = [auto ? el('p', {texto: 'Clase: ' + ((S.plan.find(function(c){return c.id === (t ? t.clase_id : S.claseId);}) || {}).tema || 'Sin clase asignada — seleccione una clase arriba')}) : null, campo('Título', titulo), laboratorio ? campo('Enlace público del laboratorio virtual',enlaceLab) : null, laboratorio ? el('p',{clase:'bloque-ayuda',texto:'La nota de 1 a 5 se incluirá en la apreciación de esta semana.'}) : null, laboratorio ? null : campo(practica ? 'Enfoque para el chatbot (opcional): temas o tipo de preguntas' : lectura ? 'Texto para leer en voz alta' : 'Instrucciones', instr), !auto && !laboratorio ? campo('Prompts guía para la IA (opcional)', promptGuia) : null, contadorLectura, practica ? campo('Preguntas bien contestadas necesarias (mínimo 10, recomendado 30)',meta) : lectura ? campo('Meta de palabras por minuto',meta) : null, practica ? el('p', {clase:'bloque-ayuda', texto:'El chatbot usa el PDF que subió en «Material de la clase». Al llegar a la meta, el estudiante recibe una nota de 1 a 5 según su precisión y entra a la apreciación de la clase.'}) : null, campo('Plazo (opcional)', plazo),
       auto ? null : campo('¿Qué tipo de nota es? (apreciación o ejercicio escrito)', controlNota)];
     if(laboratorio)hijos.splice(4,0,el('div',{clase:'bloque-ayuda'},[campo('Materiales que debe llevar el estudiante',materialesLab),el('h4',{texto:'Videos y actividades'}),filasVideos,boton('＋ Agregar video',()=>agregarVideo({}),'boton-relleno')]));
     var bono=el('input',{type:'checkbox'});
@@ -1167,7 +1167,7 @@
     var acciones = [enviar];
     if (t) { acciones.push(boton('Cancelar', function () { S.editando = null; dibujar(); })); }
     hijos.push(el('div', { clase: 'cabecera-acciones' }, acciones));
-    var f = el('form', { clase: 'formulario-clases' + (t ? ' formulario-edicion' : ' formulario-nueva') }, hijos);
+    var f = el('form', { clase: 'formulario-clases' + (laboratorio ? ' formulario-laboratorio' : '') + (t ? ' formulario-edicion' : ' formulario-nueva') }, hijos);
     f.addEventListener('submit', async function (ev) {
       ev.preventDefault();
       if (!titulo.value.trim()) { aviso('Escriba el título de la tarea.', 'error'); return; }
@@ -1188,7 +1188,7 @@
       var rubricaFinal = rubricaLeida ? rubricaLeida.niveles : [];
       var rubricaCambio = !!rub && rub.cambio(rubricaFinal);
       var falloRubrica = null;
-      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : (laboratorio?'LAB2027: '+enlaceLab.value.trim()+'\nLABDATA2027: '+JSON.stringify({materiales:materialesLab.value.trim(),videos:videosLab})+'\n':'')+C.unirPromptGuia(instr.value.trim()+(bono.checked?'\n\n[BONO2027]':''),laboratorio?'':promptGuia.value);
+      var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : (laboratorio?'LAB2027: '+enlaceLab.value.trim()+'\nLABDATA2027: '+JSON.stringify({materiales:materialesLab.value.trim(),videos:videosLab})+'\n':'')+C.unirPromptGuia((laboratorio?'':instr.value.trim())+(bono.checked?'\n\n[BONO2027]':''),laboratorio?'':promptGuia.value);
       if (contenido.length > 4000) { aviso('El laboratorio supera el espacio disponible (4000 caracteres). Reduzca el texto o las actividades.', 'error'); return; }
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
