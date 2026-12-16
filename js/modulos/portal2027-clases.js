@@ -501,10 +501,27 @@
     async function mover(j){
       if(j===i||j<0||j>=lista.length)return;
       const copia=lista.slice();copia.splice(i,1);copia.splice(j,0,x);
-      const ids=copia.sort((a,b)=>Number(C.lectura(b))-Number(C.lectura(a))).flatMap(t=>(t.etapas||[t]).map(y=>y.id));
+      // El servidor espera todos los registros activos de la clase, incluidos
+      // los laboratorios que se muestran en otra sección.
+      const completos=tipo==='tarea'?tareasUnidad(S.claseId).filter(t=>!t.eliminada_en):copia;
+      const visibles=new Set(lista.map(t=>t.id));
+      let siguiente=0;
+      const orden=tipo==='tarea'?completos.map(t=>visibles.has(t.id)?copia[siguiente++]:t):copia;
+      const ids=orden.flatMap(t=>(t.etapas||[t]).map(y=>y.id));
       const clase=S.claseId;
       const guardar=()=>consultar(db.rpc('portal2027_orden_unidad',{p_clase:clase,p_tipo:tipo,p_ids:ids}));
-      if(tipo!=='material')return accion('Ordenando…','Orden actualizado.',guardar);
+      if(tipo!=='material'){
+        if(S.guardandoOrden)return;
+        S.guardandoOrden=true;
+        const selector=fila.querySelector('.rm-puesto');
+        try{
+          await accion('Ordenando…','Orden actualizado para el profesor y los estudiantes.',guardar);
+        }finally{
+          S.guardandoOrden=false;
+          if(selector?.isConnected)selector.value=String(i+1);
+        }
+        return;
+      }
       if(S.guardandoOrden)return;
       S.guardandoOrden=true;
       const caja=fila.closest('.rm27');
@@ -525,24 +542,29 @@
     }
     const asa=boton(tipo==='material'?'⠿':'⠿ Arrastrar',()=>{},'asa27');
     asa.setAttribute('aria-label','Arrastrar '+x.titulo);
-    if(tipo==='material'){
+    if(tipo==='material'||tipo==='tarea'){
       const puesto=el('select',{clase:'rm-puesto',title:'Mover directamente a otra posición','aria-label':'Mover '+x.titulo+' al puesto'},
         lista.map((_,n)=>el('option',{value:String(n+1),texto:String(n+1).padStart(2,'0'),selected:n===i})));
       puesto.onchange=()=>mover(Number(puesto.value)-1);
-      fila.querySelector('.rm-num').replaceWith(puesto);
+      if(fila.querySelector('.rm-num'))fila.querySelector('.rm-num').replaceWith(puesto);
+      else asa.after(puesto);
       fila.classList.add('rm-movible');
-      arrastreMaterial(fila,asa,i,mover);
-    }else asa.onpointerdown=e=>{
-      e.preventDefault();asa.setPointerCapture(e.pointerId);
-      let destino=fila;
-      asa.onpointermove=ev=>{
-        if(ev.clientY<48||ev.clientY>innerHeight-48)window.scrollBy(0,ev.clientY<48?-22:22);
-        const otra=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-pos]');
-        if(otra&&otra.parentNode===fila.parentNode){destino.classList.remove('destino27');destino=otra;destino.classList.add('destino27');}
+      if(tipo==='material')arrastreMaterial(fila,asa,i,mover);
+      else asa.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0)return;
+        e.preventDefault();asa.setPointerCapture(e.pointerId);
+        let destino=fila;
+        asa.onpointermove=ev=>{
+          if(ev.pointerId!==e.pointerId)return;
+          if(ev.clientY<48||ev.clientY>innerHeight-48)window.scrollBy(0,ev.clientY<48?-22:22);
+          const otra=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('li[data-pos]');
+          if(otra&&otra.parentNode===fila.parentNode){destino.classList.remove('destino27');destino=otra;destino.classList.add('destino27');}
+        };
+        const limpiar=()=>{destino.classList.remove('destino27');asa.onpointermove=asa.onpointerup=asa.onpointercancel=asa.onlostpointercapture=null;};
+        asa.onpointercancel=asa.onlostpointercapture=limpiar;
+        asa.onpointerup=ev=>{if(ev.pointerId!==e.pointerId)return;const posicion=Number(destino.dataset.pos);limpiar();mover(posicion);};
       };
-      asa.onlostpointercapture=()=>{destino.classList.remove('destino27');asa.onpointermove=null;asa.onpointerup=null;};
-      asa.onpointerup=()=>mover(Number(destino.dataset.pos));
-    };
+    }
     fila.prepend(el('div',{clase:'orden27'},[asa,i?boton('↑',()=>mover(i-1)):null,i<lista.length-1?boton('↓',()=>mover(i+1)):null]));
     return fila;
   }
