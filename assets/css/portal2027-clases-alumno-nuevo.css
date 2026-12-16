@@ -64,3 +64,17 @@ body[data-rol="estudiante"] .clases-alumno-ux .resumen-progreso{border:1px solid
 }
 @media(max-width:370px){.clases-alumno-ux .galeria-materiales{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.clases-alumno-ux .unidades27-estudiante>button{transition:none!important}}
+
+/* Vista compacta de las tareas: el material se abre solo al solicitarlo. */
+body[data-rol="estudiante"] .clases-alumno-ux .lista-tareas{gap:8px}
+body[data-rol="estudiante"] .clases-alumno-ux .lista-tareas summary{min-height:0;padding:11px 14px!important}
+body[data-rol="estudiante"] .clases-alumno-ux .lista-tareas .tarea-contenido{padding:10px 12px!important}
+body[data-rol="estudiante"] .clases-alumno-ux .adjuntos-tarea{display:block;padding:0;margin:4px 0;border:1px solid #dce7ed;background:#f8fafc;border-radius:10px}
+body[data-rol="estudiante"] .clases-alumno-ux .adjuntos-tarea>summary{display:block;cursor:pointer;font-weight:750;color:#17425e;padding:10px 12px!important;background:transparent;min-height:0}
+body[data-rol="estudiante"] .clases-alumno-ux .material-plegado{padding:4px 10px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,130px));gap:8px}
+body[data-rol="estudiante"] .clases-alumno-ux .entrega-hecha{padding:10px;gap:6px;border-width:1px;border-radius:10px}
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega{grid-template-columns:repeat(auto-fill,minmax(90px,110px));gap:8px}
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-foto{aspect-ratio:1.2}
+body[data-rol="estudiante"] .clases-alumno-ux .fecha-nota-tarea{display:block;color:#426479;font-size:.8rem;margin-top:3px}
+body[data-rol="estudiante"] .clases-alumno-ux .comentario-nota-tarea{margin:5px 0;padding:7px 10px;background:#f0f6ff;border-left:3px solid #3982bc;border-radius:6px}
+@media(max-width:640px){body[data-rol="estudiante"] .clases-alumno-ux .lista-tareas .tarea-contenido{padding:8px!important}}
