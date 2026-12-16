@@ -889,7 +889,7 @@
       var valor = el('strong', { texto: '...', 'aria-live': 'polite' });
       var nota = el('small', { texto: '' });
       function poner(t) {
-        if (t) { valor.textContent = t; nota.textContent = ''; }
+        if (t) { valor.textContent = t; nota.textContent = /^REG2027-/i.test(e.codigo||'') ? 'Cédula del formulario de inscripción' : /^PRB-/i.test(e.codigo||'') ? 'Cuenta de prueba · cédula de prueba' : 'Cédula registrada en Administración'; }
         else { valor.textContent = 'Sin guardar'; nota.textContent = 'Use Editar para registrarla'; }
       }
       if (Object.prototype.hasOwnProperty.call(cacheCedulas, e.id)) { poner(cacheCedulas[e.id]); }
@@ -913,7 +913,7 @@
       }));
       var buscar = el('input', { type: 'search', placeholder: 'Buscar por código o nombre', value: texto, 'aria-label': 'Buscar estudiante' });
       zonaLista.appendChild(el('div', { clase: 'formulario-fila' }, [el('label', null, ['Año', selAnio]), el('label', null, ['Buscar', buscar])]));
-      zonaLista.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'La cédula registrada aparece junto al nombre. Si la cuenta ya tenía una contraseña personal, la cédula no la sustituye. Para volver a entrar con la cédula, use «Restablecer acceso» en ese estudiante.' }));
+      zonaLista.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Use «Inscritos en el portal» para ver la cédula que cada estudiante escribió al registrarse. Las cuentas PRB son de prueba y muestran datos de prueba. Si una cuenta tiene otra contraseña, use «Restablecer acceso» en ese estudiante.' }));
       var pestanasSalones = el('div', { clase: 'pestanas', role: 'tablist', 'aria-label': 'Salones de estudiantes' });
       zonaLista.appendChild(pestanasSalones);
       var resumenSalon = el('p', { clase: 'bloque-ayuda', 'aria-live': 'polite' });
@@ -945,13 +945,14 @@
       existentes.estudiantes.forEach(function(e){if(!idsAnio.has(e.id)) matAnio.push({estudiante:e,salon:null,estado:'Sin matrícula en este año'});});
       zonaLista.insertBefore(el('p',{clase:'bloque-ayuda',texto:'Total de fichas: '+existentes.estudiantes.length+' · Matriculados en el año: '+matriculados+' · Sin matrícula en el año: '+(existentes.estudiantes.length-matriculados)}),pestanasSalones);
       try { var auditoria=await consultar(db.rpc('portal2027_auditar_cedulas')); auditoria.forEach(function(a){zonaLista.insertBefore(el('p',{clase:'mensaje error',texto:a}),pestanasSalones);}); } catch(err){zonaLista.insertBefore(el('p',{clase:'mensaje error',texto:'No se pudo auditar cédulas: '+err.message}),pestanasSalones);}
-      var gruposLista = ['TODOS','7A', '7B', '7C', '8A', '8B', '8C', '9A', '9B', '9C'];
+      var gruposLista = ['TODOS','INSCRITOS','7A', '7B', '7C', '8A', '8B', '8C', '9A', '9B', '9C'];
       function grupoDe(m) { return m.salon ? String(m.salon.nombre || '').trim().toUpperCase() : 'Sin salón'; }
+      function pertenece(m,g){return g==='TODOS'||(g==='INSCRITOS'?/^REG2027-/i.test(m.estudiante.codigo||''):grupoDe(m)===g);}
       matAnio.forEach(function (m) { var g = grupoDe(m); if (gruposLista.indexOf(g) === -1) { gruposLista.push(g); } });
       var botonesSalones = [];
       gruposLista.forEach(function (g) {
-        var total = matAnio.filter(function (m) { return g === 'TODOS' || grupoDe(m) === g; }).length;
-        var boton = el('button', { type: 'button', role: 'tab', clase: 'pestana', 'aria-selected': 'false' }, [el('strong', { texto: g }), el('small', { texto: total + (total === 1 ? ' estudiante' : ' estudiantes') })]);
+        var total = matAnio.filter(function (m) { return pertenece(m,g); }).length;
+        var boton = el('button', { type: 'button', role: 'tab', clase: 'pestana', 'aria-selected': 'false' }, [el('strong', { texto: g==='INSCRITOS'?'Inscritos en el portal':g }), el('small', { texto: total + (total === 1 ? ' estudiante' : ' estudiantes') })]);
         boton.addEventListener('click', function () { salonElegido = g; detalle.textContent = ''; pintar(); });
         botonesSalones.push({ grupo: g, boton: boton });
         pestanasSalones.appendChild(boton);
@@ -962,10 +963,10 @@
         botonesSalones.forEach(function (b) { b.boton.classList.toggle('activa', b.grupo === salonElegido); b.boton.setAttribute('aria-selected', String(b.grupo === salonElegido)); });
         var q = texto.trim().toLowerCase();
         var lista = matAnio.filter(function (m) {
-          return (salonElegido === 'TODOS' || grupoDe(m) === salonElegido) && (!q || m.estudiante.codigo.toLowerCase().indexOf(q) !== -1 || nombreEst(m.estudiante).toLowerCase().indexOf(q) !== -1);
+          return pertenece(m,salonElegido) && (!q || m.estudiante.codigo.toLowerCase().indexOf(q) !== -1 || nombreEst(m.estudiante).toLowerCase().indexOf(q) !== -1);
         });
-        var totalSalon = matAnio.filter(function (m) { return salonElegido === 'TODOS' || grupoDe(m) === salonElegido; }).length;
-        resumenSalon.textContent = 'Salón ' + salonElegido + ' · ' + totalSalon + ' estudiantes' + (q ? ' · ' + lista.length + ' encontrados' : '');
+        var totalSalon = matAnio.filter(function (m) { return pertenece(m,salonElegido); }).length;
+        resumenSalon.textContent = (salonElegido==='INSCRITOS'?'Inscritos desde el formulario':'Salón '+salonElegido) + ' · ' + totalSalon + ' estudiantes' + (q ? ' · ' + lista.length + ' encontrados' : '');
         var filas = lista.map(function (m) {
           var e = m.estudiante;
           var cuenta = e.usuario_id ? 'Vinculada' : (e.correo_estudiante ? 'Sin cuenta' : 'Sin correo');
