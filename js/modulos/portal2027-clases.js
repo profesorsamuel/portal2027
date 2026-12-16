@@ -866,7 +866,7 @@
   // Bloque de adjuntos del formulario. Permite elegir varios PDF o imágenes a la vez y agregar
   // varios enlaces seguidos (el panel queda abierto). Con tarea existente cada adjunto se guarda
   // al agregarlo; con tarea nueva se guardan al crear la tarea.
-  function bloqueAdjuntos(t, pendientes) {
+  function bloqueAdjuntos(t, pendientes, soloImagenes) {
     var tipo = null;
     var titulo = el('input', { type: 'text', maxlength: '120', 'aria-label': 'Título del adjunto' });
     var archivo = el('input', { type: 'file', multiple: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' });
@@ -886,6 +886,7 @@
     var contador = el('p', { clase: 'bloque-ayuda' });
     var resumen = el('p', { clase: 'bloque-ayuda', role: 'status', 'aria-live': 'polite' });
     var botones = { pdf: boton('Agregar PDF', null), imagen: boton('Agregar imágenes', null), enlace: boton('Agregar enlaces', null), audio: boton('🎵 Agregar audio MP3', null) };
+    if (soloImagenes) { botones.pdf.hidden = botones.enlace.hidden = botones.audio.hidden = true; archivo.accept = '.jpg,.jpeg,.png,.webp'; }
 
     function cantidad() { return t ? adjuntosDeTarea(t.id).length : pendientes.length; }
     function mostrarEstado(texto, clase) { estadoPanel.textContent = texto; estadoPanel.className = 'mensaje ' + (clase || 'info'); estadoPanel.hidden = !texto; }
@@ -920,7 +921,7 @@
       }
       var archivos = archivosElegidos || Array.prototype.slice.call(archivo.files || []);
       if (!archivos.length) { mostrarEstado('Elija al menos un archivo.', 'error'); return null; }
-      var patron = tipo === 'pdf' ? /\.pdf$/i : tipo === 'imagen' ? /\.(jpe?g|png|webp)$/i : /\.(pdf|jpe?g|png|webp)$/i;
+      var patron = soloImagenes || tipo === 'imagen' ? /\.(jpe?g|png|webp)$/i : tipo === 'pdf' ? /\.pdf$/i : /\.(pdf|jpe?g|png|webp)$/i;
       var malos = archivos.filter(function (a) { return !patron.test(a.name); });
       if (malos.length) {
         mostrarEstado((tipo === 'pdf' ? 'Solo se aceptan PDF: ' : 'Solo se aceptan JPG, PNG o WEBP: ') + malos.map(function (a) { return a.name; }).join(', '), 'error');
@@ -1077,16 +1078,16 @@
     archivo.addEventListener('change', function () {
       if (archivo.files && archivo.files.length) { agregarSeleccion(); }
     });
-    zonaSoltar.addEventListener('click', function () { if (S.adjuntosDisponibles) { abrirPanel('pdf'); archivo.accept = '.pdf,.jpg,.jpeg,.png,.webp'; tipo = 'mixto'; archivo.click(); } });
+    zonaSoltar.addEventListener('click', function () { if (S.adjuntosDisponibles) { abrirPanel(soloImagenes ? 'imagen' : 'pdf'); archivo.accept = soloImagenes ? '.jpg,.jpeg,.png,.webp' : '.pdf,.jpg,.jpeg,.png,.webp'; tipo = soloImagenes ? 'imagen' : 'mixto'; archivo.click(); } });
     zonaSoltar.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zonaSoltar.click(); } });
     dibujarLista();
     var bloque = el('fieldset', { clase: 'adjuntos-tarea' }, [
-      el('legend', { texto: 'Archivos y enlaces de la tarea' }),
-      el('p', { clase: 'bloque-ayuda', texto: 'Agregue PDF, imágenes o enlaces. Puede elegir varias imágenes a la vez. Arrastre ☰ o use ↑ ↓ para cambiar el orden.' }),
-      el('div', { clase: 'cabecera-acciones' }, [botones.pdf, botones.imagen, botones.enlace, botones.audio]),
+      el('legend', { texto: soloImagenes ? 'Imágenes de la lectura' : 'Archivos y enlaces de la tarea' }),
+      el('p', { clase: 'bloque-ayuda', texto: soloImagenes ? 'Agregue fotos o imágenes que aparecerán también en el PDF de todas las tareas.' : 'Agregue PDF, imágenes o enlaces. Puede elegir varias imágenes a la vez. Arrastre ☰ o use ↑ ↓ para cambiar el orden.' }),
+      el('div', { clase: 'cabecera-acciones' }, soloImagenes ? [botones.imagen] : [botones.pdf, botones.imagen, botones.enlace, botones.audio]),
       zonaSoltar, panel, lista, contador, resumen
     ]);
-    zonaSoltar.textContent='📂 Suelte aquí imágenes o PDF, o toque para elegir archivos';
+    zonaSoltar.textContent=soloImagenes ? '🖼️ Suelte aquí imágenes o toque para elegirlas' : '📂 Suelte aquí imágenes o PDF, o toque para elegir archivos';
     function resaltar(activo){ zonaSoltar.classList.toggle("arrastrando",activo); }
     bloque.addEventListener('dragover',function(e){e.preventDefault();resaltar(true);});
     bloque.addEventListener('dragleave',function(e){if(!bloque.contains(e.relatedTarget))resaltar(false);});
@@ -1095,9 +1096,9 @@
       if(!S.adjuntosDisponibles || !e.dataTransfer || !e.dataTransfer.files.length)return;
       if(procesando){resumen.textContent='Espere a que termine la carga y vuelva a soltar estos archivos.';return;}
       if(panel.hidden || tipo==='audio' || tipo==='enlace') abrirPanel('imagen');
-      tipo='mixto';
-      archivo.accept='.pdf,.jpg,.jpeg,.png,.webp';
-      etiqueta.textContent='Elija imágenes o PDF.';
+      tipo=soloImagenes ? 'imagen' : 'mixto';
+      archivo.accept=soloImagenes ? '.jpg,.jpeg,.png,.webp' : '.pdf,.jpg,.jpeg,.png,.webp';
+      etiqueta.textContent=soloImagenes ? 'Elija imágenes JPG, PNG o WEBP.' : 'Elija imágenes o PDF.';
       agregarSeleccion(Array.from(e.dataTransfer.files));
     });
     return bloque;
@@ -1230,7 +1231,7 @@
     hijos.push(el('label',{clase:'etiqueta-check'},[oculta,'Ocultar tarea a los estudiantes (solo docente). Podrá publicarla después.']));
     var rub = null;
     // La rúbrica ahora se configura una vez por clase, fuera de cada tarea.
-    if (!auto) { hijos.push(bloqueAdjuntos(t, pendientes)); }
+    if (!auto || lectura) { hijos.push(bloqueAdjuntos(t, pendientes, lectura)); }
     var acciones = [enviar];
     if (t) { acciones.push(boton('Cancelar', function () { S.editando = null; dibujar(); })); }
     hijos.push(el('div', { clase: 'cabecera-acciones' }, acciones));
@@ -1256,7 +1257,7 @@
       if (instruccionesCampo) instruccionesCampo.classList.add('instrucciones-editor-unicas');
       seccionEditor('🤖 Prompts guía para la IA', [promptCampo]);
       seccionEditor('📅 Fecha y calificación', [fechaCampo, campos.find(function(n) { return n.contains(vinculo); }), ...campos.filter(function(n) { return n.classList && n.classList.contains('etiqueta-check'); })]);
-      seccionEditor('📎 Archivos y enlaces de la tarea', [adjuntosCampo]);
+      seccionEditor(lectura ? '🖼️ Imágenes de la lectura' : '📎 Archivos y enlaces de la tarea', [adjuntosCampo]);
       f.addEventListener('invalid', function(ev) { var panel = ev.target.closest('.editor-tarea-panel'); if (panel) panel.open = true; }, true);
     }
     var mensajeLocal=el('p',{clase:'mensaje error',role:'alert'});
@@ -1293,7 +1294,7 @@
       var tieneClase = !!(t ? t.clase_id : S.claseId);
       var notaSemanal = vinculo.value === '__crear_apreciacion__' && tieneClase;
       var categoriaNueva = (vinculo.value === '__crear_apreciacion__' && !notaSemanal) ? 'apreciacion' : (vinculo.value === '__crear_escrito__' ? 'ejercicio_escrito' : null);
-      var adjuntosNuevos = auto ? [] : pendientes.slice();
+      var adjuntosNuevos = practica ? [] : pendientes.slice();
       function evalElegida() { return (!vinculo.value || vinculo.value.indexOf('__') === 0) ? null : vinculo.value; }
       var nuevaId = null;
       enviar.disabled = true;
