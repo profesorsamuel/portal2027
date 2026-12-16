@@ -3,7 +3,7 @@
 // Recibe { accesos: [{ codigo, cedula }] }. Las cuentas nuevas mantienen el flujo
 // anterior hasta activar PORTAL2027_CLAVES_TEMPORALES=true en el servidor.
 // En modo temporal devuelve la clave solo al administrador que crea la cuenta.
-// No usar esta operación como restablecimiento de una cuenta existente.
+// Restablecer una cuenta existente requiere restablecer:true, una sola cuenta y confirmación en Administración.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
 
 import { comprobarSolicitudPortal, comprobarAdministradorPortal, responderPortal as responder } from '../_shared/portal2027-seguridad.ts';
@@ -48,11 +48,13 @@ Deno.serve(async (req) => {
   const usuario = permiso.usuario;
   if (!usuario) return responder({ error: 'Inicie sesión nuevamente.' }, 401);
 
-  let cuerpo: { accesos?: { codigo?: string; cedula?: string }[] };
+  let cuerpo: { accesos?: { codigo?: string; cedula?: string }[]; restablecer?: boolean };
   try { cuerpo = await req.json(); } catch { return responder({ error: 'Solicitud no válida' }, 400); }
   const accesos = cuerpo?.accesos;
+  const restablecer = cuerpo?.restablecer === true;
   const usarTemporal = Deno.env.get('PORTAL2027_CLAVES_TEMPORALES') === 'true';
   if (!Array.isArray(accesos) || accesos.length === 0) return responder({ error: 'No hay accesos para crear' }, 400);
+  if (restablecer && accesos.length !== 1) return responder({ error: 'Restablezca una sola cuenta por vez.' }, 400);
   if (accesos.length > MAX_LOTE) return responder({ error: 'Máximo ' + MAX_LOTE + ' por envío' }, 400);
 
   const resultados: { codigo: string; estado: 'creado' | 'actualizado' | 'error'; detalle?: string; clave_temporal?: string }[] = [];
@@ -63,16 +65,25 @@ Deno.serve(async (req) => {
     const fallo = (detalle: string) => resultados.push({ codigo, estado: 'error', detalle });
 
     if (!codigo) { fallo('Falta el código'); continue; }
-    if (!usarTemporal && clave.length < 6) { fallo('Cédula vacía o demasiado corta (mínimo 6 letras o números)'); continue; }
+    if ((restablecer || !usarTemporal) && (clave.length < 6 || clave.length > 30)) { fallo('Cédula inválida (6 a 30 letras o números)'); continue; }
 
     const { data: ficha } = await servicio.from('portal2027_estudiantes')
       .select('id, nombres, apellidos, usuario_id').ilike('codigo', codigo).maybeSingle();
     if (!ficha) { fallo('No existe un estudiante con ese código'); continue; }
+    if (restablecer && !ficha.usuario_id) { fallo('El estudiante todavía no tiene cuenta vinculada. Cree su acceso primero.'); continue; }
 
     // Repetir una importación nunca debe deshacer una contraseña personal.
     // Se conserva "actualizado" para que el panel actual interprete la respuesta;
     // en este caso significa acceso ya vinculado, sin cambiar la contraseña.
     if (ficha.usuario_id) {
+      if (restablecer) {
+        const { error: cambio } = await servicio.auth.admin.updateUserById(ficha.usuario_id, { password: clave });
+        if (cambio) { fallo('No se pudo restablecer el acceso: ' + cambio.message); continue; }
+        const ec = await guardarCedulaPrivada(servicio, ficha.id, clave, false);
+        if (ec) { fallo('Contraseña restablecida, pero no se pudo actualizar la cédula privada: ' + ec); continue; }
+        resultados.push({ codigo, estado: 'actualizado', detalle: 'Contraseña restablecida con la cédula indicada.' });
+        continue;
+      }
       const ec0 = await guardarCedulaPrivada(servicio, ficha.id, clave, true);
       if (ec0) { fallo('Acceso ya vinculado, pero no se guardó la cédula privada: ' + ec0); continue; }
       resultados.push({
