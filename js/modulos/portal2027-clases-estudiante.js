@@ -918,7 +918,7 @@
     function bloqueEvaluacion(t) {
       var ev = t.evaluacion;
       if (!ev) { return null; }
-      var niveles = [];
+      var niveles = /^DUELO2027:/.test(t.instrucciones||'') && Array.isArray(ev.rubrica) ? ev.rubrica : [];
       var nota = (ev.nota === null || ev.nota === undefined || isNaN(Number(ev.nota))) ? null : Number(ev.nota);
       var idx = niveles.length && nota !== null ? C.nivelRubrica(niveles, nota) : -1;
       var partes = [];
