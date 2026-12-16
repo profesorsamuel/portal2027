@@ -996,7 +996,23 @@
               var img=el('img',{alt:a.nombre,decoding:'async'});
               var caja=el('div',{clase:'mosaico-foto mosaico-quieta'},[img]);
               cargarMiniatura(caja,img,C.BUCKET_ENTREGAS,a.ruta);
-              return el('li',null,[caja,boton('Abrir '+a.nombre,()=>C.abrir(C.BUCKET_ENTREGAS,a.ruta),'mosaico-boton')]);
+              var acciones=[boton('Abrir '+a.nombre,()=>C.abrir(C.BUCKET_ENTREGAS,a.ruta),'mosaico-boton')];
+              if(en && en.id && Number.isInteger(en.version) && a.ruta && !/^https:\/\//i.test(a.ruta) && en.nota_profesor == null && !(t.evaluacion && t.evaluacion.nota != null)) {
+                var quitar=boton('🗑 Eliminar foto',async function(){
+                  if(entregaOcupada || !window.confirm('¿Eliminar esta fotografía de tu entrega? No podrás deshacerlo.'))return;
+                  entregaOcupada=true; quitar.disabled=true; quitar.textContent='Eliminando…';
+                  try {
+                    var respuesta=await db.rpc('portal2027_retirar_mi_archivo',{p_tarea:t.id,p_entrega:en.id,p_version:en.version,p_ruta:a.ruta});
+                    if(respuesta.error)throw respuesta.error;
+                    if(respuesta.data.en_storage)await db.storage.from(C.BUCKET_ENTREGAS).remove([a.ruta]);
+                    if(!await cargar())aviso('Fotografía eliminada. Recarga la página para ver los cambios.','info');
+                    else aviso('Fotografía eliminada.','ok');
+                  }catch(e){aviso(e.code==='PGRST202'?'Falta activar la eliminación en Supabase.':'No se pudo eliminar la fotografía. Recarga la página e inténtalo de nuevo.','error');}
+                  finally{entregaOcupada=false;quitar.disabled=false;quitar.textContent='🗑 Eliminar foto';}
+                },'mosaico-boton');
+                acciones.push(quitar);
+              }
+              return el('li',null,[caja].concat(acciones));
             }));
             panel.append(el('strong',{texto:guardadas.length+' fotografía(s) guardadas del video '+(i+1)}),fotos);
           }
