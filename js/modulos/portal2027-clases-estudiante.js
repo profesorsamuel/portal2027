@@ -1217,6 +1217,13 @@
           (rb.data || []).forEach(function (x) { porTarea[x.tarea_id] = x; });
           r.data.materias.forEach(function (m) { m.tareas.forEach(function (t) { if (porTarea[t.id]) { t.evaluacion = porTarea[t.id]; if(!t.entrega && t.evaluacion.nota!=null && !/^DUELO2027:/.test(t.instrucciones||''))t.entrega={estado:'revisada',soloNota:true}; } }); });
         } catch (e) { console.warn('Rúbricas del estudiante no disponibles', e); }
+        // La entrega sigue vigente cuando el docente retira la nota; deja de estar revisada.
+        r.data.materias.forEach(function(m){m.tareas.forEach(function(t){
+          if(t.entrega && t.entrega.estado==='revisada' && !t.entrega.soloNota &&
+             (t.evaluacion ? t.evaluacion.nota == null : t.entrega.nota_profesor == null)){
+            t.entrega.estado='entregada';
+          }
+        });});
         var firma = JSON.stringify(r.data);
         if (firma === ultimaFirma && cont.children.length && silencioso === true) return true;
         ultimaFirma = firma;

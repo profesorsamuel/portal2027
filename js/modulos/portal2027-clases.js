@@ -2219,12 +2219,12 @@
         var razon=window.prompt('Motivo para retirar la nota (mínimo 5 caracteres):');
         if(razon===null)return;
         if(razon.trim().length<5){estadoFoto.textContent='Escriba un motivo de al menos 5 caracteres.';return;}
-        if(!window.confirm('¿Retirar la nota de '+nombreEst(c.m)+'? Se borrará también su entrega y la tarea volverá a estar pendiente para realizarla desde cero.'))return;
+        if(!window.confirm('¿Retirar la nota de '+nombreEst(c.m)+'? Las fotos seguirán entregadas y el estudiante podrá corregirlas.'))return;
         quitarNota.disabled=true;
         try{await consultar(db.rpc('portal2027_quitar_nota_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_motivo:razon.trim()}));
-          estadoFoto.textContent='Nota y entrega retiradas. El estudiante verá la tarea pendiente al actualizar su página.';
+          estadoFoto.textContent='Nota retirada. Si tiene fotos, la tarea queda entregada; al quitar la última foto quedará por entregar.';
           c.inicial='';c.input.value='';nota.value='';c.estado.textContent='Sin calificar';
-          c.en=null;
+          if(c.en){c.en.nota_profesor=null;c.en.estado='entregada';c.en.version++;}
           await cargar();
         }catch(e){estadoFoto.textContent='No se pudo retirar: '+C.textoError(e);quitarNota.disabled=false;}
       });
