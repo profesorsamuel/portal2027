@@ -179,6 +179,8 @@ body[data-rol="administrador"] .zona-lista table{font-size:14px;line-height:1.5;
 body[data-rol="administrador"] .zona-lista th{font-size:12px;padding:12px 10px;background:#174b73;}
 body[data-rol="administrador"] .zona-lista td{padding:12px 10px;white-space:normal;}
 body[data-rol="administrador"] .zona-lista td.codigo-estudiante{max-width:125px;white-space:normal;overflow-wrap:anywhere;font-size:11px;}
+body[data-rol="administrador"] .zona-lista td.cedula-acceso{background:#e7f3ff;color:#104466;font-size:15px;font-weight:700;white-space:normal;overflow-wrap:anywhere;min-width:125px;}
+body[data-rol="administrador"] .zona-lista td.cedula-acceso small{font-weight:400;}
 body[data-rol="administrador"] .zona-lista td small{font-size:12px;}
 body[data-rol="administrador"] .zona-lista td button,body[data-rol="administrador"] .boton{font-size:14px;min-height:40px;padding:8px 12px;}
 body[data-rol="administrador"] .zona-importar label,body[data-rol="administrador"] input[type=file]{font-size:14px;}
