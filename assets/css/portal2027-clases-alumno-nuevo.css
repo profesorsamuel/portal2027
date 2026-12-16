@@ -118,3 +118,8 @@ body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea .material-plegado>.
 body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea .material-plegado .mosaico-foto{width:100%;aspect-ratio:4/3}
 body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea .material-plegado .mosaico-pie{font-size:11px;text-align:center;line-height:1.2;overflow-wrap:anywhere}
 @media(max-width:480px){body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea .material-plegado>.mosaico{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}
+/* Dos formas de adjuntar una foto a una tarea: archivo o cámara del celular. */
+body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap}
+body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea>.selector-archivos{flex:1 1 260px;min-width:0;margin:0}
+body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea>.boton-camara-tarea{flex:0 0 auto;min-height:48px;align-self:stretch;padding:10px 14px;border-radius:12px;font-weight:750;cursor:pointer}
+@media(max-width:480px){body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea>.boton-camara-tarea{flex:1 1 100%}}
