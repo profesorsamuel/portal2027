@@ -2889,6 +2889,11 @@
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
       dibujar();
+      // Desde «Desglose» de la libreta: abrir directamente «Calificar tareas» de esa clase.
+      if (pedida && params.get('calificar') === '1') {
+        var tareasCal = tareasUnidad(S.claseId);
+        abrirLibretaSemanal(tareasCal, Object.fromEntries(tareasCal.map(function (t, i) { return [t.id, i + 1]; }))).catch(function (e) { aviso(C.textoError(e), 'error'); });
+      }
     } catch (e) {
       errorPantalla('No se pudo abrir la pantalla. ' + C.textoError(e));
     }

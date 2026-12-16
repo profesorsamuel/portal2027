@@ -136,11 +136,12 @@
     }
     // Semanas ligadas a la planificación: sus columnas no se pueden eliminar desde la libreta.
     S.planEv = {};
+    S.planClaseId = {};
     var plSemanasActivas = [];
     try {
-      var pl = await todas(function () { return db.from('portal2027_plan_clases').select('evaluacion_id,numero').eq('asignacion_id', asigId).eq('trimestre_id', trId).is('eliminada_en', null).order('id'); });
+      var pl = await todas(function () { return db.from('portal2027_plan_clases').select('id,evaluacion_id,numero').eq('asignacion_id', asigId).eq('trimestre_id', trId).is('eliminada_en', null).order('id'); });
       plSemanasActivas = pl;
-      pl.forEach(function (p) { if (p.evaluacion_id) { if (!S.planEv[p.evaluacion_id]) S.planEv[p.evaluacion_id] = p.numero; } });
+      pl.forEach(function (p) { if (p.evaluacion_id) { if (!S.planEv[p.evaluacion_id]) { S.planEv[p.evaluacion_id] = p.numero; S.planClaseId[p.evaluacion_id] = p.id; } } });
     } catch (e) { /* si la planificación no está instalada, no hay columnas ligadas */ }
     // La planificación es la fuente de verdad para las apreciaciones semanales.
     // No mostrar columnas semanales heredadas, duplicadas o sin clase activa.
@@ -349,6 +350,14 @@
   });
   var abrirDescuentos = desglose.abrirDescuentos;
   var abrirDesglose = desglose.abrirDesglose;
+  // El botón «Desglose» de la tabla lleva a «Calificar tareas» de la clase (pantalla de Clases).
+  // Si la columna no tiene clase ligada en la planificación, conserva la ventana anterior.
+  function irACalificarTareas(ev) {
+    var claseId = S.planClaseId && S.planClaseId[ev.id];
+    if (!claseId) { desglose.abrirDesglose(ev); return; }
+    window.location.href = P.raiz + 'pages/portal2027-clases.html?asignacion=' + encodeURIComponent(S.asig.id) +
+      '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(claseId) + '&calificar=1';
+  }
   var semanaActiva = desglose.semanaActiva;
 
   var tablaLibreta = P.libretaTabla.crear({
@@ -356,7 +365,7 @@
     resultado: resultado, estaVisible: estaVisible, matsVisibles: matsVisibles,
     guardarCelda: guardarCelda, moverFoco: P.libretaTeclado.moverFoco,
     cambiarTema: cambiarTema, cambiarTipo: cambiarTipo, numeroEscrito: numeroEscrito,
-    semanaActiva: semanaActiva, abrirDesglose: abrirDesglose, alternarBloqueo: alternarBloqueo,
+    semanaActiva: semanaActiva, abrirDesglose: irACalificarTareas, alternarBloqueo: alternarBloqueo,
     aviso: aviso, textoPlan: textoPlan, aPapelera: aPapelera, agregarColumna: agregarColumna,
     iniciarRedimension: iniciarRedimension, leerAnchos: leerAnchos,
     barraGanchosColumnas: barraGanchosColumnas, tiposApreciacion: TIPOS_APRECIACION
