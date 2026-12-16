@@ -2308,8 +2308,8 @@
     if(tareaEditada && !tareaEditada.eliminada_en && !/^(DUELO2027:|FICHA2027:)/.test(tareaEditada.instrucciones||'')){
       return el('section',{clase:'bloque bloque-tareas editor-tarea-exclusivo'},[
         boton('← Regresar a tareas',function(){S.editando=null;dibujar();window.scrollTo(0,0);},'boton-relleno'),
-        el('h2',{texto:'Editando tarea '+(numeros[tareaEditada.id]||'—')+' · '+tareaEditada.titulo}),
-        formTarea(tareaEditada)
+        el('h2',{texto:'Tarea '+(numeros[tareaEditada.id]||'—')+' · '+tareaEditada.titulo}),
+        el('ul',{clase:'lista-clases tareas-cuadricula'},[tarjetaTarea(tareaEditada,numeros[tareaEditada.id])])
       ]);
     }
     var sec=el('section',{clase:'bloque bloque-tareas'},[
@@ -2376,6 +2376,18 @@
             }
             const fila=tarjetaTarea(t,numeros[t.id],selector);
           const detalle=el('details',{clase:'editor27'},[el('summary',{texto:(C.esBono(t)?'⭐ BONO · ':'')+(soloLaboratorios?'🔬 ':'Tarea '+(numeros[t.id]||'—')+' · ')+t.titulo+' · '+S.entregas.filter(e=>e.tarea_id===t.id).length+' entregas'})]);
+            if(!t.eliminada_en && !/^(DUELO2027:|FICHA2027:)/.test(t.instrucciones||'')){
+              var accesoEdicion=detalle.querySelector('summary');
+              accesoEdicion.setAttribute('aria-label','Editar tarea '+(numeros[t.id]||'')+' · '+t.titulo);
+              accesoEdicion.title='Abrir edición de esta tarea';
+              accesoEdicion.addEventListener('click',function(ev){
+                ev.preventDefault();
+                S.editando=t.id;
+                dibujar();
+                window.scrollTo(0,0);
+                enfocarEdicion();
+              });
+            }
             detalle.open=[S.editando,S.abierta,S.calificando,S.panelTarea?.id].includes(t.id);
             detalle.append(...Array.from(fila.childNodes));fila.append(detalle);
           if(soloLaboratorios){const url=(t.instrucciones||'').match(/^LAB2027:\s*(https?:\/\/\S+)/);if(url)detalle.append(el('a',{texto:'🔬 Abrir laboratorio',href:url[1],target:'_blank',rel:'noopener noreferrer'}));}
