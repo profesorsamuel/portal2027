@@ -1038,7 +1038,7 @@
         dibujarLista();
         resumen.textContent = fallos.length
           ? guardados + ' guardado(s). No se guardaron: ' + fallos.join('; ') + '.'
-          : (guardados === 1 ? 'Adjunto agregado.' : guardados + ' adjuntos agregados.');
+          : (guardados === 1 ? 'Imagen o archivo guardado en la tarea. Puede cerrar la edición; no necesita pulsar «Guardar cambios».' : guardados + ' imágenes o archivos guardados en la tarea. Puede cerrar la edición; no necesita pulsar «Guardar cambios».');
       } catch (e) {
         console.error('Actualizar adjuntos', e);
         resumen.textContent = 'Los adjuntos se procesaron, pero no se pudo actualizar la lista. Pulse «Recargar».';
@@ -1318,7 +1318,7 @@
       var rubricaCambio = !!rub && rub.cambio(rubricaFinal);
       var falloRubrica = null;
       var contenido = practica ? 'PRACTICA:' + Math.round(Number(meta.value)) + '\n' + (instr.value.trim() || TEXTO_PRACTICA) : lectura ? 'LECTURA:' + String(Number(meta.value)) + '\n' + instr.value.trim() : (laboratorio?'LAB2027: interno'+'\nLABDATA2027: '+JSON.stringify({materiales:materialesLab.value.trim(),videos:videosLab})+'\n':'')+C.unirPromptGuia((laboratorio?'':instr.value.trim())+(bono.checked?'\n\n[BONO2027]':''),laboratorio?'':promptGuia.value);
-      if (contenido.length > 4000) { errorFormulario('El laboratorio supera el espacio disponible (4000 caracteres). Reduzca el texto o las actividades.'); return; }
+      if (!lectura && contenido.length > 4000) { errorFormulario((t ? 'Las imágenes adjuntas ya se guardaron. ' : '') + 'El texto de esta tarea supera el límite de 4000 caracteres. Reduzca el texto o las actividades antes de guardar otros cambios.'); return; }
       var iso = C.deInputFecha(plazo.value);
       // Una tarea de una clase (semana) con nota de apreciación NO crea columna propia: su nota entra al
       // desglose de esa semana y la libreta muestra una sola nota semanal (el promedio de sus actividades).
