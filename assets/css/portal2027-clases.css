@@ -638,7 +638,7 @@ body.pagina-clases .tarea-acciones .boton-peligro { display: inline-flex; margin
 /* Acciones principales de la tarjeta en filas compactas y adaptables. */
 body.pagina-clases .tarjeta-tarea .tarea-acciones {
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr));
   gap:.5rem;
   align-items:stretch;
 }
@@ -646,7 +646,7 @@ body.pagina-clases .tarjeta-tarea .tarea-acciones > .boton {
   width:100%; min-width:0; min-height:38px; margin:0;
   padding:.45rem .65rem; white-space:normal; text-align:center;
 }
-body.pagina-clases .tarjeta-tarea .tarea-acciones > .chip { align-self:center; justify-self:center; }
+body.pagina-clases .tarjeta-tarea .tarea-acciones > .chip { align-self:center; justify-self:center; max-width:100%; box-sizing:border-box; }
 body.pagina-clases .tarjeta-tarea .tarea-acciones > .editar-tarea-visible { grid-column:1/-1; }
 body.pagina-clases .tarjeta-tarea .tarea-acciones > .boton-peligro { background:#b3261e; border-color:#b3261e; color:#fff; }
 body.pagina-clases .tarjeta-tarea .tarea-acciones > .boton-peligro:is(:hover,:focus-visible) { background:#8f1d17; color:#fff; }
@@ -683,7 +683,7 @@ body.pagina-clases .editor-tarea-exclusivo .formulario-edicion > .editor-tarea-p
   justify-content:flex-start; background:#eaf4fb; border-radius:8px 8px 0 0;
 }
 body.pagina-clases .editor-tarea-exclusivo .formulario-edicion > .editor-tarea-panel > :not(summary) { margin:.7rem; }
-@media(max-width:340px){body.pagina-clases .tarjeta-tarea .tarea-acciones{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){body.pagina-clases .tarjeta-tarea .tarea-acciones{grid-template-columns:repeat(2,minmax(0,1fr));}body.pagina-clases .tarjeta-tarea .tarea-acciones > .tarea-accion-espacio{display:none;}}
 
 body.pagina-clases .tarea-cerrar-arriba { display:flex; justify-content:flex-start; margin:.2rem 0 .35rem; }
 body.pagina-clases .tarea-cerrar-arriba .boton { min-height:38px; padding:.45rem .75rem; }
