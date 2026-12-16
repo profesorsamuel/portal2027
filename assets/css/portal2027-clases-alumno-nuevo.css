@@ -94,3 +94,8 @@ body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega>li{width:96px;gap
 body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-foto{height:65px;aspect-ratio:auto}
 body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton{min-height:30px;padding:5px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:480px){body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details:last-child:nth-child(3){grid-column:1/-1}}
+
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton.abrir-foto-corto{font-size:0}
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton.abrir-foto-corto::after{content:"Ver foto";font-size:12px}
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton.abrir-adjunto-corto{font-size:0}
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton.abrir-adjunto-corto::after{content:"Abrir archivo";font-size:12px}
