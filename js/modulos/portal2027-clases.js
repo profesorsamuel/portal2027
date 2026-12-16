@@ -2035,7 +2035,7 @@
     }));
     if (!dialog.open) return;
     mensaje.textContent=columnas.length+' actividades de esta clase ('+columnas.filter(x=>/^LAB2027:/.test(x.t.instrucciones||'')).length+' laboratorios). Las notas de 0 a 5 se guardan automáticamente al escribirlas.';
-    var motivo=el('input',{type:'text',maxlength:'200',placeholder:'Motivo si modifica una nota existente'});
+    var motivo=el('input',{type:'text',maxlength:'200',placeholder:'Motivo de corrección (opcional: se registra el cambio automáticamente)'});
     var guardar=boton('Guardar todas las notas',function(){guardarCeldas(celdas);},'boton-relleno');
     motivo.addEventListener('input',function(){celdas.forEach(function(c){if(c.input.value.trim()!==c.inicial)programarGuardado(c);});});
     var ocultas = new Set(), seleccionada = null, solicitudFoto = 0;
@@ -2170,13 +2170,13 @@
       var valor=numero(c);
       if(valor===null)return;
       if(!Number.isFinite(valor)||valor<0||valor>5){c.estado.textContent='Nota entre 0 y 5';return;}
+      if(c.inicial!==''&&Number(c.inicial)===valor&&(!c.en||c.en.estado==='revisada')){
+        c.estado.textContent=c.en?'✓ Revisada':'✓ Nota guardada';return;
+      }
       c.estado.textContent='Guardado automático pendiente…';
       c.temporizador=setTimeout(async function(){
         if(!dialog.open)return;
         if(ocupada){programarGuardado(c);return;}
-        if(c.inicial!==''&&Number(c.inicial)!==numero(c)&&!motivo.value.trim()){
-          c.estado.textContent='Escriba el motivo para cambiar esta nota';return;
-        }
         var ok=await guardarCeldas([c],true);
         if(!ok)c.estado.textContent='No se guardó. Revise el aviso y corrija la nota.';
       },750);
@@ -2185,13 +2185,12 @@
       if(ocupada)return false;
       var cambios=lista.filter(c=>!c.input.disabled&&numero(c)!==null&&(numero(c)!==Number(c.inicial)||c.inicial===''||(revisar&&c.en&&c.en.estado!=='revisada')));
       if(cambios.some(c=>!Number.isFinite(numero(c))||numero(c)<0||numero(c)>5)){mensaje.textContent='Corrija las notas: deben estar entre 0 y 5.';return false;}
-      if(cambios.some(c=>c.inicial!==''&&Number(c.inicial)!==numero(c))&&!motivo.value.trim()){mensaje.textContent='Indique el motivo para cambiar notas existentes.';motivo.focus();return false;}
       if(!cambios.length){mensaje.textContent='No hay cambios pendientes para guardar.';return true;}
       mensaje.textContent='Guardando calificaciones…';ocupada=true;guardar.disabled=true;cerrar.disabled=true;var errores=[];var hechos=0;
       var bloqueados=celdas.filter(c=>!c.input.disabled);bloqueados.forEach(c=>c.input.disabled=true);
       var notaBloqueada=notaActiva;if(notaBloqueada)notaBloqueada.disabled=true;
       try {
-        for(var c of cambios){try{var val=numero(c);if(c.en){var r=await consultar(db.rpc('portal2027_revisar_entrega',{p_entrega:c.en.id,p_version:c.en.version,p_comentario:c.en.comentario_profesor||'',p_nota:val,p_motivo:motivo.value.trim()||null}));c.en.version=r.version;c.en.estado='revisada';c.en.nota_profesor=val;}else{await consultar(db.rpc('portal2027_calificar_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_nota:val,p_motivo:motivo.value.trim()||null}));}c.inicial=String(val);c.input.value=c.inicial;c.estado.textContent=c.en?'✓ Revisada':'✓ Nota guardada';hechos++;}catch(e){errores.push(nombreEst(c.m)+' / '+c.t.titulo+': '+C.textoError(e));}}
+        for(var c of cambios){try{var val=numero(c), razon=motivo.value.trim()||(c.inicial!==''&&Number(c.inicial)!==val?'Corrección de nota de '+c.inicial+' a '+val+' desde la revisión docente':null);if(c.en){var r=await consultar(db.rpc('portal2027_revisar_entrega',{p_entrega:c.en.id,p_version:c.en.version,p_comentario:c.en.comentario_profesor||'',p_nota:val,p_motivo:razon}));c.en.version=r.version;c.en.estado='revisada';c.en.nota_profesor=val;}else{await consultar(db.rpc('portal2027_calificar_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_nota:val,p_motivo:razon}));}c.inicial=String(val);c.input.value=c.inicial;c.estado.textContent=c.en?'✓ Revisada':'✓ Nota guardada';hechos++;}catch(e){errores.push(nombreEst(c.m)+' / '+c.t.titulo+': '+C.textoError(e));}}
         mensaje.textContent=hechos+' nota(s) guardada(s). '+errores.join(' · '); mensaje.className=errores.length?'mensaje error':'mensaje ok';
         if(hechos){try{await cargar();dibujar();}catch(e){mensaje.textContent+=' No se pudo refrescar la página principal.';}}
       }finally{bloqueados.forEach(c=>c.input.disabled=false);if(notaBloqueada&&seleccionada&& !seleccionada.input.disabled)notaBloqueada.disabled=false;ocupada=false;guardar.disabled=false;cerrar.disabled=false;}
