@@ -758,6 +758,15 @@
         var etiqueta = doc.createElement('span'); etiqueta.className = 'etiqueta-tarea'; etiqueta.textContent = C.esBono(t) ? '★ Actividad de bono · opcional' : 'Actividad obligatoria'; bloque.appendChild(etiqueta);
         var encabezado = doc.createElement('h2'); encabezado.textContent = 'Tarea ' + (numeros[t.id] || '') + ' · ' + t.titulo; bloque.appendChild(encabezado);
         var contenido = C.separarPromptGuia(t.instrucciones || '').instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'').replace(/\[BONO2027\]/g, '').trim();
+        var esLaboratorio = /^LAB2027:/.test(t.instrucciones || '');
+        if (esLaboratorio) {
+          var datosLaboratorio = {};
+          try { datosLaboratorio = JSON.parse(((t.instrucciones || '').match(/^LABDATA2027: (.+)$/m) || [])[1] || '{}'); } catch (e) { datosLaboratorio = {}; }
+          contenido = 'Laboratorio virtual' + (datosLaboratorio.materiales ? '\n\nMateriales: ' + datosLaboratorio.materiales : '');
+          (Array.isArray(datosLaboratorio.videos) ? datosLaboratorio.videos : []).forEach(function(video, i) {
+            contenido += '\n\nVideo ' + (i + 1) + ': ' + (video.titulo || 'Actividad') + '\n' + (video.url || '') + '\n' + (video.indicaciones || '');
+          });
+        }
         (contenido || 'Esta tarea todavía no tiene instrucciones.').split(/\n\s*\n/).forEach(function(texto) { var parrafo = doc.createElement('p'); parrafo.textContent = texto; bloque.appendChild(parrafo); });
         for (var adjunto of adjuntosDeTarea(t.id)) {
           var nombre = doc.createElement('strong'); nombre.textContent = adjunto.titulo || adjunto.archivo_nombre || 'Adjunto'; bloque.appendChild(nombre);
@@ -2391,8 +2400,15 @@
   }
 
   function seccionTareas(soloLaboratorios){
-    const lista=tareasUnidad(S.claseId,S.verPapelera).filter(t=>/^LAB2027:/.test(t.instrucciones||'')===!!soloLaboratorios),activas=lista.filter(t=>!t.eliminada_en);
-    const numeros=Object.fromEntries(tareasUnidad(S.claseId,false).filter(t=>!t.eliminada_en).map((t,i)=>[t.id,String(i+1).padStart(2,'0')]));
+    function ordenConLaboratorio(tareas) {
+      return tareas.filter(t=>!C.esBono(t)&&!/^LAB2027:/.test(t.instrucciones||''))
+        .concat(tareas.filter(t=>!C.esBono(t)&&/^LAB2027:/.test(t.instrucciones||'')))
+        .concat(tareas.filter(t=>C.esBono(t)));
+    }
+    const listaCompleta=ordenConLaboratorio(tareasUnidad(S.claseId,S.verPapelera));
+    const lista=soloLaboratorios?listaCompleta.filter(t=>/^LAB2027:/.test(t.instrucciones||'')):listaCompleta;
+    const activas=lista.filter(t=>!t.eliminada_en);
+    const numeros=Object.fromEntries(ordenConLaboratorio(tareasUnidad(S.claseId,false).filter(t=>!t.eliminada_en)).map((t,i)=>[t.id,String(i+1).padStart(2,'0')]));
     function rubricaDeClase(){
       var unidad=S.plan.find(function(c){return c.id===S.claseId;});
       if(!unidad)return null;
@@ -2433,8 +2449,7 @@
           boton('🎮 Crear actividad interactiva',function(){window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId),new URL(P.raiz||'./',location.href)),'_blank','noopener');})
         ]),
         (S.nuevaTarea==='casa'||S.nuevaTarea==='salon') ? selectorPlantillaTarea() : null,
-        formTarea(null),
-        rubricaDeClase()
+        formTarea(null)
       ]);
     }
     var sec=el('section',{clase:'bloque bloque-tareas'},[
@@ -2443,7 +2458,6 @@
       boton(S.nuevaTarea?'Cancelar':'＋ '+(soloLaboratorios?'Nuevo laboratorio':'Nueva tarea'),()=>{S.nuevaTarea=S.nuevaTarea?false:(soloLaboratorios?'laboratorio':'casa');S.borrador=null;dibujar();},'boton-relleno'),
       null
     ]);
-    var zonaRubrica=rubricaDeClase();if(zonaRubrica)sec.appendChild(zonaRubrica);
     if([12,13].includes(S.plan.find(c=>c.id===S.claseId)?.numero)){
       sec.querySelectorAll('.formulario-clases .cabecera-acciones button').forEach(b=>{if(/Lectura evaluada|Práctica con chatbot/.test(b.textContent))b.hidden=true;});
     }
@@ -2508,7 +2522,7 @@
             }
             detalle.open=[S.editando,S.abierta,S.calificando,S.panelTarea?.id].includes(t.id);
             detalle.append(...Array.from(fila.childNodes));fila.append(detalle);
-          if(soloLaboratorios){const url=(t.instrucciones||'').match(/^LAB2027:\s*(https?:\/\/\S+)/);if(url)detalle.append(el('a',{texto:'🔬 Abrir laboratorio',href:url[1],target:'_blank',rel:'noopener noreferrer'}));}
+          if(/^LAB2027:/.test(t.instrucciones||'')){const url=(t.instrucciones||'').match(/^LAB2027:\s*(https?:\/\/\S+)/);if(url)detalle.append(el('a',{texto:'🔬 Abrir laboratorio',href:url[1],target:'_blank',rel:'noopener noreferrer'}));}
             if(C.esBono(t))fila.classList.add('tarea-bono27');
             return ordenarFila(fila,t,activas,'tarea');
           })));
@@ -2796,7 +2810,7 @@
   }
 
 
-  var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas',laboratorios:'🔬 Laboratorios virtuales'};
+  var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
     S.ventana = clave; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
@@ -2806,17 +2820,16 @@
   }
   function cerrarVentana() { S.ordenandoMateriales=null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
   function tableroClase(){
-    const tareas=tareasUnidad(S.claseId), laboratorios=tareas.filter(t=>/^LAB2027:/.test(t.instrucciones||'')), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
+    const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
     const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
     return el('section',{clase:'unidades27'},[
       boton('📁 Materiales ('+materiales.length+') ›',()=>abrirVentana('material'),'accion27'),
-      boton('📝 Tareas ('+(tareas.length-laboratorios.length)+') ›',()=>abrirVentana('tareas'),'accion27'),
-      boton('🔬 Laboratorios ('+laboratorios.length+') ›',()=>abrirVentana('laboratorios'),'accion27'),
+      boton('📝 Tareas ('+tareas.length+') ›',()=>abrirVentana('tareas'),'accion27'),
       boton('📊 Revisar y calificar · '+pendientes+' por revisar',()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
     ]);
   }
   function ventanaClase() {
-    var cuerpo = S.ventana === 'material' ? seccionMateriales() : seccionTareas(S.ventana==='laboratorios');
+    var cuerpo = S.ventana === 'material' ? seccionMateriales() : seccionTareas(false);
     return el('div', { clase: 'ventana-clase' }, [
       el('div', { clase: 'ventana-clase-barra' }, [
         boton('← Volver', cerrarVentana, 'boton-relleno'),
