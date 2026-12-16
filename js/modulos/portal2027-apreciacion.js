@@ -193,11 +193,42 @@
   function tablaRegistros(parte, editable, textoVacio) {
     var cols = columnasDe(parte);
     if (!cols.length) { return el('p', { clase: 'vacio-texto', texto: textoVacio }); }
+    var claveVista = 'portal2027-columnas-ocultas:' + S.ev.id + ':' + parte;
+    var ocultas = [];
+    try { ocultas = JSON.parse(localStorage.getItem(claveVista) || '[]'); if (!Array.isArray(ocultas)) ocultas = []; } catch (e) { ocultas = []; }
+    var ids = cols.map(function (c) { return String(c.grupo || Object.keys(c.porMat)[0] || c.descripcion); });
+    ocultas = ocultas.filter(function (id) { return ids.indexOf(id) !== -1; });
+    function guardarVista() { try { localStorage.setItem(claveVista, JSON.stringify(ocultas)); } catch (e) { /* almacenamiento no disponible */ } }
+    var controles = el('div', { clase: 'ap-mostrar-columnas' });
+    function pintarControles() {
+      controles.textContent = '';
+      controles.appendChild(el('strong', { texto: 'Mostrar columnas' }));
+      cols.forEach(function (c, i) {
+        var id = ids[i], visible = ocultas.indexOf(id) === -1;
+        controles.appendChild(el('button', { type: 'button', clase: 'boton boton-chico',
+          'aria-pressed': String(visible), texto: (visible ? '✓ ' : '○ ') + (c.descripcion || c.tipo),
+          onclick: function () {
+            ocultas = visible ? ocultas.concat(id) : ocultas.filter(function (x) { return x !== id; });
+            guardarVista(); pintarControles(); pintarTabla();
+          } }));
+      });
+    }
+    var tablaZona = el('div', { clase: 'ap-scroll' });
+    function pintarTabla() {
+    var visibles = cols.filter(function (c, i) { return ocultas.indexOf(ids[i]) === -1; });
     var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })];
-    cols.forEach(function (c) {
+    visibles.forEach(function (c) {
       var titulo = [el('div', { clase: 'ap-col-tipo', texto: c.tipo }), el('div', { clase: 'ap-col-desc', texto: c.descripcion || '—' })];
+      titulo.push(el('button', { type: 'button', clase: 'ap-gancho', texto: '✓', title: 'Ocultar columna',
+        'aria-label': 'Ocultar columna ' + (c.descripcion || c.tipo), onclick: function () {
+          ocultas.push(String(c.grupo || Object.keys(c.porMat)[0] || c.descripcion));
+          guardarVista(); pintarControles(); pintarTabla();
+        } }));
       if (editable && c.grupo) titulo.push(el('button', { type: 'button', clase: 'boton boton-chico', texto: 'Eliminar columna', disabled: !!S.ev.bloqueada, onclick: function () {
         encolar(async function () {
+          if (Object.keys(c.porMat).some(function (id) { var r = c.porMat[id]; return r && r.valor !== null && r.valor !== undefined; })) {
+            P.aviso('Borre primero las notas de esta columna.', 'error'); return;
+          }
           if (!(await P.confirmar('Eliminar columna', '¿Eliminar «' + (c.descripcion || c.tipo) + '» y las notas de todos los estudiantes?', 'Eliminar columna'))) return;
           try {
             await consultar(db.rpc('portal2027_borrar_columna_agregada', { p_evaluacion: S.ev.id, p_grupo: c.grupo }));
@@ -211,7 +242,7 @@
     cab.push(el('th', { scope: 'col', texto: 'Parte' }));
     var cuerpo = S.mats.map(function (m) {
       var celdas = [celdaNombre(m)];
-      cols.forEach(function (c) {
+      visibles.forEach(function (c) {
         var reg = c.porMat[m.id], v = reg && reg.valor !== null && reg.valor !== undefined ? String(Number(reg.valor)) : '';
         if (!editable) { celdas.push(el('td', { texto: v === '' ? '—' : v })); return; }
         var inp = el('input', { type: 'text', inputmode: 'decimal', maxlength: '4', clase: 'ap-nota-input', value: v, disabled: !!(S.ev && S.ev.bloqueada),
@@ -221,7 +252,7 @@
           if (k.key !== 'Enter') { return; }
           k.preventDefault();
           var todos = Array.prototype.slice.call(inp.closest('table').querySelectorAll('input.ap-nota-input'));
-          var sig = todos[todos.indexOf(inp) + cols.length];
+          var sig = todos[todos.indexOf(inp) + visibles.length];
           if (sig) { sig.focus(); sig.select(); } else { inp.blur(); }
         });
         celdas.push(el('td', null, [inp]));
@@ -229,7 +260,11 @@
       celdas.push(el('td', { clase: 'ap-final', texto: num(filaDe(m.id).partes[parte]) }));
       return el('tr', null, celdas);
     });
-    return el('div', { clase: 'ap-scroll' }, [el('table', { clase: 'ap-tabla' }, [el('thead', null, [el('tr', null, cab)]), el('tbody', null, cuerpo)])]);
+    tablaZona.textContent = '';
+    tablaZona.appendChild(el('table', { clase: 'ap-tabla' }, [el('thead', null, [el('tr', null, cab)]), el('tbody', null, cuerpo)]));
+    }
+    pintarControles(); pintarTabla();
+    return el('div', null, [controles, tablaZona]);
   }
   function tablaSimple(parte) {
     var cuerpo = S.mats.map(function (m) { return el('tr', null, [celdaNombre(m), el('td', { clase: 'ap-final', texto: num(filaDe(m.id).partes[parte]) })]); });
