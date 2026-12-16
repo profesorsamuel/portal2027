@@ -745,7 +745,9 @@
     ventana.document.body.textContent = 'Preparando tareas e imágenes…';
     try {
       var doc = ventana.document;
-      doc.head.innerHTML = '<meta charset="utf-8"><title>Tareas de la clase</title><style>body{font:15px/1.5 Arial,sans-serif;color:#173544;max-width:850px;margin:30px auto;padding:0 18px}h1{font-size:23px}h2{font-size:19px;margin-bottom:6px}article{break-inside:avoid-page;border-top:2px solid #bbcbd4;padding:14px 0}pre{white-space:pre-wrap;font:inherit}img{max-width:100%;max-height:245mm;object-fit:contain;display:block;margin:10px 0;break-inside:avoid}a{overflow-wrap:anywhere}small{color:#526570}@page{size:A4;margin:16mm}@media print{body{margin:0;padding:0}button{display:none}}</style>';
+      var estilos = doc.createElement('style');
+      estilos.textContent = 'body{font:15px/1.5 Arial,sans-serif;color:#173544;max-width:850px;margin:30px auto;padding:0 18px}h1{font-size:23px}h2{font-size:19px;margin-bottom:6px}article{break-inside:avoid-page;border-top:2px solid #bbcbd4;padding:14px 0}pre{white-space:pre-wrap;font:inherit}img{max-width:100%;max-height:245mm;object-fit:contain;display:block;margin:10px 0;break-inside:avoid}a{overflow-wrap:anywhere}small{color:#526570}@page{size:A4;margin:16mm}@media print{body{margin:0;padding:0}button{display:none}}';
+      doc.head.appendChild(estilos);
       doc.body.replaceChildren();
       var unidad = S.plan.find(function(c) { return c.id === S.claseId; });
       var titulo = doc.createElement('h1'); titulo.textContent = (unidad ? unidad.tema : 'Clase') + ' · Todas las tareas'; doc.body.appendChild(titulo);
