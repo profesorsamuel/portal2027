@@ -1545,18 +1545,18 @@
       t.tarea_compartida ? chip('Compartida con otros salones','verde') : null,
       C.esBono(t) ? chip('⭐ Bono · opcional','ambar') : null,
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
-      nAdj ? chip('📎 ' + nAdj + (nAdj === 1 ? ' adjunto' : ' adjuntos'), 'gris') : null,
       null
     ];
     var acciones = t.tarea_compartida?[]:[selectorMover(t,'tarea')];
+    if (!enPapelera) acciones.unshift(chip('📎 ' + nAdj + (nAdj === 1 ? ' adjunto' : ' adjuntos'), 'gris'));
     var detallesInstrucciones = null;
     if (!enPapelera) {
-      acciones.unshift(boton(S.abierta === t.id ? '✖ Cerrar entregas' : '📥 Ver entregas', function () {
+      acciones.splice(1, 0, boton(S.abierta === t.id ? '✖ Cerrar entregas' : '📥 Ver entregas', function () {
         S.abierta = S.abierta === t.id ? null : t.id; S.revisando = null; dibujar();
       }, 'boton-relleno'));
       if (t.instrucciones) {
         detallesInstrucciones = el('details', { clase: 'tarea-instrucciones tarea-instrucciones-compactas' }, [el('summary', { texto: '📋 Instrucciones' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'') })]);
-        acciones.splice(1, 0, detallesInstrucciones);
+        acciones.splice(2, 0, detallesInstrucciones);
       }
       var botonEdicion=boton(S.editando === t.id ? '✖ Cerrar edición' : '✏️ Editar tarea', function () { S.editando = S.editando === t.id ? null : t.id; dibujar(); enfocarEdicion(); }, 'boton-relleno editar-tarea-visible');
       if(S.editando !== t.id)acciones.unshift(botonEdicion);
