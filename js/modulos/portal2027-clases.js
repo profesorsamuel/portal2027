@@ -928,6 +928,21 @@
           var acciones = t ? [boton('Abrir', function () { abrirAdjunto(a); })] : [];
           contenido = [el('span', { clase: 'etiqueta-chica', texto: ETIQUETA_TIPO[a.tipo] }), el('strong', { texto: a.titulo }),
             el('small', { texto: a.archivo_nombre || (a.archivo && a.archivo.name) || '' })].concat(acciones);
+          if (a.tipo === 'imagen') {
+            var vista = el('img', { clase: 'adjunto-vista-grande', alt: a.titulo || 'Imagen de la tarea', loading: 'lazy' });
+            vista.addEventListener('click', function () { if (t) abrirAdjunto(a); });
+            if (a.archivo && !t) {
+              var temporal = URL.createObjectURL(a.archivo);
+              vista.src = temporal;
+              vista.addEventListener('load', function () { URL.revokeObjectURL(temporal); }, { once: true });
+            } else if (a.archivo_ruta) {
+              db.storage.from(C.BUCKET_MATERIALES).createSignedUrl(a.archivo_ruta, 600).then(function(r) {
+                if (r.error) throw r.error;
+                vista.src = r.data.signedUrl;
+              }).catch(function() { vista.alt = 'No se pudo mostrar la imagen; pulse Abrir.'; });
+            }
+            contenido.push(vista);
+          }
         }
         var arriba = boton('↑', function(){moverAdjunto(i,i-1);});
         var abajo = boton('↓', function(){moverAdjunto(i,i+1);});
@@ -1537,7 +1552,8 @@
       acciones.unshift(boton(S.abierta === t.id ? '✖ Cerrar entregas' : '📥 Ver entregas', function () {
         S.abierta = S.abierta === t.id ? null : t.id; S.revisando = null; dibujar();
       }, 'boton-relleno'));
-      acciones.unshift(boton(S.editando === t.id ? '✖ Cerrar edición' : '✏️ Editar tarea', function () { S.editando = S.editando === t.id ? null : t.id; dibujar(); enfocarEdicion(); }, 'boton-relleno editar-tarea-visible'));
+      var botonEdicion=boton(S.editando === t.id ? '✖ Cerrar edición' : '✏️ Editar tarea', function () { S.editando = S.editando === t.id ? null : t.id; dibujar(); enfocarEdicion(); }, 'boton-relleno editar-tarea-visible');
+      if(S.editando !== t.id)acciones.unshift(botonEdicion);
       acciones.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
         cambiarTarea(t, { p_publicada: !t.publicada }, t.publicada ? 'Tarea oculta.' : 'Tarea publicada.');
       }));
@@ -1556,9 +1572,10 @@
     var hijos = [
       el('div', { clase: 'tarea-titulo-fila' }, [el('span', { clase: 'tarea-numero-prof', texto: (numero ? 'Tarea ' + numero : 'En papelera') }), el('strong', { clase: 'tarea-titulo-prof', texto: t.titulo })]),
       el('div', { clase: 'tarea-chips' }, chips),
+      !enPapelera && S.editando === t.id ? el('div', { clase: 'tarea-cerrar-arriba' }, [botonEdicion]) : null,
       t.instrucciones ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver instrucciones' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'') })]) : null,
       C.separarPromptGuia(t.instrucciones).prompt ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Prompts guía para la IA' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).prompt })]) : null,
-      /^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '') && !nAdj ? null : resumenAdjuntosProfesor(t),
+      S.editando === t.id || (/^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '') && !nAdj) ? null : resumenAdjuntosProfesor(t),
       progresoEntregas(t),
       el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones)
     ];
