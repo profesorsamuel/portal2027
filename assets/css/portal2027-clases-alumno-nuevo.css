@@ -123,3 +123,20 @@ body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea{display:flex;
 body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea>.selector-archivos{flex:1 1 260px;min-width:0;margin:0}
 body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea>.boton-camara-tarea{flex:0 0 auto;min-height:48px;align-self:stretch;padding:10px 14px;border-radius:12px;font-weight:750;cursor:pointer}
 @media(max-width:480px){body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea>.boton-camara-tarea{flex:1 1 100%}}
+.clases-alumno-ux .accesos-clase-estudiante {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 14px; width: 100%;
+}
+.clases-alumno-ux .accesos-clase-estudiante > .accion27 {
+  width: 100%; min-width: 0; min-height: 76px; margin: 0;
+  display: flex; align-items: center; padding: 18px 22px;
+  border: 1px solid #cadfed; border-radius: 17px;
+  background: linear-gradient(115deg,#f6fbff,#e8f3ff);
+  color: #17517c; font-size: clamp(17px,2.4vw,20px);
+  font-weight: 700; text-align: left;
+  box-shadow: 0 7px 17px #18518312;
+}
+.clases-alumno-ux .accesos-clase-estudiante > .accion27:is(:hover,:focus-visible) {
+  transform: translateY(-2px); box-shadow: 0 12px 22px #18518324;
+}
+@media(max-width:650px){.clases-alumno-ux .accesos-clase-estudiante{grid-template-columns:1fr;}}
