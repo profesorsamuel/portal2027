@@ -86,3 +86,9 @@ if (estudiante) {
   document.body.classList.add('estudiante');
   $('guia').textContent = 'Así se califica tu tarea. Revisa cada criterio antes de entregar.';
 } else actualizar();
+
+const encabezado = document.createElement('div');
+encabezado.className = 'encabezado';
+crear('span', 'Criterio (peso)', encabezado);
+NIVELES.forEach((n, i) => crear('span', `${5 - i} · ${n}`, encabezado));
+$('criterios').prepend(encabezado);
