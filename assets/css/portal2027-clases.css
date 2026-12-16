@@ -703,3 +703,23 @@ body.pagina-clases .editor-tarea-exclusivo .adjunto-vista-grande {
   border:1px solid #cbdae5; border-radius:10px; background:#f4f8fb;
   cursor:zoom-in;
 }
+/* Accesos de la clase: dos columnas en computadora, una en celular. */
+body.pagina-clases .tablero-clase-acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem;
+  align-items: stretch;
+}
+body.pagina-clases .tablero-clase-acciones > .accion27 {
+  width: 100%; min-width: 0; min-height: 58px; margin: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .8rem 1rem; text-align: left; border-radius: 11px;
+  font-weight: 700; line-height: 1.35;
+}
+body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible) {
+  box-shadow: 0 3px 10px rgba(18, 64, 95, .12);
+  transform: translateY(-1px);
+}
+@media (max-width: 650px) {
+  body.pagina-clases .tablero-clase-acciones { grid-template-columns: 1fr; }
+}
