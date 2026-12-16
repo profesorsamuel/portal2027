@@ -1557,10 +1557,12 @@
       acciones.splice(2, 0, boton(S.abierta === t.id ? '✖ Cerrar entregas' : '📥 Ver entregas', function () {
         S.abierta = S.abierta === t.id ? null : t.id; S.revisando = null; dibujar();
       }, 'boton-relleno'));
-      if (t.instrucciones) {
-        detallesInstrucciones = el('details', { clase: 'tarea-instrucciones tarea-instrucciones-compactas' }, [el('summary', { texto: '📋 Instrucciones' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'') })]);
-        acciones.splice(3, 0, detallesInstrucciones);
-      }
+      var textoInstrucciones = C.separarPromptGuia(t.instrucciones || '').instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'').trim();
+      detallesInstrucciones = el('details', { clase: 'tarea-instrucciones tarea-instrucciones-compactas' }, [
+        el('summary', { texto: '📋 Instrucciones' }),
+        el('p', { clase: 'tarea-texto', texto: textoInstrucciones || 'Esta tarea todavía no tiene instrucciones.' })
+      ]);
+      acciones.splice(3, 0, detallesInstrucciones);
       var botonEdicion=boton(S.editando === t.id ? '✖ Cerrar edición' : '✏️ Editar tarea', function () { S.editando = S.editando === t.id ? null : t.id; dibujar(); enfocarEdicion(); }, 'boton-relleno editar-tarea-visible');
       if(S.editando !== t.id)acciones.unshift(botonEdicion);
       acciones.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
