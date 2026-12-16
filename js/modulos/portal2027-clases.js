@@ -1537,18 +1537,10 @@
       acciones.unshift(boton(S.abierta === t.id ? '✖ Cerrar entregas' : '📥 Ver entregas', function () {
         S.abierta = S.abierta === t.id ? null : t.id; S.revisando = null; dibujar();
       }, 'boton-relleno'));
-      if (!/^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '')) {
-        acciones.unshift(boton(S.calificando === t.id ? '✖ Cerrar notas' : '📝 Poner notas', function () { abrirCalificar(t); }, 'boton-relleno'));
-      }
       acciones.unshift(boton(S.editando === t.id ? '✖ Cerrar edición' : '✏️ Editar tarea', function () { S.editando = S.editando === t.id ? null : t.id; dibujar(); enfocarEdicion(); }, 'boton-relleno editar-tarea-visible'));
       acciones.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
         cambiarTarea(t, { p_publicada: !t.publicada }, t.publicada ? 'Tarea oculta.' : 'Tarea publicada.');
       }));
-      acciones.push(botonCopiar('Copiar alumnos'));
-      if (C.tareaDuplicable(t)) {
-        acciones.push(boton('⧉ Duplicar', function () { S.panelTarea = S.panelTarea && S.panelTarea.id === t.id && S.panelTarea.tipo === 'duplicar' ? null : { id: t.id, tipo: 'duplicar' }; dibujar(); }));
-        acciones.push(boton('💾 Guardar como plantilla', function () { S.panelTarea = S.panelTarea && S.panelTarea.id === t.id && S.panelTarea.tipo === 'plantilla' ? null : { id: t.id, tipo: 'plantilla' }; dibujar(); }));
-      }
     }
     var tieneNota = S.entregas.some(function(e){return e.tarea_id===t.id && e.nota_profesor!=null;});
     if (!enPapelera && tieneNota) { acciones.push(chip('🔒 Tarea calificada · protegida','verde')); }
@@ -2347,7 +2339,6 @@
       S.nuevaTarea ? formTarea(null) : null
     ]);
     sec.appendChild(el('div',{clase:'cabecera-acciones acciones-tareas-generales'},[
-      botonCopiar('📋 Copiar alumnos'),
       boton('🎮 Crear actividad interactiva',function(){window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId),new URL(P.raiz||'./',location.href)),'_blank','noopener');}),
     ]));
     var zonaRubrica=rubricaDeClase();if(zonaRubrica)sec.appendChild(zonaRubrica);
