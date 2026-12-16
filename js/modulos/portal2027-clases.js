@@ -738,6 +738,47 @@
     return S.adjuntos.filter(function (a) { return a.tarea_id === tareaId; });
   }
 
+  async function imprimirTareasClase(tareas, numeros) {
+    var ventana = window.open('', '_blank');
+    if (!ventana) { aviso('Permita las ventanas emergentes para preparar el PDF.', 'error'); return; }
+    ventana.document.title = 'Tareas de la clase';
+    ventana.document.body.textContent = 'Preparando tareas e imágenes…';
+    try {
+      var doc = ventana.document;
+      doc.head.innerHTML = '<meta charset="utf-8"><title>Tareas de la clase</title><style>body{font:15px/1.5 Arial,sans-serif;color:#173544;max-width:850px;margin:30px auto;padding:0 18px}h1{font-size:23px}h2{font-size:19px;margin-bottom:6px}article{break-inside:avoid-page;border-top:2px solid #bbcbd4;padding:14px 0}pre{white-space:pre-wrap;font:inherit}img{max-width:100%;max-height:245mm;object-fit:contain;display:block;margin:10px 0;break-inside:avoid}a{overflow-wrap:anywhere}small{color:#526570}@page{size:A4;margin:16mm}@media print{body{margin:0;padding:0}button{display:none}}</style>';
+      doc.body.replaceChildren();
+      var unidad = S.plan.find(function(c) { return c.id === S.claseId; });
+      var titulo = doc.createElement('h1'); titulo.textContent = (unidad ? unidad.tema : 'Clase') + ' · Todas las tareas'; doc.body.appendChild(titulo);
+      var subtitulo = doc.createElement('p'); subtitulo.textContent = 'Tareas obligatorias y tareas de bono · ' + tareas.length + ' tareas'; doc.body.appendChild(subtitulo);
+      for (var t of tareas) {
+        var bloque = doc.createElement('article'); doc.body.appendChild(bloque);
+        var encabezado = doc.createElement('h2'); encabezado.textContent = (C.esBono(t) ? 'BONO · ' : '') + 'Tarea ' + (numeros[t.id] || '') + ' · ' + t.titulo; bloque.appendChild(encabezado);
+        var contenido = C.separarPromptGuia(t.instrucciones || '').instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'').replace(/\[BONO2027\]/g, '').trim();
+        var parrafo = doc.createElement('pre'); parrafo.textContent = contenido || 'Esta tarea todavía no tiene instrucciones.'; bloque.appendChild(parrafo);
+        for (var adjunto of adjuntosDeTarea(t.id)) {
+          var nombre = doc.createElement('strong'); nombre.textContent = adjunto.titulo || adjunto.archivo_nombre || 'Adjunto'; bloque.appendChild(nombre);
+          if (adjunto.tipo === 'enlace' && adjunto.enlace) {
+            var enlace = doc.createElement('p'); var a = doc.createElement('a'); a.href = adjunto.enlace; a.textContent = adjunto.enlace; enlace.appendChild(a); bloque.appendChild(enlace);
+          } else if (adjunto.archivo_ruta) {
+            try {
+              var firmado = await db.storage.from(C.BUCKET_MATERIALES).createSignedUrl(adjunto.archivo_ruta, 600);
+              if (firmado.error) throw firmado.error;
+              if (adjunto.tipo === 'imagen') {
+                var foto = doc.createElement('img'); foto.alt = adjunto.titulo || 'Imagen adjunta'; foto.src = firmado.data.signedUrl; bloque.appendChild(foto);
+              } else {
+                var nota = doc.createElement('p'); nota.textContent = 'Archivo adjunto: ' + (adjunto.archivo_nombre || 'PDF o documento'); bloque.appendChild(nota);
+                var enlaceArchivo = doc.createElement('a'); enlaceArchivo.href = firmado.data.signedUrl; enlaceArchivo.textContent = 'Abrir archivo adjunto'; bloque.appendChild(enlaceArchivo);
+              }
+            } catch (e) { var error = doc.createElement('small'); error.textContent = 'No se pudo cargar este adjunto.'; bloque.appendChild(error); }
+          }
+        }
+      }
+      var imprimir = doc.createElement('button'); imprimir.type = 'button'; imprimir.textContent = 'Imprimir o guardar como PDF'; imprimir.onclick = function() { ventana.focus(); ventana.print(); }; doc.body.insertBefore(imprimir, doc.body.firstChild);
+      await Promise.all(Array.from(doc.images).map(function(img) { return img.decode().catch(function() { img.alt = 'Imagen no disponible'; }); }));
+      ventana.focus();
+    } catch (e) { ventana.document.body.textContent = 'No se pudo preparar el documento: ' + C.textoError(e); }
+  }
+
   // Lista de alumnos del salón: «1. Apellidos, Nombres», una línea por estudiante.
   function listaAlumnosTexto() {
     return S.mats.map(function (m, i) { return (i + 1) + '. ' + nombreEst(m); }).join('\n');
@@ -2383,6 +2424,9 @@
     }
     if(!lista.length)sec.append(el('p',{texto:'Aún no hay tareas.'}));
     else {
+      if (!soloLaboratorios && !S.verPapelera) sec.appendChild(el('div',{clase:'cabecera-acciones acciones-tareas-generales'},[
+        boton('🖨️ Imprimir todas las tareas en PDF',function(){ imprimirTareasClase(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno')
+      ]));
       const grupo=lista;
           var juegos = grupo.filter(function(t) { return !t.eliminada_en && /^DUELO2027:/.test(t.instrucciones || ''); });
           var casillas = new Map();
