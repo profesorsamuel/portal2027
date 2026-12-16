@@ -2448,7 +2448,6 @@
           boton('🎤 Lectura evaluada',cambiarTipo('lectura'),S.nuevaTarea==='lectura'?'boton-relleno':''),
           boton('🎮 Crear actividad interactiva',function(){window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId),new URL(P.raiz||'./',location.href)),'_blank','noopener');})
         ]),
-        (S.nuevaTarea==='casa'||S.nuevaTarea==='salon') ? selectorPlantillaTarea() : null,
         formTarea(null)
       ]);
     }
