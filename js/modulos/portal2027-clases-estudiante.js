@@ -522,7 +522,7 @@
     // «Tu entrega»: fotos en miniatura y un botón por archivo.
     function vistaEntrega(en, t) {
       function botonEliminar(a) {
-        if (!a.ruta || /^https:\/\//i.test(a.ruta) || !en.id || en.estado !== 'entregada' || en.nota_profesor != null ||
+        if (!a.ruta || /^https:\/\//i.test(a.ruta) || !en.id || en.nota_profesor != null ||
             (t.evaluacion && t.evaluacion.nota != null) || !Number.isInteger(en.version)) return null;
         const quitar = el('button', {
           type: 'button', clase: 'boton boton-secundario boton-chico mosaico-boton',
@@ -912,6 +912,8 @@
           '⭐ Tu nota: ', el('strong', { texto: nota.toFixed(1) + ' / 5' }),
           idx >= 0 ? ' · Nivel: ' : null, idx >= 0 ? el('strong', { texto: niveles[idx].nombre }) : null
         ]));
+        if (ev.calificada_en) partes.push(el('small', { clase: 'fecha-nota-tarea', texto: 'Calificada el ' + C.fechaHora(ev.calificada_en) }));
+        if (ev.comentario_nota) partes.push(el('p', { clase: 'comentario-nota-tarea', texto: '💬 ' + ev.comentario_nota }));
         if (idx >= 0 && niveles[idx].descripcion) { partes.push(textoDesplegable('Ver descripción de tu nivel', niveles[idx].descripcion, 'mi-nivel-detalle', false)); }
       } else if (t.vale_nota) {
         partes.push(el('p', { clase: 'mi-nota-tarea mi-nota-pendiente', texto: 'Tu nota: todavía sin calificar' }));
@@ -962,9 +964,9 @@
         bloqueEvaluacion(t)
       ];
       var anexos = Array.isArray(t.adjuntos) ? t.adjuntos : [];
-      if (anexos.length) {
-        hijos.push(el('div', { clase: 'adjuntos-tarea' }, [el('h4', { texto: '📎 Material del profesor' })].concat(recursos(anexos, aviso, true))));
-      }
+      if (anexos.length) hijos.push(el('details', { clase: 'adjuntos-tarea' },
+        [el('summary', { texto: '📎 Material del profesor · ' + plural(anexos.length, 'archivo', 'archivos') }),
+          el('div', { clase: 'material-plegado' }, recursos(anexos, aviso, true))]));
       if (en && !en.soloNota) { hijos.push(vistaEntrega(en, t)); }
       if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId, datosLab.videos, panelesLab)); }
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);

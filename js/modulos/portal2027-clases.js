@@ -2089,7 +2089,7 @@
       if(!c){panelEntrega.appendChild(el('p',{texto:'Cuando un estudiante entregue fotos, aparecerán aquí para calificarlas.'}));return;}
       var fotos=c.en?archivosEntrega(c.en).filter(a=>a&&a.ruta):[];
       panelEntrega.append(el('h3',{texto:nombreEst(c.m)}),el('p',{texto:c.t.titulo}));
-      if(!fotos.length){panelEntrega.appendChild(el('p',{texto:'Este estudiante no tiene archivos adjuntos en esta tarea.'}));return;}
+      if(!fotos.length)panelEntrega.appendChild(el('p',{texto:'Este estudiante no tiene archivos adjuntos en esta tarea.'}));
       var estadoFoto=el('p',{role:'status','aria-live':'polite'});
       var galeria=el('div',{clase:'semana-matriz-galeria'});
       function ampliarFoto(indice){
@@ -2149,7 +2149,33 @@
       notaActiva=nota;
       nota.disabled=c.input.disabled;
       nota.addEventListener('input',function(){c.input.value=nota.value;programarGuardado(c);});
-      panelEntrega.append(galeria,estadoFoto,campo('Nota (0 a 5)',nota));
+      var comentarioNota=el('textarea',{rows:'2',maxlength:'2000',placeholder:'Comentario opcional sobre esta nota','aria-label':'Comentario de la nota'});
+      var guardarComentario=boton('Guardar comentario',async function(){
+        if(numero(c)==null || c.input.value.trim()!==c.inicial){estadoFoto.textContent='Guarde primero la nota.';return;}
+        guardarComentario.disabled=true;
+        try { await consultar(db.rpc('portal2027_comentar_nota_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_comentario:comentarioNota.value})); estadoFoto.textContent='Comentario guardado.'; }
+        catch(e){estadoFoto.textContent='No se guardó el comentario: '+C.textoError(e);}
+        finally{guardarComentario.disabled=false;}
+      });
+      db.rpc('portal2027_comentario_nota_tarea',{p_tarea:c.t.id,p_matricula:c.m.id}).then(function(r){
+        if(seleccionada===c&&!r.error)comentarioNota.value=r.data||'';
+      });
+      var quitarNota=boton('Quitar nota para permitir corregir la entrega',async function(){
+        if(c.inicial==='')return;
+        var razon=window.prompt('Motivo para retirar la nota (mínimo 5 caracteres):');
+        if(razon===null)return;
+        if(razon.trim().length<5){estadoFoto.textContent='Escriba un motivo de al menos 5 caracteres.';return;}
+        if(!window.confirm('¿Retirar la nota de '+nombreEst(c.m)+'? El estudiante podrá eliminar sus archivos.'))return;
+        quitarNota.disabled=true;
+        try{await consultar(db.rpc('portal2027_quitar_nota_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_motivo:razon.trim()}));
+          estadoFoto.textContent='Nota retirada. El estudiante puede corregir su entrega.';
+          c.inicial='';c.input.value='';nota.value='';c.estado.textContent='Sin calificar';
+          if(c.en){c.en.nota_profesor=null;c.en.estado='entregada';c.en.version++;}
+          await cargar();
+        }catch(e){estadoFoto.textContent='No se pudo retirar: '+C.textoError(e);quitarNota.disabled=false;}
+      });
+      quitarNota.disabled=c.inicial==='';
+      panelEntrega.append(galeria,estadoFoto,campo('Nota (0 a 5)',nota),campo('Comentario de esta nota (opcional)',comentarioNota),guardarComentario,quitarNota);
 
     }
     function numero(c){var s=c.input.value.trim().replace(',','.');return s===''?null:Number(s);}
