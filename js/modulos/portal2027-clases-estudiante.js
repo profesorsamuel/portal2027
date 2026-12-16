@@ -970,19 +970,37 @@
       if (anexos.length) hijos.push(el('details', { clase: 'adjuntos-tarea' },
         [el('summary', { texto: '📎 Material del profesor · ' + plural(anexos.length, 'archivo', 'archivos') }),
           el('div', { clase: 'material-plegado' }, recursos(anexos, aviso, true))]));
+      // Un botón por sección. La entrega y su formulario comparten el mismo acceso.
       var accesos = [];
+      var instrucciones = hijos.splice(1, 1)[0];
+      if (instrucciones) {
+        if (instrucciones.tagName && instrucciones.tagName.toLowerCase() === 'details') {
+          instrucciones.classList.add('acceso-instrucciones');
+          instrucciones.querySelector('summary').textContent = '📝 Instrucciones';
+          accesos.push(instrucciones);
+        } else {
+          accesos.push(el('details', { clase: 'acceso-instrucciones' },
+            [el('summary', { texto: '📝 Instrucciones' }), instrucciones]));
+        }
+      }
       hijos = hijos.filter(function (n) {
-        if (n && n.matches && n.matches('details.tarea-instrucciones, details.adjuntos-tarea')) { accesos.push(n); return false; }
+        if (n && n.matches && n.matches('details.adjuntos-tarea')) { accesos.push(n); return false; }
         return true;
       });
       var evaluacion = hijos.find(function (n) { return n && n.matches && n.matches('.evaluacion-tarea'); });
       if (evaluacion) {
         var rubrica = evaluacion.querySelector('details.que-se-evaluara');
-        if (rubrica) { rubrica.remove(); accesos.push(rubrica); }
+        if (rubrica) { rubrica.remove(); rubrica.querySelector('summary').textContent = '📋 Rúbrica'; accesos.push(rubrica); }
+        hijos.splice(hijos.indexOf(evaluacion), 1);
+        accesos.push(el('details', { clase: 'acceso-nota' },
+          [el('summary', { texto: '⭐ Nota' }), evaluacion]));
       }
+      var contenidoEntrega = [];
+      if (en && !en.soloNota) contenidoEntrega.push(vistaEntrega(en, t));
+      if (!en || en.estado === 'entregada') contenidoEntrega.push(formEntrega(t, matriculaId, datosLab.videos, panelesLab));
+      if (contenidoEntrega.length) accesos.push(el('details', { clase: 'acceso-entrega' },
+        [el('summary', { texto: en && !en.soloNota ? '📷 Mi entrega' : '📤 Entregar tarea' })].concat(contenidoEntrega)));
       if (accesos.length) hijos.splice(1, 0, el('div', { clase: 'accesos-tarea' }, accesos));
-      if (en && !en.soloNota) { hijos.push(vistaEntrega(en, t)); }
-      if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId, datosLab.videos, panelesLab)); }
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
     }
 
