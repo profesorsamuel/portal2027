@@ -745,9 +745,10 @@
     ventana.document.body.textContent = 'Preparando tareas e imágenes…';
     try {
       var doc = ventana.document;
-      var estilos = doc.createElement('style');
-      estilos.textContent = '*,*::before,*::after{box-sizing:border-box}html,body{width:100%;margin:0}body{font:15px/1.6 Arial,sans-serif;color:#183344;max-width:900px;margin:auto;padding:32px;overflow-wrap:anywhere}h1{font-size:27px;line-height:1.2;color:#113d60;margin:0 0 9px}h2{font-size:20px;line-height:1.3;color:#164b6c;margin:0 0 17px;break-after:avoid}.etiqueta-tarea{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#246083;margin:0 0 8px}.bono .etiqueta-tarea{color:#79530b}.bono h2{color:#79530b}.bono{border-top-color:#d9a441;background:linear-gradient(180deg,#fff9e9,transparent 105px)}article{border-top:2px solid #d1dce4;padding:19px 0 22px;min-width:0}article p{margin:0 0 12px;orphans:3;widows:3;white-space:pre-wrap}article strong{display:block;margin:14px 0 7px;color:#234e68}article img{display:block;width:auto;height:auto;max-width:100%;max-height:230mm;object-fit:contain;margin:14px auto 20px;break-inside:avoid-page;page-break-inside:avoid}a{overflow-wrap:anywhere;color:#165985}small{color:#526570}button{padding:10px 16px;margin-bottom:22px;border:0;border-radius:8px;background:#164b6c;color:white;font-weight:bold;cursor:pointer}@page{size:A4;margin:18mm}@media print{html,body{width:100%;max-width:none;margin:0;padding:0;overflow:visible}button{display:none}article{break-before:page;padding-top:10mm}article:first-of-type{break-before:auto}article img{max-width:100%;max-height:245mm}}';
-      doc.head.appendChild(estilos);
+      var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261288', new URL(P.raiz || '../', location.href)).href;
+      var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
+      doc.head.appendChild(hoja);
       doc.body.replaceChildren();
       var unidad = S.plan.find(function(c) { return c.id === S.claseId; });
       var titulo = doc.createElement('h1'); titulo.textContent = (unidad ? unidad.tema : 'Clase') + ' · Todas las tareas'; doc.body.appendChild(titulo);
@@ -776,9 +777,9 @@
           }
         }
       }
-      var imprimir = doc.createElement('button'); imprimir.type = 'button'; imprimir.textContent = 'Imprimir o guardar como PDF'; imprimir.onclick = function() { ventana.focus(); ventana.print(); }; doc.body.insertBefore(imprimir, doc.body.firstChild);
+      await hojaLista;
       await Promise.all(Array.from(doc.images).map(function(img) { return img.decode().catch(function() { img.alt = 'Imagen no disponible'; }); }));
-      ventana.focus();
+      ventana.focus(); ventana.print();
     } catch (e) { ventana.document.body.textContent = 'No se pudo preparar el documento: ' + C.textoError(e); }
   }
 
