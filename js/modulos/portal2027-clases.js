@@ -1179,6 +1179,30 @@
     if (t) { acciones.push(boton('Cancelar', function () { S.editando = null; dibujar(); })); }
     hijos.push(el('div', { clase: 'cabecera-acciones' }, acciones));
     var f = el('form', { clase: 'formulario-clases' + (laboratorio ? ' formulario-laboratorio' : '') + (t ? ' formulario-edicion' : ' formulario-nueva') }, hijos);
+    if (t) {
+      // Conservar los controles originales y sus eventos; agruparlos solo en la vista de edición.
+      var campos = Array.from(f.children);
+      var tituloCampo = campos.find(function(n) { return n.contains(titulo); });
+      var instruccionesCampo = campos.find(function(n) { return n.contains(instr); });
+      var promptCampo = campos.find(function(n) { return n.contains(promptGuia); });
+      var fechaCampo = campos.find(function(n) { return n.contains(plazo); });
+      var rubricaCampo = rub && rub.nodo;
+      var adjuntosCampo = campos.find(function(n) { return n.classList && n.classList.contains('adjuntos-tarea'); });
+      function seccionEditor(nombre, nodos) {
+        var disponibles = nodos.filter(Boolean);
+        if (!disponibles.length) return;
+        var panel = el('details', { clase: 'editor-tarea-panel' }, [el('summary', { texto: nombre })]);
+        disponibles.forEach(function(n) { panel.appendChild(n); });
+        f.insertBefore(panel, acciones[0].parentNode);
+      }
+      if (tituloCampo) f.prepend(tituloCampo);
+      seccionEditor('📋 Instrucciones', [instruccionesCampo]);
+      seccionEditor('🤖 Prompts guía para la IA', [promptCampo]);
+      seccionEditor('📅 Fecha y calificación', [fechaCampo, campos.find(function(n) { return n.contains(vinculo); }), ...campos.filter(function(n) { return n.classList && n.classList.contains('etiqueta-check'); })]);
+      seccionEditor('📊 Rúbrica', [rubricaCampo]);
+      seccionEditor('📎 Archivos y enlaces de la tarea', [adjuntosCampo]);
+      f.addEventListener('invalid', function(ev) { var panel = ev.target.closest('.editor-tarea-panel'); if (panel) panel.open = true; }, true);
+    }
     var mensajeLocal=el('p',{clase:'mensaje error',role:'alert'});
     mensajeLocal.hidden=true;
     enviar.parentNode.insertBefore(mensajeLocal,enviar);
@@ -2280,6 +2304,14 @@
   function seccionTareas(soloLaboratorios){
     const lista=tareasUnidad(S.claseId,S.verPapelera).filter(t=>/^LAB2027:/.test(t.instrucciones||'')===!!soloLaboratorios),activas=lista.filter(t=>!t.eliminada_en);
     const numeros=Object.fromEntries(tareasUnidad(S.claseId,false).filter(t=>!t.eliminada_en).map((t,i)=>[t.id,String(i+1).padStart(2,'0')]));
+    var tareaEditada=lista.find(function(t){return t.id===S.editando;});
+    if(tareaEditada && !tareaEditada.eliminada_en && !/^(DUELO2027:|FICHA2027:)/.test(tareaEditada.instrucciones||'')){
+      return el('section',{clase:'bloque bloque-tareas editor-tarea-exclusivo'},[
+        boton('← Regresar a tareas',function(){S.editando=null;dibujar();window.scrollTo(0,0);},'boton-relleno'),
+        el('h2',{texto:'Editando tarea '+(numeros[tareaEditada.id]||'—')+' · '+tareaEditada.titulo}),
+        formTarea(tareaEditada)
+      ]);
+    }
     var sec=el('section',{clase:'bloque bloque-tareas'},[
       el('p', { clase: 'bloque-ayuda', texto: 'Las actividades de apreciación semanal se comparten con los salones del mismo grado, materia y profesor. Las notas y entregas son individuales.' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Tienes ' + S.mats.length + (S.mats.length === 1 ? ' estudiante' : ' estudiantes') + ' en este salón.' }),
