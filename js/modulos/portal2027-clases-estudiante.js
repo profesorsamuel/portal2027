@@ -597,7 +597,7 @@
           miniatura = el('div', { clase: 'mosaico-foto mosaico-quieta', 'aria-hidden': 'true' }, [el('span', { clase: 'mosaico-vacio', texto: icono(a.nombre) })]);
         }
         var abrir = boton('Abrir ' + a.nombre, function () { return abrirArchivo(a); }, 'mosaico-boton');
-        abrir.textContent = ES_FOTO.test(a.nombre || '') ? 'Ver foto' : 'Abrir archivo';
+        abrir.classList.add(ES_FOTO.test(a.nombre || '') ? 'abrir-foto-corto' : 'abrir-adjunto-corto');
         abrir.title = a.nombre;
         return el('li', null, [miniatura, abrir, botonEliminar(a)].filter(Boolean));
       }));
