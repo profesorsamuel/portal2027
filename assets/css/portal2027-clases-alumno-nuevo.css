@@ -78,3 +78,19 @@ body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-foto{asp
 body[data-rol="estudiante"] .clases-alumno-ux .fecha-nota-tarea{display:block;color:#426479;font-size:.8rem;margin-top:3px}
 body[data-rol="estudiante"] .clases-alumno-ux .comentario-nota-tarea{margin:5px 0;padding:7px 10px;background:#f0f6ff;border-left:3px solid #3982bc;border-radius:6px}
 @media(max-width:640px){body[data-rol="estudiante"] .clases-alumno-ux .lista-tareas .tarea-contenido{padding:8px!important}}
+/* Accesos cortos a cada tarea; el contenido abierto ocupa una fila completa. */
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:start;margin:3px 0}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details{min-width:0;margin:0;padding:0;border:1px solid #cddfe9;border-radius:10px;background:#f7fbff;box-shadow:none}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details[open]{grid-column:1/-1;background:#fff}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details>summary{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:40px;padding:7px 9px!important;border:0!important;border-radius:9px;background:transparent;font-size:12px;line-height:1.25;white-space:normal;color:#16475e;box-sizing:border-box}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details>summary::after{display:none}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details[open]>summary{background:#e7f3fa;border-bottom:1px solid #d4e6ef!important}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details:not(.adjuntos-tarea)>:not(summary){margin:8px;max-width:calc(100% - 16px)}
+body[data-rol="estudiante"] .clases-alumno-ux .evaluacion-tarea{gap:4px}
+body[data-rol="estudiante"] .clases-alumno-ux .entrega-hecha{display:block;padding:9px 11px}
+body[data-rol="estudiante"] .clases-alumno-ux .entrega-hecha .entrega-titulo{margin:0 0 6px;font-size:12px}
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega>li{width:96px;gap:4px}
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-foto{height:65px;aspect-ratio:auto}
+body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton{min-height:30px;padding:5px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:480px){body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details:last-child:nth-child(3){grid-column:1/-1}}
