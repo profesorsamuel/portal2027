@@ -1131,7 +1131,10 @@
       const materias=datos.materias.map(m=>({...m,tareas:agruparCircuitos(m.tareas)}));
       const unidades=materias.flatMap(m=>C.unidades(m.plan||[]).map(c=>{
         const incluye=x=>c.ids.includes(x.clase_id);
-        const tareas=m.tareas.filter(incluye).sort(C.ordenTareasUnidad);
+        const ordenadas=m.tareas.filter(incluye).sort(C.ordenTareasUnidad);
+        const tareas=ordenadas.filter(t=>!C.esBono(t)&&!/^LAB2027:/.test(t.instrucciones||''))
+          .concat(ordenadas.filter(t=>!C.esBono(t)&&/^LAB2027:/.test(t.instrucciones||'')))
+          .concat(ordenadas.filter(t=>C.esBono(t)));
         tareas.forEach((t,i)=>t._n=i+1);
         return {m,c,tareas,archivos:m.materiales.filter(incluye).sort(C.ordenUnidad)};
       }));
@@ -1158,7 +1161,6 @@
         return;
       }
       const {c,tareas,archivos}=actual;
-      const laboratorios=tareas.filter(t=>/^LAB2027:/.test(t.instrucciones||''));
       const tareasNormales=tareas;
       panel.append(boton('← Regresar',()=>ir(seccion?id:'inicio')),el('div',{clase:'unidad27'},cabecera(actual)));
       if(Array.isArray(c.rubrica_clase)&&c.rubrica_clase.length){
@@ -1168,26 +1170,24 @@
         ]));
       }
       if(!seccion){
-        panel.append(boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
-          boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
-          boton('🔬 Laboratorios ('+laboratorios.length+') ›',()=>ir(id+'/laboratorios'),'accion27'));
+        panel.append(el('div',{clase:'accesos-clase-estudiante'},[
+          boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
+          boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27')
+        ]));
       }else if(seccion==='materiales'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
         if(!archivos.length)panel.append(el('p',{texto:'Sin materiales publicados.'}));
         else panel.append(galeriaMateriales(archivos,c,aviso));
       }else{
-        const mostrandoLabs=seccion==='laboratorios';
-        const visibles=mostrandoLabs?laboratorios:tareasNormales;
-        panel.append(el('h3',{clase:'vista27-titulo',texto:mostrandoLabs?'🔬 Mis laboratorios virtuales':'✅ Mis tareas y retos'}));
-        if(!visibles.length)panel.append(el('p',{texto:mostrandoLabs?'Aún no hay laboratorios publicados en esta clase.':'Sin tareas publicadas.'}));
+        const visibles=tareasNormales;
+        panel.append(el('h3',{clase:'vista27-titulo',texto:'✅ Mis tareas y retos'}));
+        if(!visibles.length)panel.append(el('p',{texto:'Sin tareas publicadas.'}));
         const obligatorias=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const opcionales=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
-        const labs=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const normales=tareasNormales.filter(t=>!C.esBono(t));
         const bonos=tareasNormales.filter(t=>C.esBono(t));
-        if(!mostrandoLabs)panel.append(el('section',{clase:'grupo-tareas27'},[el('h4',{texto:'Obligatorias ('+normales.length+')'}),obligatorias]));
-        if(mostrandoLabs && laboratorios.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Laboratorios de esta clase ('+laboratorios.length+')'}),labs]));
-        if(!mostrandoLabs && bonos.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-retos27'},[el('h4',{texto:'Retos opcionales ⭐ ('+bonos.length+')'}),opcionales]));
+        panel.append(el('section',{clase:'grupo-tareas27'},[el('h4',{texto:'Obligatorias ('+normales.length+')'}),obligatorias]));
+        if(bonos.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-retos27'},[el('h4',{texto:'Retos opcionales ⭐ ('+bonos.length+')'}),opcionales]));
         for(const t of visibles){
           const fila=tarjetaTarea(t,datos.matricula_id);
           const detalle=fila.querySelector('details');
@@ -1196,7 +1196,7 @@
             const nota=bloqueEvaluacion(t);if(nota)detalle.append(nota);
           }
           if(!t.entrega && !C.esBono(t))fila.classList.add('pendiente27');
-          (mostrandoLabs?labs:C.esBono(t)?opcionales:obligatorias).append(fila);
+          (C.esBono(t)?opcionales:obligatorias).append(fila);
         }
       }
     }
