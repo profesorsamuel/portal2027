@@ -2186,13 +2186,78 @@
 
 
   // Vista semanal conjunta: usa las mismas RPC y permisos de la calificación existente.
+  // Las 4 calificaciones de la apreciación, con su porcentaje, arriba de «Revisar y calificar» (requiere la migración 0151).
+  function panelApreciacion(hayPendientes) {
+    const PARTES=[['diarias','Notas diarias','Tareas, laboratorios y ejercicios'],['comportamiento','Comportamiento','Conducta en clase'],
+      ['asistencia','Asistencia','Ausencias y tardanzas'],['extra','Preguntas y notas agregadas','Salón, donaciones, tareas extras']];
+    const asignacion=S.asig.id, trimestre=S.trimestreId, unidad=S.plan.find(u=>u.id===S.claseId);
+    const estado=el('p',{clase:'aprec-estado',role:'status','aria-live':'polite',texto:'Cargando porcentajes…'});
+    const total=el('strong',{clase:'aprec-total'}), semanas=el('select',{'aria-label':'Semana de la apreciación'});
+    const inputs={}, enlaces={};
+    const guardar=boton('Guardar porcentajes',async function(){
+      const v=leer(); if(!v) return;
+      guardar.disabled=true; estado.textContent='Guardando…';
+      try {
+        const d=await consultar(db.rpc('portal2027_apreciacion_config_guardar',{p_asignacion:asignacion,p_diarias:v.diarias,p_comportamiento:v.comportamiento,p_asistencia:v.asistencia,p_extra:v.extra}));
+        estado.textContent='Porcentajes guardados. Notas recalculadas: '+((d&&d.notas_recalculadas)||0)+'.';
+      } catch(e) { estado.textContent='No se guardaron los porcentajes. '+C.textoError(e); }
+      guardar.disabled=false;
+    },'boton-relleno');
+    guardar.disabled=true;
+    function leer(){
+      const v={}; let suma=0, completos=true;
+      PARTES.forEach(function(p){
+        const t=inputs[p[0]].value.trim().replace(',','.'), n=Number(t);
+        if(t===''||!(n>=0&&n<=100)) completos=false; else { v[p[0]]=Math.round(n*100)/100; suma+=v[p[0]]; }
+      });
+      suma=Math.round(suma*100)/100;
+      const bien=completos&&suma===100;
+      total.textContent='Total: '+suma+' %'+(bien?' ✓':' (debe ser 100)');
+      return bien?v:null;
+    }
+    const tarjetas=PARTES.map(function(p){
+      inputs[p[0]]=el('input',{type:'text',inputmode:'decimal',maxlength:'6',disabled:true,'aria-label':'Porcentaje de '+p[1]});
+      inputs[p[0]].addEventListener('input',function(){guardar.disabled=!leer();});
+      enlaces[p[0]]=el('a',{clase:'boton',texto:'Ver y poner notas'});
+      enlaces[p[0]].addEventListener('click',function(e){
+        if(hayPendientes()){e.preventDefault();estado.textContent='Espere a que se guarden las notas pendientes antes de salir.';}
+      });
+      return el('div',{clase:'aprec-tarjeta'},[el('b',{texto:p[1]}),el('small',{texto:p[2]}),el('label',null,[inputs[p[0]],' %']),enlaces[p[0]]]);
+    });
+    function enlazar(){
+      PARTES.forEach(function(p){
+        enlaces[p[0]].href=P.raiz+'pages/portal2027-apreciacion.html?asignacion='+encodeURIComponent(asignacion)+'&evaluacion='+encodeURIComponent(semanas.value)+'&parte='+p[0];
+      });
+    }
+    semanas.addEventListener('change',enlazar);
+    const rejilla=el('div',{clase:'aprec-rejilla'},tarjetas);
+    const panel=el('details',{clase:'aprec-panel',open:true},[el('summary',{texto:'Calificación de la apreciación: 4 notas y sus porcentajes'}),
+      rejilla,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado]);
+    (async function(){
+      try {
+        const c=await consultar(db.rpc('portal2027_apreciacion_config_obtener',{p_asignacion:asignacion}));
+        PARTES.forEach(function(p){inputs[p[0]].disabled=false;if(c&&c.existe)inputs[p[0]].value=String(Number(c[p[0]]));});
+        guardar.disabled=!leer();
+        estado.textContent=c&&c.existe?'Estos porcentajes valen para todas las clases de esta materia y grupo.':'Escriba los 4 porcentajes (deben sumar 100) y guárdelos.';
+      } catch(e) { estado.textContent='No se pudieron cargar los porcentajes. Verifique que ejecutó la migración 0151 en Supabase. '+C.textoError(e); }
+      try {
+        const evs=await consultar(db.from('portal2027_evaluaciones').select('id,tema,semana,semana_inicio,semana_fin').eq('asignacion_id',asignacion).eq('trimestre_id',trimestre).eq('categoria','apreciacion').not('semana','is',null).is('eliminada_en',null).order('semana'));
+        const deClase=(evs||[]).filter(e=>unidad&&e.semana_inicio&&e.semana_fin&&e.semana_inicio<=unidad.fin&&e.semana_fin>=unidad.inicio);
+        deClase.forEach(function(e){semanas.appendChild(el('option',{value:e.id,texto:'Semana '+e.semana+(e.tema?' · '+e.tema:'')}));});
+        if(deClase.length) enlazar();
+        else { semanas.hidden=true; PARTES.forEach(p=>{enlaces[p[0]].hidden=true;}); estado.textContent+=' Esta clase todavía no tiene apreciación semanal en la libreta, por eso no aparece «Ver y poner notas».'; }
+      } catch(e) { semanas.hidden=true; PARTES.forEach(p=>{enlaces[p[0]].hidden=true;}); estado.textContent+=' No se pudo buscar la apreciación de esta clase. '+C.textoError(e); }
+    })();
+    return panel;
+  }
+
   async function abrirLibretaSemanal(tareas, numeros) {
     var dialog = el('dialog', {clase:'semana-matriz-dialog'});
     var cuerpo = el('div', {clase:'semana-matriz-cuerpo'});
     var mensaje = el('p', {role:'status', 'aria-live':'polite', texto:'Cargando calificaciones…'});
     var ocupada = false, celdas = [], notaActiva = null;
     var cerrar = boton('Cerrar', function(){ if (!ocupada && (!celdas.some(c=>c.input.value.trim()!==c.inicial) || confirm('¿Cerrar sin guardar los cambios pendientes?'))) dialog.close(); });
-    dialog.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:'Calificar tareas · '+S.asig.salon.nombre}),cerrar]),mensaje,cuerpo);
+    dialog.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:'Calificar tareas · '+S.asig.salon.nombre}),cerrar]),panelApreciacion(()=>celdas.some(c=>c.input.value.trim()!==c.inicial)),mensaje,cuerpo);
     dialog.addEventListener('cancel',function(e){e.preventDefault();cerrar.click();});
     dialog.addEventListener('close',function(){dialog.remove();});
     document.body.appendChild(dialog); dialog.showModal();
