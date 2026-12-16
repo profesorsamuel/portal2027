@@ -2463,7 +2463,8 @@
     if(!lista.length)sec.append(el('p',{texto:'Aún no hay tareas.'}));
     else {
       if (!soloLaboratorios && !S.verPapelera) sec.appendChild(el('div',{clase:'cabecera-acciones acciones-tareas-generales'},[
-        boton('🖨️ Imprimir todas las tareas en PDF',function(){ imprimirTareasClase(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno')
+        boton('🖨️ Imprimir todas las tareas en PDF',function(){ imprimirTareasClase(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno'),
+        el('a',{href:'portal2027-rubrica-universal.html',target:'_blank',rel:'noopener',clase:'boton boton-relleno',texto:'📋 Calificar con rúbrica'})
       ]));
       const grupo=lista;
           var juegos = grupo.filter(function(t) { return !t.eliminada_en && /^DUELO2027:/.test(t.instrucciones || ''); });

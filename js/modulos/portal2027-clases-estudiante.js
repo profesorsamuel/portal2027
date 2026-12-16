@@ -1052,6 +1052,7 @@
           [el('summary', { texto: '⭐ Nota' }), evaluacion]));
       }
       var contenidoEntrega = [];
+      accesos.push(el('a',{href:'portal2027-rubrica-universal.html?modo=estudiante',target:'_blank',rel:'noopener',clase:'boton boton-secundario',texto:'📋 Rúbrica: cómo se evalúan las tareas'}));
       if (en && !en.soloNota && (!/^LAB2027:/.test(t.instrucciones||'') || fotosGuardadasLaboratorio(t).length)) contenidoEntrega.push(vistaEntrega(en, t));
       if (!en || en.estado === 'entregada') contenidoEntrega.push(formEntrega(t, matriculaId, datosLab.videos, panelesLab));
       if (contenidoEntrega.length) accesos.push(el('details', { clase: 'acceso-entrega' },
