@@ -17,7 +17,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos aplicables de `supabase/migrations/` (de `0001` a `0150`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe. La migración `0150` crea la rúbrica única de clase y elimina las rúbricas antiguas de tareas normales del portal de pruebas; conserva las de juegos y fichas.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos aplicables de `supabase/migrations/` (de `0001` a `0151`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe. La migración `0150` crea la rúbrica única de clase y elimina las rúbricas antiguas de tareas normales del portal de pruebas; conserva las de juegos y fichas. La migración `0151` (apreciación por partes con porcentajes) es opcional y solo actúa donde el profesor guarde porcentajes; ver `docs/APRECIACION_PONDERADA.md`. Para deshacerla: `REVERTIR_0151_apreciacion_ponderada.sql`.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
