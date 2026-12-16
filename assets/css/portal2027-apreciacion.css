@@ -34,3 +34,5 @@
 .ap-nueva { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin: .5rem 0; }
 .ap-nueva label { display: grid; gap: .2rem; font-weight: 600; font-size: .9rem; }
 @media (max-width: 600px) { .ap-selector select { min-width: 0; width: 100%; } }
+
+.ap-solo .panel-cabecera,.ap-solo .ap-selector{display:none}
