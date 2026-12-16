@@ -2821,7 +2821,7 @@
   function tableroClase(){
     const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
     const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
-    return el('section',{clase:'unidades27'},[
+    return el('section',{clase:'unidades27 tablero-clase-acciones'},[
       boton('📁 Materiales ('+materiales.length+') ›',()=>abrirVentana('material'),'accion27'),
       boton('📝 Tareas ('+tareas.length+') ›',()=>abrirVentana('tareas'),'accion27'),
       boton('📊 Revisar y calificar · '+pendientes+' por revisar',()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
