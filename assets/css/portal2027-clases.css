@@ -647,6 +647,10 @@ body.pagina-clases .tarjeta-tarea .tarea-acciones > .boton {
   padding:.45rem .65rem; white-space:normal; text-align:center;
 }
 body.pagina-clases .tarjeta-tarea .tarea-acciones > .chip { align-self:center; }
+body.pagina-clases .tarea-acciones > .tarea-instrucciones-compactas { padding:0; margin:0; min-width:0; }
+body.pagina-clases .tarea-acciones > .tarea-instrucciones-compactas summary { display:flex; align-items:center; justify-content:center; min-height:38px; padding:.45rem .65rem; box-sizing:border-box; text-align:center; font-size:.84rem; }
+body.pagina-clases .tarea-acciones > .tarea-instrucciones-compactas[open] { grid-column:1/-1; }
+body.pagina-clases .tarea-acciones > .tarea-instrucciones-compactas .tarea-texto { padding:.55rem .7rem; }
 @media(max-width:340px){body.pagina-clases .tarjeta-tarea .tarea-acciones{grid-template-columns:repeat(2,minmax(0,1fr));}}
 
 body.pagina-clases .tarea-cerrar-arriba { display:flex; justify-content:flex-start; margin:.2rem 0 .35rem; }
