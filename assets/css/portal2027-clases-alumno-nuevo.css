@@ -99,3 +99,15 @@ body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton.ab
 body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton.abrir-foto-corto::after{content:"Ver foto";font-size:12px}
 body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton.abrir-adjunto-corto{font-size:0}
 body[data-rol="estudiante"] .clases-alumno-ux .mosaico-entrega .mosaico-boton.abrir-adjunto-corto::after{content:"Abrir archivo";font-size:12px}
+/* Cada apartado de la tarjeta se muestra como un botón independiente. */
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));align-items:stretch}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details{align-self:start}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details[open]{grid-column:1/-1}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details>summary{min-height:42px;font-size:13px!important;font-weight:750}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-entrega{background:#f0fbf6;border-color:#bce6d3}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-nota{background:#f0f7ff;border-color:#caddef}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea .evaluacion-tarea{margin:8px;min-width:0}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea .entrega-hecha{margin:8px}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea .formulario-entrega{margin:8px}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea .lectura-desplegable-texto{padding:8px;line-height:1.5;white-space:pre-wrap}
+@media(max-width:480px){body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details:last-child:nth-child(3){grid-column:auto}}
