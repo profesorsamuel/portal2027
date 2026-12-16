@@ -176,7 +176,7 @@
       var actual = reg && reg.valor !== null && reg.valor !== undefined ? Number(reg.valor) : null;
       if (actual === p.v) { return; }
       try {
-        var q = await consultar(db.rpc('portal2027_guardar_registro_semana', {
+        var q = await consultar(p.v === null && reg ? db.rpc('portal2027_quitar_nota_agregada', { p_id: reg.id, p_version: reg.version }) : db.rpc('portal2027_guardar_registro_semana', {
           p_id: reg ? reg.id : null, p_evaluacion: S.ev.id, p_matricula: m.id, p_tipo: c.tipo, p_descripcion: c.descripcion || '',
           p_valor: p.v, p_version: reg ? reg.version : 0, p_grupo: c.grupo }));
         if (reg) { reg.version = q.version; reg.valor = p.v; }
@@ -195,7 +195,18 @@
     if (!cols.length) { return el('p', { clase: 'vacio-texto', texto: textoVacio }); }
     var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })];
     cols.forEach(function (c) {
-      cab.push(el('th', { scope: 'col' }, [el('div', { clase: 'ap-col-tipo', texto: c.tipo }), el('div', { clase: 'ap-col-desc', texto: c.descripcion || '—' })]));
+      var titulo = [el('div', { clase: 'ap-col-tipo', texto: c.tipo }), el('div', { clase: 'ap-col-desc', texto: c.descripcion || '—' })];
+      if (editable && c.grupo) titulo.push(el('button', { type: 'button', clase: 'boton boton-chico', texto: 'Eliminar columna', disabled: !!S.ev.bloqueada, onclick: function () {
+        encolar(async function () {
+          if (!(await P.confirmar('Eliminar columna', '¿Eliminar «' + (c.descripcion || c.tipo) + '» y las notas de todos los estudiantes?', 'Eliminar columna'))) return;
+          try {
+            await consultar(db.rpc('portal2027_borrar_columna_agregada', { p_evaluacion: S.ev.id, p_grupo: c.grupo }));
+            await cargarEvaluacion(); pintar();
+            P.aviso('Columna eliminada y apreciación actualizada.', 'ok');
+          } catch (e) { P.aviso('No se eliminó la columna. ' + P.traducirError(e), 'error'); }
+        });
+      } }));
+      cab.push(el('th', { scope: 'col' }, titulo));
     });
     cab.push(el('th', { scope: 'col', texto: 'Parte' }));
     var cuerpo = S.mats.map(function (m) {

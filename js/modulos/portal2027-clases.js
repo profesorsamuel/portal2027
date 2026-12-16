@@ -2187,13 +2187,24 @@
 
   // Vista semanal conjunta: usa las mismas RPC y permisos de la calificación existente.
   // Las 4 calificaciones de la apreciación, con su porcentaje, arriba de «Revisar y calificar» (requiere la migración 0151).
-  function panelApreciacion(hayPendientes, alElegir) {
+  function panelApreciacion(hayPendientes, alElegir, alActualizar) {
     const PARTES=[['diarias','Notas diarias','Tareas, laboratorios y ejercicios'],['comportamiento','Comportamiento','Conducta en clase'],
       ['asistencia','Asistencia','Ausencias y tardanzas'],['extra','Preguntas y notas agregadas','Salón, donaciones, tareas extras']];
     const asignacion=S.asig.id, trimestre=S.trimestreId, unidad=S.plan.find(u=>u.id===S.claseId);
     const estado=el('p',{clase:'aprec-estado',role:'status','aria-live':'polite',texto:'Cargando porcentajes…'});
     const total=el('strong',{clase:'aprec-total'}), semanas=el('select',{'aria-label':'Semana de la apreciación'});
-    const inputs={}, enlaces={};
+    const inputs={}, enlaces={}, notas={};
+    async function actualizarNotas(){
+      if(!semanas.value) return;
+      try {
+        const resumen=await consultar(db.rpc('portal2027_apreciacion_resumen',{p_evaluacion:semanas.value}));
+        PARTES.forEach(function(p){
+          const valores=(resumen.filas||[]).map(f=>f.partes&&f.partes[p[0]]).filter(v=>v!==null&&v!==undefined);
+          notas[p[0]].textContent=valores.length?'Promedio del grupo: '+(Math.round(valores.reduce((a,b)=>a+Number(b),0)/valores.length*100)/100)+' · con nota: '+valores.length:'Sin notas todavía';
+        });
+      } catch(e) { estado.textContent='No se pudieron actualizar las notas. '+C.textoError(e); }
+    }
+    if(alActualizar) alActualizar.refrescar=actualizarNotas;
     const guardar=boton('Guardar porcentajes',async function(){
       const v=leer(); if(!v) return;
       guardar.disabled=true; estado.textContent='Guardando…';
@@ -2224,14 +2235,15 @@
         if(hayPendientes()){estado.textContent='Espere a que se guarden las notas pendientes antes de salir.';return;}
         if(alElegir) alElegir(p[0], enlaces[p[0]].href);
       });
-      return el('div',{clase:'aprec-tarjeta'},[el('b',{texto:p[1]}),el('small',{texto:p[2]}),el('label',null,[inputs[p[0]],' %']),enlaces[p[0]]]);
+      notas[p[0]]=el('small',{texto:'Sin notas todavía'});
+      return el('div',{clase:'aprec-tarjeta'},[el('b',{texto:p[1]}),el('small',{texto:p[2]}),notas[p[0]],el('label',null,[inputs[p[0]],' %']),enlaces[p[0]]]);
     });
     function enlazar(){
       PARTES.forEach(function(p){
         enlaces[p[0]].href=P.raiz+'pages/portal2027-apreciacion.html?asignacion='+encodeURIComponent(asignacion)+'&evaluacion='+encodeURIComponent(semanas.value)+'&parte='+p[0];
       });
     }
-    semanas.addEventListener('change',enlazar);
+    semanas.addEventListener('change',function(){enlazar();actualizarNotas();});
     const rejilla=el('div',{clase:'aprec-rejilla'},tarjetas);
     const panel=el('details',{clase:'aprec-panel',open:true},[el('summary',{texto:'Calificación de la apreciación: 4 notas y sus porcentajes'}),
       rejilla,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado]);
@@ -2246,7 +2258,7 @@
         const evs=await consultar(db.from('portal2027_evaluaciones').select('id,tema,semana,semana_inicio,semana_fin').eq('asignacion_id',asignacion).eq('trimestre_id',trimestre).eq('categoria','apreciacion').not('semana','is',null).is('eliminada_en',null).order('semana'));
         const deClase=(evs||[]).filter(e=>unidad&&e.semana_inicio&&e.semana_fin&&e.semana_inicio<=unidad.fin&&e.semana_fin>=unidad.inicio);
         deClase.forEach(function(e){semanas.appendChild(el('option',{value:e.id,texto:'Semana '+e.semana+(e.tema?' · '+e.tema:'')}));});
-        if(deClase.length) enlazar();
+        if(deClase.length) { enlazar(); actualizarNotas(); }
         else { semanas.hidden=true; PARTES.forEach(p=>{enlaces[p[0]].hidden=true;}); estado.textContent+=' Esta clase todavía no tiene apreciación semanal en la libreta, por eso no aparece «Ver y poner notas».'; }
       } catch(e) { semanas.hidden=true; PARTES.forEach(p=>{enlaces[p[0]].hidden=true;}); estado.textContent+=' No se pudo buscar la apreciación de esta clase. '+C.textoError(e); }
     })();
@@ -2275,16 +2287,17 @@
       var w=el('dialog',{clase:'semana-matriz-dialog'});
       var fr=el('iframe',{clase:'aprec-iframe',src:href+'&solo=1',title:NOMBRES_PARTE[parte]});
       w.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:NOMBRES_PARTE[parte]}),boton('← Volver',function(){w.close();})]),fr);
-      w.addEventListener('close',function(){w.remove();});
+      w.addEventListener('close',function(){if(refrescoApreciacion.refrescar) refrescoApreciacion.refrescar();w.remove();});
       document.body.appendChild(w); w.showModal();
     }
 
     // Ventana principal: solo las 4 tarjetas
+    var refrescoApreciacion={};
     dialog.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:'Calificar tareas · '+S.asig.salon.nombre}),cerrar]),
       panelApreciacion(hayPendientes,function(parte,href){
         if(parte==='diarias') ventanaDiarias.showModal();
         else abrirParte(parte,href);
-      }));
+      },refrescoApreciacion));
     dialog.addEventListener('cancel',function(e){e.preventDefault();cerrar.click();});
     dialog.addEventListener('close',function(){ventanaDiarias.remove();dialog.remove();});
     document.body.appendChild(dialog); dialog.showModal();
