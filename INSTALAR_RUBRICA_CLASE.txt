@@ -1,0 +1,5 @@
+1. En Supabase > SQL Editor, ejecuta supabase/migrations/0150_rubrica_unica_clase.sql una sola vez.
+   Esta migración elimina las rúbricas antiguas de las tareas del portal de pruebas.
+2. Sustituye en tu sitio los cuatro archivos HTML/JS/CSS de este ZIP conservando sus carpetas.
+3. Recarga el portal. En cada clase, entra a Tareas > Rúbrica de la clase para crearla y guardarla.
+   La rúbrica se comparte con los salones correspondientes de esa misma clase.
