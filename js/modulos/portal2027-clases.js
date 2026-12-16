@@ -1541,7 +1541,7 @@
           finally { control.disabled = false; }
         }
       }),
-      t.fecha_limite ? chip('📅 Plazo: ' + C.fechaHora(t.fecha_limite), 'azul') : chip('Sin plazo', 'gris'),
+      t.fecha_limite ? chip('📅 Plazo: ' + C.fechaHora(t.fecha_limite), 'azul') : null,
       t.tarea_compartida ? chip('Compartida con otros salones','verde') : null,
       C.esBono(t) ? chip('⭐ Bono · opcional','ambar') : null,
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
