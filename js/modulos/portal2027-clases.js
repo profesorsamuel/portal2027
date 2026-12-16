@@ -746,17 +746,18 @@
     try {
       var doc = ventana.document;
       var estilos = doc.createElement('style');
-      estilos.textContent = 'body{font:15px/1.5 Arial,sans-serif;color:#173544;max-width:850px;margin:30px auto;padding:0 18px}h1{font-size:23px}h2{font-size:19px;margin-bottom:6px}article{break-inside:avoid-page;border-top:2px solid #bbcbd4;padding:14px 0}pre{white-space:pre-wrap;font:inherit}img{max-width:100%;max-height:245mm;object-fit:contain;display:block;margin:10px 0;break-inside:avoid}a{overflow-wrap:anywhere}small{color:#526570}@page{size:A4;margin:16mm}@media print{body{margin:0;padding:0}button{display:none}}';
+      estilos.textContent = '*,*::before,*::after{box-sizing:border-box}html,body{width:100%;margin:0}body{font:15px/1.6 Arial,sans-serif;color:#183344;max-width:900px;margin:auto;padding:32px;overflow-wrap:anywhere}h1{font-size:27px;line-height:1.2;color:#113d60;margin:0 0 9px}h2{font-size:20px;line-height:1.3;color:#164b6c;margin:0 0 17px;break-after:avoid}.etiqueta-tarea{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#246083;margin:0 0 8px}.bono .etiqueta-tarea{color:#79530b}.bono h2{color:#79530b}.bono{border-top-color:#d9a441;background:linear-gradient(180deg,#fff9e9,transparent 105px)}article{border-top:2px solid #d1dce4;padding:19px 0 22px;min-width:0}article p{margin:0 0 12px;orphans:3;widows:3;white-space:pre-wrap}article strong{display:block;margin:14px 0 7px;color:#234e68}article img{display:block;width:auto;height:auto;max-width:100%;max-height:230mm;object-fit:contain;margin:14px auto 20px;break-inside:avoid-page;page-break-inside:avoid}a{overflow-wrap:anywhere;color:#165985}small{color:#526570}button{padding:10px 16px;margin-bottom:22px;border:0;border-radius:8px;background:#164b6c;color:white;font-weight:bold;cursor:pointer}@page{size:A4;margin:18mm}@media print{html,body{width:100%;max-width:none;margin:0;padding:0;overflow:visible}button{display:none}article{break-before:page;padding-top:10mm}article:first-of-type{break-before:auto}article img{max-width:100%;max-height:245mm}}';
       doc.head.appendChild(estilos);
       doc.body.replaceChildren();
       var unidad = S.plan.find(function(c) { return c.id === S.claseId; });
       var titulo = doc.createElement('h1'); titulo.textContent = (unidad ? unidad.tema : 'Clase') + ' · Todas las tareas'; doc.body.appendChild(titulo);
       var subtitulo = doc.createElement('p'); subtitulo.textContent = 'Tareas obligatorias y tareas de bono · ' + tareas.length + ' tareas'; doc.body.appendChild(subtitulo);
       for (var t of tareas) {
-        var bloque = doc.createElement('article'); doc.body.appendChild(bloque);
-        var encabezado = doc.createElement('h2'); encabezado.textContent = (C.esBono(t) ? 'BONO · ' : '') + 'Tarea ' + (numeros[t.id] || '') + ' · ' + t.titulo; bloque.appendChild(encabezado);
+        var bloque = doc.createElement('article'); if (C.esBono(t)) bloque.classList.add('bono'); doc.body.appendChild(bloque);
+        var etiqueta = doc.createElement('span'); etiqueta.className = 'etiqueta-tarea'; etiqueta.textContent = C.esBono(t) ? '★ Actividad de bono · opcional' : 'Actividad obligatoria'; bloque.appendChild(etiqueta);
+        var encabezado = doc.createElement('h2'); encabezado.textContent = 'Tarea ' + (numeros[t.id] || '') + ' · ' + t.titulo; bloque.appendChild(encabezado);
         var contenido = C.separarPromptGuia(t.instrucciones || '').instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'').replace(/\[BONO2027\]/g, '').trim();
-        var parrafo = doc.createElement('pre'); parrafo.textContent = contenido || 'Esta tarea todavía no tiene instrucciones.'; bloque.appendChild(parrafo);
+        (contenido || 'Esta tarea todavía no tiene instrucciones.').split(/\n\s*\n/).forEach(function(texto) { var parrafo = doc.createElement('p'); parrafo.textContent = texto; bloque.appendChild(parrafo); });
         for (var adjunto of adjuntosDeTarea(t.id)) {
           var nombre = doc.createElement('strong'); nombre.textContent = adjunto.titulo || adjunto.archivo_nombre || 'Adjunto'; bloque.appendChild(nombre);
           if (adjunto.tipo === 'enlace' && adjunto.enlace) {
