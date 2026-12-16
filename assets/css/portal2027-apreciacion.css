@@ -27,6 +27,9 @@
 .ap-tabla thead th { background: #eaf3f1; }
 .ap-col-tipo { font-weight: 700; }
 .ap-col-desc { font-size: .8rem; color: var(--texto-suave); max-width: 9rem; overflow-wrap: anywhere; }
+.ap-mostrar-columnas { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .5rem 0; }
+.ap-mostrar-columnas .boton[aria-pressed="false"] { opacity: .65; }
+.ap-gancho { margin: .25rem; padding: .1rem .4rem; border: 1px solid currentColor; border-radius: .3rem; background: transparent; color: inherit; cursor: pointer; }
 .ap-nota-input { width: 4rem; text-align: center; font: inherit; padding: .3rem; border: 1px solid var(--linea); border-radius: 6px; }
 .ap-final { font-weight: 800; }
 .ap-desfase { background: #fdf0d5; }
