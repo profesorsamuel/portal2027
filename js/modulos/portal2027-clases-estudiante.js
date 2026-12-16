@@ -596,7 +596,10 @@
         } else {
           miniatura = el('div', { clase: 'mosaico-foto mosaico-quieta', 'aria-hidden': 'true' }, [el('span', { clase: 'mosaico-vacio', texto: icono(a.nombre) })]);
         }
-        return el('li', null, [miniatura, boton('Abrir ' + a.nombre, function () { return abrirArchivo(a); }, 'mosaico-boton'), botonEliminar(a)].filter(Boolean));
+        var abrir = boton('Abrir ' + a.nombre, function () { return abrirArchivo(a); }, 'mosaico-boton');
+        abrir.textContent = ES_FOTO.test(a.nombre || '') ? 'Ver foto' : 'Abrir archivo';
+        abrir.title = a.nombre;
+        return el('li', null, [miniatura, abrir, botonEliminar(a)].filter(Boolean));
       }));
       var videos = adjuntos.filter(function (a) { return C.esVideo(a.nombre); }).map(function (a) {
         return el('div', { clase: 'entrega-video-bloque' }, [el('p', { clase: 'bloque-ayuda', texto: '🎬 ' + a.nombre }), C.reproductor(C.BUCKET_ENTREGAS, a.ruta, a.nombre)]);
@@ -967,6 +970,17 @@
       if (anexos.length) hijos.push(el('details', { clase: 'adjuntos-tarea' },
         [el('summary', { texto: '📎 Material del profesor · ' + plural(anexos.length, 'archivo', 'archivos') }),
           el('div', { clase: 'material-plegado' }, recursos(anexos, aviso, true))]));
+      var accesos = [];
+      hijos = hijos.filter(function (n) {
+        if (n && n.matches && n.matches('details.tarea-instrucciones, details.adjuntos-tarea')) { accesos.push(n); return false; }
+        return true;
+      });
+      var evaluacion = hijos.find(function (n) { return n && n.matches && n.matches('.evaluacion-tarea'); });
+      if (evaluacion) {
+        var rubrica = evaluacion.querySelector('details.que-se-evaluara');
+        if (rubrica) { rubrica.remove(); accesos.push(rubrica); }
+      }
+      if (accesos.length) hijos.splice(1, 0, el('div', { clase: 'accesos-tarea' }, accesos));
       if (en && !en.soloNota) { hijos.push(vistaEntrega(en, t)); }
       if (!en || en.estado === 'entregada') { hijos.push(formEntrega(t, matriculaId, datosLab.videos, panelesLab)); }
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
