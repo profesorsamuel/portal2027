@@ -992,11 +992,11 @@
           var panel=el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)+' · '+(x.titulo||'Observa el video')}),el('a',{clase:'boton boton-principal',texto:'▶ Ver video',href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('div',{},indicaciones.split('\n').map(linea=>el('p',{texto:linea})))]);
           var guardadas=fotosGuardadasLaboratorio(t).filter(a=>new RegExp('^Video '+(i+1)+' - ').test(a.nombre||''));
           if(guardadas.length){
-            var fotos=el('ul',{clase:'mosaico mosaico-entrega'},guardadas.map(a=>{
+            var fotos=el('ul',{clase:'mosaico mosaico-entrega lab-fotos-guardadas'},guardadas.map(a=>{
               var img=el('img',{alt:a.nombre,decoding:'async'});
-              var caja=el('div',{clase:'mosaico-foto mosaico-quieta'},[img]);
+              var caja=el('button',{type:'button',clase:'mosaico-foto mosaico-quieta lab-foto-abrir','aria-label':'Ver foto: '+a.nombre,onclick:function(){C.abrir(C.BUCKET_ENTREGAS,a.ruta);}},[img]);
               cargarMiniatura(caja,img,C.BUCKET_ENTREGAS,a.ruta);
-              var acciones=[boton('Abrir '+a.nombre,()=>C.abrir(C.BUCKET_ENTREGAS,a.ruta),'mosaico-boton')];
+              var acciones=[];
               if(en && en.id && Number.isInteger(en.version) && a.ruta && !/^https:\/\//i.test(a.ruta) && en.nota_profesor == null && !(t.evaluacion && t.evaluacion.nota != null)) {
                 var quitar=boton('🗑 Eliminar foto',async function(){
                   if(entregaOcupada || !window.confirm('¿Eliminar esta fotografía de tu entrega? No podrás deshacerlo.'))return;
@@ -1171,6 +1171,8 @@
     }
     function dibujar(datos){
       datosActuales=datos;
+      const abiertos=Array.from(cont.querySelectorAll('details')).map((n,i)=>n.open?i:-1).filter(i=>i>=0);
+      const posicion=window.scrollY;
       cont.textContent='';
       const materias=datos.materias.map(m=>({...m,tareas:agruparCircuitos(m.tareas)}));
       const unidades=materias.flatMap(m=>C.unidades(m.plan||[]).map(c=>{
@@ -1243,6 +1245,9 @@
           (C.esBono(t)?opcionales:obligatorias).append(fila);
         }
       }
+      const detalles=cont.querySelectorAll('details');
+      abiertos.forEach(i=>{if(detalles[i])detalles[i].open=true;});
+      window.scrollTo(0,posicion);
     }
 
 
