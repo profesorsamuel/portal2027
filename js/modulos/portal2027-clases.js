@@ -89,7 +89,7 @@
     ]);
 
     var consultaPlan = function (campos) { return db.from('portal2027_plan_clases').select(campos).eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('numero'); };
-    const respuestaPlan=await consultaPlan('id,numero,tema,fecha_inicio,fecha_fin,visible_estudiantes,evaluacion_id,inicio_unidad,fin_unidad');
+    const respuestaPlan=await consultaPlan('id,numero,tema,fecha_inicio,fecha_fin,visible_estudiantes,evaluacion_id,inicio_unidad,fin_unidad,rubrica_clase');
     if(respuestaPlan.error)throw respuestaPlan.error;
     S.visibilidadDisponible=true;
     S.plan=C.unidades(respuestaPlan.data||[]);
@@ -1173,7 +1173,7 @@
     oculta.checked=t ? !t.publicada : false;
     hijos.push(el('label',{clase:'etiqueta-check'},[oculta,'Ocultar tarea a los estudiantes (solo docente). Podrá publicarla después.']));
     var rub = null;
-    if (!auto) { rub = bloqueRubrica(t, b ? b.rubrica : null); hijos.push(rub.nodo); }
+    // La rúbrica ahora se configura una vez por clase, fuera de cada tarea.
     if (!auto) { hijos.push(bloqueAdjuntos(t, pendientes)); }
     var acciones = [enviar];
     if (t) { acciones.push(boton('Cancelar', function () { S.editando = null; dibujar(); })); }
@@ -1199,7 +1199,6 @@
       seccionEditor('📋 Instrucciones', [instruccionesCampo]);
       seccionEditor('🤖 Prompts guía para la IA', [promptCampo]);
       seccionEditor('📅 Fecha y calificación', [fechaCampo, campos.find(function(n) { return n.contains(vinculo); }), ...campos.filter(function(n) { return n.classList && n.classList.contains('etiqueta-check'); })]);
-      seccionEditor('📊 Rúbrica', [rubricaCampo]);
       seccionEditor('📎 Archivos y enlaces de la tarea', [adjuntosCampo]);
       f.addEventListener('invalid', function(ev) { var panel = ev.target.closest('.editor-tarea-panel'); if (panel) panel.open = true; }, true);
     }
@@ -1531,7 +1530,6 @@
       C.esBono(t) ? chip('⭐ Bono · opcional','ambar') : null,
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
       nAdj ? chip('📎 ' + nAdj + (nAdj === 1 ? ' adjunto' : ' adjuntos'), 'gris') : null,
-      tieneRubrica(t) ? chip('📋 Con rúbrica', 'verde') : null,
       null
     ];
     var acciones = t.tarea_compartida?[]:[selectorMover(t,'tarea')];
@@ -1568,10 +1566,9 @@
       el('div', { clase: 'tarea-chips' }, chips),
       t.instrucciones ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver instrucciones' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'') })]) : null,
       C.separarPromptGuia(t.instrucciones).prompt ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Prompts guía para la IA' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).prompt })]) : null,
-      tieneRubrica(t) ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver rúbrica' }), tablaRubrica(t.rubrica)]) : null,
       /^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '') && !nAdj ? null : resumenAdjuntosProfesor(t),
       progresoEntregas(t),
-      el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones.filter(function (a) { return a.classList.contains('boton-relleno'); }).concat([menuUX('⋯ Más opciones', acciones.filter(function (a) { return !a.classList.contains('boton-relleno'); }))]))
+      el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones)
     ];
     if (S.editando === t.id) { hijos.push(formTarea(t)); }
     if (S.panelTarea && S.panelTarea.id === t.id && !enPapelera) { hijos.push(panelAccionTarea(t)); }
@@ -2304,6 +2301,27 @@
   function seccionTareas(soloLaboratorios){
     const lista=tareasUnidad(S.claseId,S.verPapelera).filter(t=>/^LAB2027:/.test(t.instrucciones||'')===!!soloLaboratorios),activas=lista.filter(t=>!t.eliminada_en);
     const numeros=Object.fromEntries(tareasUnidad(S.claseId,false).filter(t=>!t.eliminada_en).map((t,i)=>[t.id,String(i+1).padStart(2,'0')]));
+    function rubricaDeClase(){
+      var unidad=S.plan.find(function(c){return c.id===S.claseId;});
+      if(!unidad)return null;
+      var existente=Array.isArray(unidad.rubrica_clase)?unidad.rubrica_clase:[];
+      var editor=bloqueRubrica(null,existente);
+      editor.nodo.open=false;
+      editor.nodo.querySelector('summary').textContent='📋 Rúbrica de la clase'+(existente.length?' · '+existente.length+' niveles':' · pendiente');
+      editor.nodo.querySelector('.bloque-ayuda').textContent='Una rúbrica para toda esta clase. Los estudiantes la verán en la página de la clase.';
+      var estadoRubrica=el('span',{role:'status'});
+      var guardar=boton('Guardar rúbrica de la clase',async function(){
+        var leida=editor.leer();
+        if(leida.error){estadoRubrica.textContent=leida.error;editor.nodo.open=true;return;}
+        guardar.disabled=true;estadoRubrica.textContent='Guardando…';
+        try{await consultar(db.rpc('portal2027_guardar_rubrica_clase',{p_clase:S.claseId,p_rubrica:leida.niveles.length?leida.niveles:null}));
+          await cargar();dibujar();aviso('Rúbrica de la clase guardada para los salones correspondientes.','ok');
+        }catch(e){estadoRubrica.textContent='No se guardó: '+C.textoError(e);guardar.disabled=false;}
+      },'boton-relleno');
+      return el('section',{clase:'rubrica-clase-editor'},[
+        editor.nodo,el('div',{clase:'cabecera-acciones'},[guardar,estadoRubrica])
+      ]);
+    }
     var tareaEditada=lista.find(function(t){return t.id===S.editando;});
     if(tareaEditada && !tareaEditada.eliminada_en && !/^(DUELO2027:|FICHA2027:)/.test(tareaEditada.instrucciones||'')){
       return el('section',{clase:'bloque bloque-tareas editor-tarea-exclusivo'},[
@@ -2328,7 +2346,11 @@
       (S.nuevaTarea === 'salon' || S.nuevaTarea === 'casa') ? selectorPlantillaTarea() : null,
       S.nuevaTarea ? formTarea(null) : null
     ]);
-    sec.appendChild(menuUX('⋯ Más opciones', [botonCopiar('📋 Copiar lista de alumnos'), boton('🎮 Crear actividad interactiva', function () { window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId), new URL(P.raiz || './', location.href)), '_blank', 'noopener'); })]));
+    sec.appendChild(el('div',{clase:'cabecera-acciones acciones-tareas-generales'},[
+      botonCopiar('📋 Copiar alumnos'),
+      boton('🎮 Crear actividad interactiva',function(){window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId),new URL(P.raiz||'./',location.href)),'_blank','noopener');}),
+    ]));
+    var zonaRubrica=rubricaDeClase();if(zonaRubrica)sec.appendChild(zonaRubrica);
     if([12,13].includes(S.plan.find(c=>c.id===S.claseId)?.numero)){
       sec.querySelectorAll('.formulario-clases .cabecera-acciones button').forEach(b=>{if(/Lectura evaluada|Práctica con chatbot/.test(b.textContent))b.hidden=true;});
     }

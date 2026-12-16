@@ -918,7 +918,7 @@
     function bloqueEvaluacion(t) {
       var ev = t.evaluacion;
       if (!ev) { return null; }
-      var niveles = Array.isArray(ev.rubrica) ? ev.rubrica : [];
+      var niveles = [];
       var nota = (ev.nota === null || ev.nota === undefined || isNaN(Number(ev.nota))) ? null : Number(ev.nota);
       var idx = niveles.length && nota !== null ? C.nivelRubrica(niveles, nota) : -1;
       var partes = [];
@@ -1161,6 +1161,12 @@
       const laboratorios=tareas.filter(t=>/^LAB2027:/.test(t.instrucciones||''));
       const tareasNormales=tareas;
       panel.append(boton('← Regresar',()=>ir(seccion?id:'inicio')),el('div',{clase:'unidad27'},cabecera(actual)));
+      if(Array.isArray(c.rubrica_clase)&&c.rubrica_clase.length){
+        panel.append(el('details',{clase:'rubrica-clase-estudiante'},[
+          el('summary',{texto:'📋 Rúbrica de la clase'}),
+          C.tablaRubrica ? C.tablaRubrica(c.rubrica_clase) : el('ul',null,c.rubrica_clase.map(function(n){return el('li',{texto:n.nota+' · '+n.nombre+': '+n.descripcion});}))
+        ]));
+      }
       if(!seccion){
         panel.append(boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
@@ -1203,6 +1209,12 @@
       try {
         var r = await db.rpc('portal2027_mis_unidades', { p_trimestre: sel.value });
         if (r.error) { throw r.error; }
+        var rc=await db.rpc('portal2027_mis_rubricas_clase',{p_trimestre:sel.value});
+        if(rc.error)throw rc.error;
+        var rubricasClase=new Map((rc.data||[]).map(function(x){return [x.clase_id,x.rubrica];}));
+        for(var materiaRub of (r.data.materias||[]))for(var unidadRub of (materiaRub.plan||[])){
+          unidadRub.rubrica_clase=rubricasClase.get(unidadRub.id)||null;
+        }
         for (var materia of (r.data.materias || [])) for (var tarea of materia.tareas) if (/^FICHA2027:/.test(tarea.instrucciones || '')) {
           var nf=await db.rpc('portal2027_mi_nota_ficha',{p_tarea:tarea.id});
           if(nf.error) throw nf.error;
