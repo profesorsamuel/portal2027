@@ -1211,7 +1211,8 @@
         f.insertBefore(panel, acciones[0].parentNode);
       }
       if (tituloCampo) f.prepend(tituloCampo);
-      seccionEditor('📋 Instrucciones', [instruccionesCampo]);
+      // Mostrar el campo editable en el único panel de instrucciones de la tarjeta.
+      if (instruccionesCampo) instruccionesCampo.classList.add('instrucciones-editor-unicas');
       seccionEditor('🤖 Prompts guía para la IA', [promptCampo]);
       seccionEditor('📅 Fecha y calificación', [fechaCampo, campos.find(function(n) { return n.contains(vinculo); }), ...campos.filter(function(n) { return n.classList && n.classList.contains('etiqueta-check'); })]);
       seccionEditor('📎 Archivos y enlaces de la tarea', [adjuntosCampo]);
@@ -1548,10 +1549,15 @@
       null
     ];
     var acciones = t.tarea_compartida?[]:[selectorMover(t,'tarea')];
+    var detallesInstrucciones = null;
     if (!enPapelera) {
       acciones.unshift(boton(S.abierta === t.id ? '✖ Cerrar entregas' : '📥 Ver entregas', function () {
         S.abierta = S.abierta === t.id ? null : t.id; S.revisando = null; dibujar();
       }, 'boton-relleno'));
+      if (t.instrucciones) {
+        detallesInstrucciones = el('details', { clase: 'tarea-instrucciones tarea-instrucciones-compactas' }, [el('summary', { texto: '📋 Instrucciones' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'') })]);
+        acciones.splice(1, 0, detallesInstrucciones);
+      }
       var botonEdicion=boton(S.editando === t.id ? '✖ Cerrar edición' : '✏️ Editar tarea', function () { S.editando = S.editando === t.id ? null : t.id; dibujar(); enfocarEdicion(); }, 'boton-relleno editar-tarea-visible');
       if(S.editando !== t.id)acciones.unshift(botonEdicion);
       acciones.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
@@ -1572,14 +1578,22 @@
     var hijos = [
       el('div', { clase: 'tarea-titulo-fila' }, [el('span', { clase: 'tarea-numero-prof', texto: (numero ? 'Tarea ' + numero : 'En papelera') }), el('strong', { clase: 'tarea-titulo-prof', texto: t.titulo })]),
       el('div', { clase: 'tarea-chips' }, chips),
-      !enPapelera && S.editando === t.id ? el('div', { clase: 'tarea-cerrar-arriba' }, [botonEdicion]) : null,
-      t.instrucciones ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Ver instrucciones' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'') })]) : null,
       C.separarPromptGuia(t.instrucciones).prompt ? el('details', { clase: 'tarea-instrucciones' }, [el('summary', { texto: 'Prompts guía para la IA' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).prompt })]) : null,
       S.editando === t.id || (/^(LECTURA|PRACTICA):\d+\n/.test(t.instrucciones || '') && !nAdj) ? null : resumenAdjuntosProfesor(t),
       progresoEntregas(t),
       el('div', { clase: 'cabecera-acciones tarea-acciones' }, acciones)
     ];
-    if (S.editando === t.id) { hijos.push(formTarea(t)); }
+    if (S.editando === t.id) {
+      var formularioEdicion = formTarea(t);
+      hijos.push(formularioEdicion);
+      var campoInstrucciones = formularioEdicion.querySelector('.instrucciones-editor-unicas');
+      if (campoInstrucciones && detallesInstrucciones) {
+        formularioEdicion.id = 'formulario-tarea-' + t.id;
+        campoInstrucciones.querySelectorAll('input,textarea,select').forEach(function(control) { control.setAttribute('form', formularioEdicion.id); });
+        detallesInstrucciones.querySelector('.tarea-texto').remove();
+        detallesInstrucciones.appendChild(campoInstrucciones);
+      }
+    }
     if (S.panelTarea && S.panelTarea.id === t.id && !enPapelera) { hijos.push(panelAccionTarea(t)); }
     if (S.calificando === t.id && !enPapelera) { hijos.push(panelCalificar(t)); }
     if (S.abierta === t.id && !enPapelera) { hijos.push(tablaEntregas(t)); }
