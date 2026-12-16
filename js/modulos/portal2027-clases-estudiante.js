@@ -320,6 +320,8 @@
       var esLab=/^LAB2027:/.test(t.instrucciones||'');
       var en = t.entrega, items = [], preparando = false, bloqueada = false, comentarioEnviado = null;
       var archivo = el('input', { type: 'file', accept: esLab ? 'image/jpeg,image/png' : C.ACEPTAR, multiple: true, clase: 'archivo-oculto' });
+      var camara = el('input', { type: 'file', accept: 'image/jpeg,image/png', capture: 'environment', clase: 'archivo-oculto', 'aria-label': 'Tomar foto con la cámara' });
+      var tomarFoto = el('button', { type: 'button', clase: 'boton boton-secundario boton-camara-tarea', texto: '📷 Tomar foto' });
       var coment = esLab ? el('textarea',{rows:'8',maxlength:'1000',placeholder:'Identifica cada video y escribe tus respuestas (máximo 1000 caracteres).',value:en?.comentario||''}) : el('input', { type: 'text', maxlength: '1000', placeholder: 'Ej.: me costó el ejercicio 3' });
       var enlace = el('input', { type: 'url', inputmode: 'url', maxlength: '2048', placeholder: 'https://…', 'aria-label': 'Enlace de mi tarea' });
       var enviarEnlace = el('button', { type: 'button', clase: 'boton boton-principal', texto: 'Entregar enlace' });
@@ -338,7 +340,7 @@
       var grupoActivo = 0, entradasLab = [];
       var f = el('form', { clase: 'formulario-clases formulario-entrega' }, [
         el('h5', { clase: 'entrega-titulo-form', texto: en ? 'Cambiar mi entrega' : /^LAB2027:/.test(t.instrucciones||'') ? 'Entregar laboratorio' : 'Entrega tu tarea' }),
-        esLab ? null : selector,
+        esLab ? null : el('div', { clase: 'opciones-foto-tarea' }, [selector, tomarFoto, camara]),
         esLab ? null : el('label', { clase: 'campo-comentario' }, ['O pega el enlace de tu trabajo (sin subir archivos)', enlace]), esLab ? null : enviarEnlace,
         en ? el('p', { clase: 'bloque-ayuda', texto: 'Si entregas de nuevo, estos archivos reemplazan todo lo de tu entrega actual.' }) : null,
         esLab ? null : el('p', { clase: 'bloque-ayuda ayuda-video', texto: '🎬 Graba en horizontal. Si el video supera 25 MB, intentaremos reducirlo en tu dispositivo antes de enviarlo. Puede tardar tanto como el video. Mantén la página abierta.' }),
@@ -405,6 +407,10 @@
         });
       }
       archivo.addEventListener('change', function(){prepararArchivos(archivo);});
+      tomarFoto.addEventListener('click', function () {
+        if (!preparando && !entregaOcupada && !bloqueada) camara.click();
+      });
+      camara.addEventListener('change', function () { prepararArchivos(camara); });
       async function prepararArchivos(origen) {
         if (entregaOcupada || preparando || bloqueada) { return; }
         var elegidas = Array.prototype.slice.call(origen.files || []); origen.value = '';
@@ -415,7 +421,7 @@
         if (todas.length > 1 && todas.some(function (a) { return !/\.(jpe?g|png)$/i.test(a.name); })) {
           aviso('Para enviar varios archivos, elige solo fotos JPG o PNG. Los videos y documentos se entregan de uno en uno.', 'error'); return;
         }
-        preparando = true; entregaOcupada = true; archivo.disabled = true; sel.disabled = true; enviar.disabled = true;
+        preparando = true; entregaOcupada = true; archivo.disabled = true; camara.disabled = true; tomarFoto.disabled = true; sel.disabled = true; enviar.disabled = true;
         estadoEntrega.textContent = 'Preparando los archivos…';
         try {
           for (var i = 0; i < elegidas.length; i++) {
@@ -439,7 +445,7 @@
           }
           estadoEntrega.textContent = items.some(function (it) { return it.error; }) ? (items.find(x=>x.error).error+' Quita el archivo para elegir otro.') : (esLab?'Fotografías listas.':'Archivos preparados. Guardando la entrega automáticamente…');
         } finally {
-          preparando = false; entregaOcupada = false; archivo.disabled = false; sel.disabled = false; enviar.disabled = false; dibujarFotos();
+          preparando = false; entregaOcupada = false; archivo.disabled = false; camara.disabled = false; tomarFoto.disabled = false; sel.disabled = false; enviar.disabled = false; dibujarFotos();
           if (!esLab && items.length && items.every(function (it) { return !!it.final && !it.error; })) { f.requestSubmit(); }
         }
       }
@@ -511,7 +517,7 @@
         } finally {
           entregaOcupada = false;
           controles.forEach(function (c, i) { c.disabled = previos[i]; });
-          archivo.disabled = recibida; coment.disabled = recibida; enviar.disabled = recibida;
+          archivo.disabled = recibida; camara.disabled = recibida; tomarFoto.disabled = recibida; coment.disabled = recibida; enviar.disabled = recibida;
           if (bloqueada === 'conflicto') { enviar.type = 'button'; }
           dibujarFotos();
         }
