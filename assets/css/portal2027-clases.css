@@ -723,3 +723,15 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 @media (max-width: 650px) {
   body.pagina-clases .tablero-clase-acciones { grid-template-columns: 1fr; }
 }
+
+/* Las 4 calificaciones dentro de «Revisar y calificar». */
+.semana-matriz-dialog[open]{overflow:auto}
+.semana-matriz-dialog .semana-matriz-cuerpo{min-height:420px}
+.aprec-panel{flex:none;margin:8px 0;border:1px solid #b5c6d2;border-radius:10px;padding:10px;background:#f7fafc}
+.aprec-panel summary{cursor:pointer;font-weight:700;color:#153c62}
+.aprec-panel [hidden]{display:none}
+.aprec-rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}
+.aprec-tarjeta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:1px solid #c8d7e1;border-radius:8px;padding:10px;background:#fff;color:#153449}
+.aprec-tarjeta input{width:80px;text-align:center;padding:6px;font-size:1.05rem;border:1px solid #a5bac9;border-radius:5px}
+.aprec-pie{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.aprec-panel .aprec-estado{margin:8px 0 0}
