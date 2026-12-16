@@ -43,7 +43,7 @@ async function entorno(entrega = null) {
       if (nombre === 'portal2027_mis_unidades') {
         return { data: { matricula_id: 'mat', materias: [{ materia: 'Ciencias',plan:[{id:'c',numero:2,tema:'Célula'}], materiales: [], tareas: [{ ...tarea, entrega: guardada }] }] } };
       }
-      if (nombre === 'portal2027_mis_rubricas') { return { data: [] }; }
+      if (nombre === 'portal2027_mis_rubricas' || nombre === 'portal2027_mis_rubricas_clase') { return { data: [] }; }
       registro.rpc.push({ nombre, args });
       guardada = { id: 'en', archivos: args.p_archivos, version: (args.p_version || 0) + 1, estado: 'entregada' };
       return { data: { version: guardada.version, tardia: false } };
