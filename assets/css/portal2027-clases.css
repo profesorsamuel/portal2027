@@ -648,3 +648,14 @@ body.pagina-clases .tarjeta-tarea .tarea-acciones > .boton {
 }
 body.pagina-clases .tarjeta-tarea .tarea-acciones > .chip { align-self:center; }
 @media(max-width:340px){body.pagina-clases .tarjeta-tarea .tarea-acciones{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+body.pagina-clases .tarea-cerrar-arriba { display:flex; justify-content:flex-start; margin:.2rem 0 .35rem; }
+body.pagina-clases .tarea-cerrar-arriba .boton { min-height:38px; padding:.45rem .75rem; }
+body.pagina-clases .editor-tarea-exclusivo .tarea-instrucciones { margin:0 0 .6rem; }
+body.pagina-clases .editor-tarea-exclusivo .lista-adjuntos-fila { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
+body.pagina-clases .editor-tarea-exclusivo .adjunto-vista-grande {
+  display:block; flex:1 0 100%; width:100%; max-width:min(100%,780px);
+  max-height:440px; object-fit:contain; margin:.65rem auto;
+  border:1px solid #cbdae5; border-radius:10px; background:#f4f8fb;
+  cursor:zoom-in;
+}
