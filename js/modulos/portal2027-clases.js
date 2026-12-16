@@ -2187,7 +2187,7 @@
 
   // Vista semanal conjunta: usa las mismas RPC y permisos de la calificación existente.
   // Las 4 calificaciones de la apreciación, con su porcentaje, arriba de «Revisar y calificar» (requiere la migración 0151).
-  function panelApreciacion(hayPendientes) {
+  function panelApreciacion(hayPendientes, alElegir) {
     const PARTES=[['diarias','Notas diarias','Tareas, laboratorios y ejercicios'],['comportamiento','Comportamiento','Conducta en clase'],
       ['asistencia','Asistencia','Ausencias y tardanzas'],['extra','Preguntas y notas agregadas','Salón, donaciones, tareas extras']];
     const asignacion=S.asig.id, trimestre=S.trimestreId, unidad=S.plan.find(u=>u.id===S.claseId);
@@ -2220,7 +2220,9 @@
       inputs[p[0]].addEventListener('input',function(){guardar.disabled=!leer();});
       enlaces[p[0]]=el('a',{clase:'boton',texto:'Ver y poner notas'});
       enlaces[p[0]].addEventListener('click',function(e){
-        if(hayPendientes()){e.preventDefault();estado.textContent='Espere a que se guarden las notas pendientes antes de salir.';}
+        e.preventDefault();
+        if(hayPendientes()){estado.textContent='Espere a que se guarden las notas pendientes antes de salir.';return;}
+        if(alElegir) alElegir(p[0], enlaces[p[0]].href);
       });
       return el('div',{clase:'aprec-tarjeta'},[el('b',{texto:p[1]}),el('small',{texto:p[2]}),el('label',null,[inputs[p[0]],' %']),enlaces[p[0]]]);
     });
@@ -2257,9 +2259,34 @@
     var mensaje = el('p', {role:'status', 'aria-live':'polite', texto:'Cargando calificaciones…'});
     var ocupada = false, celdas = [], notaActiva = null;
     var cerrar = boton('Cerrar', function(){ if (!ocupada && (!celdas.some(c=>c.input.value.trim()!==c.inicial) || confirm('¿Cerrar sin guardar los cambios pendientes?'))) dialog.close(); });
-    dialog.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:'Calificar tareas · '+S.asig.salon.nombre}),cerrar]),panelApreciacion(()=>celdas.some(c=>c.input.value.trim()!==c.inicial)),mensaje,cuerpo);
+    var NOMBRES_PARTE={diarias:'Notas diarias',comportamiento:'Comportamiento',asistencia:'Asistencia',extra:'Preguntas y notas agregadas'};
+    var hayPendientes=()=>celdas.some(c=>c.input.value.trim()!==c.inicial);
+
+    // Ventana de Notas diarias: la tabla de tareas
+    var ventanaDiarias=el('dialog',{clase:'semana-matriz-dialog'});
+    var volverDiarias=boton('← Volver',function(){
+      if(!ocupada && (!hayPendientes() || confirm('¿Volver sin guardar los cambios pendientes?'))) ventanaDiarias.close();
+    });
+    ventanaDiarias.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:NOMBRES_PARTE.diarias+' · '+S.asig.salon.nombre}),volverDiarias]),mensaje,cuerpo);
+    document.body.appendChild(ventanaDiarias);
+
+    // Ventanas de las otras partes: página de apreciación con solo esa parte
+    function abrirParte(parte,href){
+      var w=el('dialog',{clase:'semana-matriz-dialog'});
+      var fr=el('iframe',{clase:'aprec-iframe',src:href+'&solo=1',title:NOMBRES_PARTE[parte]});
+      w.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:NOMBRES_PARTE[parte]}),boton('← Volver',function(){w.close();})]),fr);
+      w.addEventListener('close',function(){w.remove();});
+      document.body.appendChild(w); w.showModal();
+    }
+
+    // Ventana principal: solo las 4 tarjetas
+    dialog.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:'Calificar tareas · '+S.asig.salon.nombre}),cerrar]),
+      panelApreciacion(hayPendientes,function(parte,href){
+        if(parte==='diarias') ventanaDiarias.showModal();
+        else abrirParte(parte,href);
+      }));
     dialog.addEventListener('cancel',function(e){e.preventDefault();cerrar.click();});
-    dialog.addEventListener('close',function(){dialog.remove();});
+    dialog.addEventListener('close',function(){ventanaDiarias.remove();dialog.remove();});
     document.body.appendChild(dialog); dialog.showModal();
     var alumnos = S.mats.slice();
     var columnas = await Promise.all(tareas.map(async function(t){

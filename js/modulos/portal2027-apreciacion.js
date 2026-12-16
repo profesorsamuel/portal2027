@@ -19,6 +19,7 @@
   var TIPOS_NUEVOS = ['Pregunta en salón', 'Nota agregada', 'Donación', 'Tarea extra'];
 
   var S = { asig: null, trims: [], evals: [], ev: null, mats: [], registros: [], resumen: null, parte: 'diarias', ctx: null };
+  var soloParte = false;
   var cola = Promise.resolve();
   var zonas = {};
 
@@ -308,8 +309,10 @@
     zonas.final.textContent = ''; zonas.final.appendChild(bloqueFinal());
   }
   function pintar() {
-    zonas.pct.textContent = ''; zonas.pct.appendChild(bloquePorcentajes());
-    pintarTarjetasYFinal();
+    if (!soloParte) {
+      zonas.pct.textContent = ''; zonas.pct.appendChild(bloquePorcentajes());
+      pintarTarjetasYFinal();
+    }
     zonas.parte.textContent = ''; zonas.parte.appendChild(vistaParte());
   }
 
@@ -368,6 +371,8 @@
 
       var pedida = qs.get('evaluacion'), parte = qs.get('parte');
       if (PARTES.some(function (p) { return p.k === parte; })) { S.parte = parte; }
+      soloParte = qs.get('solo') === '1';
+      contenido.classList.toggle('ap-solo', soloParte);
       var inicial = S.evals.filter(function (e) { return e.id === pedida; })[0] || S.evals[0];
       sel.value = inicial.id;
       await elegirEvaluacion(inicial.id);
