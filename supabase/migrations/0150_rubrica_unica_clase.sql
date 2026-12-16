@@ -1,8 +1,11 @@
--- Ejecutar después de 0133 y 0119. Conserva las rúbricas antiguas de tareas.
+-- Ejecutar después de 0133 y 0119. Conserva las rúbricas de juegos y fichas.
 BEGIN;
 ALTER TABLE public.portal2027_plan_clases ADD COLUMN IF NOT EXISTS rubrica_clase jsonb;
 -- Portal de prueba: retirar definitivamente las rúbricas de cada tarea.
-UPDATE public.portal2027_tareas SET rubrica=NULL WHERE rubrica IS NOT NULL;
+UPDATE public.portal2027_tareas SET rubrica=NULL
+WHERE rubrica IS NOT NULL
+  AND COALESCE(instrucciones,'') NOT LIKE 'DUELO2027:%'
+  AND COALESCE(instrucciones,'') NOT LIKE 'FICHA2027:%';
 ALTER TABLE public.portal2027_plan_clases DROP CONSTRAINT IF EXISTS portal2027_plan_rubrica_clase_valida;
 ALTER TABLE public.portal2027_plan_clases ADD CONSTRAINT portal2027_plan_rubrica_clase_valida CHECK (public.portal2027_rubrica_valida(rubrica_clase));
 
