@@ -776,8 +776,8 @@
       var zona = el('div', { clase: 'zona-importar' });
       zona.appendChild(el('h3', { texto: 'Accesos de estudiantes con cédula (solo para corregir o cambiar)' }));
       zona.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'La importación de arriba ya crea los accesos con la columna cedula. Use este bloque solo para corregir o cambiar cédulas: suba un Excel o CSV con dos columnas: codigo_estudiante y cedula (una fila por estudiante). '
-        + 'El estudiante entrará eligiendo su grado, escribiendo su nombre y usando su cédula como contraseña. '
-        + 'La cédula no se guarda como texto: solo queda cifrada como contraseña. Si vuelve a subir un código, se actualiza su contraseña. '
+        + 'Una cuenta nueva entra con la cédula; una cuenta vinculada conserva su contraseña personal. '
+        + 'La cédula se almacena cifrada. Volver a subir el mismo código no cambia la contraseña; para hacerlo use «Restablecer acceso» en la lista. '
         + 'En Excel, dé a la columna cedula formato «Texto» para que no se pierdan guiones ni ceros.' }));
       var aviso2 = crearAviso();
       var entrada = el('input', { type: 'file', accept: '.xlsx,.xls,.csv', 'aria-label': 'Archivo con códigos y cédulas' });
@@ -883,7 +883,7 @@
     var salonElegido = 'TODOS';
     var texto = '';
 
-    // Cédula visible para la administración: se descifra en la base (solo admin) y se muestra en la lista.
+    // Cédula registrada, que puede diferir de la contraseña personal de una cuenta ya vinculada.
     var cacheCedulas = {};
     function celdaCedula(e) {
       var valor = el('strong', { texto: '...', 'aria-live': 'polite' });
@@ -913,7 +913,7 @@
       }));
       var buscar = el('input', { type: 'search', placeholder: 'Buscar por código o nombre', value: texto, 'aria-label': 'Buscar estudiante' });
       zonaLista.appendChild(el('div', { clase: 'formulario-fila' }, [el('label', null, ['Año', selAnio]), el('label', null, ['Buscar', buscar])]));
-      zonaLista.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'La cédula para entrar al portal aparece junto al nombre de cada estudiante. El estudiante usa su grado, nombre y cédula para iniciar sesión.' }));
+      zonaLista.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'La cédula registrada aparece junto al nombre. Si la cuenta ya tenía una contraseña personal, la cédula no la sustituye. Para volver a entrar con la cédula, use «Restablecer acceso» en ese estudiante.' }));
       var pestanasSalones = el('div', { clase: 'pestanas', role: 'tablist', 'aria-label': 'Salones de estudiantes' });
       zonaLista.appendChild(pestanasSalones);
       var resumenSalon = el('p', { clase: 'bloque-ayuda', 'aria-live': 'polite' });
@@ -1049,9 +1049,10 @@
               cambiar.disabled=true;
               try {
                 if(!(await P.confirmar('Restablecer acceso','¿Actualizar la cédula y sustituir la contraseña actual de este estudiante?','Actualizar'))) return;
-                var r=await db.functions.invoke('portal2027-corregir-cedula',{body:{estudiante_id:e.id,cedula:clave,cedula_visible:cedula.value.trim()}});
+                var r=await db.functions.invoke('portal2027-crear-accesos',{body:{accesos:[{codigo:e.codigo,cedula:cedula.value.trim()}],restablecer:true}});
                 if(r.error){var msg='';try{msg=(await r.error.context.json()).error;}catch(x){} throw Error(msg||r.error.message);}
-                if(!r.data || !r.data.ok) throw Error('No se confirmó el cambio.');
+                var resultado=r.data&&r.data.resultados&&r.data.resultados[0];
+                if(!resultado||resultado.estado!=='actualizado'||!/restablecida/.test(resultado.detalle||''))throw Error(resultado&&resultado.detalle||'No se confirmó el cambio.');
                 cedula.value='';delete cacheCedulas[e.id];await cargarCedula();estadoCed.textContent='Cédula y contraseña actualizadas. Las notas y asistencias se conservan.';
               }catch(err){estadoCed.textContent=err.message||'No se pudo actualizar el acceso.';}finally{cambiar.disabled=false;}
             });
@@ -1085,6 +1086,23 @@
             detalle.appendChild(tarjetaFoto(e, null));
             detalle.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           } });
+          var restablecer = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Restablecer acceso', disabled: !e.usuario_id });
+          restablecer.addEventListener('click',async function(){
+            if(restablecer.disabled)return;
+            restablecer.disabled=true;
+            try{
+              var cedula=cacheCedulas[e.id];
+              if(!cedula){var consulta=await db.rpc('portal2027_ver_cedula_privada',{p_id:e.id});if(consulta.error)throw consulta.error;cedula=consulta.data||'';}
+              if(!cedula)throw Error('No hay cédula registrada. Abra Editar para corregirla antes de restablecer el acceso.');
+              if(!(await P.confirmar('Restablecer acceso de '+nombreEst(e),'Se sustituirá la contraseña personal de este estudiante por su cédula registrada. Su contraseña anterior dejará de funcionar. ¿Continuar?','Restablecer')))return;
+              var r=await db.functions.invoke('portal2027-crear-accesos',{body:{accesos:[{codigo:e.codigo,cedula:cedula}],restablecer:true}});
+              if(r.error)throw r.error;
+              var resultado=r.data&&r.data.resultados&&r.data.resultados[0];
+              if(!resultado||resultado.estado!=='actualizado'||!/restablecida/.test(resultado.detalle||''))throw Error(resultado&&resultado.detalle||'No se confirmó el restablecimiento.');
+              aviso.mostrar('Acceso restablecido para '+nombreEst(e)+'. Ya puede entrar con su cédula registrada.','ok');
+            }catch(err){aviso.mostrar('No se pudo restablecer el acceso: '+(err.message||P.traducirError(err)),'error');}
+            finally{restablecer.disabled=false;}
+          });
           return el('tr', null, [
             el('td', { clase: 'codigo-estudiante', title: e.codigo, texto: e.codigo }), el('td', { texto: nombreEst(e) }),
             celdaCedula(e),
@@ -1093,10 +1111,10 @@
             el('td', null, [el('div', { texto: e.correo_estudiante || 'Sin correo' }), contactoDirecto(e.telefono_estudiante)]),
             el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), contactoDirecto(e.telefono_acudiente)]),
             el('td', { texto: cuenta + (e.foto_ruta ? ' · con foto' : '') }),
-            el('td', null, [el('div', { clase: 'cabecera-acciones' }, [editar, ver, invitar, el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'Eliminar',onclick:async function(){if(!await P.confirmar('Eliminar estudiante','Eliminar definitivamente a '+nombreEst(e)+' y sus datos académicos asociados de todos los años. Esta acción no se puede deshacer.','Eliminar'))return;try{await consultar(db.from('portal2027_estudiantes').delete().eq('id',e.id).select('id').single());delete cacheCedulas[e.id];await cargarBase();await dibujarLista();aviso.mostrar('Estudiante eliminado.','ok');}catch(err){aviso.mostrar('No se pudo eliminar: '+err.message,'error');}}})])])
+            el('td', null, [el('div', { clase: 'cabecera-acciones' }, [editar, ver, invitar, restablecer, el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'Eliminar',onclick:async function(){if(!await P.confirmar('Eliminar estudiante','Eliminar definitivamente a '+nombreEst(e)+' y sus datos académicos asociados de todos los años. Esta acción no se puede deshacer.','Eliminar'))return;try{await consultar(db.from('portal2027_estudiantes').delete().eq('id',e.id).select('id').single());delete cacheCedulas[e.id];await cargarBase();await dibujarLista();aviso.mostrar('Estudiante eliminado.','ok');}catch(err){aviso.mostrar('No se pudo eliminar: '+err.message,'error');}}})])])
           ]);
         });
-        cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Cédula para entrar', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cuenta', 'Acciones'], filas,
+        cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Cédula registrada', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cuenta', 'Acciones'], filas,
           anios.length ? (q ? 'No hay coincidencias en este salón.' : 'No hay estudiantes matriculados en el salón ' + salonElegido + ' para este año.') : 'Primero cree un año lectivo.', true));
 
       }
