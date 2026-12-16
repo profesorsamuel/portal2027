@@ -17,6 +17,7 @@ Portal del C.E.B.G. El Jiral. HTML/CSS/JS modular, publicado con GitHub Pages de
 | `js/modulos/portal2027-admin.js` | Panel de administración. |
 | `js/modulos/portal2027-estudiantes.js` | Etapa 2: importación de Excel, lista, invitación y foto de perfil (administración, profesor y estudiante). |
 | `pages/portal2027-libreta.html` | Libreta por año/grupo/materia/trimestre (profesor y administración). |
+| `pages/portal2027-apreciacion.html`, `js/modulos/portal2027-apreciacion.js`, `assets/css/portal2027-apreciacion.css` | Una apreciación semanal en 4 partes (notas diarias, comportamiento, asistencia, preguntas y notas agregadas) con porcentajes que escribe el profesor. Se abre con «Partes» en la libreta. Requiere la migración 0151. |
 | `js/core/portal2027-evaluacion.js` | Motor único de cálculo de notas. |
 | `js/modulos/portal2027-libreta.js` | Pantalla de la libreta. |
 | `assets/css/portal2027-libreta.css` | Estilos de la libreta. |
