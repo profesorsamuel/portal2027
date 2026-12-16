@@ -639,8 +639,9 @@
       var inp = document.createElement('input');
       // Texto con teclado decimal (no «number»): así la rueda del mouse y las flechas nunca cambian la nota.
       inp.type = 'text'; inp.setAttribute('inputmode', 'decimal'); inp.setAttribute('autocomplete', 'off'); inp.maxLength = 4;
-      inp.className = 'nota-input'; inp.disabled = bloqueado || g.tipo === 'Conducta';
-      if (g.tipo === 'Conducta') { inp.title = 'Automática: use «Traer asistencia y comportamiento»'; }
+      inp.className = 'nota-input'; var autoTipo = g.tipo === 'Conducta' || g.tipo === 'Asistencia' || g.tipo === 'Comportamiento';
+      inp.disabled = bloqueado || autoTipo;
+      if (autoTipo) { inp.title = g.tipo === 'Conducta' ? 'Automática: use «Traer asistencia y comportamiento»' : 'Automática: se actualiza desde el botón «Partes» de la apreciación'; }
       inp.dataset.fila = String(fila); inp.dataset.col = String(col);
       inp.setAttribute('aria-label', 'Nota de ' + nombreEst(mat.estudiante) + ' en ' + (g.etiqueta ? g.etiqueta + ' ' + g.subtitulo : g.tipo + (g.descripcion ? ' ' + g.descripcion : '')));
       var reg = g.porMat[mat.id] || null;
