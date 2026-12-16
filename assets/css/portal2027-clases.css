@@ -589,6 +589,19 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 }
 body.pagina-clases .bloque-tareas .tareas-cuadricula>.tarea-bono27{border:2px solid #e2a527;background:#fff9e6;box-shadow:0 3px 10px #c1842430}
 body.pagina-clases .bloque-tareas .tareas-cuadricula>.tarea-bono27 .editor27>summary{background:#fff0bf;color:#734b00}
+/* La tarea activa ocupa todo el ancho; los controles se mantienen compactos. */
+body.pagina-clases .bloque-tareas.editor-tarea-exclusivo { width: 100%; max-width: 100%; box-sizing: border-box; }
+body.pagina-clases .bloque-tareas.editor-tarea-exclusivo .tareas-cuadricula { display: block; width: 100%; }
+body.pagina-clases .bloque-tareas.editor-tarea-exclusivo .tareas-cuadricula > li { width: 100%; max-width: none; padding: .75rem; box-sizing: border-box; }
+body.pagina-clases .editor-tarea-exclusivo .formulario-edicion { width: 100%; box-sizing: border-box; margin-top: .6rem; }
+body.pagina-clases .editor-tarea-exclusivo > h2 { font-size: 1.1rem; padding: .35rem 0; margin: .4rem 0; }
+body.pagina-clases .editor-tarea-exclusivo .tarea-acciones { gap: .35rem; }
+body.pagina-clases .editor-tarea-exclusivo .tarea-acciones .boton { padding: .35rem .6rem; font-size: .84rem; }
+body.pagina-clases .editor-tarea-exclusivo .editor-tarea-panel { margin: .35rem 0; }
+body.pagina-clases .editor-tarea-exclusivo .editor-tarea-panel > summary { padding: .55rem .7rem; }
+body.pagina-clases .rubrica-clase-editor { margin: .65rem 0; padding: .6rem .8rem; border: 1px solid #c9dce5; border-radius: 12px; background: #f8fbfd; }
+body.pagina-clases .rubrica-clase-editor .bloque-rubrica { margin: 0; }
+body.pagina-clases .tarea-acciones .boton-peligro { display: inline-flex; margin-left: 0; }
 @media(prefers-reduced-motion:reduce){.clases-alumno-ux .unidades27-estudiante>button{transition:none!important}}
 
 /* Grupos de actividades identificables en pantallas pequeñas. */
