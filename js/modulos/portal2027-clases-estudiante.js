@@ -650,6 +650,11 @@
 
     function lecturaEvaluada(t) {
       var box = el('div', {clase:'bloque'}), texto = t.instrucciones.split('\n').slice(1).join('\n'), palabras = texto.trim().split(/\s+/), spans = [], rec, inicio, resultado, activo = false;
+      const practica=el('details',{clase:'lectura-practica'},[
+        el('summary',{texto:'📖 Ver lectura para practicar'}),
+        el('p',{texto:'Lee este texto las veces que necesites. Esta práctica no registra nota ni utiliza el micrófono.'}),
+        el('div',{clase:'lectura-practica-texto',texto:texto.trim()})
+      ]);
       var estado = el('p',{role:'status',texto:'Permite el micrófono. La voz puede procesarse por el proveedor del navegador; la nota es estimada.'});
       var cuerpo = el('p',{style:'font-size:1.25rem;line-height:2'});
       cuerpo.style.whiteSpace='pre-wrap';
@@ -903,10 +908,11 @@
         window.addEventListener('pagehide',salir);
         observador=new MutationObserver(()=>{if(!dialogo.isConnected)salir();});
         observador.observe(document.body,{childList:true,subtree:true});
-        iniciar.hidden=false;detener.hidden=false;intento=0;comenzar();
+        iniciar.hidden=false;iniciar.disabled=false;detener.hidden=false;detener.disabled=true;intento=0;
+        estado.textContent='Cuando estés listo, pulsa «Comenzar lectura» para activar el micrófono y registrar tu lectura.';
       };
       dialogo.append(el('header',{clase:'lectura-barra'},[cerrar,el('strong',{texto:t.titulo})]),resumen,cuerpo,el('footer',{clase:'lectura-controles'},[reloj,iniciar,detener,estado,progreso,reintentar,guardar]));
-      box.append(permiso,privacidad,abrir,dialogo);return box;
+      box.append(practica,permiso,privacidad,abrir,dialogo);return box;
     }
     // Etapa 3: «¿Qué se evaluará?» (rúbrica) y, ya calificada, la nota y el nivel donde quedó.
     function bloqueEvaluacion(t) {
