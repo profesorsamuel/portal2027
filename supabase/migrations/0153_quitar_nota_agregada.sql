@@ -39,6 +39,8 @@ BEGIN
   IF EXISTS(SELECT 1 FROM public.portal2027_registros_semana WHERE evaluacion_id=p_evaluacion AND grupo=p_grupo
     AND tipo NOT IN ('Pregunta','Pregunta en salón','Participación en clase','Nota agregada','Donación','Tarea extra'))
     THEN RAISE EXCEPTION 'Esta columna pertenece a otra actividad'; END IF;
+  IF EXISTS(SELECT 1 FROM public.portal2027_registros_semana WHERE evaluacion_id=p_evaluacion AND grupo=p_grupo AND valor IS NOT NULL)
+    THEN RAISE EXCEPTION 'Borre primero las notas de esta columna'; END IF;
   PERFORM set_config('portal2027.retirada_docente','autorizada',true);
   FOR r IN SELECT * FROM public.portal2027_registros_semana WHERE evaluacion_id=p_evaluacion AND grupo=p_grupo FOR UPDATE LOOP
     INSERT INTO public.portal2027_historial_registros_semana(registro_id,evaluacion_id,matricula_id,accion,anterior,version)
