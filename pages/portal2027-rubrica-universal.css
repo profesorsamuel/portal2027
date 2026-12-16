@@ -29,3 +29,14 @@ footer{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:10px;justify-con
 #copiar{background:var(--sol);border-color:var(--sol);font-weight:700}
 .estudiante .datos,.estudiante .final,.estudiante footer{display:none}
 @media(max-width:760px){.niveles{grid-template-columns:1fr}}
+.encabezado{display:none}
+@media(min-width:761px){
+.encabezado{display:grid;grid-template-columns:190px repeat(5,1fr);background:#1d4966;color:#fff;font-weight:700;text-align:center;border:1px solid #1d4966}
+.encabezado span{padding:8px}
+fieldset{margin:0;padding:0;border-radius:0;border-color:#8aa9bd;border-top:0;display:flow-root}
+legend{width:190px;margin:0;padding:10px;font-size:.95rem}
+.niveles{clear:none;margin-left:190px;gap:0}
+.niveles label{border:0;border-left:1px solid #8aa9bd;border-radius:0;margin:0}
+.niveles label:hover{background:#dcefe9}
+.niveles b{position:absolute;opacity:0}
+}
