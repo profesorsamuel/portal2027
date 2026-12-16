@@ -55,7 +55,7 @@ async function entorno(entrega = null) {
     validar: a => { const problema = contexto.window.portal2027.archivos.errorTamano(a, 'entregas'); return problema ? { error: problema } : { tipo: a.type }; },
     nombreSeguro: s => s, fechaHora: () => '', abrir: async () => {}
   };
-  const contexto = { window: { portal2027: { el, db, clases: C }, crypto: { randomUUID: () => String(registro.uploads.length) } },
+  const contexto = { window: { scrollTo() {}, portal2027: { el, db, clases: C }, crypto: { randomUUID: () => String(registro.uploads.length) } },
     URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
     console: { error: (...x) => registro.errores.push(x) } };
   vm.createContext(contexto);
