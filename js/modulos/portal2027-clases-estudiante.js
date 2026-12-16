@@ -1220,8 +1220,8 @@
         // La entrega sigue vigente cuando el docente retira la nota; deja de estar revisada.
         r.data.materias.forEach(function(m){m.tareas.forEach(function(t){
           if(t.entrega && t.entrega.estado==='revisada' && !t.entrega.soloNota &&
-             (t.evaluacion ? t.evaluacion.nota == null :
-              Object.prototype.hasOwnProperty.call(t.entrega,'nota_profesor') && t.entrega.nota_profesor == null)){
+             (Object.prototype.hasOwnProperty.call(t.entrega,'nota_profesor') ?
+              t.entrega.nota_profesor == null : t.evaluacion && t.evaluacion.nota == null)){
             t.entrega.estado='entregada';
           }
         });});
