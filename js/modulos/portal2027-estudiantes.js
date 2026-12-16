@@ -899,7 +899,7 @@
           cacheCedulas[e.id] = r.data || ''; poner(cacheCedulas[e.id]);
         }, function () { valor.textContent = 'No se pudo consultar'; });
       }
-      return el('td', null, [el('div', null, [valor]), nota]);
+      return el('td', { clase: 'cedula-acceso' }, [el('div', null, [valor]), nota]);
     }
 
     async function dibujarLista() {
@@ -913,6 +913,7 @@
       }));
       var buscar = el('input', { type: 'search', placeholder: 'Buscar por código o nombre', value: texto, 'aria-label': 'Buscar estudiante' });
       zonaLista.appendChild(el('div', { clase: 'formulario-fila' }, [el('label', null, ['Año', selAnio]), el('label', null, ['Buscar', buscar])]));
+      zonaLista.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'La cédula para entrar al portal aparece junto al nombre de cada estudiante. El estudiante usa su grado, nombre y cédula para iniciar sesión.' }));
       var pestanasSalones = el('div', { clase: 'pestanas', role: 'tablist', 'aria-label': 'Salones de estudiantes' });
       zonaLista.appendChild(pestanasSalones);
       var resumenSalon = el('p', { clase: 'bloque-ayuda', 'aria-live': 'polite' });
@@ -1086,16 +1087,16 @@
           } });
           return el('tr', null, [
             el('td', { clase: 'codigo-estudiante', title: e.codigo, texto: e.codigo }), el('td', { texto: nombreEst(e) }),
+            celdaCedula(e),
             el('td', { texto: textoSexo(e.sexo) || 'Sin especificar' }),
             el('td', { texto: m.salon ? m.salon.nombre : '' }), el('td', { texto: m.estado }),
             el('td', null, [el('div', { texto: e.correo_estudiante || 'Sin correo' }), contactoDirecto(e.telefono_estudiante)]),
             el('td', null, [el('div', { texto: e.nombre_acudiente || 'Pendiente' }), contactoDirecto(e.telefono_acudiente)]),
-            celdaCedula(e),
             el('td', { texto: cuenta + (e.foto_ruta ? ' · con foto' : '') }),
             el('td', null, [el('div', { clase: 'cabecera-acciones' }, [editar, ver, invitar, el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:'Eliminar',onclick:async function(){if(!await P.confirmar('Eliminar estudiante','Eliminar definitivamente a '+nombreEst(e)+' y sus datos académicos asociados de todos los años. Esta acción no se puede deshacer.','Eliminar'))return;try{await consultar(db.from('portal2027_estudiantes').delete().eq('id',e.id).select('id').single());delete cacheCedulas[e.id];await cargarBase();await dibujarLista();aviso.mostrar('Estudiante eliminado.','ok');}catch(err){aviso.mostrar('No se pudo eliminar: '+err.message,'error');}}})])])
           ]);
         });
-        cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cédula', 'Cuenta', 'Acciones'], filas,
+        cuerpo.appendChild(textoTabla(['Código', 'Nombre', 'Cédula para entrar', 'Sexo', 'Grupo', 'Estado', 'Contacto del estudiante', 'Acudiente y teléfonos', 'Cuenta', 'Acciones'], filas,
           anios.length ? (q ? 'No hay coincidencias en este salón.' : 'No hay estudiantes matriculados en el salón ' + salonElegido + ' para este año.') : 'Primero cree un año lectivo.', true));
 
       }
