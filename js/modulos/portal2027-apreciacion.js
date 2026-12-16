@@ -18,7 +18,7 @@
   var EXTRA_TIPOS = ['Pregunta', 'Pregunta en salón', 'Participación en clase', 'Nota agregada', 'Donación', 'Tarea extra'];
   var TIPOS_NUEVOS = ['Pregunta en salón', 'Nota agregada', 'Donación', 'Tarea extra'];
 
-  var S = { asig: null, trims: [], evals: [], ev: null, mats: [], registros: [], resumen: null, parte: 'diarias', ctx: null };
+  var S = { asig: null, trims: [], evals: [], ev: null, mats: [], registros: [], resumen: null, parte: 'diarias', ctx: null, dia: null, zonaDia: null };
   var soloParte = false;
   var cola = Promise.resolve();
   var zonas = {};
@@ -243,6 +243,119 @@
     });
     return b;
   }
+
+  /* ---------- por día: Asistencia y Comportamiento ---------- */
+  var ESTADOS_ASIS = ['presente', 'ausente', 'tardanza', 'justificada'];
+  var ABREV_ASIS = { presente: 'P', ausente: 'A', tardanza: 'T', justificada: 'J' };
+  function claveDia(a, b) { return a + '|' + b; }
+  function sigAsis(e) { if (!e) return 'presente'; var i = ESTADOS_ASIS.indexOf(e); return i === ESTADOS_ASIS.length - 1 ? null : ESTADOS_ASIS[i + 1]; }
+  function sigConducta(e) { return e === 'bien' ? 'mal' : e === 'mal' ? null : 'bien'; }
+  function hoyTexto() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  async function cargarDia() {
+    var asig = S.asig.id, tr = S.ev.trimestre_id;
+    var r = await Promise.all([
+      todas(function () { return db.from('portal2027_sesiones_asistencia').select('id,fecha,bloque,bloqueada,eliminada_en').eq('asignacion_id', asig).eq('trimestre_id', tr).is('eliminada_en', null).order('fecha').order('bloque').order('id'); }),
+      todas(function () { return db.from('portal2027_asistencia').select('sesion_id,matricula_id,estado,version,sesion:portal2027_sesiones_asistencia!inner(asignacion_id,trimestre_id)').eq('sesion.asignacion_id', asig).eq('sesion.trimestre_id', tr).order('id'); }),
+      todas(function () { return db.from('portal2027_comportamiento').select('sesion_id,matricula_id,estado,version,comentario,sesion:portal2027_sesiones_asistencia!inner(asignacion_id,trimestre_id)').eq('sesion.asignacion_id', asig).eq('sesion.trimestre_id', tr).order('id'); })
+    ]);
+    var d = { ses: r[0], asis: {}, comp: {} };
+    r[1].forEach(function (x) { d.asis[claveDia(x.sesion_id, x.matricula_id)] = { estado: x.estado, version: x.version }; });
+    r[2].forEach(function (x) { d.comp[claveDia(x.sesion_id, x.matricula_id)] = { estado: x.estado, version: x.version, comentario: x.comentario || '' }; });
+    S.dia = d;
+  }
+
+  function pintarDia() {
+    var z = S.zonaDia;
+    if (!z || !z.isConnected) return;
+    z.textContent = '';
+    z.appendChild(vistaDia());
+  }
+
+  function marcarAsis(ses, mat) {
+    var k = claveDia(ses.id, mat.id);
+    encolar(async function () {
+      var prev = S.dia.asis[k] || { estado: null, version: 0 };
+      try {
+        var r = await consultar(db.rpc('portal2027_guardar_asistencia', { p_sesion: ses.id, p_matricula: mat.id, p_estado: sigAsis(prev.estado), p_version: prev.version || 0 }));
+        S.dia.asis[k] = { estado: r.estado, version: r.version };
+      } catch (e) { P.aviso('No se guardó la asistencia. ' + P.traducirError(e), 'error'); }
+      pintarDia();
+    });
+  }
+
+  function marcarConducta(ses, mat) {
+    var k = claveDia(ses.id, mat.id);
+    encolar(async function () {
+      var prev = S.dia.comp[k] || { estado: null, version: 0, comentario: '' };
+      try {
+        var r = await consultar(db.rpc('portal2027_guardar_comportamiento', { p_sesion: ses.id, p_matricula: mat.id, p_estado: sigConducta(prev.estado), p_version: prev.version || 0 }));
+        S.dia.comp[k] = { estado: r.estado, version: r.version, comentario: prev.comentario || '' };
+      } catch (e) { P.aviso('No se guardó la conducta. ' + P.traducirError(e), 'error'); }
+      pintarDia();
+    });
+  }
+
+  function guardarComentario(ses, mat, texto) {
+    var k = claveDia(ses.id, mat.id), limpio = texto.trim();
+    encolar(async function () {
+      try {
+        await consultar(db.rpc('portal2027_guardar_comentario_conducta', { p_sesion: ses.id, p_matricula: mat.id, p_comentario: limpio }));
+        await cargarDia();
+      } catch (e) { P.aviso('No se guardó el comentario. ' + P.traducirError(e), 'error'); }
+      pintarDia();
+    });
+  }
+
+  function botonAgregarHoy() {
+    var f = hoyTexto();
+    if (S.dia.ses.some(function (s) { return s.fecha === f; })) return null;
+    return el('button', { clase: 'boton boton-chico', type: 'button', texto: 'Agregar sesión de hoy', onclick: function () {
+      encolar(async function () {
+        try {
+          await consultar(db.rpc('portal2027_crear_sesion', { p_asignacion: S.asig.id, p_trimestre: S.ev.trimestre_id, p_fecha: f, p_bloque: 1, p_descripcion: '' }));
+          await cargarDia();
+        } catch (e) { P.aviso('No se agregó la sesión. ' + P.traducirError(e), 'error'); }
+        pintarDia();
+      });
+    } });
+  }
+
+  function vistaDia() {
+    var cont = el('div', { clase: 'ap-dia' });
+    var agregar = botonAgregarHoy();
+    if (agregar) cont.appendChild(agregar);
+    var ses = S.dia.ses;
+    if (!ses.length) { cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Todavía no hay días con sesión en este trimestre. Use «Agregar sesión de hoy».' })); return cont; }
+    var esAsis = S.parte === 'asistencia';
+    var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })].concat(ses.map(function (s) {
+      return el('th', { scope: 'col' }, [el('div', { texto: fechaCorta(s.fecha) }), s.bloqueada ? el('small', { texto: 'Bloqueada' }) : null]);
+    }));
+    var filas = S.mats.map(function (m) {
+      var celdas = [el('th', { scope: 'row', clase: 'nombre', texto: nombreEst(m.estudiante) })];
+      ses.forEach(function (s) {
+        var k = claveDia(s.id, m.id), bloq = !!s.bloqueada, nombre = nombreEst(m.estudiante) + ' · ' + fechaCorta(s.fecha);
+        if (esAsis) {
+          var a = S.dia.asis[k] || { estado: null };
+          celdas.push(el('td', null, [el('button', { type: 'button', clase: 'ap-celda-marca', disabled: bloq, title: 'Cambiar marca', 'aria-label': nombre + ': ' + (a.estado || 'sin registrar'), texto: a.estado ? ABREV_ASIS[a.estado] : '—', onclick: function () { marcarAsis(s, m); } })]));
+        } else {
+          var c = S.dia.comp[k] || { estado: null, comentario: '' };
+          var txt = c.estado === 'bien' ? 'Bien' : c.estado === 'mal' ? 'Mal' : '—';
+          var ta = el('textarea', { maxlength: '500', disabled: bloq, 'aria-label': 'Comentario · ' + nombre, placeholder: 'Qué hizo', value: c.comentario });
+          ta.addEventListener('change', function () { guardarComentario(s, m, ta.value); });
+          var resumen = el('summary', { texto: c.comentario ? '💬' : '+' });
+          celdas.push(el('td', null, [
+            el('button', { type: 'button', clase: 'ap-celda-marca', disabled: bloq, title: 'Cambiar Bien / Mal', 'aria-label': nombre + ': ' + txt, texto: txt, onclick: function () { marcarConducta(s, m); } }),
+            el('details', { clase: 'ap-coment' }, [resumen, ta])
+          ]));
+        }
+      });
+      return el('tr', null, celdas);
+    });
+    cont.appendChild(el('div', { clase: 'ap-scroll' }, [el('table', { clase: 'ap-tabla' }, [el('thead', null, [el('tr', null, cab)]), el('tbody', null, filas)])]));
+    return cont;
+  }
+
   function vistaParte() {
     var p = PARTES.filter(function (x) { return x.k === S.parte; })[0];
     var caja = el('section', { clase: 'ap-bloque', 'aria-live': 'polite' });
@@ -273,9 +386,18 @@
       caja.appendChild(el('p', { clase: 'ap-ayuda', texto: esAsis
         ? 'Sale de las listas de asistencia de las fechas de la semana: baja la nota por cada ausencia y tardanza (la ausencia justificada no baja). Los descuentos son los del botón de conducta de la libreta.'
         : 'Sale de las marcas de «Bien» y «Mal» que puso en clase durante las fechas de la semana. Los descuentos son los del botón de conducta de la libreta.' }));
-      caja.appendChild(el('div', { clase: 'ap-acciones' }, [botonTraerConducta(), enlace('portal2027-asistencia.html', 'Abrir Asistencia')]));
+      caja.appendChild(el('div', { clase: 'ap-acciones' }, [botonTraerConducta()]));
       caja.appendChild(el('p', { clase: 'ap-ayuda', texto: 'El botón actualiza Asistencia y Comportamiento a la vez. Un estudiante sin marcas en esas fechas queda sin nota en esta parte (no cuenta como cero).' }));
+      var zona = el('div');
+      S.zonaDia = zona;
+      zona.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Cargando días…' }));
+      caja.appendChild(zona);
       caja.appendChild(tablaSimple(S.parte));
+      encolar(async function () {
+        try { await cargarDia(); }
+        catch (e) { zona.textContent = ''; zona.appendChild(el('p', { clase: 'mensaje error', texto: 'No se pudieron cargar los días. Si es la primera vez, ejecute la migración 0152 en Supabase. ' + P.traducirError(e) })); return; }
+        pintarDia();
+      });
     }
     return caja;
   }
