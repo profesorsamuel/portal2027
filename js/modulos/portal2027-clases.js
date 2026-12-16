@@ -144,7 +144,7 @@
     return el('details',{clase:'editor27'},[el('summary',{texto:'✏️ Editar clase'}),campo('Tema',tema),campo('Inicio',inicio),campo('Finalización',fin),guardar]);
   }
   function tareasUnidad(id,papelera){
-    return agruparJuegos(S.tareas.filter(t=>(t.clase_id||null)===id && (papelera||!t.eliminada_en))).sort(C.ordenUnidad);
+    return agruparJuegos(S.tareas.filter(t=>(t.clase_id||null)===id && (papelera||!t.eliminada_en))).sort(C.ordenTareasUnidad);
   }
   function navegacionClases() {
     var sec = el('section', { clase: 'bloque clases-navegacion' }, [el('h2', { texto: '📚 Clases del trimestre' }), el('p', { clase: 'bloque-ayuda', texto: 'Seleccione una clase para agregar su PDF, imágenes, enlaces y tareas.' })]);
@@ -2279,7 +2279,7 @@
 
   function seccionTareas(soloLaboratorios){
     const lista=tareasUnidad(S.claseId,S.verPapelera).filter(t=>/^LAB2027:/.test(t.instrucciones||'')===!!soloLaboratorios),activas=lista.filter(t=>!t.eliminada_en);
-    const numeros=Object.fromEntries(activas.map((t,i)=>[t.id,String(i+1).padStart(2,'0')]));
+    const numeros=Object.fromEntries(tareasUnidad(S.claseId,false).filter(t=>!t.eliminada_en).map((t,i)=>[t.id,String(i+1).padStart(2,'0')]));
     var sec=el('section',{clase:'bloque bloque-tareas'},[
       el('p', { clase: 'bloque-ayuda', texto: 'Las actividades de apreciación semanal se comparten con los salones del mismo grado, materia y profesor. Las notas y entregas son individuales.' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Tienes ' + S.mats.length + (S.mats.length === 1 ? ' estudiante' : ' estudiantes') + ' en este salón.' }),

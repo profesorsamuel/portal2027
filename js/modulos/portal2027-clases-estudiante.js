@@ -1131,7 +1131,7 @@
       const materias=datos.materias.map(m=>({...m,tareas:agruparCircuitos(m.tareas)}));
       const unidades=materias.flatMap(m=>C.unidades(m.plan||[]).map(c=>{
         const incluye=x=>c.ids.includes(x.clase_id);
-        const tareas=m.tareas.filter(incluye).sort(C.ordenUnidad);
+        const tareas=m.tareas.filter(incluye).sort(C.ordenTareasUnidad);
         tareas.forEach((t,i)=>t._n=i+1);
         return {m,c,tareas,archivos:m.materiales.filter(incluye).sort(C.ordenUnidad)};
       }));
@@ -1159,7 +1159,7 @@
       }
       const {c,tareas,archivos}=actual;
       const laboratorios=tareas.filter(t=>/^LAB2027:/.test(t.instrucciones||''));
-      const tareasNormales=tareas.filter(t=>!/^LAB2027:/.test(t.instrucciones||''));
+      const tareasNormales=tareas;
       panel.append(boton('← Regresar',()=>ir(seccion?id:'inicio')),el('div',{clase:'unidad27'},cabecera(actual)));
       if(!seccion){
         panel.append(boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
@@ -1190,7 +1190,7 @@
             const nota=bloqueEvaluacion(t);if(nota)detalle.append(nota);
           }
           if(!t.entrega && !C.esBono(t))fila.classList.add('pendiente27');
-          (C.esBono(t)?opcionales:/^LAB2027:/.test(t.instrucciones||'')?labs:obligatorias).append(fila);
+          (mostrandoLabs?labs:C.esBono(t)?opcionales:obligatorias).append(fila);
         }
       }
     }

@@ -498,6 +498,10 @@ PDF adjunto: [adjunta aquí el PDF].`;
   C.ordenUnidad=(a,b)=>Number(C.lectura(b))-Number(C.lectura(a)) ||
     (a.orden_presentacion??Infinity)-(b.orden_presentacion??Infinity) ||
     String(a.creado_en||'').localeCompare(b.creado_en||'') || a.titulo.localeCompare(b.titulo,'es',{numeric:true}) || a.id.localeCompare(b.id);
+  C.ordenTareasUnidad=(a,b)=>{
+    const grupo=t=>C.esBono(t)?2:/^LAB2027:/.test(t.instrucciones||'')?1:0;
+    return grupo(a)-grupo(b) || C.ordenUnidad(a,b);
+  };
   C.reproductorMaterial=function(m){
     if(!/\.(mp3|mp4|webm|mov)$/i.test(m.archivo_nombre||'')||!m.archivo_ruta)return null;
     const box=P.el('div'), b=P.el('button',{type:'button',clase:'boton boton-secundario',texto:'▶ Reproducir'});
