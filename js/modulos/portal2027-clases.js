@@ -1416,6 +1416,35 @@
       }); guardar.disabled=false;
     }); return f;
   }
+  function editorNombreCircuito(t) {
+    const etapas=t.etapas;
+    const sufijos=etapas.map(x=>x.titulo.slice(t.titulo.length));
+    const limite=120-Math.max(...sufijos.map(x=>x.length));
+    const nombre=el('input',{type:'text',required:true,maxlength:String(limite),value:t.titulo,'aria-label':'Nombre del circuito'});
+    const guardar=el('button',{type:'submit',clase:'boton boton-principal-chico',texto:'Guardar nombre del circuito'});
+    const f=el('form',{clase:'formulario-clases formulario-edicion'},[
+      el('h3',{texto:'Cambiar nombre del circuito'}),campo('Nombre que verán los estudiantes',nombre),guardar
+    ]);
+    f.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const nuevo=nombre.value.trim();
+      if(!nuevo||nuevo.length>limite)return;
+      if(nuevo===t.titulo)return aviso('El nombre ya es el mismo.','info');
+      guardar.disabled=true;
+      try{
+        await accion('Guardando nombre…','Nombre actualizado en todas las etapas y salones vinculados.',async()=>{
+          for(let i=0;i<etapas.length;i++){
+            const x=etapas[i];
+            await consultar(db.rpc('portal2027_actualizar_tarea',{p_id:x.id,p_version:x.version,
+              p_titulo:nuevo+sufijos[i],p_instrucciones:null,p_fecha_limite:null,p_limpiar_plazo:false,
+              p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:null}));
+          }
+          S.editando=null;
+        });
+      }finally{guardar.disabled=false;}
+    });
+    return f;
+  }
   function tarjetaTarea(t, numero, selectorJuego) {
     if (/^DUELO2027:/.test(t.instrucciones || '')) {
       var eliminado = !!t.eliminada_en;
@@ -1439,7 +1468,10 @@
         !eliminado ? panelJuego(t) : null,
         chip(eliminado ? 'En papelera' : (t.publicada ? 'Visible' : 'Oculto'), eliminado ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
         el('div', {clase:'cabecera-acciones tarea-acciones'}, opcionesJuego),
-        !eliminado && S.editando === t.id ? el('div',null,etapas.map(function(x){return editorEspecial(x,false);})) : null
+        !eliminado && S.editando === t.id ? el('div',null,[
+          t.etapas ? editorNombreCircuito(t) : null,
+          ...etapas.map(function(x){return editorEspecial(x,false);})
+        ]) : null
       ]);
     }
     if (/^FICHA2027:/.test(t.instrucciones || '')) {
