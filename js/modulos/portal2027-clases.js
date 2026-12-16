@@ -2036,7 +2036,6 @@
     if (!dialog.open) return;
     mensaje.textContent=columnas.length+' actividades de esta clase ('+columnas.filter(x=>/^LAB2027:/.test(x.t.instrucciones||'')).length+' laboratorios). Las notas de 0 a 5 se guardan automáticamente al escribirlas.';
     var motivo=el('input',{type:'text',maxlength:'200',placeholder:'Motivo de corrección (opcional: se registra el cambio automáticamente)'});
-    var guardar=boton('Guardar todas las notas',function(){guardarCeldas(celdas);},'boton-relleno');
     motivo.addEventListener('input',function(){celdas.forEach(function(c){if(c.input.value.trim()!==c.inicial)programarGuardado(c);});});
     var ocultas = new Set(), seleccionada = null, solicitudFoto = 0;
     var panelEntrega = el('aside',{clase:'semana-matriz-panel','aria-label':'Entrega seleccionada'});
@@ -2082,7 +2081,7 @@
     })));});
     var tabla=el('div',{clase:'semana-matriz-scroll'},[el('table',{clase:'semana-matriz-tabla'},[el('thead',null,[cab]),el('tbody',null,filas)])]);
     var area=el('div',{clase:'semana-matriz-area'},[tabla,panelEntrega]);
-    cuerpo.append(selectorColumnas,el('div',{clase:'semana-matriz-barra'},[motivo,guardar]),area);
+    cuerpo.append(selectorColumnas,el('div',{clase:'semana-matriz-barra'},[motivo]),area);
     actualizarColumnas();
     mostrarEntrega(celdas.find(c=>c.en&&c.en.estado!=='revisada'&&archivosEntrega(c.en).some(a=>a&&a.ruta))||celdas.find(c=>c.en&&archivosEntrega(c.en).some(a=>a&&a.ruta))||null);
     function mostrarEntrega(c){
@@ -2150,17 +2149,7 @@
       notaActiva=nota;
       nota.disabled=c.input.disabled;
       nota.addEventListener('input',function(){c.input.value=nota.value;programarGuardado(c);});
-      var guardarActual=boton('Guardar nota y siguiente entrega',async function(){
-        c.input.value=nota.value;
-        if(nota.disabled||nota.value.trim()===''){estadoFoto.textContent='Escriba una nota de 0 a 5 para guardar esta entrega.';return;}
-        guardarActual.disabled=true;
-        var ok=await guardarCeldas([c],true);
-        guardarActual.disabled=false;
-        if(!ok){estadoFoto.textContent=mensaje.textContent;return;}
-        var siguienteCelda=celdas.find(x=>x.j===c.j&&x.i>c.i&&!ocultas.has(x.j)&&x.en&&x.en.estado!=='revisada'&&archivosEntrega(x.en).some(a=>a&&a.ruta));
-        if(siguienteCelda)mostrarEntrega(siguienteCelda);else estadoFoto.textContent='Nota guardada. No quedan entregas pendientes en esta tarea.';
-      },'boton-relleno');
-      panelEntrega.append(galeria,estadoFoto,campo('Nota (0 a 5)',nota),guardarActual);
+      panelEntrega.append(galeria,estadoFoto,campo('Nota (0 a 5)',nota));
 
     }
     function numero(c){var s=c.input.value.trim().replace(',','.');return s===''?null:Number(s);}
@@ -2186,14 +2175,14 @@
       var cambios=lista.filter(c=>!c.input.disabled&&numero(c)!==null&&(numero(c)!==Number(c.inicial)||c.inicial===''||(revisar&&c.en&&c.en.estado!=='revisada')));
       if(cambios.some(c=>!Number.isFinite(numero(c))||numero(c)<0||numero(c)>5)){mensaje.textContent='Corrija las notas: deben estar entre 0 y 5.';return false;}
       if(!cambios.length){mensaje.textContent='No hay cambios pendientes para guardar.';return true;}
-      mensaje.textContent='Guardando calificaciones…';ocupada=true;guardar.disabled=true;cerrar.disabled=true;var errores=[];var hechos=0;
+      mensaje.textContent='Guardando calificaciones…';ocupada=true;cerrar.disabled=true;var errores=[];var hechos=0;
       var bloqueados=celdas.filter(c=>!c.input.disabled);bloqueados.forEach(c=>c.input.disabled=true);
       var notaBloqueada=notaActiva;if(notaBloqueada)notaBloqueada.disabled=true;
       try {
         for(var c of cambios){try{var val=numero(c), razon=motivo.value.trim()||(c.inicial!==''&&Number(c.inicial)!==val?'Corrección de nota de '+c.inicial+' a '+val+' desde la revisión docente':null);if(c.en){var r=await consultar(db.rpc('portal2027_revisar_entrega',{p_entrega:c.en.id,p_version:c.en.version,p_comentario:c.en.comentario_profesor||'',p_nota:val,p_motivo:razon}));c.en.version=r.version;c.en.estado='revisada';c.en.nota_profesor=val;}else{await consultar(db.rpc('portal2027_calificar_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_nota:val,p_motivo:razon}));}c.inicial=String(val);c.input.value=c.inicial;c.estado.textContent=c.en?'✓ Revisada':'✓ Nota guardada';hechos++;}catch(e){errores.push(nombreEst(c.m)+' / '+c.t.titulo+': '+C.textoError(e));}}
         mensaje.textContent=hechos+' nota(s) guardada(s). '+errores.join(' · '); mensaje.className=errores.length?'mensaje error':'mensaje ok';
         if(hechos){try{await cargar();dibujar();}catch(e){mensaje.textContent+=' No se pudo refrescar la página principal.';}}
-      }finally{bloqueados.forEach(c=>c.input.disabled=false);if(notaBloqueada&&seleccionada&& !seleccionada.input.disabled)notaBloqueada.disabled=false;ocupada=false;guardar.disabled=false;cerrar.disabled=false;}
+      }finally{bloqueados.forEach(c=>c.input.disabled=false);if(notaBloqueada&&seleccionada&& !seleccionada.input.disabled)notaBloqueada.disabled=false;ocupada=false;cerrar.disabled=false;}
       return errores.length===0;
     }
     function verEntrega(c){
