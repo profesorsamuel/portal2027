@@ -102,3 +102,4 @@ body[data-rol="estudiante"] .clase-detalle > summary:focus-visible {outline:3px 
 body[data-rol="estudiante"] .clase-detalle:not([open]) > summary .clase-titulo::before {transform:none;}
 body[data-rol="estudiante"] .clase-detalle[open] > summary .clase-titulo::before {transform:rotate(90deg);}
 @media(max-width:600px){body[data-rol="estudiante"] .clase-resumen-derecha {align-items:flex-start;padding-left:16px;}body[data-rol="estudiante"] .clase-pills .pill {font-size:11px;} }
+.lectura-practica{margin:12px 0;border:1px solid #b8d5e9;border-radius:10px;padding:12px;background:#f5faff}.lectura-practica>summary{cursor:pointer;font-weight:700;min-height:36px}.lectura-practica-texto{white-space:pre-wrap;font-size:1.15rem;line-height:1.8;overflow-wrap:anywhere;max-height:65vh;overflow:auto;padding:12px;background:#fff;border-radius:8px}
