@@ -1262,6 +1262,24 @@
       seccionEditor('📅 Fecha y calificación', [fechaCampo, campos.find(function(n) { return n.contains(vinculo); }), ...campos.filter(function(n) { return n.classList && n.classList.contains('etiqueta-check'); })]);
       seccionEditor(lectura ? '🖼️ Imágenes de la lectura' : '📎 Archivos y enlaces de la tarea', [adjuntosCampo]);
       f.addEventListener('invalid', function(ev) { var panel = ev.target.closest('.editor-tarea-panel'); if (panel) panel.open = true; }, true);
+    } else {
+      var camposNuevos = Array.from(f.children);
+      var seccionesNuevas = [
+        ['✏️ Título', [titulo]],
+        [lectura ? '📖 Texto de la lectura' : '📋 Instrucciones', [instr, contadorLectura]],
+        ['🤖 Prompts guía para la IA', [promptGuia]],
+        ['📅 Fecha y calificación', [plazo, vinculo]],
+        [lectura ? '🖼️ Imágenes de la lectura' : '📎 Archivos y enlaces', ['adjuntos-tarea']]
+      ];
+      var guardarFila = enviar.parentNode;
+      seccionesNuevas.forEach(function(def) {
+        var nodos = camposNuevos.filter(function(n) { return def[1].some(function(control) { return typeof control === 'string' ? n.classList.contains(control) : control && (n === control || n.contains(control)); }); });
+        if (!nodos.length) return;
+        var panel = el('details', { clase: 'editor-tarea-panel' }, [el('summary', { texto: def[0] })]);
+        nodos.forEach(function(n) { panel.appendChild(n); });
+        f.insertBefore(panel, guardarFila);
+      });
+      f.addEventListener('invalid', function(ev) { var panel = ev.target.closest('.editor-tarea-panel'); if (panel) panel.open = true; }, true);
     }
     var mensajeLocal=el('p',{clase:'mensaje error',role:'alert'});
     mensajeLocal.hidden=true;
@@ -2403,25 +2421,27 @@
         el('ul',{clase:'lista-clases tareas-cuadricula'},[tarjetaTarea(tareaEditada,numeros[tareaEditada.id])])
       ]);
     }
+    if (S.nuevaTarea) {
+      var cambiarTipo = function(tipo) { return function() { if (S.nuevaTarea !== tipo && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = tipo; dibujar(); } }; };
+      return el('section',{clase:'bloque bloque-tareas editor-tarea-exclusivo nueva-tarea-exclusiva'},[
+        boton('← Regresar a tareas',function(){S.nuevaTarea=false;S.borrador=null;dibujar();window.scrollTo(0,0);},'boton-relleno'),
+        el('h2',{texto:'Nueva tarea'}),
+        el('div',{clase:'cabecera-acciones'},[
+          boton('📝 Tarea normal',cambiarTipo('casa'),S.nuevaTarea==='casa'?'boton-relleno':''),
+          boton('🎤 Lectura evaluada',cambiarTipo('lectura'),S.nuevaTarea==='lectura'?'boton-relleno':''),
+          boton('🎮 Crear actividad interactiva',function(){window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId),new URL(P.raiz||'./',location.href)),'_blank','noopener');})
+        ]),
+        (S.nuevaTarea==='casa'||S.nuevaTarea==='salon') ? selectorPlantillaTarea() : null,
+        formTarea(null),
+        rubricaDeClase()
+      ]);
+    }
     var sec=el('section',{clase:'bloque bloque-tareas'},[
       el('p', { clase: 'bloque-ayuda', texto: 'Las actividades de apreciación semanal se comparten con los salones del mismo grado, materia y profesor. Las notas y entregas son individuales.' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Tienes ' + S.mats.length + (S.mats.length === 1 ? ' estudiante' : ' estudiantes') + ' en este salón.' }),
       boton(S.nuevaTarea?'Cancelar':'＋ '+(soloLaboratorios?'Nuevo laboratorio':'Nueva tarea'),()=>{S.nuevaTarea=S.nuevaTarea?false:(soloLaboratorios?'laboratorio':'casa');S.borrador=null;dibujar();},'boton-relleno'),
-      S.nuevaTarea && !soloLaboratorios ? el('div',{clase:'formulario-clases'},[
-        el('p', { texto: 'Seleccione el tipo de actividad antes de completar el formulario.' }),
-        el('div', { clase: 'cabecera-acciones' }, [
-          boton('📝 Tarea normal', function () { if (S.nuevaTarea !== 'casa' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'casa'; dibujar(); } }, S.nuevaTarea === 'casa' ? 'boton-relleno' : ''),
-          boton('🔬 Laboratorio virtual', function () { S.nuevaTarea = 'laboratorio'; dibujar(); }, S.nuevaTarea === 'laboratorio' ? 'boton-relleno' : ''),
-          boton('🎤 Lectura evaluada', function () { if (S.nuevaTarea !== 'lectura' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'lectura'; dibujar(); } }, S.nuevaTarea === 'lectura' ? 'boton-relleno' : ''),
-          boton('🤖 Práctica con chatbot', function () { if (S.nuevaTarea !== 'practica' && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = 'practica'; dibujar(); } }, S.nuevaTarea === 'practica' ? 'boton-relleno' : '')
-        ])
-      ]) : null,
-      (S.nuevaTarea === 'salon' || S.nuevaTarea === 'casa') ? selectorPlantillaTarea() : null,
-      S.nuevaTarea ? formTarea(null) : null
+      null
     ]);
-    sec.appendChild(el('div',{clase:'cabecera-acciones acciones-tareas-generales'},[
-      boton('🎮 Crear actividad interactiva',function(){window.open(new URL('duelo-cientifico.html?clase='+encodeURIComponent(S.claseId),new URL(P.raiz||'./',location.href)),'_blank','noopener');}),
-    ]));
     var zonaRubrica=rubricaDeClase();if(zonaRubrica)sec.appendChild(zonaRubrica);
     if([12,13].includes(S.plan.find(c=>c.id===S.claseId)?.numero)){
       sec.querySelectorAll('.formulario-clases .cabecera-acciones button').forEach(b=>{if(/Lectura evaluada|Práctica con chatbot/.test(b.textContent))b.hidden=true;});
