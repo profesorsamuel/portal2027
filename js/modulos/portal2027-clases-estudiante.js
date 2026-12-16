@@ -625,6 +625,23 @@
       return en.tardia ? { texto: 'Entregada (tardía)', clase: 'estado-tardia' } : { texto: 'Entregada ✓', clase: 'estado-entregada' };
     }
 
+    function fotosGuardadasLaboratorio(t) {
+      var en=t.entrega;
+      if(!en || en.archivo_nombre==='Respuesta de laboratorio') return [];
+      var archivos=Array.isArray(en.archivos)&&en.archivos.length ? en.archivos :
+        (en.archivo_ruta ? [{ruta:en.archivo_ruta,nombre:en.archivo_nombre||''}] : []);
+      return archivos.filter(a=>a&&a.ruta&&ES_FOTO.test(a.nombre||''));
+    }
+
+    function laboratorioCompleto(t) {
+      if(!t.entrega)return false;
+      var fotos=fotosGuardadasLaboratorio(t);
+      var datos={};
+      try{datos=JSON.parse(((t.instrucciones||'').match(/^LABDATA2027: (.+)$/m)||[])[1]||'{}');}catch(e){datos={};}
+      var videos=Array.isArray(datos.videos)?datos.videos.filter(x=>/^https?:\/\/[^\s]+$/i.test(x.url||'')):[];
+      return videos.length>0 && videos.every((v,i)=>fotos.some(a=>new RegExp('^Video '+(i+1)+' - ').test(a.nombre||'')));
+    }
+
     function resultadoLectura(detalle,nota){
       const r=/Nota:\s*([\d.,]+)\s*\/\s*5\s*·\s*(\d+) palabras correctas\/min\s*·\s*(\d+) de (\d+) correctas\s*·\s*(\d+) segundos/i.exec(detalle||'');
       if(!r||!Number(r[4]))return el('p',{texto:detalle||'Lectura entregada'});
@@ -950,7 +967,7 @@
         b.addEventListener('click',function(){window.location.hash='apartado-0';window.dispatchEvent(new Event('popstate'));});
         return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'Tarea '+t._n+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),el('p',{texto:'Apreciación 1 · '+(t.notaFicha==null?'Pendiente':Number(t.notaFicha).toFixed(1)+' / 5')}),textoDesplegable('📝 Ver instrucciones', t.instrucciones.replace(/^FICHA2027: /,''), 'tarea-instrucciones', true),b]);
       }
-      var en = t.entrega, est = estadoTarea(en), plazo = plazoInfo(t, !!en);
+      var en = t.entrega, est = /^LAB2027:/.test(t.instrucciones||'') && !laboratorioCompleto(t) ? estadoTarea(null) : estadoTarea(en), plazo = plazoInfo(t, !!en);
       if (/^PRACTICA:\d+\n/.test(t.instrucciones || '')) {
         return el('li',{clase:'tarea-tarjeta'},[el('h3',{texto:'🤖 Tarea '+t._n+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),
           textoDesplegable('📝 Ver instrucciones', 'Conversa con el tutor, aclara dudas y practica usando el PDF de la clase. Debes contestar bien al menos '+t.instrucciones.split('\n')[0].split(':')[1]+' preguntas; tu nota de 1 a 5 entra a la apreciación de la semana.', 'tarea-instrucciones', true),
@@ -972,7 +989,18 @@
         /^LAB2027:/.test(t.instrucciones||'') && datosLab.materiales ? el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Materiales para el laboratorio'}),el('p',{texto:datosLab.materiales})]) : null,
         ...datosLab.videos.filter(x=>/^https?:\/\/[^\s]+$/i.test(x.url||'')).map((x,i)=>{
           var indicaciones=[x.indicaciones||x.actividad||'',...(x.actividades||[]).map(a=>[a.consigna,...(a.opciones||[])].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n');
-          var panel=el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)+' · '+(x.titulo||'Observa el video')}),el('a',{clase:'boton boton-principal',texto:'▶ Ver video',href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('div',{},indicaciones.split('\n').map(linea=>el('p',{texto:linea})))]); panelesLab.push(panel); return panel;
+          var panel=el('section',{clase:'grupo-tareas27 grupo-laboratorios27'},[el('h4',{texto:'Video '+(i+1)+' · '+(x.titulo||'Observa el video')}),el('a',{clase:'boton boton-principal',texto:'▶ Ver video',href:x.url,target:'_blank',rel:'noopener noreferrer'}),el('div',{},indicaciones.split('\n').map(linea=>el('p',{texto:linea})))]);
+          var guardadas=fotosGuardadasLaboratorio(t).filter(a=>new RegExp('^Video '+(i+1)+' - ').test(a.nombre||''));
+          if(guardadas.length){
+            var fotos=el('ul',{clase:'mosaico mosaico-entrega'},guardadas.map(a=>{
+              var img=el('img',{alt:a.nombre,decoding:'async'});
+              var caja=el('div',{clase:'mosaico-foto mosaico-quieta'},[img]);
+              cargarMiniatura(caja,img,C.BUCKET_ENTREGAS,a.ruta);
+              return el('li',null,[caja,boton('Abrir '+a.nombre,()=>C.abrir(C.BUCKET_ENTREGAS,a.ruta),'mosaico-boton')]);
+            }));
+            panel.append(el('strong',{texto:guardadas.length+' fotografía(s) guardadas del video '+(i+1)}),fotos);
+          }
+          panelesLab.push(panel); return panel;
         }),
         /^LAB2027:/.test(t.instrucciones||'') ? el('p',{clase:'bloque-ayuda',texto:'Responde en tu cuaderno y adjunta las fotografías debajo de cada video. Pulsa Entregar laboratorio cuando termines.'}) : null,
         bloquePromptGuia(t),
@@ -1008,7 +1036,7 @@
           [el('summary', { texto: '⭐ Nota' }), evaluacion]));
       }
       var contenidoEntrega = [];
-      if (en && !en.soloNota) contenidoEntrega.push(vistaEntrega(en, t));
+      if (en && !en.soloNota && (!/^LAB2027:/.test(t.instrucciones||'') || fotosGuardadasLaboratorio(t).length)) contenidoEntrega.push(vistaEntrega(en, t));
       if (!en || en.estado === 'entregada') contenidoEntrega.push(formEntrega(t, matriculaId, datosLab.videos, panelesLab));
       if (contenidoEntrega.length) accesos.push(el('details', { clase: 'acceso-entrega' },
         [el('summary', { texto: en && !en.soloNota ? '📷 Mi entrega' : '📤 Entregar tarea' })].concat(contenidoEntrega)));
@@ -1062,7 +1090,7 @@
     }
 
     function tarjetaTarea(t, matriculaId) {
-      var estado=estadoTarea(t.entrega);
+      var estado= /^LAB2027:/.test(t.instrucciones||'') && !laboratorioCompleto(t) ? estadoTarea(null) : estadoTarea(t.entrega);
       var esBono=C.esBono(t);
       if (/^FICHA2027:/.test(t.instrucciones || '') && t.notaFicha != null) estado={texto:'Calificada · '+Number(t.notaFicha).toFixed(1)+' / 5',clase:'estado-revisada'};
       if (/^DUELO2027:/.test(t.instrucciones || '')) {
@@ -1091,7 +1119,7 @@
 
     function contarTareas(tareas) {
       var obligatorias = tareas.filter(function(t) { return !C.esBono(t) && !/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || ''); });
-      var hechas = obligatorias.filter(function(t) { return !!t.entrega; }).length;
+      var hechas = obligatorias.filter(function(t) { return !!t.entrega && (!/^LAB2027:/.test(t.instrucciones||'') || laboratorioCompleto(t)); }).length;
       return { pendientes: obligatorias.length - hechas, hechas: hechas, total: obligatorias.length };
     }
     function indicadores(c) {
