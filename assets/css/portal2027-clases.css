@@ -143,6 +143,8 @@ body.pagina-clases { background: #eef3f4; }
 .pagina-clases .formulario-nueva::before { content: "➕ Nueva tarea"; font-weight: 800; font-size: 1.05rem; color: #8a5a00; }
 .pagina-clases .formulario-edicion::before { content: "✏️ Editando tarea"; font-weight: 800; font-size: 1.05rem; color: #0c4a59; }
 .pagina-clases .editor-tarea-exclusivo { max-width: 960px; margin-inline: auto; }
+.pagina-clases .editor-tarea-exclusivo .tareas-cuadricula { display: block; padding: 0; }
+.pagina-clases .editor-tarea-exclusivo .tarjeta-tarea { width: 100%; box-sizing: border-box; }
 .pagina-clases .editor-tarea-exclusivo > h2 { margin: 1rem 0; color: #123b56; overflow-wrap: anywhere; }
 .pagina-clases .editor-tarea-exclusivo .formulario-edicion { background: #f8fbfd; border: 1px solid #c7dbe8; border-radius: 16px; padding: clamp(1rem, 3vw, 1.5rem); }
 .pagina-clases .editor-tarea-panel { margin: .65rem 0; border: 1px solid #cbdce8; border-radius: 12px; background: white; overflow: hidden; }
