@@ -746,7 +746,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261289', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261288', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -2240,8 +2240,9 @@
     var cab=el('tr',null,[el('th',{scope:'col',texto:'Estudiante'})].concat(columnas.map(function(col,i){
       var semana=claseDeTarea(col.t);
       return el('th',{scope:'col'},[boton('✓ Ocultar columna',function(){ocultas.add(i);actualizarColumnas();},'semana-matriz-ocultar'),el('strong',{texto:(/^LAB2027:/.test(col.t.instrucciones||'')?'🔬 Laboratorio · ':C.esBono(col.t)?'⭐ BONO · ':'Tarea ')+(numeros[col.t.id] || i+1)+' · '+col.t.titulo}),el('small',{texto:semana?C.nombreUnidad(semana.numero):''}),col.error?el('small',{texto:'Error: '+col.error}):col.d.modo==='sin_nota'?el('small',{texto:'Sin nota vinculada'}):col.d.modo==='circuito'?el('small',{texto:'Circuito · nota automática'}):null]);
-    })));
-    var filas=alumnos.map(function(m,i){return el('tr',null,[el('th',{scope:'row',texto:nombreEst(m)})].concat(columnas.map(function(col,j){
+    })).concat([el('th',{scope:'col'},[el('strong',{texto:'Promedio final'}),el('small',{texto:'Obligatorias · el bono solo suma si lo sube'})])]));
+    var promedios=[];
+    var filas=alumnos.map(function(m,i){var prom=el('strong'),detalle=el('small');promedios.push({valor:prom,detalle:detalle});return el('tr',null,[el('th',{scope:'row',texto:nombreEst(m)})].concat(columnas.map(function(col,j){
       var t=col.t,en=entregaDe(t.id,m.id), n=col.d&&(col.d.notas||[]).find(x=>x.matricula_id===m.id);
       var v=n&&n.valor!=null?String(n.valor):(en&&en.nota_profesor!=null?String(en.nota_profesor):'');
       var estadoCelda=el('small',{texto:en?(en.estado==='revisada'?'Revisada':'Por revisar'):(v!==''?'Nota registrada':'Sin entrega')});
@@ -2254,7 +2255,22 @@
       input.addEventListener('keydown',function(e){var di=0,dj=0;if(e.key==='Enter'||e.key==='ArrowDown')di=1;else if(e.key==='ArrowUp')di=-1;else if(e.altKey&&e.key==='ArrowRight')dj=1;else if(e.altKey&&e.key==='ArrowLeft')dj=-1;else return;e.preventDefault();var next=celdas.find(x=>x.i===i+di&&x.j===j+dj&&!x.input.disabled&&!ocultas.has(x.j));if(next){next.input.focus();next.input.select();}});
       var archivos=en?archivosEntrega(en).filter(a=>a&&a.ruta):[];
       return el('td',null,[input,estadoCelda,archivos.length?boton('📷 '+archivos.length+' archivo(s)',function(){mostrarEntrega(c);},'semana-matriz-abrir'):null]);
-    })));});
+    })).concat([el('td',null,[prom,detalle])]));});
+    // Promedio de las obligatorias calificadas. Un bono solo cuenta si sube ese promedio.
+    function pintarPromedio(i){
+      var fila=celdas.filter(function(c){return c.i===i;}), suma=0, hechas=0, total=0, bonos=[];
+      fila.forEach(function(c){
+        var col=columnas[c.j];if(col.error||!col.d||col.d.modo==='sin_nota')return;
+        var s=String(c.input.value).trim().replace(',','.'), v=s===''?NaN:Number(s), valida=v>=0&&v<=5;
+        if(C.esBono(c.t)){if(valida)bonos.push(v);return;}
+        total++;if(valida){suma+=v;hechas++;}
+      });
+      var n=hechas;
+      bonos.sort(function(a,b){return b-a;}).forEach(function(v){if(n&&v>suma/n){suma+=v;n++;}});
+      promedios[i].valor.textContent=hechas?(suma/n).toFixed(2):'—';
+      promedios[i].detalle.textContent=hechas+' de '+total+' calificadas'+(n>hechas?' · +'+(n-hechas)+' bono':'');
+    }
+    alumnos.forEach(function(_,i){pintarPromedio(i);});
     var tabla=el('div',{clase:'semana-matriz-scroll'},[el('table',{clase:'semana-matriz-tabla'},[el('thead',null,[cab]),el('tbody',null,filas)])]);
     var area=el('div',{clase:'semana-matriz-area'},[tabla,panelEntrega]);
     cuerpo.append(selectorColumnas,el('div',{clase:'semana-matriz-barra'},[motivo]),area);
@@ -2356,6 +2372,7 @@
     }
     function numero(c){var s=c.input.value.trim().replace(',','.');return s===''?null:Number(s);}
     function programarGuardado(c){
+      pintarPromedio(c.i);
       clearTimeout(c.temporizador);
       if(!dialog.open)return;
       var valor=numero(c);
@@ -2889,11 +2906,6 @@
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
       dibujar();
-      // Desde «Desglose» de la libreta: abrir directamente «Calificar tareas» de esa clase.
-      if (pedida && params.get('calificar') === '1') {
-        var tareasCal = tareasUnidad(S.claseId);
-        abrirLibretaSemanal(tareasCal, Object.fromEntries(tareasCal.map(function (t, i) { return [t.id, i + 1]; }))).catch(function (e) { aviso(C.textoError(e), 'error'); });
-      }
     } catch (e) {
       errorPantalla('No se pudo abrir la pantalla. ' + C.textoError(e));
     }
