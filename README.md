@@ -17,7 +17,7 @@ Toda la documentación detallada está en [`docs/`](docs/INDICE.md). Los documen
 
 ## Orden de instalación de la base de datos
 
-Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos aplicables de `supabase/migrations/` (de `0001` a `0148`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe.
+Aplique en el SQL Editor, **uno por uno y en orden ascendente**, los archivos aplicables de `supabase/migrations/` (de `0001` a `0150`). Verifique que cada uno termine sin errores antes de seguir; si uno falla, no continúe. La migración `0150` crea la rúbrica única de clase y elimina las rúbricas antiguas de tareas del portal de pruebas.
 
 Los números **no son consecutivos a propósito**: `0003`, `0034`, `0035` y `0043` viven en `supabase/especificas/` y no forman parte del orden general. No ejecute esa carpeta en lote.
 
