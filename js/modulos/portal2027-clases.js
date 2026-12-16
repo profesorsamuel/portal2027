@@ -1547,16 +1547,19 @@
       t.evaluacion_id ? chip('⭐ ' + (ev ? etiquetaEval(ev) : 'columna en papelera'), 'ambar') : null,
       null
     ];
+    var chipVisibilidad = !enPapelera ? chips[0] : null;
+    var chipCompartida = !enPapelera && t.tarea_compartida ? chips[2] : null;
+    if (!enPapelera) { chips[0] = null; chips[2] = null; }
     var acciones = t.tarea_compartida?[]:[selectorMover(t,'tarea')];
-    if (!enPapelera) acciones.unshift(chip('📎 ' + nAdj + (nAdj === 1 ? ' adjunto' : ' adjuntos'), 'gris'));
+    if (!enPapelera) acciones.unshift(chipVisibilidad, chipCompartida || el('span', { clase: 'tarea-accion-espacio', 'aria-hidden': 'true' }));
     var detallesInstrucciones = null;
     if (!enPapelera) {
-      acciones.splice(1, 0, boton(S.abierta === t.id ? '✖ Cerrar entregas' : '📥 Ver entregas', function () {
+      acciones.splice(2, 0, boton(S.abierta === t.id ? '✖ Cerrar entregas' : '📥 Ver entregas', function () {
         S.abierta = S.abierta === t.id ? null : t.id; S.revisando = null; dibujar();
       }, 'boton-relleno'));
       if (t.instrucciones) {
         detallesInstrucciones = el('details', { clase: 'tarea-instrucciones tarea-instrucciones-compactas' }, [el('summary', { texto: '📋 Instrucciones' }), el('p', { clase: 'tarea-texto', texto: C.separarPromptGuia(t.instrucciones).instrucciones.replace(/^(LECTURA|PRACTICA):\d+\n/, '').replace(/^LAB2027:[^\n]*\n?/,'').replace(/^LABDATA2027:[^\n]*\n?/,'') })]);
-        acciones.splice(2, 0, detallesInstrucciones);
+        acciones.splice(3, 0, detallesInstrucciones);
       }
       var botonEdicion=boton(S.editando === t.id ? '✖ Cerrar edición' : '✏️ Editar tarea', function () { S.editando = S.editando === t.id ? null : t.id; dibujar(); enfocarEdicion(); }, 'boton-relleno editar-tarea-visible');
       if(S.editando !== t.id)acciones.unshift(botonEdicion);
