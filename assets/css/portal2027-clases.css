@@ -683,6 +683,14 @@ body.pagina-clases .editor-tarea-exclusivo .formulario-edicion > .editor-tarea-p
   justify-content:flex-start; background:#eaf4fb; border-radius:8px 8px 0 0;
 }
 body.pagina-clases .editor-tarea-exclusivo .formulario-edicion > .editor-tarea-panel > :not(summary) { margin:.7rem; }
+body.pagina-clases .nueva-tarea-exclusiva .formulario-nueva { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;padding:.75rem;border:1px solid #d5e2ea;border-radius:10px; }
+body.pagina-clases .nueva-tarea-exclusiva .formulario-nueva > .editor-tarea-panel { min-width:0;margin:0;border:1px solid #c9dce8;border-radius:8px; }
+body.pagina-clases .nueva-tarea-exclusiva .formulario-nueva > .editor-tarea-panel > summary { display:flex;align-items:center;min-height:42px;padding:.55rem .7rem;background:#f4f9fc;border-radius:8px;font-weight:700;cursor:pointer; }
+body.pagina-clases .nueva-tarea-exclusiva .formulario-nueva > .editor-tarea-panel[open] { grid-column:1/-1; }
+body.pagina-clases .nueva-tarea-exclusiva .formulario-nueva > .editor-tarea-panel[open] > summary { background:#eaf4fb; }
+body.pagina-clases .nueva-tarea-exclusiva .formulario-nueva > .editor-tarea-panel > :not(summary) { margin:.7rem; }
+body.pagina-clases .nueva-tarea-exclusiva .formulario-nueva > :not(.editor-tarea-panel) { grid-column:1/-1; }
+@media(max-width:650px){body.pagina-clases .nueva-tarea-exclusiva .formulario-nueva{grid-template-columns:1fr;}}
 @media(max-width:650px){body.pagina-clases .tarjeta-tarea .tarea-acciones{grid-template-columns:repeat(2,minmax(0,1fr));}body.pagina-clases .tarjeta-tarea .tarea-acciones > .tarea-accion-espacio{display:none;}}
 
 body.pagina-clases .tarea-cerrar-arriba { display:flex; justify-content:flex-start; margin:.2rem 0 .35rem; }
