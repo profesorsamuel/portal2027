@@ -1234,7 +1234,11 @@
         ]));
       }
       if(!seccion){
+        const semana1=Number(c.numero)===1, materia=String(actual.m.materia);
+        const grado=/inform/i.test(materia)?'?g=8':'';
         panel.append(el('div',{clase:'accesos-clase-estudiante'},[
+          semana1?el('a',{clase:'accion27',href:'introduccion-2027.html',target:'_blank',texto:'📘 Introducción y reglas ›'}):null,
+          semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+grado,target:'_blank',texto:'🧪 Ejercicio de diagnóstico ›'}):null,
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27')
         ]));
