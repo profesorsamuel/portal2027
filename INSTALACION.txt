@@ -1,1 +1,1 @@
-Reemplazar js/modulos/portal2027-asistencia.js y agregar tests/portal2027-asistencia-bloques.test.cjs. No requiere SQL. Tras publicar, Ctrl+F5. Cambio limitado al selector y calendario de asistencia; no cambia cálculos ni datos. Pruebas locales seleccionadas: 5; sin prueba en Supabase o navegador.
+Sube los archivos conservando sus rutas. Incluye README.md, la migracion 0158 y las paginas con la misma version de cache. Si ya ejecutaste 0158 en Supabase, no vuelvas a ejecutar la migracion.
