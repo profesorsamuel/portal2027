@@ -2194,24 +2194,7 @@
     const estado=el('p',{clase:'aprec-estado',role:'status','aria-live':'polite',texto:'Cargando porcentajes…'});
     const total=el('strong',{clase:'aprec-total'}), semanas=el('select',{'aria-label':'Semana de la apreciación'});
     const inputs={}, enlaces={}, notas={}, aportes={};
-    const resumenGrupo=el('div',{clase:'aprec-resumen-grupo',role:'status','aria-live':'polite'});
     const tablaEstudiantes=el('div',{clase:'aprec-tabla-estudiantes'});
-    if(!document.getElementById('aprec-tabla-estilos')){
-      const estilos=el('style',{id:'aprec-tabla-estilos'});
-      estilos.textContent='.aprec-tabla-estudiantes{max-width:100%;overflow-x:auto;border:1px solid #c8d8e4;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(20,55,78,.06)}'+
-        '.aprec-tabla-estudiantes table{width:100%;min-width:790px;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}'+
-        '.aprec-tabla-estudiantes th,.aprec-tabla-estudiantes td{padding:.75rem .8rem;border-bottom:1px solid #e0e9ef;text-align:center;white-space:normal}'+
-        '.aprec-tabla-estudiantes th{background:#eaf2f8;color:#153c56;font-size:.78rem;line-height:1.3;font-weight:750}'+
-        '.aprec-tabla-estudiantes td:first-child,.aprec-tabla-estudiantes th:first-child{text-align:left;min-width:155px;font-weight:700;position:sticky;left:0;background:#fff;box-shadow:2px 0 4px rgba(20,55,78,.07)}'+
-        '.aprec-tabla-estudiantes th:first-child{background:#eaf2f8;z-index:1}'+
-        '.aprec-tabla-estudiantes tbody tr:nth-child(even) td{background:#f7fafc}'+
-        '.aprec-tabla-estudiantes tbody tr:nth-child(even) td:first-child{background:#f7fafc}'+
-        '.aprec-tabla-estudiantes tbody tr:hover td{background:#edf7fc}'+
-        '.aprec-tabla-estudiantes tbody tr:hover td:first-child{background:#edf7fc}'+
-        '.aprec-tabla-estudiantes td:last-child{font-weight:800;color:#176044}'+
-        '.aprec-tabla-estudiantes tr:last-child td{border-bottom:0}';
-      document.head.appendChild(estilos);
-    }
     let filasActuales=[], temporizadorGuardado=null, guardandoPorcentajes=false;
     const llaveBorrador='portal2027-porcentajes-borrador:'+asignacion;
     function guardarBorrador(){try{localStorage.setItem(llaveBorrador,JSON.stringify(Object.fromEntries(PARTES.map(p=>[p[0],inputs[p[0]].value]))));}catch(e){/* almacenamiento opcional */}}
@@ -2222,7 +2205,6 @@
       const porcentajes={}; let validos=true,totalPct=0;
       PARTES.forEach(p=>{const v=inputs[p[0]].value.trim().replace(',','.');const n=Number(v);if(v===''||!Number.isFinite(n)||n<0||n>100) validos=false;else{porcentajes[p[0]]=n;totalPct+=n;}});
       validos=validos&&Math.abs(totalPct-100)<.005;
-      const conDatos=filasActuales.filter(f=>PARTES.some(p=>f.partes&&f.partes[p[0]]!==null&&f.partes[p[0]]!==undefined));
       PARTES.forEach(p=>{
         const clave=p[0];
         const valores=filasActuales.map(f=>f.partes&&f.partes[clave]).filter(v=>v!==null&&v!==undefined).map(Number);
@@ -2230,12 +2212,6 @@
         notas[clave].textContent='Promedio sin porcentaje: '+mostrar(sin)+(valores.length?' · '+valores.length+' estudiantes':' · sin notas');
         aportes[clave].textContent='Nota con porcentaje ('+(porcentajes[clave]===undefined?'—':porcentajes[clave])+' %): '+(validos&&sin!==null?mostrar(sin*porcentajes[clave]/100):'—');
       });
-      const sin=promedio(conDatos.map(f=>promedio(PARTES.map(p=>f.partes[p[0]]).filter(v=>v!==null&&v!==undefined).map(Number))));
-      const aportesTotales=validos?PARTES.map(p=>{
-        const valores=filasActuales.map(f=>f.partes&&f.partes[p[0]]).filter(v=>v!==null&&v!==undefined).map(Number);
-        return valores.length?promedio(valores)*porcentajes[p[0]]/100:0;
-      }).reduce((a,b)=>a+b,0):null;
-      const notaLibreta=promedio(conDatos.map(f=>f.partes&&f.partes.final).filter(v=>v!==null&&v!==undefined).map(Number));
       const porMatricula=new Map(filasActuales.map(f=>[f.matricula_id,f]));
       tablaEstudiantes.replaceChildren(el('table',null,[
         el('thead',null,[el('tr',null,['Estudiante','Notas diarias','Comportamiento','Asistencia','Preguntas y notas agregadas','Nota final individual'].map(t=>el('th',{scope:'col',texto:t})))]),
@@ -2244,13 +2220,6 @@
           return el('tr',null,[nombreEst(m),mostrar(partes.diarias),mostrar(partes.comportamiento),mostrar(partes.asistencia),mostrar(partes.extra),mostrar(partes.final)].map(t=>el('td',{texto:t})));
         }))
       ]));
-      resumenGrupo.textContent='Promedio del grupo sin porcentaje: '+mostrar(sin)+' · Suma de aportes promedio del grupo: '+mostrar(aportesTotales)
-        +' · Promedio del grupo de notas individuales en la libreta: '+mostrar(notaLibreta)
-        +(validos?'':' · escriba porcentajes que sumen 100 %');
-      resumenGrupo.appendChild(el('small',{texto:' Cada estudiante conserva su propia nota en la apreciación. Este promedio reúne a los estudiantes con nota; no se copia a sus casillas.'}));
-      if(validos&&conDatos.length&&PARTES.some(p=>!filasActuales.some(f=>f.partes&&f.partes[p[0]]!==null&&f.partes[p[0]]!==undefined))) {
-        resumenGrupo.appendChild(el('small',{texto:' La libreta redistribuye el porcentaje de las partes sin nota; por eso su nota final puede ser mayor que la suma de aportes.'}));
-      }
     }
     async function actualizarNotas(){
       if(!semanas.value) return;
@@ -2331,7 +2300,7 @@
     semanas.addEventListener('change',function(){enlazar();actualizarNotas();});
     const rejilla=el('div',{clase:'aprec-rejilla'},tarjetas);
     const panel=el('details',{clase:'aprec-panel',open:true},[el('summary',{texto:'Calificación de la apreciación: 4 notas y sus porcentajes'}),
-      rejilla,resumenGrupo,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado,
+      rejilla,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado,
       el('h3',{texto:'Notas de cada estudiante'}),tablaEstudiantes]);
     (async function(){
       try {
