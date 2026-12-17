@@ -2195,6 +2195,12 @@
     const total=el('strong',{clase:'aprec-total'}), semanas=el('select',{'aria-label':'Semana de la apreciación'});
     const inputs={}, enlaces={}, notas={}, aportes={};
     const resumenGrupo=el('div',{clase:'aprec-resumen-grupo',role:'status','aria-live':'polite'});
+    const estudiante=el('select',{'aria-label':'Estudiante evaluado'},[
+      el('option',{value:'',texto:'Seleccione un estudiante'}),
+      ...S.mats.map(m=>el('option',{value:m.id,texto:nombreEst(m)}))
+    ]);
+    const resumenEstudiante=el('div',{clase:'aprec-resumen-grupo',role:'status','aria-live':'polite',texto:'Seleccione un estudiante para ver sus cuatro notas y su calificación individual.'});
+    estudiante.addEventListener('change',recalcularVista);
     let filasActuales=[], temporizadorGuardado=null, guardandoPorcentajes=false;
     const llaveBorrador='portal2027-porcentajes-borrador:'+asignacion;
     function guardarBorrador(){try{localStorage.setItem(llaveBorrador,JSON.stringify(Object.fromEntries(PARTES.map(p=>[p[0],inputs[p[0]].value]))));}catch(e){/* almacenamiento opcional */}}
@@ -2219,6 +2225,15 @@
         return valores.length?promedio(valores)*porcentajes[p[0]]/100:0;
       }).reduce((a,b)=>a+b,0):null;
       const notaLibreta=promedio(conDatos.map(f=>f.partes&&f.partes.final).filter(v=>v!==null&&v!==undefined).map(Number));
+      const fila=filasActuales.find(f=>f.matricula_id===estudiante.value);
+      if(fila&&fila.partes){
+        resumenEstudiante.textContent='Estudiante evaluado: '+nombreEst(S.mats.find(m=>m.id===estudiante.value))+
+          ' · Diarias: '+mostrar(fila.partes.diarias)+' · Comportamiento: '+mostrar(fila.partes.comportamiento)+
+          ' · Asistencia: '+mostrar(fila.partes.asistencia)+' · Preguntas y agregadas: '+mostrar(fila.partes.extra)+
+          ' · Nota individual de la apreciación: '+mostrar(fila.partes.final);
+      } else {
+        resumenEstudiante.textContent=estudiante.value?'Este estudiante todavía no tiene notas en la apreciación seleccionada.':'Seleccione un estudiante para ver sus cuatro notas y su calificación individual.';
+      }
       resumenGrupo.textContent='Promedio del grupo sin porcentaje: '+mostrar(sin)+' · Suma de aportes promedio del grupo: '+mostrar(aportesTotales)
         +' · Promedio del grupo de notas individuales en la libreta: '+mostrar(notaLibreta)
         +(validos?'':' · escriba porcentajes que sumen 100 %');
@@ -2306,6 +2321,7 @@
     semanas.addEventListener('change',function(){enlazar();actualizarNotas();});
     const rejilla=el('div',{clase:'aprec-rejilla'},tarjetas);
     const panel=el('details',{clase:'aprec-panel',open:true},[el('summary',{texto:'Calificación de la apreciación: 4 notas y sus porcentajes'}),
+      el('div',{clase:'aprec-pie'},[el('label',null,['Estudiante que se evalúa: ',estudiante])]),resumenEstudiante,
       rejilla,resumenGrupo,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado]);
     (async function(){
       try {
