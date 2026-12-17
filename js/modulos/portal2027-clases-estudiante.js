@@ -1248,7 +1248,15 @@
             el('h3',{texto:'Tu primera semana'}),
             el('p',{clase:'ruta-s1-intro',texto:'Sigue estos tres pasos en orden.'}),
             el('section',{clase:'bienvenida-s1'},[
-              el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html',title:'Bienvenida al año escolar 2027',height:'620',loading:'lazy'}),
+              (function(){
+                const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html',title:'Bienvenida al año escolar 2027',height:'620',scrolling:'no'});
+                const ajustar=()=>{try{const d=marco.contentDocument;if(!d||!d.documentElement)return;marco.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';}catch(e){}};
+                marco.addEventListener('load',()=>{
+                  ajustar();
+                  try{const d=marco.contentDocument;if(d&&d.body){if(typeof ResizeObserver!=='undefined')new ResizeObserver(ajustar).observe(d.body);d.documentElement.style.overflow='hidden';}}catch(e){}
+                });
+                return marco;
+              })(),
               enlace('introduccion-2027.html','Abrir en pantalla completa')]),
             paso(2,'📝','Completa tu ficha','Revisa tus datos y los de tu acudiente. Esta tarea tiene nota.',el('button',{type:'button',clase:'paso-s1-boton',onclick:()=>ir(id+'/tareas'),texto:'Ir a Tareas'})),
             paso(3,'🧪','Haz el diagnóstico','Ocho preguntas para saber qué recuerdas. No lleva nota; solo cuenta tu primer intento.',enlace('diagnostico-2027.html'+grado,'Empezar diagnóstico'))]));

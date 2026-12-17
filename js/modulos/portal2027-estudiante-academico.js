@@ -291,7 +291,7 @@
         var abrirApre = el('button', { type:'button', clase:'apre-abrir', 'aria-expanded':'false', 'aria-controls':idDetalle, texto:nombreApre });
         var filaResumen = el('tr', { clase:'fila-apre-resumen' }, [
           el('td', null, [abrirApre]),
-          el('td', { clase: 'nota-tema', texto: ((temasClases || {})[m.asignacion_id] || {})[infoBloque ? infoBloque.inicio : Number(e.semana)] || (Number(e.semana) === 1 ? 'Repaso y diagnóstico de conocimientos previos' : Number(e.semana) === 2 || Number(e.semana) === 3 ? 'La investigación científica' : e.tema || '—') }),
+          el('td', { clase: 'nota-tema', texto: ((temasClases || {})[m.asignacion_id] || {})[infoBloque ? infoBloque.inicio : Number(e.semana)] || (Number(e.semana) === 1 ? 'Bienvenidos al año escolar 2027' : Number(e.semana) === 2 || Number(e.semana) === 3 ? 'La investigación científica' : e.tema || '—') }),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]);
         var volver = el('button', { type:'button', clase:'boton boton-secundario', texto:'← Regresar al índice de apreciaciones' });
