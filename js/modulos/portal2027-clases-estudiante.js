@@ -1246,23 +1246,15 @@
             el('div',{clase:'paso-s1-cuerpo'},[el('strong',{texto:icono+' '+titulo}),el('p',{texto:texto}),nodo])]);
           const enlace=(href,txt)=>el('a',{clase:'paso-s1-boton',href:href,onclick:guardar,texto:txt});
           panel.append(el('section',{clase:'ruta-s1'},[
-            el('h3',{texto:'Tu primera semana'}),
-            el('p',{clase:'ruta-s1-intro',texto:'Sigue estos tres pasos en orden.'}),
-            el('section',{clase:'bienvenida-s1'},[
-              (function(){
-                const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id),title:'Bienvenida al año escolar 2027',height:'620',scrolling:'no'});
-                const ajustar=()=>{try{const d=marco.contentDocument;if(!d||!d.documentElement)return;marco.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';}catch(e){}};
-                marco.addEventListener('load',()=>{
-                  ajustar();
-                  try{const d=marco.contentDocument;if(d&&d.body){if(typeof ResizeObserver!=='undefined')new ResizeObserver(ajustar).observe(d.body);d.documentElement.style.overflow='hidden';}}catch(e){}
-                });
-                return marco;
-              })()]),
-            el('div',{clase:'pasos-s1-fila'},[
-            el('a',{clase:'paso-s1 paso-s1-enlace',href:'portal2027-estudiante.html#apartado-0',onclick:(ev)=>{ev.preventDefault();window.location.hash='apartado-0';window.dispatchEvent(new Event('popstate'));}},[
-              el('span',{clase:'paso-s1-num',texto:'2'}),
-              el('div',{clase:'paso-s1-cuerpo'},[el('strong',{texto:'📝 Completa tu ficha'}),el('p',{texto:'Revisa tus datos y los de tu acudiente. Esta tarea tiene nota.'})])]),
-            paso(3,'🧪','Haz el diagnóstico','Ocho preguntas para saber qué recuerdas. No lleva nota; solo cuenta tu primer intento.',enlace('diagnostico-2027.html'+grado,'Empezar diagnóstico'))])]));
+            (function(){
+              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+(grado?'&g=8':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
+              const ajustar=()=>{try{const d=marco.contentDocument;if(!d||!d.documentElement)return;marco.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';}catch(e){}};
+              marco.addEventListener('load',()=>{
+                ajustar();
+                try{const d=marco.contentDocument;if(d&&d.body){if(typeof ResizeObserver!=='undefined')new ResizeObserver(ajustar).observe(d.body);d.documentElement.style.overflow='hidden';}}catch(e){}
+              });
+              return marco;
+            })()]));
         }
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),

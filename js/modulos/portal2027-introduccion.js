@@ -7,3 +7,5 @@ document.getElementById('regresar').addEventListener('click',e=>{if(history.leng
 if(window.self!==window.top)document.getElementById('regresar').hidden=true;
 
 (function(){const c=new URLSearchParams(location.search).get('c'),a=document.getElementById('ir-diagnostico');if(c&&a)a.addEventListener('click',()=>{try{sessionStorage.setItem('p27-volver',c)}catch(e){}})})();
+
+(function(){if(window.self!==window.top)document.documentElement.classList.add('incrustado');const g=new URLSearchParams(location.search).get('g'),a=document.getElementById('ir-diagnostico');if(g&&a&&/^\d$/.test(g))a.href='diagnostico-2027.html?g='+g})();
