@@ -8,3 +8,4 @@ figure{margin:20px 0;padding:14px;background:#f0f7fa;border-radius:12px;text-ali
 a.action{display:inline-block;text-decoration:none;font-weight:700;color:#fff}a.action:hover,a.action:focus-visible{background:#104a6d;outline:2px solid #8ed4e4}
 
 html.incrustado,html.incrustado body{background:transparent}html.incrustado .top,html.incrustado .strip,html.incrustado .hero{display:none}html.incrustado main{margin:0 auto;padding:0}html.incrustado .layout{margin-top:0}
+.botones-diag{display:flex;flex-wrap:wrap;gap:10px}
