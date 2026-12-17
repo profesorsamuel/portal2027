@@ -117,9 +117,6 @@
     if (datos.materias.length === 0) { cont.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay materias asignadas a su grupo en este trimestre.' })); return; }
     datos.materias.forEach(function (m) {
       var bloque = el('div', { clase: 'materia-notas' }, [el('h3', { texto: m.materia })]);
-      if (!m.publicada) {
-        bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Notas provisionales: se actualizan conforme se registran las calificaciones.' }));
-      }
       var evals = m.evaluaciones.filter(function (e) { return VISIBLES.indexOf(e.categoria) !== -1; });
       if (evals.length === 0) {
         bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay notas de apreciación ni de ejercicio escrito en esta materia.' }));
@@ -365,11 +362,10 @@
     if (mats.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no tiene una matrícula registrada.' })); return; }
     var trims = await consultar(db.from('portal2027_trimestres').select('id,numero').eq('anio_id', mats[0].anio_id).order('numero'));
     if (trims.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Este año no tiene trimestres.' })); return; }
-    var estados = await consultar(db.from('portal2027_estados_asistencia').select('codigo,etiqueta,abreviatura'));
 
     var sel = el('select', { 'aria-label': 'Trimestre' }, trims.map(function (t) { return el('option', { value: t.id, texto: 'Trimestre ' + t.numero }); }));
     var msg = el('p', { clase: 'mensaje error', role: 'alert', hidden: true });
-    var zNotas = el('div'), zAsis = el('div');
+    var zNotas = el('div');
     // Etapa 7B: «Ver mis notas» como reporte imprimible (PDF desde el navegador). Es informativo: sin promedio anual ni honor.
     var btnImp = el('button', { clase: 'boton boton-secundario boton-chico no-imprimir', type: 'button', texto: 'Imprimir o guardar mi reporte (PDF)', onclick: function () {
       var nombre = P.nombreCompleto(info && info.perfil) || 'Estudiante';
@@ -382,12 +378,9 @@
     window.addEventListener('afterprint', function () { document.body.classList.remove('solo-reporte'); document.title = tituloOriginal; });
     sec.appendChild(cabImpresion);
     sec.appendChild(el('div', { clase: 'formulario-fila' }, [el('label', null, ['Trimestre', sel]), btnImp]));
-    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Reporte informativo de notas registradas; las no publicadas son provisionales. Vacío no es cero. No incluye promedio anual ni criterios de honor.' }));
     sec.appendChild(msg);
     sec.appendChild(el('h3', { texto: 'Notas' }));
     sec.appendChild(zNotas);
-    sec.appendChild(el('h3', { texto: 'Asistencia' }));
-    sec.appendChild(zAsis);
 
     var ultimaFirma = '', turno = 0;
     async function cargar(silencioso) {
@@ -399,13 +392,12 @@
       if (!quieto) {
         ultimaFirma = '';
         msg.hidden = true;
-        zNotas.textContent = ''; zAsis.textContent = '';
+        zNotas.textContent = '';
         zNotas.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
       }
       try {
-        var r = await Promise.all([db.rpc('portal2027_mis_notas_completas', { p_trimestre: sel.value }), db.rpc('portal2027_mi_asistencia', { p_trimestre: sel.value })]);
-        if (r[0].error) { throw r[0].error; }
-        if (r[1].error) { throw r[1].error; }
+        var r = await db.rpc('portal2027_mis_notas_completas', { p_trimestre: sel.value });
+        if (r.error) { throw r.error; }
         var partesOficiales = {};
         try {
           var partesRespuesta = await db.rpc('portal2027_mis_partes_apreciacion', { p_trimestre: sel.value });
@@ -436,19 +428,18 @@
           } catch (e4) { console.warn('Numeración de tareas no disponible', e4); }
         }
         if (mio !== turno) { return; }
-        var firma = JSON.stringify([r[0].data, r[1].data, rubricas, numeros, partesOficiales]);
+        var firma = JSON.stringify([r.data, rubricas, numeros, partesOficiales]);
         if (quieto && firma === ultimaFirma) { return; }
         ultimaFirma = firma;
         msg.hidden = true;
         // Un refresco conserva la apreciación seleccionada, sin abrir las demás.
         var abierta = quieto && zNotas.querySelector('.fila-apre-detalle:not([hidden])');
         var abiertaId = abierta && abierta.id;
-        dibujarNotas(zNotas, r[0].data, rubricas, numeros, partesOficiales);
+        dibujarNotas(zNotas, r.data, rubricas, numeros, partesOficiales);
         if (abiertaId) {
           var botonAbierto = zNotas.querySelector('[aria-controls="' + abiertaId + '"]');
           if (botonAbierto) botonAbierto.click();
         }
-        dibujarAsistencia(zAsis, r[1].data, estados);
       } catch (e) {
         if (quieto || mio !== turno) { return; }
         zNotas.textContent = '';
