@@ -830,6 +830,8 @@
         var contenido = C.separarPromptGuia(t.instrucciones || '').instrucciones
           .replace(/^(LECTURA|PRACTICA):\d+\n/,'').replace(/^LAB2027:[^\n]*\n?/,'')
           .replace(/^LABDATA2027:[^\n]*\n?/,'').replace(/\[BONO2027\]/g,'').trim();
+        var esLectura = /^LECTURA:\d+/i.test(t.instrucciones || '');
+        if (esLectura) contenido = 'Lee el texto completo en el portal. Practica antes: tienes una sola oportunidad evaluada.\nLa calificación se registra automáticamente al terminar. Sigue las indicaciones de entrega en la Tarea 01.';
         var datos = {};
         if (/^LAB2027:/.test(t.instrucciones || '')) {
           try { datos = JSON.parse(((t.instrucciones || '').match(/^LABDATA2027: (.+)$/m) || [])[1] || '{}'); } catch(e) {}
@@ -878,7 +880,7 @@
         ctx.font='27px Arial';ctx.fillText(C.esBono(t)?'Actividad de bono · opcional':'Actividad obligatoria',82,142);
         var margen=80, inicio=235, altoDisponible=760;
         var textoOriginal=lineas.join('\n');
-        var conImagenes=imagenes.length>0;
+        var conImagenes=imagenes.length>0 && !esLectura;
         var anchoTexto=conImagenes?1010:1750;
         function repartirTexto(tamano) {
           ctx.font=tamano+'px Arial'; var resultado=[];
@@ -899,11 +901,11 @@
         ctx.fillStyle='#193747';ctx.font=tamano+'px Arial';
         var paso=tamano*1.34;
         ajustadas.forEach(function(l,i){if(l)ctx.fillText(l,margen,inicio+i*paso,anchoTexto);});
-        if(conImagenes){
-          var x=1160, anchoPanel=680, separacion=22;
-          var altoCelda=Math.min(760/imagenes.length-separacion,760);
+        if(imagenes.length){
+          var x=esLectura?80:1160, anchoPanel=esLectura?1760:680, separacion=22;
+          var altoCelda=esLectura?Math.min(610/imagenes.length-separacion,610):Math.min(760/imagenes.length-separacion,760);
           imagenes.forEach(function(im,i){
-            var y=inicio-27+i*(altoCelda+separacion);
+            var y=(esLectura?385:inicio-27)+i*(altoCelda+separacion);
             ctx.fillStyle='#fff';ctx.fillRect(x-12,y,anchoPanel+24,altoCelda);
             ctx.fillStyle='#276c84';ctx.font='bold 22px Arial';
             ctx.fillText(im.nombre,x+12,y+30,anchoPanel-24);
