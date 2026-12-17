@@ -33,30 +33,69 @@ const B={
 ['¿Qué sistema coordina el cuerpo con impulsos eléctricos?','Nervioso','Digestivo','Óseo'],
 ['¿Cuál es el símbolo químico del oxígeno?','O','Ox','Au'],
 ['La energía no se crea ni se destruye, solo se…','transforma','agota','duplica']]]};
-const f=document.getElementById('f'),E=(t,x,p=f)=>{const n=document.createElement(t);if(x)n.textContent=x;p.append(n);return n};
-let g;
-function ver(n){g=B[n];f.textContent='';E('h2',g[0]);if(yo){E('p','Estudiante: '+yo.nombre);if(yo.correctas!==null){E('p','Ya realizaste este diagnóstico: '+yo.correctas+' de '+g[1].length+' correctas.');return}}else E('p','Vista previa: nada se guarda.');
-g[1].forEach((q,i)=>{const s=E('fieldset');E('legend',(i+1)+'. '+q[0],s);q.slice(1).map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).forEach(([,t])=>{const l=E('label',0,s),r=E('input',0,l);r.type='radio';r.name='q'+i;r.value=t;r.required=true;l.append(' '+t)})});
-const b=E('button','Ver mi resultado');b.className='p';
-f.onsubmit=async e=>{e.preventDefault();b.disabled=true;const rep=g[1].filter((q,i)=>f.elements['q'+i].value!==q[1]);const d=E('div');d.className='r';E('h3',(yo?yo.nombre+': ':'')+(g[1].length-rep.length)+' de '+g[1].length+' correctas',d);E('p',rep.length?'Temas para repasar:':'¡Excelente comienzo!',d);rep.forEach(q=>E('p','• '+q[0]+' Respuesta: '+q[1],d));const aviso=E('p',yo?'Guardando…':'Vista previa: no se guardó.',d);const pr=E('button','Imprimir',d);pr.type='button';pr.onclick=()=>print();d.scrollIntoView();if(yo){const x=await db.rpc('portal2027_diagnostico_guardar',{p_correctas:g[1].length-rep.length});aviso.textContent=x.error?'No se pudo guardar. Muestra este resultado a tu profesor.':'Resultado guardado.';}}}
+const f=document.getElementById('f'), E=(t,x,p=f)=>{const n=document.createElement(t);if(x)n.textContent=x;p.append(n);return n};
 const db=window.portal2027&&window.portal2027.db,nav=document.getElementById('nav');
-let yo=null;
+let yo=null,grado=null,habilitado=false,lista=null;
+function resultado(d,previo=false){
+  f.replaceChildren();const box=E('section',null);box.className='r';
+  E('h2',(previo?'Vista previa · ':'')+d.correctas+' de '+d.total+' correctas',box);
+  E('p',d.incorrectas+' incorrectas. Este diagnóstico no lleva nota.',box);
+  if(d.inicial!==null && d.inicial!==undefined){
+    E('p','Inicio: '+d.inicial+' de '+d.total+' · Final: '+d.correctas+' de '+d.total+' · Diferencia: '+(d.correctas-d.inicial>0?'+':'')+(d.correctas-d.inicial)+' aciertos.',box);
+    if(d.respuestas_iniciales){E('h3','Comparación por pregunta',box);d.respuestas.forEach((r,i)=>E('p',(i+1)+'. Inicio: '+(d.respuestas_iniciales[i]===0?'correcta':'incorrecta')+' · Final: '+(r===0?'correcta':'incorrecta'),box))}
+  }
+  E('p',previo?'Vista previa: no se guardó.':'Resultado guardado.',box);
+  const pr=E('button','Imprimir',box);pr.type='button';pr.onclick=()=>print();
+}
+function ver(n){
+  grado=String(n);const g=B[grado];f.replaceChildren();f.onsubmit=null;
+  E('h2',g[0]);if(yo)E('p','Estudiante: '+yo.nombre);else E('p','Vista previa: las respuestas no se guardan.');
+  const inicial=yo&&yo.correctas!==null;
+  if(inicial && (!habilitado || yo.correctas_final!==null)){
+    E('p','Inicio del trimestre: '+yo.correctas+' de '+g[1].length+' correctas.');
+    if(yo.correctas_final!==null)E('p','Final del trimestre: '+yo.correctas_final+' de '+g[1].length+' correctas. Diferencia: '+(yo.correctas_final-yo.correctas>0?'+':'')+(yo.correctas_final-yo.correctas)+'.');
+    else E('p','La segunda aplicación estará disponible cuando el profesor la habilite.');
+    return;
+  }
+  if(yo && !inicial)E('p','Aplicación inicial · una sola oportunidad.');
+  if(yo && inicial)E('p','Aplicación final · responde las mismas preguntas para comparar tus resultados.');
+  const respuestas=[];let paso=0;
+  function mostrar(){
+    f.querySelectorAll('fieldset,.progreso,.p').forEach(x=>x.remove());
+    const progreso=E('p','Pregunta '+(paso+1)+' de '+g[1].length);progreso.className='progreso';
+    const q=g[1][paso],s=E('fieldset');E('legend',q[0],s);
+    q.slice(1).map((t,i)=>({t,i})).sort(()=>Math.random()-.5).forEach(({t,i})=>{
+      const l=E('label',null,s),r=E('input',null,l);r.type='radio';r.name='respuesta';r.value=String(i);l.append(' '+t);
+      r.onchange=()=>{s.querySelectorAll('input').forEach(el=>el.disabled=true);respuestas.push(i);paso++;setTimeout(()=>{if(paso<g[1].length)mostrar();else guardar()},250)};
+    });
+  }
+  async function guardar(){
+    f.querySelectorAll('fieldset,.progreso').forEach(x=>x.remove());E('p','Guardando respuestas…');
+    const total=g[1].length,correctas=respuestas.filter(x=>x===0).length;
+    if(!yo){resultado({total,correctas,incorrectas:total-correctas,inicial:null},true);return}
+    const fase=inicial?'final':'inicial';
+    const r=await db.rpc('portal2027_diagnostico_guardar_respuestas',{p_fase:fase,p_respuestas:respuestas});
+    if(r.error){f.replaceChildren();E('p','No se pudieron guardar tus respuestas. Anota el resultado y avisa a tu profesor: '+correctas+' de '+total+'.');return}
+    const d=r.data;resultado({total,correctas:d.correctas,incorrectas:total-d.correctas,inicial:fase==='final'?yo.correctas:null,respuestas,respuestas_iniciales:d.respuestas_iniciales});
+  }
+  mostrar();
+}
 async function iniciar(){
   nav.hidden=true;f.textContent='Cargando…';
   const sesion=db&&(await db.auth.getSession()).data.session;
   if(!sesion){f.textContent='Entra primero al portal con tu cuenta y vuelve a abrir el diagnóstico.';return}
-  const r=await db.rpc('portal2027_diagnostico_yo');
-  if(r.error){f.textContent='No se pudo cargar tu información. Avisa a tu profesor.';return}
-  yo=r.data[0]||null;
+  const [r,estado]=await Promise.all([db.rpc('portal2027_diagnostico_yo'),db.rpc('portal2027_diagnostico_estado')]);
+  if(r.error||estado.error){f.textContent='No se pudo cargar el diagnóstico. Avisa a tu profesor.';return}
+  habilitado=!!estado.data;yo=r.data[0]||null;
   if(yo){ver(yo.grado);return}
-  nav.hidden=false;
-  document.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>ver(x.dataset.g));
+  nav.hidden=false;document.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>ver(x.dataset.g));
   const q=new URLSearchParams(location.search).get('g');ver(B[q]?q:'7');
-  const l=await db.rpc('portal2027_diagnostico_lista');
-  if(l.error||!l.data.length)return;
-  const c=document.createElement('section');c.className='r';f.before(c);
-  E('h2','Resultados guardados',c);
-  l.data.forEach(x=>E('p',x.salon+' · '+x.nombre+': '+x.correctas+' de 10',c));
+  const l=await db.rpc('portal2027_diagnostico_lista');if(l.error)return;
+  lista=document.createElement('section');lista.className='r';f.before(lista);
+  E('h2','Resultados guardados',lista);
+  const boton=E('button',habilitado?'Cerrar aplicación final':'Habilitar aplicación final',lista);boton.type='button';
+  boton.onclick=async()=>{boton.disabled=true;const x=await db.rpc('portal2027_diagnostico_activar_final',{p_activo:!habilitado});if(x.error)alert('No se pudo cambiar la disponibilidad.');else{habilitado=!habilitado;boton.textContent=habilitado?'Cerrar aplicación final':'Habilitar aplicación final'}boton.disabled=false};
+  l.data.forEach(x=>E('p',x.salon+' · '+x.nombre+': inicio '+x.correctas+'/10 · final '+(x.correctas_final===null?'pendiente':x.correctas_final+'/10')+(x.correctas_final===null?'':' · diferencia '+(x.correctas_final-x.correctas)),lista));
 }
 iniciar();
 document.getElementById('regresar').addEventListener('click',e=>{if(history.length>1){e.preventDefault();history.back()}});
