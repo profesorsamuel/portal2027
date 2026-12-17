@@ -867,36 +867,52 @@
             } catch(e) { agregarTexto('\nImagen no disponible: '+(a.titulo || 'Adjunto')); }
           } else agregarTexto('\nArchivo adjunto: '+(a.archivo_nombre || a.titulo || 'Documento'));
         }
-        // Una lámina vertical por tarea, con altura ajustada al contenido real.
-        var medidas=imagenes.map(function(im) {
-          var escala=Math.min(1370/im.imagen.width,1000/im.imagen.height);
-          return {dato:im,ancho:Math.round(im.imagen.width*escala),alto:Math.round(im.imagen.height*escala)};
-        });
-        var altoTexto=lineas.length*44;
-        var altoImagenes=medidas.reduce(function(total,im){return total+im.alto+95;},0);
-        var alto=Math.max(900,285+altoTexto+altoImagenes+95);
-        // Los navegadores suelen limitar la altura del lienzo; ajustar a una sola imagen.
-        var factor=Math.min(1,12000/alto);
-        lienzo.width=Math.round(1600*factor); lienzo.height=Math.round(alto*factor);
-        ctx=lienzo.getContext('2d'); ctx.scale(factor,factor);
-        ctx.fillStyle='#f4f7fa';ctx.fillRect(0,0,1600,alto);
-        ctx.fillStyle='#123b4c';ctx.fillRect(0,0,1600,176);
-        ctx.fillStyle='#fff';ctx.font='bold 43px Arial';
+        // Formato horizontal Full HD: exactamente una imagen por tarea.
+        lienzo.width=1920; lienzo.height=1080;ctx=lienzo.getContext('2d');
+        ctx.fillStyle='#f5f8fb';ctx.fillRect(0,0,1920,1080);
+        ctx.fillStyle='#123b4c';ctx.fillRect(0,0,1920,172);
+        ctx.fillStyle='#fff';ctx.font='bold 52px Arial';
         var titulo='Tarea '+(numeros[t.id] || '')+' · '+t.titulo;
-        if(ctx.measureText(titulo).width>1410)ctx.font='bold 31px Arial';
-        ctx.fillText(titulo,90,92,1410);
-        ctx.font='25px Arial';ctx.fillText(C.esBono(t)?'Actividad de bono · opcional':'Actividad obligatoria',90,143);
-        var y=218;
-        ctx.fillStyle='#193747';ctx.font='30px Arial';
-        lineas.forEach(function(l){if(l)ctx.fillText(l,90,y,1410);y+=44;});
-        y+=25;
-        medidas.forEach(function(im){
-          ctx.fillStyle='#26728c';ctx.font='bold 29px Arial';ctx.fillText(im.dato.nombre,90,y,1410);y+=38;
-          ctx.fillStyle='#fff';ctx.fillRect(78,y-10,1444,im.alto+30);
-          ctx.drawImage(im.dato.imagen,800-im.ancho/2,y,im.ancho,im.alto);
-          y+=im.alto+57;
-        });
-        ctx.fillStyle='#486474';ctx.font='21px Arial';ctx.fillText('C.E.B.G. El Jiral · Ciencias Naturales',90,alto-45);
+        if(ctx.measureText(titulo).width>1740)ctx.font='bold 38px Arial';
+        ctx.fillText(titulo,82,94,1755);
+        ctx.font='27px Arial';ctx.fillText(C.esBono(t)?'Actividad de bono · opcional':'Actividad obligatoria',82,142);
+        var margen=80, inicio=235, altoDisponible=760;
+        var textoOriginal=lineas.join('\n');
+        var conImagenes=imagenes.length>0;
+        var anchoTexto=conImagenes?1010:1750;
+        function repartirTexto(tamano) {
+          ctx.font=tamano+'px Arial'; var resultado=[];
+          textoOriginal.split('\n').forEach(function(parrafo) {
+            if(!parrafo.trim()){resultado.push('');return;}
+            var actual='';
+            parrafo.split(/\s+/).forEach(function(palabra){
+              var prueba=actual?actual+' '+palabra:palabra;
+              if(actual && ctx.measureText(prueba).width>anchoTexto){resultado.push(actual);actual=palabra;}
+              else actual=prueba;
+            });
+            if(actual)resultado.push(actual);
+          });
+          return resultado;
+        }
+        var tamano=35, ajustadas=repartirTexto(tamano);
+        while(tamano>16 && ajustadas.length*(tamano*1.34)>altoDisponible){tamano-=1;ajustadas=repartirTexto(tamano);}
+        ctx.fillStyle='#193747';ctx.font=tamano+'px Arial';
+        var paso=tamano*1.34;
+        ajustadas.forEach(function(l,i){if(l)ctx.fillText(l,margen,inicio+i*paso,anchoTexto);});
+        if(conImagenes){
+          var x=1160, anchoPanel=680, separacion=22;
+          var altoCelda=Math.min(760/imagenes.length-separacion,760);
+          imagenes.forEach(function(im,i){
+            var y=inicio-27+i*(altoCelda+separacion);
+            ctx.fillStyle='#fff';ctx.fillRect(x-12,y,anchoPanel+24,altoCelda);
+            ctx.fillStyle='#276c84';ctx.font='bold 22px Arial';
+            ctx.fillText(im.nombre,x+12,y+30,anchoPanel-24);
+            var foto=im.imagen, escala=Math.min((anchoPanel-30)/foto.width,(altoCelda-60)/foto.height);
+            ctx.drawImage(foto,x+(anchoPanel-foto.width*escala)/2,y+45,foto.width*escala,foto.height*escala);
+          });
+        }
+        ctx.fillStyle='#506777';ctx.font='22px Arial';
+        ctx.fillText('C.E.B.G. El Jiral · Ciencias Naturales',80,1030);
         var blob=await new Promise(function(resolve){lienzo.toBlob(resolve,'image/jpeg',0.94);});
         if(!blob)throw new Error('No se pudo generar la imagen.');
         archivos.push({nombre:prefijo+'.jpg',bytes:new Uint8Array(await blob.arrayBuffer())});
@@ -2782,7 +2798,7 @@
     else {
       if (!soloLaboratorios && !S.verPapelera) sec.appendChild(el('div',{clase:'cabecera-acciones acciones-tareas-generales'},[
         boton('🖨️ Imprimir todas las tareas en PDF',function(){ imprimirTareasClase(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno'),
-        boton('🖼️ Descargar tareas en JPG (ZIP)',function(){ descargarTareasJpg(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno'),
+        boton('🖼️ Descargar tareas en JPG 1920 × 1080 (ZIP)',function(){ descargarTareasJpg(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno'),
         el('a',{href:'portal2027-rubrica-universal.html',target:'_blank',rel:'noopener',clase:'boton boton-relleno',texto:'📋 Calificar con rúbrica'})
       ]));
       const grupo=lista;
