@@ -14,3 +14,7 @@
 .paso-s1-enlace{color:inherit;text-decoration:none;cursor:pointer}
 .paso-s1-enlace:hover,.paso-s1-enlace:focus-visible{border-color:#176b9e;background:#eef7fc;outline:none}
 .paso-s1-enlace strong{color:#123a5e;text-decoration:underline}
+
+.ruta-s1{margin:10px 0 0;padding:0;border:0;background:none}
+.bienvenida-s1{margin:0}
+.bienvenida-s1-marco{margin-bottom:0;border:0;background:transparent}
