@@ -736,4 +736,4 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .aprec-pie{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .aprec-panel .aprec-estado{margin:8px 0 0}
 
-.aprec-iframe{width:100%;height:70vh;border:0}
+.aprec-iframe{display:block;width:100%;height:320px;min-height:0;flex:none;border:0}
