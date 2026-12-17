@@ -9,3 +9,18 @@ if(window.self!==window.top)document.getElementById('regresar').hidden=true;
 (function(){const c=new URLSearchParams(location.search).get('c'),as=document.querySelectorAll('.ir-diagnostico');if(c)as.forEach(a=>a.addEventListener('click',()=>{try{sessionStorage.setItem('p27-volver',c)}catch(e){}}))})();
 
 (function(){if(window.self!==window.top)document.documentElement.classList.add('incrustado');})();
+
+/* «8. Completa tu ficha» no tiene panel: lleva directo a «Mi información». */
+(function(){
+  const FICHA=7,DESTINO='portal2027-estudiante.html#apartado-0';
+  const irFicha=()=>{
+    try{if(window.self!==window.top){window.top.location.hash='apartado-0';try{window.top.dispatchEvent(new window.top.Event('popstate'))}catch(e){}return}}catch(e){}
+    location.href=DESTINO;
+  };
+  document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&Number(b.dataset.i)===FICHA){e.stopImmediatePropagation();e.preventDefault();irFicha()}},true);
+  const base2=show;
+  show=i=>{base2(i);$('pos').textContent=(i>FICHA?i:i+1)+' de '+(buttons.length-1)};
+  $('next').onclick=()=>{let n=cur+1;if(n===FICHA)n++;go(n)};
+  $('prev').onclick=()=>{let n=cur-1;if(n===FICHA)n--;go(n)};
+  show(cur);
+})();
