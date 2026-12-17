@@ -6,6 +6,6 @@ const d=document.createElement('dialog');document.body.append(d);d.onclick=()=>d
 document.getElementById('regresar').addEventListener('click',e=>{if(history.length>1){e.preventDefault();history.back()}});
 if(window.self!==window.top)document.getElementById('regresar').hidden=true;
 
-(function(){const c=new URLSearchParams(location.search).get('c'),a=document.getElementById('ir-diagnostico');if(c&&a)a.addEventListener('click',()=>{try{sessionStorage.setItem('p27-volver',c)}catch(e){}})})();
+(function(){const c=new URLSearchParams(location.search).get('c'),as=document.querySelectorAll('.ir-diagnostico');if(c)as.forEach(a=>a.addEventListener('click',()=>{try{sessionStorage.setItem('p27-volver',c)}catch(e){}}))})();
 
-(function(){if(window.self!==window.top)document.documentElement.classList.add('incrustado');const g=new URLSearchParams(location.search).get('g'),a=document.getElementById('ir-diagnostico');if(g&&a&&/^\d$/.test(g))a.href='diagnostico-2027.html?g='+g})();
+(function(){if(window.self!==window.top)document.documentElement.classList.add('incrustado');})();
