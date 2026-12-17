@@ -75,7 +75,7 @@
   async function cargarEvaluacion() {
     var r = await Promise.all([
       cargarResumen(),
-      todas(function () { return db.from('portal2027_registros_semana').select('id,matricula_id,tipo,descripcion,valor,version,grupo').eq('evaluacion_id', S.ev.id).order('id'); })
+      todas(function () { return db.from('portal2027_registros_semana').select('id,matricula_id,tipo,descripcion,valor,version,grupo,creado_en').eq('evaluacion_id', S.ev.id).order('id'); })
     ]);
     S.registros = r[1];
   }
@@ -160,7 +160,7 @@
   function columnasDe(parte) {
     var m = {};
     S.registros.filter(function (r) { return parteDeTipo(r.tipo) === parte; }).forEach(function (r) {
-      var k = r.grupo || r.id, c = m[k] || (m[k] = { grupo: r.grupo, tipo: r.tipo, descripcion: r.descripcion, porMat: {} });
+      var k = r.grupo || r.id, c = m[k] || (m[k] = { grupo: r.grupo, tipo: r.tipo, descripcion: r.descripcion, creado_en: r.creado_en, porMat: {} });
       c.porMat[r.matricula_id] = r;
     });
     return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return (a.tipo + a.descripcion).localeCompare(b.tipo + b.descripcion, 'es'); });
@@ -218,7 +218,33 @@
     var visibles = cols.filter(function (c, i) { return ocultas.indexOf(ids[i]) === -1; });
     var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })];
     visibles.forEach(function (c) {
-      var titulo = [el('div', { clase: 'ap-col-tipo', texto: c.tipo }), el('div', { clase: 'ap-col-desc', texto: c.descripcion || '—' })];
+      var fechaCreacion = c.creado_en ? new Date(c.creado_en).toLocaleDateString('es-PA', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+      var titulo = [el('div', { clase: 'ap-col-tipo', texto: c.tipo }), el('div', { clase: 'ap-col-desc', texto: c.descripcion || '—' }),
+        el('small', { clase: 'ap-col-fecha', texto: 'Creada: ' + fechaCreacion })];
+      if (editable && c.grupo) titulo.push(el('button', { type: 'button', clase: 'boton boton-chico', texto: 'Editar encabezado', disabled: !!S.ev.bloqueada,
+        onclick: function () {
+          var modal = el('dialog', { clase: 'ap-dialogo-comentario' });
+          var tipoEdit = el('select', { 'aria-label': 'Tipo de columna' }, TIPOS_NUEVOS.map(function (t) { return el('option', { value: t, texto: t }); }));
+          tipoEdit.value = c.tipo;
+          var descEdit = el('input', { type: 'text', maxlength: '120', value: c.descripcion || '', 'aria-label': 'Descripción de la columna' });
+          var cerrar = el('button', { type: 'button', clase: 'boton boton-secundario', texto: 'Cancelar', onclick: function () { modal.close(); } });
+          var guardar = el('button', { type: 'button', clase: 'boton boton-chico', texto: 'Guardar encabezado', onclick: function () {
+            if (!descEdit.value.trim()) { P.aviso('Escriba la descripción de la columna.', 'error'); descEdit.focus(); return; }
+            guardar.disabled = true;
+            encolar(async function () {
+              try {
+                await consultar(db.rpc('portal2027_editar_encabezado_agregado', { p_evaluacion: S.ev.id, p_grupo: c.grupo,
+                  p_tipo: tipoEdit.value, p_descripcion: descEdit.value.trim() }));
+                modal.close(); await cargarEvaluacion(); pintar(); P.aviso('Encabezado actualizado.', 'ok');
+              } catch (e) { guardar.disabled = false; P.aviso('No se pudo editar el encabezado. ' + P.traducirError(e), 'error'); }
+            });
+          } });
+          modal.append(el('h3', { texto: 'Editar encabezado' }), el('label', null, ['Tipo ', tipoEdit]),
+            el('label', null, ['Descripción ', descEdit]), el('p', { texto: 'Fecha de creación: ' + fechaCreacion }),
+            el('div', { clase: 'ap-dialogo-acciones' }, [cerrar, guardar]));
+          modal.addEventListener('close', function () { modal.remove(); });
+          document.body.appendChild(modal); modal.showModal(); descEdit.focus();
+        } }));
       titulo.push(el('button', { type: 'button', clase: 'ap-gancho', texto: '✓', title: 'Ocultar columna',
         'aria-label': 'Ocultar columna ' + (c.descripcion || c.tipo), onclick: function () {
           ocultas.push(String(c.grupo || Object.keys(c.porMat)[0] || c.descripcion));
