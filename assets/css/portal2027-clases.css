@@ -746,3 +746,4 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .aprec-tarjeta .aprec-nota-con{padding:.35rem .5rem;border-radius:7px;background:#e9f4ef;color:#1e6044;font-weight:750}
 .aprec-tarjeta label{font-weight:700}
 .aprec-resumen-grupo{margin:10px 0;padding:10px 12px;border:1px solid #aac7b7;border-radius:9px;background:#eaf6ef;color:#184d35;font-weight:750;line-height:1.4}
+.aprec-resumen-grupo small{display:block;margin-top:5px;font-weight:500;color:#426b58}
