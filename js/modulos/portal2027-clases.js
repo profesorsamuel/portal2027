@@ -3162,8 +3162,8 @@
     const semana1=Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)===1;
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
     return el('section',{clase:'unidades27 tablero-clase-acciones'},[
-      semana1?el('a',{clase:'accion27',href:'introduccion-2027.html',target:'_blank',texto:'📘 Introducción y reglas ›'}):null,
-      semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),target:'_blank',texto:'🧪 Ejercicio de diagnóstico ›'}):null,
+      semana1?el('a',{clase:'accion27',href:'introduccion-2027.html',texto:'📘 Introducción y reglas ›'}):null,
+      semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
       boton('📁 Materiales ('+materiales.length+') ›',()=>abrirVentana('material'),'accion27'),
       boton('📝 Tareas ('+tareas.length+') ›',()=>abrirVentana('tareas'),'accion27'),
       boton('📊 Revisar y calificar · '+pendientes+' por revisar',()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')

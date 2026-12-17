@@ -53,3 +53,4 @@ async function iniciar(){
   l.data.forEach(x=>E('p',x.salon+' · '+x.nombre+': '+x.correctas+' de 8',c));
 }
 iniciar();
+document.getElementById('regresar').addEventListener('click',e=>{if(history.length>1){e.preventDefault();history.back()}});

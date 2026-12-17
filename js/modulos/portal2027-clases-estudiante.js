@@ -1181,7 +1181,9 @@
     }
 
 
-    var pantallaActual='inicio', datosActuales;
+    var almacen=typeof sessionStorage==='undefined'?null:sessionStorage;
+    var pantallaActual=(almacen&&almacen.getItem('p27-volver'))||'inicio', datosActuales;
+    if(almacen)almacen.removeItem('p27-volver');
     function ir(id){
       pantallaActual=id;
       dibujar(datosActuales);
@@ -1237,8 +1239,8 @@
         const semana1=Number(c.numero)===1, materia=String(actual.m.materia);
         const grado=/inform/i.test(materia)?'?g=8':'';
         panel.append(el('div',{clase:'accesos-clase-estudiante'},[
-          semana1?el('a',{clase:'accion27',href:'introduccion-2027.html',target:'_blank',texto:'📘 Introducción y reglas ›'}):null,
-          semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+grado,target:'_blank',texto:'🧪 Ejercicio de diagnóstico ›'}):null,
+          semana1?el('a',{clase:'accion27',href:'introduccion-2027.html',onclick:()=>sessionStorage.setItem('p27-volver',c.id),texto:'📘 Introducción y reglas ›'}):null,
+          semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+grado,onclick:()=>sessionStorage.setItem('p27-volver',c.id),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27')
         ]));
