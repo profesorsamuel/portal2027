@@ -8,3 +8,6 @@
 .paso-s1-boton:hover,.paso-s1-boton:focus-visible{background:#123a5e}
 .bienvenida-s1{margin-top:10px}
 .bienvenida-s1-marco{display:block;width:100%;border:1px solid #d3e3ee;border-radius:10px;background:#fff;margin-bottom:8px}
+.pasos-s1-fila{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pasos-s1-fila .paso-s1{margin-top:10px}
+@media(max-width:640px){.pasos-s1-fila{grid-template-columns:1fr;gap:0}}
