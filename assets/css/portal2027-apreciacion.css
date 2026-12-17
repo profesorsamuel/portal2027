@@ -107,3 +107,6 @@
 .ap-dialogo-comentario p{margin:0 0 12px;color:#526a73}
 .ap-dialogo-comentario textarea{box-sizing:border-box;width:100%;min-height:110px;padding:10px;border:1px solid #a8bfc7;border-radius:8px;font:inherit;resize:vertical}
 .ap-dialogo-acciones{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.ap-col-fecha{display:block;margin:.3rem 0;font-size:.75rem;font-weight:500;color:#536e76}
+.ap-dialogo-comentario label{display:grid;gap:4px;margin:12px 0;font-weight:650}
+.ap-dialogo-comentario label input,.ap-dialogo-comentario label select{box-sizing:border-box;width:100%;min-height:40px;padding:7px 10px;border:1px solid #a8bfc7;border-radius:8px;background:#fff;color:#18343e;font:inherit}
