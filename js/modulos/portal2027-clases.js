@@ -2286,8 +2286,25 @@
     function abrirParte(parte,href){
       var w=el('dialog',{clase:'semana-matriz-dialog'});
       var fr=el('iframe',{clase:'aprec-iframe',src:href+'&solo=1',title:NOMBRES_PARTE[parte]});
+      var observadorAltura;
+      fr.addEventListener('load',function(){
+        if(observadorAltura) observadorAltura.disconnect();
+        try {
+          var doc=fr.contentDocument;
+          function ajustarAltura(){
+            if(!fr.isConnected || !doc || !doc.body) return;
+            var alto=Math.max(doc.body.scrollHeight,320);
+            if(Math.abs(fr.getBoundingClientRect().height-alto)>3) fr.style.height=alto+'px';
+          }
+          ajustarAltura();
+          observadorAltura=new ResizeObserver(ajustarAltura);
+          observadorAltura.observe(doc.body);
+          var contenido=doc.getElementById('contenido');
+          if(contenido) observadorAltura.observe(contenido);
+        } catch(e) { fr.style.height='70vh'; }
+      });
       w.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:NOMBRES_PARTE[parte]}),boton('← Volver',function(){w.close();})]),fr);
-      w.addEventListener('close',function(){if(refrescoApreciacion.refrescar) refrescoApreciacion.refrescar();w.remove();});
+      w.addEventListener('close',function(){if(observadorAltura) observadorAltura.disconnect();if(refrescoApreciacion.refrescar) refrescoApreciacion.refrescar();w.remove();});
       document.body.appendChild(w); w.showModal();
     }
 
