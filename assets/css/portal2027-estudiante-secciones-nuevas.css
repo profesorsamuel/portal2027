@@ -143,3 +143,5 @@ body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tar
 .notas-estudiante-nuevas .apre-parte-panel[hidden]{display:none!important}
 @media(max-width:600px){.notas-estudiante-nuevas .apre-resumen-partes{grid-template-columns:1fr}.notas-estudiante-nuevas .apre-parte-boton{min-height:55px}}
 @media print{.notas-estudiante-nuevas .apre-parte-panel[hidden]{display:block!important}}
+.notas-estudiante-nuevas .apre-parte-boton .apre-peso{display:block;margin-top:4px;color:#4c6c80;font-size:.78rem;font-weight:600}
+.notas-estudiante-nuevas .apre-parte-panel>.apre-ayuda{margin:3px 4px 10px;padding:9px 11px;border-radius:9px;background:#edf7ff;color:#174b70;font-weight:650}
