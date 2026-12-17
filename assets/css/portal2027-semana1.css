@@ -6,3 +6,5 @@
 .paso-s1-cuerpo p{margin:2px 0 8px;color:#35506a}
 .paso-s1-boton{display:inline-block;padding:8px 16px;border:0;border-radius:8px;background:#176b9e;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 .paso-s1-boton:hover,.paso-s1-boton:focus-visible{background:#123a5e}
+.bienvenida-s1{margin-top:10px}
+.bienvenida-s1-marco{display:block;width:100%;border:1px solid #d3e3ee;border-radius:10px;background:#fff;margin-bottom:8px}
