@@ -18,7 +18,7 @@
   var EXTRA_TIPOS = ['Pregunta', 'Pregunta en salón', 'Participación en clase', 'Nota agregada', 'Donación', 'Tarea extra'];
   var TIPOS_NUEVOS = ['Pregunta en salón', 'Nota agregada', 'Donación', 'Tarea extra'];
 
-  var S = { asig: null, trims: [], evals: [], ev: null, mats: [], registros: [], resumen: null, parte: 'diarias', ctx: null, dia: null, zonaDia: null };
+  var S = { asig: null, trims: [], evals: [], ev: null, mats: [], registros: [], resumen: null, parte: 'diarias', ctx: null, dia: null, zonaDia: null, vistaAsistencia: 'dia', fechaAsistencia: '', diasAsistencia: null, configAsistencia: null };
   var soloParte = false;
   var cola = Promise.resolve();
   var zonas = {};
@@ -291,8 +291,8 @@
   }
 
   /* ---------- por día: Asistencia y Comportamiento ---------- */
-  var ESTADOS_ASIS = ['presente', 'ausente', 'tardanza', 'justificada'];
-  var ABREV_ASIS = { presente: 'P', ausente: 'A', tardanza: 'T', justificada: 'J' };
+  var ESTADOS_ASIS = ['presente', 'tardanza', 'ausente', 'justificada'];
+  var ABREV_ASIS = { presente: 'Presente', tardanza: 'Tardanza', ausente: 'Ausente', justificada: 'Ausencia justificada' };
   function claveDia(a, b) { return a + '|' + b; }
   function sigAsis(e) { if (!e) return 'presente'; var i = ESTADOS_ASIS.indexOf(e); return i === ESTADOS_ASIS.length - 1 ? null : ESTADOS_ASIS[i + 1]; }
   function sigConducta(e) { return e === 'bien' ? 'mal' : e === 'mal' ? null : 'bien'; }
@@ -303,12 +303,14 @@
     var r = await Promise.all([
       todas(function () { return db.from('portal2027_sesiones_asistencia').select('id,fecha,bloque,bloqueada,eliminada_en').eq('asignacion_id', asig).eq('trimestre_id', tr).is('eliminada_en', null).order('fecha').order('bloque').order('id'); }),
       todas(function () { return db.from('portal2027_asistencia').select('sesion_id,matricula_id,estado,version,sesion:portal2027_sesiones_asistencia!inner(asignacion_id,trimestre_id)').eq('sesion.asignacion_id', asig).eq('sesion.trimestre_id', tr).order('id'); }),
-      todas(function () { return db.from('portal2027_comportamiento').select('sesion_id,matricula_id,estado,version,comentario,sesion:portal2027_sesiones_asistencia!inner(asignacion_id,trimestre_id)').eq('sesion.asignacion_id', asig).eq('sesion.trimestre_id', tr).order('id'); })
+      todas(function () { return db.from('portal2027_comportamiento').select('sesion_id,matricula_id,estado,version,comentario,sesion:portal2027_sesiones_asistencia!inner(asignacion_id,trimestre_id)').eq('sesion.asignacion_id', asig).eq('sesion.trimestre_id', tr).order('id'); }),
+      consultar(db.from('portal2027_config_conducta_semanal').select('base,descuento_ausencia,descuento_tardanza,minimo').eq('asignacion_id', asig).maybeSingle())
     ]);
     var d = { ses: r[0], asis: {}, comp: {} };
     r[1].forEach(function (x) { d.asis[claveDia(x.sesion_id, x.matricula_id)] = { estado: x.estado, version: x.version }; });
     r[2].forEach(function (x) { d.comp[claveDia(x.sesion_id, x.matricula_id)] = { estado: x.estado, version: x.version, comentario: x.comentario || '' }; });
     S.dia = d;
+    S.configAsistencia = r[3] || { base: 5, descuento_ausencia: 0.5, descuento_tardanza: 0.25, minimo: 1 };
   }
 
   function pintarDia() {
@@ -353,27 +355,74 @@
     });
   }
 
-  function botonAgregarHoy() {
-    var f = hoyTexto();
-    if (S.dia.ses.some(function (s) { return s.fecha === f; })) return null;
-    return el('button', { clase: 'boton boton-chico', type: 'button', texto: 'Agregar sesión de hoy', onclick: function () {
+  function crearSesion(fecha) {
+    var trimestre = S.trims.filter(function (t) { return t.id === S.ev.trimestre_id; })[0];
+    if (!fecha || !trimestre || (trimestre.fecha_inicio && fecha < trimestre.fecha_inicio) || (trimestre.fecha_fin && fecha > trimestre.fecha_fin)) {
+      P.aviso('Seleccione una fecha dentro del trimestre.', 'error'); return;
+    }
+    if (S.dia.ses.some(function (s) { return s.fecha === fecha; })) { P.aviso('Ya hay una sesión en esa fecha.', 'info'); return; }
       encolar(async function () {
         try {
-          await consultar(db.rpc('portal2027_crear_sesion', { p_asignacion: S.asig.id, p_trimestre: S.ev.trimestre_id, p_fecha: f, p_bloque: 1, p_descripcion: '' }));
+          await consultar(db.rpc('portal2027_crear_sesion', { p_asignacion: S.asig.id, p_trimestre: S.ev.trimestre_id, p_fecha: fecha, p_bloque: 1, p_descripcion: '' }));
+          S.fechaAsistencia = fecha;
           await cargarDia();
         } catch (e) { P.aviso('No se agregó la sesión. ' + P.traducirError(e), 'error'); }
         pintarDia();
       });
-    } });
+  }
+
+  function guardarMarcaAsis(ses, mat, estado) {
+    var k = claveDia(ses.id, mat.id);
+    encolar(async function () {
+      var prev = S.dia.asis[k] || { estado: null, version: 0 };
+      if (prev.estado === estado) return;
+      try {
+        var r = await consultar(db.rpc('portal2027_guardar_asistencia', { p_sesion: ses.id, p_matricula: mat.id, p_estado: estado, p_version: prev.version || 0 }));
+        S.dia.asis[k] = { estado: r.estado, version: r.version };
+      } catch (e) { P.aviso('No se guardó la asistencia. ' + P.traducirError(e), 'error'); }
+      pintarDia();
+    });
   }
 
   function vistaDia() {
     var cont = el('div', { clase: 'ap-dia' });
-    var agregar = botonAgregarHoy();
-    if (agregar) cont.appendChild(agregar);
+    var trimestre = S.trims.filter(function (t) { return t.id === S.ev.trimestre_id; })[0] || {};
+    var fecha = el('input', { type: 'date', min: trimestre.fecha_inicio || null, max: trimestre.fecha_fin || null,
+      value: S.fechaAsistencia || (S.dia.ses.length ? S.dia.ses[S.dia.ses.length - 1].fecha : (trimestre.fecha_inicio || '')),
+      'aria-label': 'Fecha para pasar asistencia' });
+    cont.appendChild(el('div', { clase: 'ap-acciones' }, [el('label', null, ['Fecha de la sesión ', fecha]),
+      el('button', { clase: 'boton boton-chico', type: 'button', texto: 'Agregar sesión en esta fecha', onclick: function () { crearSesion(fecha.value); } })]));
     var ses = S.dia.ses;
-    if (!ses.length) { cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Todavía no hay días con sesión en este trimestre. Use «Agregar sesión de hoy».' })); return cont; }
+    if (!ses.length) { cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Todavía no hay sesiones en este trimestre. Elija una fecha válida y agregue la primera.' })); return cont; }
     var esAsis = S.parte === 'asistencia';
+    if (esAsis) {
+      var vista = el('select', { 'aria-label': 'Vista de asistencia' }, [el('option', { value: 'dia', texto: 'Solo un día' }), el('option', { value: 'periodo', texto: 'Período completo' }), el('option', { value: 'seleccion', texto: 'Seleccionar días' })]);
+      vista.value = S.vistaAsistencia;
+      vista.addEventListener('change', function () { S.vistaAsistencia = vista.value; pintarDia(); });
+      cont.appendChild(el('label', null, ['Ver asistencia: ', vista]));
+      if (S.vistaAsistencia === 'dia') {
+        var fechas = Array.from(new Set(ses.map(function (s) { return s.fecha; })));
+        if (fechas.indexOf(S.fechaAsistencia) === -1) S.fechaAsistencia = fechas[fechas.length - 1];
+        var elegir = el('select', { 'aria-label': 'Día de asistencia' }, fechas.map(function (f) { return el('option', { value: f, texto: f }); }));
+        elegir.value = S.fechaAsistencia;
+        elegir.addEventListener('change', function () { S.fechaAsistencia = elegir.value; pintarDia(); });
+        cont.appendChild(el('label', null, [' Día: ', elegir]));
+        ses = ses.filter(function (s) { return s.fecha === S.fechaAsistencia; });
+      } else if (S.vistaAsistencia === 'seleccion') {
+        if (S.diasAsistencia === null) S.diasAsistencia = ses.map(function (s) { return s.id; });
+        var opciones = el('div', { clase: 'ap-acciones', role: 'group', 'aria-label': 'Días que desea ver' });
+        S.dia.ses.forEach(function (s) {
+          var check = el('input', { type: 'checkbox' }); check.checked = S.diasAsistencia.indexOf(s.id) !== -1;
+          check.addEventListener('change', function () {
+            S.diasAsistencia = check.checked ? S.diasAsistencia.concat(s.id) : S.diasAsistencia.filter(function (id) { return id !== s.id; });
+            pintarDia();
+          });
+          opciones.appendChild(el('label', null, [check, ' ' + s.fecha + (s.bloque > 1 ? ' · bloque ' + s.bloque : '')]));
+        });
+        cont.appendChild(opciones);
+        ses = ses.filter(function (s) { return S.diasAsistencia.indexOf(s.id) !== -1; });
+      }
+    }
     var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })].concat(ses.map(function (s) {
       return el('th', { scope: 'col' }, [el('div', { texto: fechaCorta(s.fecha) }), s.bloqueada ? el('small', { texto: 'Bloqueada' }) : null]);
     }));
@@ -383,7 +432,11 @@
         var k = claveDia(s.id, m.id), bloq = !!s.bloqueada, nombre = nombreEst(m.estudiante) + ' · ' + fechaCorta(s.fecha);
         if (esAsis) {
           var a = S.dia.asis[k] || { estado: null };
-          celdas.push(el('td', null, [el('button', { type: 'button', clase: 'ap-celda-marca', disabled: bloq, title: 'Cambiar marca', 'aria-label': nombre + ': ' + (a.estado || 'sin registrar'), texto: a.estado ? ABREV_ASIS[a.estado] : '—', onclick: function () { marcarAsis(s, m); } })]));
+          var opcionesMarca = [{ v: '', t: 'Sin registrar' }].concat(ESTADOS_ASIS.map(function (v) { return { v: v, t: ABREV_ASIS[v] }; }));
+          var marca = el('select', { disabled: bloq, 'aria-label': 'Asistencia de ' + nombre }, opcionesMarca.map(function (o) { return el('option', { value: o.v, texto: o.t }); }));
+          marca.value = a.estado || '';
+          marca.addEventListener('change', function () { guardarMarcaAsis(s, m, marca.value || null); });
+          celdas.push(el('td', null, [marca]));
         } else {
           var c = S.dia.comp[k] || { estado: null, comentario: '' };
           var txt = c.estado === 'bien' ? 'Bien' : c.estado === 'mal' ? 'Mal' : '—';
@@ -396,8 +449,17 @@
           ]));
         }
       });
+      if (esAsis) {
+        var cfg = S.configAsistencia, marcas = ses.map(function (s) { return (S.dia.asis[claveDia(s.id,m.id)] || {}).estado; }).filter(Boolean);
+        var aus = marcas.filter(function (e) { return e === 'ausente' || e === 'A'; }).length;
+        var tard = marcas.filter(function (e) { return e === 'tardanza' || e === 'T'; }).length;
+        var nota = marcas.length ? Math.round(Math.min(5, Number(cfg.base), Math.max(Number(cfg.minimo), Number(cfg.base) - aus * Number(cfg.descuento_ausencia) - tard * Number(cfg.descuento_tardanza))) * 100) / 100 : null;
+        celdas.push(el('td', { clase: 'ap-final', texto: num(nota) }));
+      }
       return el('tr', null, celdas);
     });
+    if (esAsis) cab.push(el('th', { scope: 'col', texto: S.vistaAsistencia === 'periodo' ? 'Nota del período' : 'Nota de los días mostrados' }));
+    if (esAsis) cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Nota calculada con los días visibles: base ' + num(S.configAsistencia.base) + ', −' + num(S.configAsistencia.descuento_ausencia) + ' por ausencia y −' + num(S.configAsistencia.descuento_tardanza) + ' por tardanza. La ausencia justificada no descuenta. La nota semanal de la apreciación se guarda con el botón «Traer asistencia y comportamiento de la semana».' }));
     cont.appendChild(el('div', { clase: 'ap-scroll' }, [el('table', { clase: 'ap-tabla' }, [el('thead', null, [el('tr', null, cab)]), el('tbody', null, filas)])]));
     return cont;
   }
@@ -485,6 +547,7 @@
   }
 
   async function elegirEvaluacion(id) {
+    if (S.ev && S.ev.id !== id) { S.fechaAsistencia = ''; S.diasAsistencia = null; }
     S.ev = S.evals.filter(function (e) { return e.id === id; })[0] || S.evals[0];
     try { var u = new URL(window.location.href); u.searchParams.set('evaluacion', S.ev.id); window.history.replaceState(null, '', u.toString()); } catch (e) { /* sin historial: no importa */ }
     try { await cargarEvaluacion(); pintar(); }
@@ -506,7 +569,7 @@
       if (!asig) { errorPantalla('No se encontró esta asignación o no tiene acceso a ella.'); return; }
       S.asig = asig;
       var r = await Promise.all([
-        consultar(db.from('portal2027_trimestres').select('id,numero').eq('anio_id', asig.salon.anio_id).order('numero')),
+        consultar(db.from('portal2027_trimestres').select('id,numero,fecha_inicio,fecha_fin').eq('anio_id', asig.salon.anio_id).order('numero')),
         todas(function () { return db.from('portal2027_evaluaciones').select('id,tema,semana,semana_inicio,semana_fin,trimestre_id,bloqueada').eq('asignacion_id', asig.id).eq('categoria', 'apreciacion').not('semana', 'is', null).is('eliminada_en', null).order('id'); }),
         todas(function () { return db.from('portal2027_matriculas').select('id,estado,estudiante:portal2027_estudiantes(nombres,apellidos)').eq('salon_id', asig.salon.id).eq('anio_id', asig.salon.anio_id).order('id'); })
       ]);
