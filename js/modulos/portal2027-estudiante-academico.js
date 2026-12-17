@@ -112,7 +112,7 @@
 
   function idDetalleBase(id, clave) { return 'parte-'+String(id).replace(/[^a-zA-Z0-9_-]/g,'')+'-'+clave; }
 
-  function dibujarNotas(cont, datos, rubricas, numeros) {
+  function dibujarNotas(cont, datos, rubricas, numeros, partesOficiales) {
     cont.textContent = '';
     if (datos.materias.length === 0) { cont.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay materias asignadas a su grupo en este trimestre.' })); return; }
     datos.materias.forEach(function (m) {
@@ -134,6 +134,7 @@
       var filasApre = [];
       evals.filter(function (e) { return e.categoria === 'apreciacion'; }).sort(function(a,b){return (a.semana || 0)-(b.semana || 0);}).forEach(function (e) {
         var detalle = el('div', {clase:'apre-detalle'});
+        var resumenOficial = (partesOficiales || {})[e.id] || null;
         var registros = Array.isArray(e.desglose) ? e.desglose : [];
         // La ficha automática tiene una sola representación en la apreciación 1.
         if (Number(e.semana) === 1) {
@@ -195,12 +196,23 @@
             } else promedio = valores.reduce(function(a,x){return a+Number(x.valor);},0)/valores.length;
             promedio = Math.round(promedio*100)/100;
           }
+          if(resumenOficial && resumenOficial.partes){
+            promedio = resumenOficial.partes[g.clave] == null ? null : Number(resumenOficial.partes[g.clave]);
+          }
+          var porcentaje = resumenOficial && resumenOficial.porcentajes && resumenOficial.porcentajes[g.clave];
+          var aporte = resumenOficial && resumenOficial.aportes && resumenOficial.aportes[g.clave];
           var id = idDetalleBase(e.id,g.clave);
           var boton = el('button',{type:'button',clase:'apre-parte-boton','aria-expanded':'false','aria-controls':id},[
-            el('span',{texto:g.titulo}),el('strong',{texto:promedio===null?'Pendiente':M.formatear(promedio)})
+            el('span',null,[el('span',{texto:g.titulo}), porcentaje != null ? el('small',{clase:'apre-peso',texto:'Pesa '+Number(porcentaje)+' %'}) : null]),
+            el('strong',{texto:promedio===null?'Pendiente':M.formatear(promedio)})
           ]);
           var panel = el('div',{id:id,clase:'apre-parte-panel',hidden:true});
           panel.hidden = true;
+          if(porcentaje != null){
+            panel.appendChild(el('p',{clase:'apre-ayuda',texto:promedio === null
+              ? 'Sin nota registrada en esta categoría; no cuenta como cero.'
+              : 'Nota de la categoría: '+M.formatear(promedio)+' · Peso: '+Number(porcentaje)+' % · Aporte a la nota final: '+(aporte == null ? 'Pendiente' : M.formatear(Number(aporte)))}));
+          }
           controlesPartes.push({boton:boton,panel:panel});
           boton.addEventListener('click',function(){
             var abrir = panel.hidden;
@@ -390,6 +402,14 @@
         var r = await Promise.all([db.rpc('portal2027_mis_notas_completas', { p_trimestre: sel.value }), db.rpc('portal2027_mi_asistencia', { p_trimestre: sel.value })]);
         if (r[0].error) { throw r[0].error; }
         if (r[1].error) { throw r[1].error; }
+        var partesOficiales = {};
+        try {
+          var partesRespuesta = await db.rpc('portal2027_mis_partes_apreciacion', { p_trimestre: sel.value });
+          if (partesRespuesta.error) throw partesRespuesta.error;
+          partesOficiales = partesRespuesta.data || {};
+        } catch (errorPartes) {
+          console.warn('Porcentajes individuales no disponibles; ejecute ACTUALIZAR_APRECIACION_Y_PORCENTAJES_ESTUDIANTE.sql', errorPartes);
+        }
         // Rúbricas por tarea: si falta la migración 0120 las notas se muestran igual, sin nivel.
         var rubricas = [];
         try {
@@ -412,14 +432,14 @@
           } catch (e4) { console.warn('Numeración de tareas no disponible', e4); }
         }
         if (mio !== turno) { return; }
-        var firma = JSON.stringify([r[0].data, r[1].data, rubricas, numeros]);
+        var firma = JSON.stringify([r[0].data, r[1].data, rubricas, numeros, partesOficiales]);
         if (quieto && firma === ultimaFirma) { return; }
         ultimaFirma = firma;
         msg.hidden = true;
         // Un refresco conserva la apreciación seleccionada, sin abrir las demás.
         var abierta = quieto && zNotas.querySelector('.fila-apre-detalle:not([hidden])');
         var abiertaId = abierta && abierta.id;
-        dibujarNotas(zNotas, r[0].data, rubricas, numeros);
+        dibujarNotas(zNotas, r[0].data, rubricas, numeros, partesOficiales);
         if (abiertaId) {
           var botonAbierto = zNotas.querySelector('[aria-controls="' + abiertaId + '"]');
           if (botonAbierto) botonAbierto.click();
