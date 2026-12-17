@@ -1213,7 +1213,8 @@
       const panel=el('div',{clase:'unidades27 unidades27-estudiante'});
       cont.append(panel);
       function cabecera(u){
-        return [el('strong',{texto:C.nombreUnidad(u.c.numero)}),el('b',{texto:u.c.tema}),
+        const bienvenida=Number(u.c.numero)===1;
+        return [bienvenida?null:el('strong',{texto:C.nombreUnidad(u.c.numero)}),el('b',{texto:bienvenida?'Bienvenidos al año escolar 2027':u.c.tema}),
           el('small',{texto:C.periodo(u.c)}),el('span',{clase:'clase-pills'},[...indicadores(contarTareas(u.tareas)),el('span',{texto:'📎 '+u.archivos.length+' archivos'})])];
       }
       if(!actual){
