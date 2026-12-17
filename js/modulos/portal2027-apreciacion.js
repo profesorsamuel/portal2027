@@ -314,7 +314,28 @@
     for (var i = 0; i < semanas.length; i++) {
       await consultar(db.rpc('portal2027_aplicar_asistencia_comportamiento', { p_evaluacion: semanas[i].id }));
     }
-    if (semanas.some(function (ev) { return ev.id === S.ev.id; })) await cargarEvaluacion();
+    var destino = semanas[0];
+    if (destino && destino.id !== S.ev.id) {
+      await seleccionarFecha(ses.fecha);
+    } else if (destino) {
+      await cargarEvaluacion();
+    }
+  }
+  function evaluacionDeFecha(fecha) {
+    return S.evals.filter(function (ev) {
+      return ev.trimestre_id === S.ev.trimestre_id && ev.semana_inicio && ev.semana_fin &&
+        fecha >= ev.semana_inicio && fecha <= ev.semana_fin;
+    })[0];
+  }
+  async function seleccionarFecha(fecha) {
+    var ev = evaluacionDeFecha(fecha);
+    if (ev && ev.id !== S.ev.id) {
+      await elegirEvaluacion(ev.id);
+      var selector = document.getElementById('ap-eval');
+      if (selector) selector.value = ev.id;
+    }
+    S.fechaAsistencia = fecha;
+    pintarDia();
   }
 
   /* ---------- por día: Asistencia y Comportamiento ---------- */
@@ -396,8 +417,8 @@
       encolar(async function () {
         try {
           await consultar(db.rpc('portal2027_crear_sesion', { p_asignacion: S.asig.id, p_trimestre: S.ev.trimestre_id, p_fecha: fecha, p_bloque: 1, p_descripcion: '' }));
-          S.fechaAsistencia = fecha;
           await cargarDia();
+          await seleccionarFecha(fecha);
         } catch (e) { P.aviso('No se agregó la sesión. ' + P.traducirError(e), 'error'); }
         pintarDia();
       });
@@ -442,7 +463,7 @@
     var cont = el('div', { clase: 'ap-dia' });
     var trimestre = S.trims.filter(function (t) { return t.id === S.ev.trimestre_id; })[0] || {};
     var fecha = el('input', { type: 'date', min: trimestre.fecha_inicio || null, max: trimestre.fecha_fin || null,
-      value: S.fechaAsistencia || (S.dia.ses.length ? S.dia.ses[S.dia.ses.length - 1].fecha : (trimestre.fecha_inicio || '')),
+      value: S.fechaAsistencia || (S.dia.ses.filter(function (s) { return s.fecha >= S.ev.semana_inicio && s.fecha <= S.ev.semana_fin; }).slice(-1)[0] || {}).fecha || S.ev.semana_inicio || trimestre.fecha_inicio || '',
       'aria-label': 'Fecha para pasar asistencia' });
     cont.appendChild(el('div', { clase: 'ap-acciones' }, [el('label', null, ['Fecha de la sesión ', fecha]),
       el('button', { clase: 'boton boton-chico', type: 'button', texto: 'Agregar sesión en esta fecha', onclick: function () { crearSesion(fecha.value); } })]));
@@ -471,10 +492,12 @@
       cont.appendChild(el('label', null, ['Ver ' + nombreParte + ': ', vista]));
       if (S[claveVista] === 'dia') {
         var fechas = Array.from(new Set(ses.map(function (s) { return s.fecha; })));
-        if (fechas.indexOf(S.fechaAsistencia) === -1) S.fechaAsistencia = fechas[fechas.length - 1];
+        if (fechas.indexOf(S.fechaAsistencia) === -1) {
+          S.fechaAsistencia = fechas.filter(function (f) { return f >= S.ev.semana_inicio && f <= S.ev.semana_fin; })[0] || fechas[fechas.length - 1];
+        }
         var elegir = el('select', { 'aria-label': 'Día de ' + nombreParte }, fechas.map(function (f) { return el('option', { value: f, texto: f }); }));
         elegir.value = S.fechaAsistencia;
-        elegir.addEventListener('change', function () { S.fechaAsistencia = elegir.value; pintarDia(); });
+        elegir.addEventListener('change', function () { seleccionarFecha(elegir.value).catch(function (e) { P.aviso('No se pudo abrir la apreciación de esa fecha. ' + P.traducirError(e), 'error'); }); });
         cont.appendChild(el('label', null, [' Día: ', elegir]));
         ses = ses.filter(function (s) { return s.fecha === S.fechaAsistencia; });
       } else if (S[claveVista] === 'seleccion') {
