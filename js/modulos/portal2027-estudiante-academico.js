@@ -182,6 +182,7 @@
         gruposVista[0].items.sort(function(a,b){ return (a.numero || Infinity) - (b.numero || Infinity) || 0; });
         var resumenPartes = el('div',{clase:'apre-resumen-partes'});
         var detallesPartes = el('div',{clase:'apre-detalles-partes'});
+        var controlesPartes = [];
         gruposVista.forEach(function(g){
           var valores = g.items.map(function(item){return item.x;}).filter(function(x){return x.valor != null && Number.isFinite(Number(x.valor));});
           var promedio = null;
@@ -199,7 +200,16 @@
             el('span',{texto:g.titulo}),el('strong',{texto:promedio===null?'Pendiente':M.formatear(promedio)})
           ]);
           var panel = el('div',{id:id,clase:'apre-parte-panel',hidden:true});
-          boton.addEventListener('click',function(){panel.hidden=!panel.hidden;boton.setAttribute('aria-expanded',String(!panel.hidden));});
+          panel.hidden = true;
+          controlesPartes.push({boton:boton,panel:panel});
+          boton.addEventListener('click',function(){
+            var abrir = panel.hidden;
+            controlesPartes.forEach(function(control){
+              control.panel.hidden = true;
+              control.boton.setAttribute('aria-expanded','false');
+            });
+            if(abrir){panel.hidden=false;boton.setAttribute('aria-expanded','true');}
+          });
           resumenPartes.appendChild(boton);
           if(!g.items.length){panel.appendChild(el('p',{clase:'vacio-texto',texto:'Todavía no hay notas registradas en esta categoría.'}));}
           g.items.forEach(function(item){
