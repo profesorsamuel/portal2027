@@ -792,7 +792,7 @@
     } catch (e) { ventana.document.body.textContent = 'No se pudo preparar el documento: ' + C.textoError(e); }
   }
 
-  // Exporta láminas independientes; no depende de servicios externos.
+  // Exporta una imagen vertical por tarea; no depende de servicios externos.
   async function descargarTareasJpg(tareas, numeros) {
     if (!tareas.length) { aviso('No hay tareas para descargar.', 'error'); return; }
     var archivos = [], encoder = new TextEncoder();
@@ -867,31 +867,39 @@
             } catch(e) { agregarTexto('\nImagen no disponible: '+(a.titulo || 'Adjunto')); }
           } else agregarTexto('\nArchivo adjunto: '+(a.archivo_nombre || a.titulo || 'Documento'));
         }
-        var paginas=[];
-        while(lineas.length) paginas.push({texto:lineas.splice(0,15)});
-        if(!paginas.length) paginas.push({texto:[]});
-        imagenes.forEach(function(im){ paginas.push({foto:im}); });
-        for (var k=0;k<paginas.length;k++) {
-          ctx.fillStyle='#f7fafc';ctx.fillRect(0,0,1600,900);
-          ctx.fillStyle='#153949';ctx.fillRect(0,0,1600,155);
-          ctx.fillStyle='#fff';ctx.font='bold 38px Arial';
-          var titulo='Tarea '+(numeros[t.id] || '')+' · '+t.titulo;
-          if (ctx.measureText(titulo).width>1410) { ctx.font='bold 28px Arial'; }
-          ctx.fillText(titulo,90,87,1410);
-          ctx.font='23px Arial';ctx.fillText(C.esBono(t)?'Actividad de bono · opcional':'Actividad obligatoria',90,130);
-          ctx.fillStyle='#153949';
-          if(paginas[k].foto) {
-            var im=paginas[k].foto, foto=im.imagen, escala=Math.min(1410/foto.width,620/foto.height);
-            ctx.font='26px Arial';ctx.fillText(im.nombre,90,205,1410);
-            ctx.drawImage(foto,800-foto.width*escala/2,235,foto.width*escala,foto.height*escala);
-          } else {
-            ctx.font='30px Arial'; paginas[k].texto.forEach(function(l,i){ctx.fillText(l,90,215+i*41,1410);});
-          }
-          ctx.font='20px Arial';ctx.fillText('C.E.B.G. El Jiral · '+(k+1)+' / '+paginas.length,90,860);
-          var blob=await new Promise(function(resolve){lienzo.toBlob(resolve,'image/jpeg',0.9);});
-          if(!blob)throw new Error('No se pudo generar la imagen.');
-          archivos.push({nombre:prefijo+'_pagina_'+String(k+1).padStart(2,'0')+'.jpg',bytes:new Uint8Array(await blob.arrayBuffer())});
-        }
+        // Una lámina vertical por tarea, con altura ajustada al contenido real.
+        var medidas=imagenes.map(function(im) {
+          var escala=Math.min(1370/im.imagen.width,1000/im.imagen.height);
+          return {dato:im,ancho:Math.round(im.imagen.width*escala),alto:Math.round(im.imagen.height*escala)};
+        });
+        var altoTexto=lineas.length*44;
+        var altoImagenes=medidas.reduce(function(total,im){return total+im.alto+95;},0);
+        var alto=Math.max(900,285+altoTexto+altoImagenes+95);
+        // Los navegadores suelen limitar la altura del lienzo; ajustar a una sola imagen.
+        var factor=Math.min(1,12000/alto);
+        lienzo.width=Math.round(1600*factor); lienzo.height=Math.round(alto*factor);
+        ctx=lienzo.getContext('2d'); ctx.scale(factor,factor);
+        ctx.fillStyle='#f4f7fa';ctx.fillRect(0,0,1600,alto);
+        ctx.fillStyle='#123b4c';ctx.fillRect(0,0,1600,176);
+        ctx.fillStyle='#fff';ctx.font='bold 43px Arial';
+        var titulo='Tarea '+(numeros[t.id] || '')+' · '+t.titulo;
+        if(ctx.measureText(titulo).width>1410)ctx.font='bold 31px Arial';
+        ctx.fillText(titulo,90,92,1410);
+        ctx.font='25px Arial';ctx.fillText(C.esBono(t)?'Actividad de bono · opcional':'Actividad obligatoria',90,143);
+        var y=218;
+        ctx.fillStyle='#193747';ctx.font='30px Arial';
+        lineas.forEach(function(l){if(l)ctx.fillText(l,90,y,1410);y+=44;});
+        y+=25;
+        medidas.forEach(function(im){
+          ctx.fillStyle='#26728c';ctx.font='bold 29px Arial';ctx.fillText(im.dato.nombre,90,y,1410);y+=38;
+          ctx.fillStyle='#fff';ctx.fillRect(78,y-10,1444,im.alto+30);
+          ctx.drawImage(im.dato.imagen,800-im.ancho/2,y,im.ancho,im.alto);
+          y+=im.alto+57;
+        });
+        ctx.fillStyle='#486474';ctx.font='21px Arial';ctx.fillText('C.E.B.G. El Jiral · Ciencias Naturales',90,alto-45);
+        var blob=await new Promise(function(resolve){lienzo.toBlob(resolve,'image/jpeg',0.94);});
+        if(!blob)throw new Error('No se pudo generar la imagen.');
+        archivos.push({nombre:prefijo+'.jpg',bytes:new Uint8Array(await blob.arrayBuffer())});
       }
       var zip=zipSinCompresion(archivos), url=URL.createObjectURL(zip), enlace=document.createElement('a');
       enlace.href=url; enlace.download='Tareas_clase_JPG.zip'; document.body.appendChild(enlace); enlace.click(); enlace.remove();
