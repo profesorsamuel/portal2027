@@ -203,7 +203,8 @@
           var aporte = resumenOficial && resumenOficial.aportes && resumenOficial.aportes[g.clave];
           var id = idDetalleBase(e.id,g.clave);
           var boton = el('button',{type:'button',clase:'apre-parte-boton','aria-expanded':'false','aria-controls':id},[
-            el('span',null,[el('span',{texto:g.titulo}), porcentaje != null ? el('small',{clase:'apre-peso',texto:'Pesa '+Number(porcentaje)+' %'}) : null]),
+            el('span',{clase:'apre-parte-titulo'},[el('span',{texto:g.titulo}),
+              el('small',{clase:'apre-peso',texto:porcentaje == null ? 'Porcentaje pendiente' : Number(porcentaje)+' %'})]),
             el('strong',{texto:promedio===null?'Pendiente':M.formatear(promedio)})
           ]);
           var panel = el('div',{id:id,clase:'apre-parte-panel',hidden:true});
