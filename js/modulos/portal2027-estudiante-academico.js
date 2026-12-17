@@ -89,6 +89,20 @@
     });
     return mapa;
   }
+  // El plan de clases lleva el tema real; una apreciación de dos semanas usa la primera clase del bloque.
+  function temasDeClases(unidades) {
+    var mapa = {}, C = P.clases;
+    ((unidades && unidades.materias) || []).forEach(function (m) {
+      var temas = {};
+      (m.plan || []).forEach(function (clase) {
+        var semana = Number(clase.numero);
+        var inicio = C && C.inicioUnidad ? C.inicioUnidad(semana) : semana;
+        if (semana === inicio && String(clase.tema || '').trim()) temas[inicio] = String(clase.tema).trim();
+      });
+      mapa[m.asignacion_id] = temas;
+    });
+    return mapa;
+  }
   // Si dos clases tienen una tarea con el mismo título, se prefiere la de la semana de la apreciación.
   function numeroDeTarea(unidades, semana, titulo) {
     var C = P.clases, inicio = C && C.inicioUnidad ? C.inicioUnidad(Number(semana)) : Number(semana);
@@ -112,7 +126,7 @@
 
   function idDetalleBase(id, clave) { return 'parte-'+String(id).replace(/[^a-zA-Z0-9_-]/g,'')+'-'+clave; }
 
-  function dibujarNotas(cont, datos, rubricas, numeros, partesOficiales) {
+  function dibujarNotas(cont, datos, rubricas, numeros, partesOficiales, temasClases) {
     cont.textContent = '';
     if (datos.materias.length === 0) { cont.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay materias asignadas a su grupo en este trimestre.' })); return; }
     datos.materias.forEach(function (m) {
@@ -277,7 +291,7 @@
         var abrirApre = el('button', { type:'button', clase:'apre-abrir', 'aria-expanded':'false', 'aria-controls':idDetalle, texto:nombreApre });
         var filaResumen = el('tr', { clase:'fila-apre-resumen' }, [
           el('td', null, [abrirApre]),
-          el('td', { clase: 'nota-tema', texto: e.tema || '—' }),
+          el('td', { clase: 'nota-tema', texto: ((temasClases || {})[m.asignacion_id] || {})[infoBloque ? infoBloque.inicio : Number(e.semana)] || (Number(e.semana) === 1 ? 'Repaso y diagnóstico de conocimientos previos' : Number(e.semana) === 2 || Number(e.semana) === 3 ? 'La investigación científica' : e.tema || '—') }),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]);
         var volver = el('button', { type:'button', clase:'boton boton-secundario', texto:'← Regresar al índice de apreciaciones' });
@@ -414,7 +428,7 @@
           rubricas = rr.data || [];
         } catch (e2) { console.warn('Rúbricas del estudiante no disponibles', e2); }
         // Las tareas publicadas sirven para numerarlas igual que en «Mis clases»; sin ellas las notas se muestran sin número.
-        var numeros = {};
+        var numeros = {}, temasClases = {};
         try {
           var ru = await db.rpc('portal2027_mi_orden_tareas', { p_trimestre: sel.value });
           if (ru.error) { throw ru.error; }
@@ -427,15 +441,21 @@
             numeros = numerarTareas(respaldo.data);
           } catch (e4) { console.warn('Numeración de tareas no disponible', e4); }
         }
+        // Los temas proceden del plan visible del curso, incluso si las tareas se consultan por separado.
+        try {
+          var unidadesTemas = await db.rpc('portal2027_mis_unidades', { p_trimestre: sel.value });
+          if (unidadesTemas.error) throw unidadesTemas.error;
+          temasClases = temasDeClases(unidadesTemas.data);
+        } catch (e5) { console.warn('Temas del plan de clases no disponibles', e5); }
         if (mio !== turno) { return; }
-        var firma = JSON.stringify([r.data, rubricas, numeros, partesOficiales]);
+        var firma = JSON.stringify([r.data, rubricas, numeros, partesOficiales, temasClases]);
         if (quieto && firma === ultimaFirma) { return; }
         ultimaFirma = firma;
         msg.hidden = true;
         // Un refresco conserva la apreciación seleccionada, sin abrir las demás.
         var abierta = quieto && zNotas.querySelector('.fila-apre-detalle:not([hidden])');
         var abiertaId = abierta && abierta.id;
-        dibujarNotas(zNotas, r.data, rubricas, numeros, partesOficiales);
+        dibujarNotas(zNotas, r.data, rubricas, numeros, partesOficiales, temasClases);
         if (abiertaId) {
           var botonAbierto = zNotas.querySelector('[aria-controls="' + abiertaId + '"]');
           if (botonAbierto) botonAbierto.click();
