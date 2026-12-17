@@ -133,3 +133,13 @@ body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tar
 body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tarea-bono27 summary>strong{grid-row:2}
 body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tarea-bono27 summary>.estado{grid-row:3}
 body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tarea-bono27 summary::after{grid-row:1 / span 3}
+
+/* Resumen individual de las cuatro partes de cada apreciación. */
+.notas-estudiante-nuevas .apre-resumen-partes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.notas-estudiante-nuevas .apre-parte-boton{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:12px 14px;text-align:left;border:1px solid #c9dfed;border-radius:14px;background:#fff;color:#17466c;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 3px 10px #17466c0e}
+.notas-estudiante-nuevas .apre-parte-boton:hover,.notas-estudiante-nuevas .apre-parte-boton[aria-expanded="true"]{background:#eaf5ff;border-color:#65a8d1}
+.notas-estudiante-nuevas .apre-parte-boton strong{flex:none;padding:6px 9px;border-radius:9px;background:#e3f3ea;color:#135b3a}
+.notas-estudiante-nuevas .apre-parte-panel{margin:9px 0;padding:8px;border:1px solid #dce8f2;border-radius:12px;background:#fff}
+.notas-estudiante-nuevas .apre-parte-panel[hidden]{display:none!important}
+@media(max-width:600px){.notas-estudiante-nuevas .apre-resumen-partes{grid-template-columns:1fr}.notas-estudiante-nuevas .apre-parte-boton{min-height:55px}}
+@media print{.notas-estudiante-nuevas .apre-parte-panel[hidden]{display:block!important}}
