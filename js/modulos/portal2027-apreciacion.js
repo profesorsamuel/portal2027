@@ -203,6 +203,14 @@
     function pintarControles() {
       controles.textContent = '';
       controles.appendChild(el('strong', { texto: 'Mostrar columnas' }));
+      controles.appendChild(el('button', { type: 'button', clase: 'boton boton-chico ap-vista-todas',
+        texto: 'Ver todas', disabled: ocultas.length === 0, onclick: function () {
+          ocultas = []; guardarVista(); pintarControles(); pintarTabla();
+        } }));
+      controles.appendChild(el('button', { type: 'button', clase: 'boton boton-chico ap-vista-ninguna',
+        texto: 'Ocultar todas', disabled: ocultas.length === ids.length, onclick: function () {
+          ocultas = ids.slice(); guardarVista(); pintarControles(); pintarTabla();
+        } }));
       cols.forEach(function (c, i) {
         var id = ids[i], visible = ocultas.indexOf(id) === -1;
         controles.appendChild(el('button', { type: 'button', clase: 'boton boton-chico',
