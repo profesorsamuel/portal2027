@@ -147,3 +147,11 @@ body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tar
 .notas-estudiante-nuevas .apre-parte-panel>.apre-ayuda{margin:3px 4px 10px;padding:9px 11px;border-radius:9px;background:#edf7ff;color:#174b70;font-weight:650}
 .notas-estudiante-nuevas .apre-parte-titulo{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 8px;min-width:0}
 .notas-estudiante-nuevas .apre-parte-titulo .apre-peso{display:inline-flex;margin:0;padding:3px 7px;border-radius:7px;background:#e7f3fd;color:#155481;font-size:.78rem;white-space:nowrap}
+
+/* Filtros de materiales del estudiante. */
+.unidades27-estudiante .materiales-tipos{display:flex;flex-wrap:wrap;gap:11px;margin:16px 0 20px}
+.unidades27-estudiante .materiales-tipo-boton{appearance:none;border:1px solid #c9dce9;border-radius:999px;background:#fff;color:#174866;padding:12px 20px;min-height:48px;font:700 15px/1.25 system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px #123c5914;transition:background .16s,border-color .16s,transform .16s}
+.unidades27-estudiante .materiales-tipo-boton:hover{background:#edf7fc;border-color:#77adc9;transform:translateY(-2px)}
+.unidades27-estudiante .materiales-tipo-boton[aria-pressed="true"]{background:#14587c;border-color:#14587c;color:#fff;box-shadow:0 5px 14px #14587c38}
+.unidades27-estudiante .materiales-tipo-boton:focus-visible{outline:3px solid #f6ad37;outline-offset:3px}
+@media(max-width:520px){.unidades27-estudiante .materiales-tipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.unidades27-estudiante .materiales-tipo-boton{padding:11px 8px;font-size:13px}}
