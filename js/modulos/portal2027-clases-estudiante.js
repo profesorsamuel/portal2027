@@ -1247,11 +1247,13 @@
           panel.append(el('section',{clase:'ruta-s1'},[
             el('h3',{texto:'Tu primera semana'}),
             el('p',{clase:'ruta-s1-intro',texto:'Sigue estos tres pasos en orden.'}),
-            paso(1,'📘','Conoce el año escolar','Lee las reglas, los materiales y cómo se evalúa.',enlace('introduccion-2027.html','Leer introducción')),
+            el('section',{clase:'bienvenida-s1'},[
+              el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html',title:'Bienvenida al año escolar 2027',height:'620',loading:'lazy'}),
+              enlace('introduccion-2027.html','Abrir en pantalla completa')]),
             paso(2,'📝','Completa tu ficha','Revisa tus datos y los de tu acudiente. Esta tarea tiene nota.',el('button',{type:'button',clase:'paso-s1-boton',onclick:()=>ir(id+'/tareas'),texto:'Ir a Tareas'})),
             paso(3,'🧪','Haz el diagnóstico','Ocho preguntas para saber qué recuerdas. No lleva nota; solo cuenta tu primer intento.',enlace('diagnostico-2027.html'+grado,'Empezar diagnóstico'))]));
         }
-        panel.append(el('div',{clase:'accesos-clase-estudiante'},[
+        if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27')
         ]));
