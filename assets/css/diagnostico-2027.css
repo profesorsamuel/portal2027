@@ -1,2 +1,4 @@
 body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:auto;padding:16px;background:#eef4f8;color:#12344f}header{background:#123a5e;color:#fff;padding:16px;border-radius:12px}fieldset,.r{background:#fff;border:1px solid #bcd;border-radius:10px;margin:14px 0;padding:12px}label{display:block;padding:6px}button{font:inherit;padding:10px 16px;margin:4px;border-radius:8px;border:1px solid #176b9e;background:#fff;color:#123a5e}button.p{background:#176b9e;color:#fff}input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:8px}@media print{button{display:none}}
 .regresar{display:inline-block;margin:10px;padding:8px 16px;border:1px solid #176b9e;border-radius:8px;background:#fff;color:#123a5e;font-weight:700;text-decoration:none}
+
+.progreso{font-weight:700;color:#176b9e}fieldset{min-height:190px}fieldset label{padding:12px;border-bottom:1px solid #e4ecf2;cursor:pointer}fieldset label:has(input:focus-visible){outline:2px solid #176b9e}
