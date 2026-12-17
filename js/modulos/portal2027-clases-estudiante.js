@@ -1249,7 +1249,7 @@
             el('p',{clase:'ruta-s1-intro',texto:'Sigue estos tres pasos en orden.'}),
             el('section',{clase:'bienvenida-s1'},[
               (function(){
-                const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html',title:'Bienvenida al año escolar 2027',height:'620',scrolling:'no'});
+                const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id),title:'Bienvenida al año escolar 2027',height:'620',scrolling:'no'});
                 const ajustar=()=>{try{const d=marco.contentDocument;if(!d||!d.documentElement)return;marco.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';}catch(e){}};
                 marco.addEventListener('load',()=>{
                   ajustar();

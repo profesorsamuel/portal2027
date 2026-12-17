@@ -5,3 +5,5 @@ const go=i=>{show(i);document.querySelector('.layout').scrollIntoView()};$('prev
 const d=document.createElement('dialog');document.body.append(d);d.onclick=()=>d.close();document.querySelectorAll('figure img').forEach(m=>m.onclick=()=>{d.innerHTML='';d.append(m.cloneNode());d.showModal()});
 document.getElementById('regresar').addEventListener('click',e=>{if(history.length>1){e.preventDefault();history.back()}});
 if(window.self!==window.top)document.getElementById('regresar').hidden=true;
+
+(function(){const c=new URLSearchParams(location.search).get('c'),a=document.getElementById('ir-diagnostico');if(c&&a)a.addEventListener('click',()=>{try{sessionStorage.setItem('p27-volver',c)}catch(e){}})})();
