@@ -737,3 +737,7 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .aprec-panel .aprec-estado{margin:8px 0 0}
 
 .aprec-iframe{display:block;width:100%;height:320px;min-height:0;flex:none;border:0}
+
+/* Apreciaciones: un solo desplazamiento, sin barra visible en el panel. */
+.semana-matriz-dialog:has(> .aprec-iframe){overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:none}
+.semana-matriz-dialog:has(> .aprec-iframe)::-webkit-scrollbar{display:none}
