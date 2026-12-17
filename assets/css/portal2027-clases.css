@@ -747,3 +747,33 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .aprec-tarjeta label{font-weight:700}
 .aprec-resumen-grupo{margin:10px 0;padding:10px 12px;border:1px solid #aac7b7;border-radius:9px;background:#eaf6ef;color:#184d35;font-weight:750;line-height:1.4}
 .aprec-resumen-grupo small{display:block;margin-top:5px;font-weight:500;color:#426b58}
+
+/* Tabla de notas individuales de la apreciación. */
+.semana-matriz-dialog .aprec-tabla-estudiantes{
+  width:100%;max-width:100%;overflow-x:auto;border:1px solid #cbdbe6;
+  border-radius:11px;background:#fff;box-shadow:0 3px 12px rgba(22,55,74,.08);
+}
+.semana-matriz-dialog .aprec-tabla-estudiantes table{
+  width:100%;min-width:760px;border-collapse:separate;border-spacing:0;
+  font-size:.88rem;font-variant-numeric:tabular-nums;
+}
+.semana-matriz-dialog .aprec-tabla-estudiantes th,
+.semana-matriz-dialog .aprec-tabla-estudiantes td{
+  padding:.7rem .8rem;border:0;border-bottom:1px solid #dfe8ee;
+  text-align:center;vertical-align:middle;line-height:1.3;
+}
+.semana-matriz-dialog .aprec-tabla-estudiantes th{
+  background:#e9f2f8;color:#173b54;font-size:.78rem;font-weight:750;
+}
+.semana-matriz-dialog .aprec-tabla-estudiantes th:first-child,
+.semana-matriz-dialog .aprec-tabla-estudiantes td:first-child{
+  position:sticky;left:0;z-index:1;min-width:155px;text-align:left;
+  font-weight:700;background:#fff;box-shadow:2px 0 5px rgba(22,55,74,.07);
+}
+.semana-matriz-dialog .aprec-tabla-estudiantes th:first-child{z-index:2;background:#e9f2f8}
+.semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:nth-child(even) td{background:#f5f9fc}
+.semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:hover td{background:#ebf5fb}
+.semana-matriz-dialog .aprec-tabla-estudiantes td:last-child{font-weight:800;color:#176044}
+.semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:last-child td{border-bottom:0}
+.semana-matriz-dialog .aprec-panel>h3{margin:1rem 0 .55rem;color:#173b54;font-size:1rem}
+
