@@ -29,9 +29,27 @@ const B={
 ['¿Qué sistema coordina el cuerpo con impulsos eléctricos?','Nervioso','Digestivo','Óseo']]]};
 const f=document.getElementById('f'),E=(t,x,p=f)=>{const n=document.createElement(t);if(x)n.textContent=x;p.append(n);return n};
 let g;
-function ver(n){g=B[n];f.textContent='';E('h2',g[0]);const nom=E('input');nom.type='text';nom.required=true;nom.placeholder='Nombre y apellido';
+function ver(n){g=B[n];f.textContent='';E('h2',g[0]);if(yo){E('p','Estudiante: '+yo.nombre);if(yo.correctas!==null){E('p','Ya realizaste este diagnóstico: '+yo.correctas+' de 8 correctas.');return}}else E('p','Vista previa: nada se guarda.');
 g[1].forEach((q,i)=>{const s=E('fieldset');E('legend',(i+1)+'. '+q[0],s);q.slice(1).map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).forEach(([,t])=>{const l=E('label',0,s),r=E('input',0,l);r.type='radio';r.name='q'+i;r.value=t;r.required=true;l.append(' '+t)})});
 const b=E('button','Ver mi resultado');b.className='p';
-f.onsubmit=e=>{e.preventDefault();const rep=g[1].filter((q,i)=>f.elements['q'+i].value!==q[1]);const d=E('div');d.className='r';E('h3',nom.value+': '+(8-rep.length)+' de 8 correctas',d);E('p',rep.length?'Temas para repasar:':'¡Excelente comienzo!',d);rep.forEach(q=>E('p','• '+q[0]+' Respuesta: '+q[1],d));E('p','Muestra este resultado a tu profesor: no se guarda en el portal.',d);const pr=E('button','Imprimir',d);pr.type='button';pr.onclick=()=>print();b.disabled=true;d.scrollIntoView()}}
-document.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>ver(x.dataset.g));
-const q=new URLSearchParams(location.search).get('g');if(B[q]){ver(q);document.getElementById('nav').hidden=true}
+f.onsubmit=async e=>{e.preventDefault();b.disabled=true;const rep=g[1].filter((q,i)=>f.elements['q'+i].value!==q[1]);const d=E('div');d.className='r';E('h3',(yo?yo.nombre+': ':'')+(8-rep.length)+' de 8 correctas',d);E('p',rep.length?'Temas para repasar:':'¡Excelente comienzo!',d);rep.forEach(q=>E('p','• '+q[0]+' Respuesta: '+q[1],d));const aviso=E('p',yo?'Guardando…':'Vista previa: no se guardó.',d);const pr=E('button','Imprimir',d);pr.type='button';pr.onclick=()=>print();d.scrollIntoView();if(yo){const x=await db.rpc('portal2027_diagnostico_guardar',{p_correctas:8-rep.length});aviso.textContent=x.error?'No se pudo guardar. Muestra este resultado a tu profesor.':'Resultado guardado.';}}}
+const db=window.portal2027&&window.portal2027.db,nav=document.getElementById('nav');
+let yo=null;
+async function iniciar(){
+  nav.hidden=true;f.textContent='Cargando…';
+  const sesion=db&&(await db.auth.getSession()).data.session;
+  if(!sesion){f.textContent='Entra primero al portal con tu cuenta y vuelve a abrir el diagnóstico.';return}
+  const r=await db.rpc('portal2027_diagnostico_yo');
+  if(r.error){f.textContent='No se pudo cargar tu información. Avisa a tu profesor.';return}
+  yo=r.data[0]||null;
+  if(yo){ver(yo.grado);return}
+  nav.hidden=false;
+  document.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>ver(x.dataset.g));
+  const q=new URLSearchParams(location.search).get('g');ver(B[q]?q:'7');
+  const l=await db.rpc('portal2027_diagnostico_lista');
+  if(l.error||!l.data.length)return;
+  const c=document.createElement('section');c.className='r';f.before(c);
+  E('h2','Resultados guardados',c);
+  l.data.forEach(x=>E('p',x.salon+' · '+x.nombre+': '+x.correctas+' de 8',c));
+}
+iniciar();
