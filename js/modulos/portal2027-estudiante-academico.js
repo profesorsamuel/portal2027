@@ -223,6 +223,36 @@
             if(x.etapas && x.etapas.length){var etapas=el('details',null,[el('summary',{texto:'Ver etapas del circuito'})]);x.etapas.forEach(function(h){etapas.appendChild(el('div',{texto:h.titulo+' · '+(h.nota==null?'Pendiente':Number(h.nota).toFixed(1))}));});contenido.push(etapas);}
             panel.appendChild(el('div',{clase:'apre-actividad'},[el('div',{clase:'apre-actividad-texto'},contenido),celdaNota(x.valor)]));
           });
+          if(g.clave === 'asistencia' || g.clave === 'comportamiento'){
+            var zonaDias = el('div',{clase:'apre-dias'});
+            panel.appendChild(zonaDias);
+            boton.addEventListener('click',async function(){
+              if(panel.hidden || zonaDias.dataset.cargado === 'si' || zonaDias.dataset.cargando === 'si') return;
+              zonaDias.dataset.cargando = 'si';
+              zonaDias.textContent = 'Cargando detalle por fecha…';
+              try {
+                var respuesta = await db.rpc('portal2027_mi_detalle_diario',{p_evaluacion:e.id});
+                if(respuesta.error) throw respuesta.error;
+                var dias = (respuesta.data && respuesta.data[g.clave]) || [];
+                zonaDias.textContent = '';
+                zonaDias.appendChild(el('h6',{texto:'Detalle por fecha'}));
+                if(!dias.length) zonaDias.appendChild(el('p',{clase:'vacio-texto',texto:'Todavía no hay registros diarios para esta apreciación.'}));
+                dias.forEach(function(dia){
+                  var estado = g.clave === 'comportamiento'
+                    ? (dia.estado === 'bien' ? 'Bien' : 'Mal')
+                    : ({P:'Presente',presente:'Presente',T:'Tardanza',tardanza:'Tardanza',A:'Ausente',ausente:'Ausente',AJ:'Ausencia justificada',ausente_justificado:'Ausencia justificada'}[dia.estado] || dia.estado);
+                  var textos = [el('strong',{texto:fechaTexto(dia.fecha)+' · '+estado})];
+                  if(dia.bloque != null) textos.push(el('small',{texto:'Bloque '+dia.bloque}));
+                  if(g.clave === 'comportamiento' && dia.comentario) textos.push(el('small',{texto:'Comentario: '+dia.comentario}));
+                  zonaDias.appendChild(el('div',{clase:'apre-actividad'},[el('div',{clase:'apre-actividad-texto'},textos),celdaNota(dia.nota)]));
+                });
+                zonaDias.dataset.cargado = 'si';
+              } catch (err) {
+                zonaDias.textContent = '';
+                zonaDias.appendChild(el('p',{clase:'mensaje error',texto:'No se pudo cargar el detalle diario. Ejecute DETALLE_DIARIO_ESTUDIANTE.sql en Supabase y vuelva a intentar.'}));
+              } finally { delete zonaDias.dataset.cargando; }
+            });
+          }
           detallesPartes.appendChild(panel);
         });
         detalle.appendChild(el('p',{clase:'apre-ayuda',texto:'Selecciona una categoría para ver cada nota registrada.'}));
