@@ -50,10 +50,13 @@
 
 .ap-marcas{display:flex;justify-content:center;gap:3px;white-space:nowrap}
 .ap-marca{width:30px;height:30px;padding:0;border:1px solid #9cb1b8;border-radius:5px;background:#fff;color:#263b43;font-weight:800;cursor:pointer}
-.ap-marca[aria-pressed="true"]{background:#145d75;color:#fff;border-color:#145d75}
+.ap-marca[aria-pressed="true"]{background:#fff;color:#152d36;border-color:#183f51;box-shadow:inset 0 0 0 2px #183f51}
 .ap-marca-ausente[aria-pressed="true"]{background:#a83434;border-color:#a83434}
 .ap-marca-justificada[aria-pressed="true"]{background:#456c28;border-color:#456c28}
 .ap-marca:disabled{opacity:.5;cursor:not-allowed}
 .ap-adjuntos{display:flex;justify-content:center;gap:4px;margin-top:4px}
 .ap-adjuntos button{font-size:.75rem;padding:2px 5px;border:1px solid #b5c5cd;border-radius:4px;background:#fff;cursor:pointer}
 .ap-dia .ap-tabla td{min-width:148px}
+
+.ap-marca-tardanza[aria-pressed="true"]{background:#e5a827;color:#1c2327;border-color:#a7760d;box-shadow:none}
+.ap-marca-ausente[aria-pressed="true"],.ap-marca-justificada[aria-pressed="true"]{color:#fff;box-shadow:none}
