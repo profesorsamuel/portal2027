@@ -741,3 +741,8 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 /* Apreciaciones: un solo desplazamiento, sin barra visible en el panel. */
 .semana-matriz-dialog:has(> .aprec-iframe){overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:none}
 .semana-matriz-dialog:has(> .aprec-iframe)::-webkit-scrollbar{display:none}
+.aprec-tarjeta .aprec-nota-sin,.aprec-tarjeta .aprec-nota-con{display:block;font-size:.83rem;line-height:1.35}
+.aprec-tarjeta .aprec-nota-sin{color:#415d6b}
+.aprec-tarjeta .aprec-nota-con{padding:.35rem .5rem;border-radius:7px;background:#e9f4ef;color:#1e6044;font-weight:750}
+.aprec-tarjeta label{font-weight:700}
+.aprec-resumen-grupo{margin:10px 0;padding:10px 12px;border:1px solid #aac7b7;border-radius:9px;background:#eaf6ef;color:#184d35;font-weight:750;line-height:1.4}
