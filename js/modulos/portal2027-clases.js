@@ -2291,6 +2291,8 @@
         if(observadorAltura) observadorAltura.disconnect();
         try {
           var doc=fr.contentDocument;
+          doc.documentElement.style.overflow='hidden';
+          doc.body.style.overflow='visible';
           function ajustarAltura(){
             if(!fr.isConnected || !doc || !doc.body) return;
             var alto=Math.max(doc.body.scrollHeight,320);
