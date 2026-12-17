@@ -392,7 +392,10 @@
     var ultimaFirma = '', turno = 0;
     async function cargar(silencioso) {
       var mio = ++turno, quieto = silencioso === true;
-      cabImpresion.textContent = 'C.E.B.G. El Jiral · Reporte de notas de ' + P.nombreCompleto(info && info.perfil) + ' · ' + sel.options[sel.selectedIndex].text + ' · ' + new Date().toLocaleDateString('es-PA');
+      cabImpresion.textContent = '';
+      cabImpresion.appendChild(el('strong', { texto: 'C.E.B.G. El Jiral' }));
+      cabImpresion.appendChild(el('span', { texto: 'REPORTE DE CALIFICACIONES' }));
+      cabImpresion.appendChild(el('small', { texto: 'Estudiante: ' + (P.nombreCompleto(info && info.perfil) || 'Estudiante') + '  ·  ' + sel.options[sel.selectedIndex].text + '  ·  Emitido: ' + new Date().toLocaleDateString('es-PA') }));
       if (!quieto) {
         ultimaFirma = '';
         msg.hidden = true;
