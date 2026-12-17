@@ -2195,6 +2195,7 @@
     const total=el('strong',{clase:'aprec-total'}), semanas=el('select',{'aria-label':'Semana de la apreciación'});
     const inputs={}, enlaces={}, notas={}, aportes={};
     const resumenGrupo=el('div',{clase:'aprec-resumen-grupo',role:'status','aria-live':'polite'});
+    const tablaEstudiantes=el('div',{clase:'tabla-contenedor aprec-tabla-estudiantes'});
     const estudiante=el('select',{'aria-label':'Estudiante evaluado'},[
       el('option',{value:'',texto:'Seleccione un estudiante'}),
       ...S.mats.map(m=>el('option',{value:m.id,texto:nombreEst(m)}))
@@ -2206,7 +2207,7 @@
     function guardarBorrador(){try{localStorage.setItem(llaveBorrador,JSON.stringify(Object.fromEntries(PARTES.map(p=>[p[0],inputs[p[0]].value]))));}catch(e){/* almacenamiento opcional */}}
     const redondear=n=>Math.round(n*100)/100;
     function promedio(lista){return lista.length?redondear(lista.reduce((a,b)=>a+b,0)/lista.length):null;}
-    function mostrar(n){return n===null?'—':String(redondear(n));}
+    function mostrar(n){return n===null||n===undefined||!Number.isFinite(Number(n))?'—':String(redondear(Number(n)));}
     function recalcularVista(){
       const porcentajes={}; let validos=true,totalPct=0;
       PARTES.forEach(p=>{const v=inputs[p[0]].value.trim().replace(',','.');const n=Number(v);if(v===''||!Number.isFinite(n)||n<0||n>100) validos=false;else{porcentajes[p[0]]=n;totalPct+=n;}});
@@ -2234,6 +2235,14 @@
       } else {
         resumenEstudiante.textContent=estudiante.value?'Este estudiante todavía no tiene notas en la apreciación seleccionada.':'Seleccione un estudiante para ver sus cuatro notas y su calificación individual.';
       }
+      const porMatricula=new Map(filasActuales.map(f=>[f.matricula_id,f]));
+      tablaEstudiantes.replaceChildren(el('table',{clase:'ap-tabla'},[
+        el('thead',null,[el('tr',null,['Estudiante','Notas diarias','Comportamiento','Asistencia','Preguntas y notas agregadas','Nota final individual'].map(t=>el('th',{scope:'col',texto:t})))]),
+        el('tbody',null,S.mats.map(m=>{
+          const registro=porMatricula.get(m.id), partes=registro&&registro.partes||{};
+          return el('tr',null,[nombreEst(m),mostrar(partes.diarias),mostrar(partes.comportamiento),mostrar(partes.asistencia),mostrar(partes.extra),mostrar(partes.final)].map(t=>el('td',{texto:t})));
+        }))
+      ]));
       resumenGrupo.textContent='Promedio del grupo sin porcentaje: '+mostrar(sin)+' · Suma de aportes promedio del grupo: '+mostrar(aportesTotales)
         +' · Promedio del grupo de notas individuales en la libreta: '+mostrar(notaLibreta)
         +(validos?'':' · escriba porcentajes que sumen 100 %');
@@ -2322,7 +2331,8 @@
     const rejilla=el('div',{clase:'aprec-rejilla'},tarjetas);
     const panel=el('details',{clase:'aprec-panel',open:true},[el('summary',{texto:'Calificación de la apreciación: 4 notas y sus porcentajes'}),
       el('div',{clase:'aprec-pie'},[el('label',null,['Estudiante que se evalúa: ',estudiante])]),resumenEstudiante,
-      rejilla,resumenGrupo,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado]);
+      rejilla,resumenGrupo,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado,
+      el('h3',{texto:'Notas de cada estudiante'}),tablaEstudiantes]);
     (async function(){
       try {
         const c=await consultar(db.rpc('portal2027_apreciacion_config_obtener',{p_asignacion:asignacion}));
