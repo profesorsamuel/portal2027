@@ -2219,9 +2219,10 @@
         return valores.length?promedio(valores)*porcentajes[p[0]]/100:0;
       }).reduce((a,b)=>a+b,0):null;
       const notaLibreta=promedio(conDatos.map(f=>f.partes&&f.partes.final).filter(v=>v!==null&&v!==undefined).map(Number));
-      resumenGrupo.textContent='Promedio sin porcentaje: '+mostrar(sin)+' · Suma de aportes con porcentaje: '+mostrar(aportesTotales)
-        +' · Nota final de la libreta: '+mostrar(notaLibreta)
+      resumenGrupo.textContent='Promedio del grupo sin porcentaje: '+mostrar(sin)+' · Suma de aportes promedio del grupo: '+mostrar(aportesTotales)
+        +' · Promedio del grupo de notas individuales en la libreta: '+mostrar(notaLibreta)
         +(validos?'':' · escriba porcentajes que sumen 100 %');
+      resumenGrupo.appendChild(el('small',{texto:' Cada estudiante conserva su propia nota en la apreciación. Este promedio reúne a los estudiantes con nota; no se copia a sus casillas.'}));
       if(validos&&conDatos.length&&PARTES.some(p=>!filasActuales.some(f=>f.partes&&f.partes[p[0]]!==null&&f.partes[p[0]]!==undefined))) {
         resumenGrupo.appendChild(el('small',{texto:' La libreta redistribuye el porcentaje de las partes sin nota; por eso su nota final puede ser mayor que la suma de aportes.'}));
       }
