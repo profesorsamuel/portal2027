@@ -1258,7 +1258,9 @@
                 return marco;
               })()]),
             el('div',{clase:'pasos-s1-fila'},[
-            paso(2,'📝','Completa tu ficha','Revisa tus datos y los de tu acudiente. Esta tarea tiene nota.',el('button',{type:'button',clase:'paso-s1-boton',onclick:()=>ir(id+'/tareas'),texto:'Ir a Tareas'})),
+            el('a',{clase:'paso-s1 paso-s1-enlace',href:'portal2027-estudiante.html#apartado-0',onclick:(ev)=>{ev.preventDefault();window.location.hash='apartado-0';window.dispatchEvent(new Event('popstate'));}},[
+              el('span',{clase:'paso-s1-num',texto:'2'}),
+              el('div',{clase:'paso-s1-cuerpo'},[el('strong',{texto:'📝 Completa tu ficha'}),el('p',{texto:'Revisa tus datos y los de tu acudiente. Esta tarea tiene nota.'})])]),
             paso(3,'🧪','Haz el diagnóstico','Ocho preguntas para saber qué recuerdas. No lleva nota; solo cuenta tu primer intento.',enlace('diagnostico-2027.html'+grado,'Empezar diagnóstico'))])]));
         }
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
