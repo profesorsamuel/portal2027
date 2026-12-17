@@ -1,0 +1,8 @@
+.ruta-s1{margin:14px 0;padding:16px;border:1px solid #b9d3e6;border-radius:14px;background:#f6fbff}
+.ruta-s1 h3{margin:0;color:#123a5e}
+.ruta-s1-intro{margin:2px 0 12px;color:#4a6478}
+.paso-s1{display:flex;gap:12px;align-items:flex-start;padding:12px;margin-top:10px;background:#fff;border:1px solid #d3e3ee;border-radius:10px}
+.paso-s1-num{flex:none;width:34px;height:34px;border-radius:50%;background:#176b9e;color:#fff;font-weight:700;display:grid;place-items:center}
+.paso-s1-cuerpo p{margin:2px 0 8px;color:#35506a}
+.paso-s1-boton{display:inline-block;padding:8px 16px;border:0;border-radius:8px;background:#176b9e;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.paso-s1-boton:hover,.paso-s1-boton:focus-visible{background:#123a5e}
