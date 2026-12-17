@@ -1224,7 +1224,29 @@
       }else if(seccion==='materiales'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
         if(!archivos.length)panel.append(el('p',{texto:'Sin materiales publicados.'}));
-        else panel.append(galeriaMateriales(archivos,c,aviso));
+        else {
+          var categorias=[
+            {id:'imagenes',texto:'🖼️ Imágenes',filtrar:esFoto},
+            {id:'pdf',texto:'📄 PDF',filtrar:function(x){return !esFoto(x)&&/\.pdf$/i.test(x.archivo_nombre||'');}},
+            {id:'ppt',texto:'📊 PowerPoint',filtrar:function(x){return !esFoto(x)&&/\.(ppt|pptx)$/i.test(x.archivo_nombre||'');}},
+            {id:'links',texto:'🔗 Enlaces',filtrar:function(x){return !esFoto(x)&&!!x.enlace&&(x.tipo==='enlace'||!x.archivo_ruta);}},
+            {id:'otros',texto:'📁 Otros',filtrar:function(x){return !esFoto(x)&&!(/\.(pdf|ppt|pptx)$/i.test(x.archivo_nombre||''))&&!(x.enlace&&(x.tipo==='enlace'||!x.archivo_ruta));}}
+          ].map(function(grupo){grupo.archivos=archivos.filter(grupo.filtrar);return grupo;}).filter(function(grupo){return grupo.archivos.length;});
+          var barra=el('div',{clase:'materiales-tipos',role:'group','aria-label':'Tipos de materiales'});
+          var contenidoMateriales=el('div',{clase:'materiales-tipo-contenido'});
+          function mostrar(grupo){
+            barra.querySelectorAll('button').forEach(function(b){
+              b.setAttribute('aria-pressed',String(b.dataset.tipo===grupo.id));
+            });
+            contenidoMateriales.replaceChildren(galeriaMateriales(grupo.archivos,c,aviso));
+          }
+          categorias.forEach(function(grupo){
+            var b=el('button',{type:'button',clase:'materiales-tipo-boton',texto:grupo.texto+' · '+grupo.archivos.length});
+            b.dataset.tipo=grupo.id;b.addEventListener('click',function(){mostrar(grupo);});barra.append(b);
+          });
+          panel.append(barra,contenidoMateriales);
+          mostrar(categorias[0]);
+        }
       }else{
         const visibles=tareasNormales;
         panel.append(el('h3',{clase:'vista27-titulo',texto:'✅ Mis tareas y retos'}));
