@@ -110,6 +110,8 @@
     return false;
   }
 
+  function idDetalleBase(id, clave) { return 'parte-'+String(id).replace(/[^a-zA-Z0-9_-]/g,'')+'-'+clave; }
+
   function dibujarNotas(cont, datos, rubricas, numeros) {
     cont.textContent = '';
     if (datos.materias.length === 0) { cont.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay materias asignadas a su grupo en este trimestre.' })); return; }
@@ -163,40 +165,61 @@
         registros = registros.filter(function(x){
           return !(String(x.tipo || '').trim().toLowerCase() === 'tarea' && !String(x.descripcion || '').trim() && x.valor == null);
         });
-        var gruposVista = [ {titulo:'Asistencia y participación', items:[]}, {titulo:'Tareas', items:[]} ];
+        var nombresParte = {diarias:'Notas diarias', comportamiento:'Comportamiento', asistencia:'Asistencia', extra:'Preguntas y notas agregadas'};
+        var gruposVista = ['diarias','comportamiento','asistencia','extra'].map(function(k){return {clave:k,titulo:nombresParte[k],items:[]};});
         registros.forEach(function(x){
           if(x.valor == null && x.descripcion && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
-          var esTarea = String(x.tipo || '').toLowerCase().indexOf('tarea') === 0;
+          var tipo = String(x.tipo || '');
+          var clave = tipo === 'Comportamiento' ? 'comportamiento' : tipo === 'Asistencia' ? 'asistencia' :
+            ['Pregunta','Pregunta en salón','Participación en clase','Nota agregada','Donación','Tarea extra'].indexOf(tipo) !== -1 ? 'extra' : tipo === 'Conducta' ? null : 'diarias';
+          if(!clave) return;
+          var esTarea = tipo.toLowerCase().indexOf('tarea') === 0 && clave === 'diarias';
           if(esTarea && bonoSinNota((numeros || {})[m.asignacion_id], x.semana || e.semana, x.titulo || x.descripcion, x.valor)) return;
           var numero = esTarea ? numeroDeTarea((numeros || {})[m.asignacion_id], x.semana || e.semana, x.titulo || x.descripcion) : null;
-          gruposVista[esTarea ? 1 : 0].items.push({ x:x, numero:numero });
+          gruposVista.filter(function(g){return g.clave===clave;})[0].items.push({x:x, numero:numero});
         });
         // Mismo orden que ve el profesor: Tarea 01, 02, 03… (las que no tienen número van al final).
-        gruposVista[1].items.sort(function(a,b){ return (a.numero || Infinity) - (b.numero || Infinity) || 0; });
-        var total=0, revisadas=0;
-        gruposVista.forEach(function(g, gi){
-          if(!g.items.length) return;
-          total+=g.items.length;
-          var lista=el('div',{clase:'apre-grupo'},[el('h5',{texto:g.titulo})]);
+        gruposVista[0].items.sort(function(a,b){ return (a.numero || Infinity) - (b.numero || Infinity) || 0; });
+        var resumenPartes = el('div',{clase:'apre-resumen-partes'});
+        var detallesPartes = el('div',{clase:'apre-detalles-partes'});
+        gruposVista.forEach(function(g){
+          var valores = g.items.map(function(item){return item.x;}).filter(function(x){return x.valor != null && Number.isFinite(Number(x.valor));});
+          var promedio = null;
+          if(valores.length){
+            if(g.clave === 'diarias' && Number(e.semana) !== 1){
+              var tipos = {};
+              valores.forEach(function(x){var t = x.tipo === 'Tarea' || x.tipo === 'Tarea en salón' ? 'Tarea en salón' : x.tipo || 'Tarea'; (tipos[t] || (tipos[t]=[])).push(Number(x.valor));});
+              var medias = Object.keys(tipos).map(function(t){var v=tipos[t];return Math.max(1,v.reduce(function(a,b){return a+b;},0)/v.length);});
+              promedio = medias.reduce(function(a,b){return a+b;},0)/medias.length;
+            } else promedio = valores.reduce(function(a,x){return a+Number(x.valor);},0)/valores.length;
+            promedio = Math.round(promedio*100)/100;
+          }
+          var id = idDetalleBase(e.id,g.clave);
+          var boton = el('button',{type:'button',clase:'apre-parte-boton','aria-expanded':'false','aria-controls':id},[
+            el('span',{texto:g.titulo}),el('strong',{texto:promedio===null?'Pendiente':M.formatear(promedio)})
+          ]);
+          var panel = el('div',{id:id,clase:'apre-parte-panel',hidden:true});
+          boton.addEventListener('click',function(){panel.hidden=!panel.hidden;boton.setAttribute('aria-expanded',String(!panel.hidden));});
+          resumenPartes.appendChild(boton);
+          if(!g.items.length){panel.appendChild(el('p',{clase:'vacio-texto',texto:'Todavía no hay notas registradas en esta categoría.'}));}
           g.items.forEach(function(item){
-            var x=item.x;
-            if(x.valor!=null) revisadas++;
-            var nombre=x.descripcion || x.tipo || 'Actividad';
+            var x=item.x, nombre=x.descripcion || x.tipo || 'Actividad';
             var contenido=[el('strong',{texto:(item.numero ? 'Tarea '+String(item.numero).padStart(2,'0')+' · '+sinNumero(nombre) : nombre)})];
-            if(gi===0 && x.descripcion && x.tipo) contenido.push(el('small',{texto:x.tipo}));
-            if(gi===1) contenido.push(el('small',{texto:String(x.tipo).toLowerCase().indexOf('casa')!==-1 ? 'Para la casa' : 'En el salón'}));
+            if(x.descripcion && x.tipo) contenido.push(el('small',{texto:x.tipo}));
             if(x.semana!=null) contenido.push(el('small',{texto:'Semana '+x.semana}));
             if(x.fecha) contenido.push(el('small',{texto:'Realizado: '+new Date(x.fecha).toLocaleString('es-PA',{timeZone:'America/Panama',dateStyle:'short',timeStyle:'short'})}));
             var nivelTarea=lineaNivel(infoNivel(rubricas,e.id,x.descripcion));
             if(nivelTarea) contenido.push(nivelTarea);
             if(x.etapas && x.etapas.length){var etapas=el('details',null,[el('summary',{texto:'Ver etapas del circuito'})]);x.etapas.forEach(function(h){etapas.appendChild(el('div',{texto:h.titulo+' · '+(h.nota==null?'Pendiente':Number(h.nota).toFixed(1))}));});contenido.push(etapas);}
-            lista.appendChild(el('div',{clase:'apre-actividad'},[el('div',{clase:'apre-actividad-texto'},contenido),celdaNota(x.valor)]));
+            panel.appendChild(el('div',{clase:'apre-actividad'},[el('div',{clase:'apre-actividad-texto'},contenido),celdaNota(x.valor)]));
           });
-          detalle.appendChild(lista);
+          detallesPartes.appendChild(panel);
         });
-        if(!total) detalle.appendChild(el('p',{clase:'vacio-texto',texto:'No hay registros individuales disponibles.'}));
-        detalle.appendChild(el('div',{clase:'apre-total'},[el('strong',{texto:'Nota de apreciación'}),celdaNota(notas[e.id])]));
-        detalle.appendChild(el('small',{clase:'apre-ayuda',texto:e.manual?'Nota registrada manualmente por el profesor.':'Las actividades pendientes no cuentan en el promedio.'}));
+        detalle.appendChild(el('p',{clase:'apre-ayuda',texto:'Selecciona una categoría para ver cada nota registrada.'}));
+        detalle.appendChild(resumenPartes);
+        detalle.appendChild(detallesPartes);
+        detalle.appendChild(el('div',{clase:'apre-total'},[el('strong',{texto:'Nota final individual de la apreciación'}),celdaNota(notas[e.id])]));
+        detalle.appendChild(el('small',{clase:'apre-ayuda',texto:e.manual?'Nota registrada manualmente por el profesor.':'Las categorías pendientes no cuentan como cero.'}));
         var infoBloque = M.bloqueSemana(e.semana);
         var nombreApre = infoBloque && infoBloque.apreciacion && Number(e.semana) === infoBloque.inicio ? 'Apreciación '+infoBloque.apreciacion+' · '+infoBloque.titulo+' · '+infoBloque.periodo : (e.semana != null ? 'Apreciación · Semana '+e.semana : (e.tipo || M.ETIQUETAS.apreciacion));
         var idDetalle = 'apre-'+String(e.id).replace(/[^a-zA-Z0-9_-]/g,'');
