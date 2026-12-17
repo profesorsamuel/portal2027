@@ -216,7 +216,6 @@
     var tablaZona = el('div', { clase: 'ap-scroll' });
     function pintarTabla() {
     var visibles = cols.filter(function (c, i) { return ocultas.indexOf(ids[i]) === -1; });
-    if (esAsis) cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'P = presente · T = tardanza · A = ausente · AJ = ausencia justificada. Toque la marca activa para dejarla sin registrar. 📎 permite tomar foto o adjuntar un justificante.' }));
     var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })];
     visibles.forEach(function (c) {
       var titulo = [el('div', { clase: 'ap-col-tipo', texto: c.tipo }), el('div', { clase: 'ap-col-desc', texto: c.descripcion || '—' })];
