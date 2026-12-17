@@ -1,0 +1,46 @@
+/* Boletín del estudiante: composición exclusiva para imprimir o guardar PDF. */
+@media print {
+  @page { size: A4 portrait; margin: 14mm 13mm; }
+  html.simulacion-activa::after, body.solo-reporte .simulacion-aviso,
+  body.solo-reporte .simulacion-panel, body.solo-reporte .simulacion-pildora {
+    display: none !important;
+  }
+  body.solo-reporte { margin: 0 !important; padding: 0 !important; background: white !important; color: #24364a !important; font: 9pt/1.4 Arial, sans-serif !important; }
+  body.solo-reporte .portal, body.solo-reporte .secciones,
+  body.solo-reporte .reporte-imprimible, body.solo-reporte .reporte-imprimible > div {
+    display: block !important; width: 100% !important; max-width: none !important;
+    min-width: 0 !important; margin-left: 0 !important; margin-right: 0 !important;
+    padding-left: 0 !important; padding-right: 0 !important; box-sizing: border-box !important;
+  }
+  body.solo-reporte .reporte-imprimible > .solo-impresion {
+    display: flex !important; flex-direction: column; gap: 1.5mm;
+    padding: 0 0 4mm !important; margin: 0 0 5mm !important;
+    border-bottom: 2px solid #174b71 !important; color: #193b57 !important;
+    font-size: 9pt !important; font-weight: 400 !important;
+  }
+  body.solo-reporte .solo-impresion strong { font-size: 10pt; letter-spacing: .03em; }
+  body.solo-reporte .solo-impresion span { font-size: 16pt; font-weight: 700; letter-spacing: .06em; }
+  body.solo-reporte .solo-impresion small { font-size: 8.5pt; color: #4b6072; }
+  body.solo-reporte .reporte-imprimible > h3 { color: #174b71 !important; font-size: 11pt !important; margin: 5mm 0 2mm !important; border-bottom: 1px solid #d7e1e9; padding-bottom: 1.5mm !important; }
+  body.solo-reporte .materia-notas { width: 100% !important; box-sizing: border-box !important; margin: 3mm 0 5mm !important; padding: 2mm 0 !important; border: 0 !important; border-top: 2px solid #174b71 !important; background: #fff !important; }
+  body.solo-reporte .materia-notas > h3 { color: #173e5e !important; font-size: 10.5pt !important; margin: 1mm 0 2mm !important; }
+  body.solo-reporte .grupo-notas, body.solo-reporte .tabla-contenedor { width: 100% !important; max-width: 100% !important; overflow: visible !important; box-sizing: border-box !important; }
+  body.solo-reporte .tabla-notas, body.solo-reporte .tabla-datos { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; font-size: 8.5pt !important; }
+  body.solo-reporte .tabla-notas tr, body.solo-reporte .tabla-datos tr { display: table-row !important; }
+  body.solo-reporte .tabla-notas th, body.solo-reporte .tabla-notas td,
+  body.solo-reporte .tabla-datos th, body.solo-reporte .tabla-datos td {
+    display: table-cell !important; width: auto !important; min-width: 0 !important;
+    padding: 2mm 2.5mm !important; vertical-align: top !important;
+    overflow-wrap: break-word !important; word-break: normal !important; white-space: normal !important;
+    border-bottom: 1px solid #dce4eb !important; color: #24364a !important;
+  }
+  body.solo-reporte .tabla-notas th, body.solo-reporte .tabla-datos th { background: #e9f1f6 !important; font-weight: 700 !important; }
+  body.solo-reporte .tabla-notas th:last-child, body.solo-reporte .tabla-notas td:last-child { width: 18mm !important; text-align: right !important; white-space: nowrap !important; }
+  body.solo-reporte .tabla-notas td[colspan] { width: auto !important; text-align: left !important; white-space: normal !important; }
+  body.solo-reporte .apre-resumen-partes { display: block !important; }
+  body.solo-reporte .apre-parte-boton { display: flex !important; width: 100% !important; min-height: 0 !important; padding: 1.5mm 2mm !important; border-radius: 0 !important; background: #e9f1f6 !important; }
+  body.solo-reporte .apre-parte-panel { width: 100% !important; box-sizing: border-box !important; margin: 0 0 2mm !important; padding: 1mm 2mm !important; }
+  body.solo-reporte .apre-actividad { break-inside: avoid !important; }
+  body.solo-reporte .promedio-final { background: #e9f1f6 !important; color: #173e5e !important; border: 1px solid #c5d6e1 !important; }
+  body.solo-reporte .promedio-final .pf-numero { color: #173e5e !important; }
+}
