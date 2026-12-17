@@ -1238,9 +1238,20 @@
       if(!seccion){
         const semana1=Number(c.numero)===1, materia=String(actual.m.materia);
         const grado=/inform/i.test(materia)?'?g=8':'';
+        if(semana1){
+          const guardar=()=>{if(typeof sessionStorage!=='undefined')sessionStorage.setItem('p27-volver',c.id);};
+          const paso=(n,icono,titulo,texto,nodo)=>el('div',{clase:'paso-s1'},[
+            el('span',{clase:'paso-s1-num',texto:String(n)}),
+            el('div',{clase:'paso-s1-cuerpo'},[el('strong',{texto:icono+' '+titulo}),el('p',{texto:texto}),nodo])]);
+          const enlace=(href,txt)=>el('a',{clase:'paso-s1-boton',href:href,onclick:guardar,texto:txt});
+          panel.append(el('section',{clase:'ruta-s1'},[
+            el('h3',{texto:'Tu primera semana'}),
+            el('p',{clase:'ruta-s1-intro',texto:'Sigue estos tres pasos en orden.'}),
+            paso(1,'📘','Conoce el año escolar','Lee las reglas, los materiales y cómo se evalúa.',enlace('introduccion-2027.html','Leer introducción')),
+            paso(2,'📝','Completa tu ficha','Revisa tus datos y los de tu acudiente. Esta tarea tiene nota.',el('button',{type:'button',clase:'paso-s1-boton',onclick:()=>ir(id+'/tareas'),texto:'Ir a Tareas'})),
+            paso(3,'🧪','Haz el diagnóstico','Ocho preguntas para saber qué recuerdas. No lleva nota; solo cuenta tu primer intento.',enlace('diagnostico-2027.html'+grado,'Empezar diagnóstico'))]));
+        }
         panel.append(el('div',{clase:'accesos-clase-estudiante'},[
-          semana1?el('a',{clase:'accion27',href:'introduccion-2027.html',onclick:()=>sessionStorage.setItem('p27-volver',c.id),texto:'📘 Introducción y reglas ›'}):null,
-          semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+grado,onclick:()=>sessionStorage.setItem('p27-volver',c.id),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27')
         ]));
