@@ -89,9 +89,9 @@
   function bloquePorcentajes() {
     var c = config();
     var caja = el('section', { clase: 'ap-bloque' });
-    caja.appendChild(el('h2', { texto: 'Porcentajes de esta materia y grupo' }));
+    caja.appendChild(el('h2', { texto: 'Porcentajes de todos sus salones' }));
     caja.appendChild(el('p', { clase: 'ap-ayuda', texto: c
-      ? 'Los escribe usted. Deben sumar 100 %. Valen para todas las apreciaciones de esta materia y grupo. Una parte sin nota no cuenta como cero: su peso se reparte entre las partes que sí tienen nota.'
+      ? 'Los escribe usted. Deben sumar 100 %. Valen para todos sus salones de este año escolar. Una parte sin nota no cuenta como cero: su peso se reparte entre las partes que sí tienen nota.'
       : 'Todavía no hay porcentajes: mientras tanto la nota se calcula como siempre (promedio simple). Escriba los 4 porcentajes (suman 100) y guárdelos para activar el cálculo por partes.' }));
     var fila = el('div', { clase: 'ap-pct' });
     var inputs = {};
@@ -307,9 +307,14 @@
       el('tbody', null, cuerpo)])]);
   }
   async function actualizarSemana(ses) {
-    if (!S.ev.semana_inicio || !S.ev.semana_fin || ses.fecha < S.ev.semana_inicio || ses.fecha > S.ev.semana_fin) return;
-    await consultar(db.rpc('portal2027_aplicar_asistencia_comportamiento', { p_evaluacion: S.ev.id }));
-    await cargarEvaluacion();
+    var semanas = S.evals.filter(function (ev) {
+      return ev.trimestre_id === S.ev.trimestre_id && ev.semana_inicio && ev.semana_fin &&
+        ses.fecha >= ev.semana_inicio && ses.fecha <= ev.semana_fin && !ev.bloqueada;
+    });
+    for (var i = 0; i < semanas.length; i++) {
+      await consultar(db.rpc('portal2027_aplicar_asistencia_comportamiento', { p_evaluacion: semanas[i].id }));
+    }
+    if (semanas.some(function (ev) { return ev.id === S.ev.id; })) await cargarEvaluacion();
   }
 
   /* ---------- por día: Asistencia y Comportamiento ---------- */
@@ -444,6 +449,18 @@
     var ses = S.dia.ses;
     if (!ses.length) { cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Todavía no hay sesiones en este trimestre. Elija una fecha válida y agregue la primera.' })); return cont; }
     var esAsis = S.parte === 'asistencia';
+    if ((esAsis ? S.vistaAsistencia : S.vistaComportamiento) === 'dia') {
+      var fechaVista = S.fechaAsistencia;
+      if (fechaVista && S.ev.semana_inicio && S.ev.semana_fin &&
+          (fechaVista < S.ev.semana_inicio || fechaVista > S.ev.semana_fin)) {
+        var correspondiente = S.evals.filter(function (ev) {
+          return ev.trimestre_id === S.ev.trimestre_id && ev.semana_inicio <= fechaVista && ev.semana_fin >= fechaVista;
+        })[0];
+        cont.appendChild(el('p', { clase: 'mensaje info', texto: 'La fecha ' + fechaVista + ' corresponde a ' +
+          (correspondiente ? correspondiente.etiqueta : 'otra semana') + '. Su nota se guarda allí; esta apreciación (' +
+          S.ev.etiqueta + ') solo muestra las fechas ' + S.ev.semana_inicio + ' a ' + S.ev.semana_fin + '.' }));
+      }
+    }
     {
       var claveVista = esAsis ? 'vistaAsistencia' : 'vistaComportamiento';
       var claveDias = esAsis ? 'diasAsistencia' : 'diasComportamiento';

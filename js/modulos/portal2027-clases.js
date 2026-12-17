@@ -2195,7 +2195,9 @@
     const total=el('strong',{clase:'aprec-total'}), semanas=el('select',{'aria-label':'Semana de la apreciación'});
     const inputs={}, enlaces={}, notas={}, aportes={};
     const resumenGrupo=el('div',{clase:'aprec-resumen-grupo',role:'status','aria-live':'polite'});
-    let filasActuales=[];
+    let filasActuales=[], temporizadorGuardado=null, guardandoPorcentajes=false;
+    const llaveBorrador='portal2027-porcentajes-borrador:'+asignacion;
+    function guardarBorrador(){try{localStorage.setItem(llaveBorrador,JSON.stringify(Object.fromEntries(PARTES.map(p=>[p[0],inputs[p[0]].value]))));}catch(e){/* almacenamiento opcional */}}
     const redondear=n=>Math.round(n*100)/100;
     function promedio(lista){return lista.length?redondear(lista.reduce((a,b)=>a+b,0)/lista.length):null;}
     function mostrar(n){return n===null?'—':String(redondear(n));}
@@ -2227,22 +2229,49 @@
     async function actualizarNotas(){
       if(!semanas.value) return;
       try {
+        // Sincroniza marcas existentes antes de consultar las cuatro partes.
+        try { await consultar(db.rpc('portal2027_aplicar_asistencia_comportamiento',{p_evaluacion:semanas.value})); }
+        catch(errorSincronizar) { estado.textContent='No se pudieron sincronizar Asistencia y Comportamiento: '+C.textoError(errorSincronizar); }
         const resumen=await consultar(db.rpc('portal2027_apreciacion_resumen',{p_evaluacion:semanas.value}));
         filasActuales=resumen.filas||[]; recalcularVista();
       } catch(e) { estado.textContent='No se pudieron actualizar las notas. '+C.textoError(e); }
     }
     if(alActualizar) alActualizar.refrescar=actualizarNotas;
     const guardar=boton('Guardar porcentajes',async function(){
-      const v=leer(); if(!v) return;
-      guardar.disabled=true; estado.textContent='Guardando…';
+      if(temporizadorGuardado)clearTimeout(temporizadorGuardado);
+      if(guardandoPorcentajes)return;
+      const v=leer(); if(!v) { estado.textContent='Los cuatro porcentajes deben sumar 100 % para guardarlos.'; return; }
+      guardandoPorcentajes=true; guardar.disabled=true; estado.textContent='Guardando porcentajes en la base de datos…';
       try {
         const d=await consultar(db.rpc('portal2027_apreciacion_config_guardar',{p_asignacion:asignacion,p_diarias:v.diarias,p_comportamiento:v.comportamiento,p_asistencia:v.asistencia,p_extra:v.extra}));
-        estado.textContent='Porcentajes guardados. Notas recalculadas: '+((d&&d.notas_recalculadas)||0)+'.';
+        const comprobacion=await consultar(db.rpc('portal2027_apreciacion_config_obtener',{p_asignacion:asignacion}));
+        if(!comprobacion||!comprobacion.existe||PARTES.some(p=>Math.abs(Number(comprobacion[p[0]])-v[p[0]])>.005))
+          throw new Error('El servidor no confirmó los porcentajes. Revise la migración 0155.');
+        const actual=leer();
+        if(actual&&PARTES.every(p=>actual[p[0]]===v[p[0]])) {try{localStorage.removeItem(llaveBorrador);}catch(e){/* almacenamiento opcional */}}
         await actualizarNotas();
-      } catch(e) { estado.textContent='No se guardaron los porcentajes. '+C.textoError(e); }
-      guardar.disabled=false;
+        estado.textContent=d&&d.salones_actualizados
+          ? 'Porcentajes guardados y comprobados en '+d.salones_actualizados+' salones. Notas recalculadas: '+(d.notas_recalculadas||0)+'.'
+          : 'Porcentajes guardados en este salón. Para compartirlos con todos, ejecute la migración 0155 en Supabase.';
+        estado.classList.remove('error');
+      } catch(e) {
+        estado.textContent='No se pudieron guardar en la base de datos: '+C.textoError(e)+' Los números quedan en este navegador como borrador.';
+        estado.classList.add('error');
+      } finally { guardandoPorcentajes=false; guardar.disabled=!leer();
+        const actual=leer();
+        if(actual&&PARTES.some(p=>actual[p[0]]!==v[p[0]])) programarGuardado();
+      }
     },'boton-relleno');
     guardar.disabled=true;
+    function programarGuardado(){
+      guardarBorrador();
+      if(temporizadorGuardado)clearTimeout(temporizadorGuardado);
+      const valido=leer(); guardar.disabled=!valido||guardandoPorcentajes;
+      if(valido&&!guardandoPorcentajes){
+        estado.textContent='Porcentajes completos. Guardando automáticamente…';
+        temporizadorGuardado=setTimeout(function(){guardar.click();},800);
+      }
+    }
     function leer(){
       const v={}; let suma=0, completos=true;
       PARTES.forEach(function(p){
@@ -2257,7 +2286,7 @@
     }
     const tarjetas=PARTES.map(function(p){
       inputs[p[0]]=el('input',{type:'text',inputmode:'decimal',maxlength:'6',disabled:true,'aria-label':'Porcentaje de '+p[1]});
-      inputs[p[0]].addEventListener('input',function(){guardar.disabled=!leer();});
+      inputs[p[0]].addEventListener('input',programarGuardado);
       enlaces[p[0]]=el('a',{clase:'boton',texto:'Ver y poner notas'});
       enlaces[p[0]].addEventListener('click',function(e){
         e.preventDefault();
@@ -2280,9 +2309,15 @@
     (async function(){
       try {
         const c=await consultar(db.rpc('portal2027_apreciacion_config_obtener',{p_asignacion:asignacion}));
-        PARTES.forEach(function(p){inputs[p[0]].disabled=false;if(c&&c.existe)inputs[p[0]].value=String(Number(c[p[0]]));});
+        let borrador=null;
+        try{borrador=JSON.parse(localStorage.getItem(llaveBorrador)||'null');}catch(e){/* sin borrador */}
+        PARTES.forEach(function(p){inputs[p[0]].disabled=false;
+          if(borrador&&borrador[p[0]]!==undefined)inputs[p[0]].value=String(borrador[p[0]]);
+          else if(c&&c.existe)inputs[p[0]].value=String(Number(c[p[0]]));
+        });
         guardar.disabled=!leer();
-        estado.textContent=c&&c.existe?'Estos porcentajes valen para todas las clases de esta materia y grupo.':'Escriba los 4 porcentajes (deben sumar 100) y guárdelos.';
+        estado.textContent=borrador?'Borrador recuperado de este navegador. Pulse Guardar porcentajes para enviarlo a la base de datos.'
+          : c&&c.existe?'Porcentajes cargados de la base de datos.':'Escriba los 4 porcentajes (deben sumar 100). Se guardarán automáticamente.';
       } catch(e) { estado.textContent='No se pudieron cargar los porcentajes. Verifique que ejecutó la migración 0151 en Supabase. '+C.textoError(e); }
       try {
         const evs=await consultar(db.from('portal2027_evaluaciones').select('id,tema,semana,semana_inicio,semana_fin').eq('asignacion_id',asignacion).eq('trimestre_id',trimestre).eq('categoria','apreciacion').not('semana','is',null).is('eliminada_en',null).order('semana'));
