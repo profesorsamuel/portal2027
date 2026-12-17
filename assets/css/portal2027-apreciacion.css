@@ -60,3 +60,34 @@
 
 .ap-marca-tardanza[aria-pressed="true"]{background:#e5a827;color:#1c2327;border-color:#a7760d;box-shadow:none}
 .ap-marca-ausente[aria-pressed="true"],.ap-marca-justificada[aria-pressed="true"]{color:#fff;box-shadow:none}
+
+/* Controles de asistencia: una cápsula por día y botones fáciles de tocar. */
+.ap-dia .ap-tabla{border-collapse:separate;border-spacing:0}
+.ap-dia .ap-tabla th,.ap-dia .ap-tabla td{padding:.65rem .7rem;vertical-align:middle}
+.ap-dia .ap-tabla tbody tr:nth-child(even){background:#f7fafb}
+.ap-dia .ap-tabla tbody tr:hover{background:#eef6f8}
+.ap-dia .ap-tabla tbody th.nombre{background:inherit}
+.ap-dia .ap-tabla thead th{background:#e9f2f2;font-size:.85rem;color:#264452}
+.ap-dia .ap-tabla td{min-width:184px}
+.ap-marcas{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px;border:1px solid #dbe5e8;border-radius:12px;background:#f1f5f6;box-shadow:0 1px 3px rgba(22,51,60,.06)}
+.ap-marca{width:34px;height:34px;min-width:34px;border:1px solid #bdccd1;border-radius:8px;background:#fff;color:#435962;font-size:.82rem;line-height:1;font-weight:800;box-shadow:0 1px 1px rgba(20,52,63,.05);transition:background .15s,color .15s,box-shadow .15s,transform .15s}
+.ap-marca:hover:not(:disabled){transform:translateY(-1px);border-color:#527989;box-shadow:0 2px 6px rgba(20,52,63,.15)}
+.ap-marca:focus-visible,.ap-adjuntos button:focus-visible{outline:3px solid #167393;outline-offset:2px}
+.ap-marca-presente[aria-pressed="true"]{background:#fff;color:#174c54;border-color:#167b7a;box-shadow:0 0 0 2px #96d8c9}
+.ap-marca-tardanza[aria-pressed="true"]{background:#f6bf47;color:#4d3100;border-color:#bd8110;box-shadow:0 0 0 2px #fce3a2}
+.ap-marca-ausente[aria-pressed="true"]{background:#ba3742;color:#fff;border-color:#922631;box-shadow:0 0 0 2px #f0b5b8}
+.ap-marca-justificada[aria-pressed="true"]{background:#367b58;color:#fff;border-color:#286344;box-shadow:0 0 0 2px #aedbbd}
+.ap-adjuntos{margin-top:6px;gap:6px}
+.ap-adjuntos button{min-height:26px;padding:3px 9px;border:1px solid #c6d9dd;border-radius:7px;background:#fff;color:#315966;font-size:.75rem;font-weight:650}
+.ap-adjuntos button:hover:not(:disabled){background:#e8f3f4;border-color:#83b0b9}
+.ap-dia .ap-final{font-size:1rem;color:#1e4f61}
+@media(max-width:600px){.ap-dia .ap-tabla th,.ap-dia .ap-tabla td{padding:.45rem}.ap-dia .ap-tabla td{min-width:166px}.ap-marcas{gap:3px;padding:4px}.ap-marca{width:32px;height:32px;min-width:32px}}
+
+.ap-conducta{gap:6px}
+.ap-conducta .ap-marca{width:auto;min-width:52px;padding:0 8px}
+.ap-conducta-bien[aria-pressed="true"]{background:#367b58;color:#fff;border-color:#286344;box-shadow:0 0 0 2px #aedbbd}
+.ap-conducta-mal[aria-pressed="true"]{background:#ba3742;color:#fff;border-color:#922631;box-shadow:0 0 0 2px #f0b5b8}
+.ap-coment-conducta{margin-top:7px}
+.ap-coment-conducta summary{padding:3px 7px;border-radius:6px;color:#315966;cursor:pointer}
+.ap-coment-conducta summary:hover{background:#e8f3f4}
+.ap-coment-conducta textarea{width:min(210px,100%);height:72px;padding:6px;border:1px solid #bfd0d5;border-radius:7px;font:inherit}
