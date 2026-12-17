@@ -792,6 +792,114 @@
     } catch (e) { ventana.document.body.textContent = 'No se pudo preparar el documento: ' + C.textoError(e); }
   }
 
+  // Exporta láminas independientes; no depende de servicios externos.
+  async function descargarTareasJpg(tareas, numeros) {
+    if (!tareas.length) { aviso('No hay tareas para descargar.', 'error'); return; }
+    var archivos = [], encoder = new TextEncoder();
+    function crc32(bytes) {
+      var c = -1;
+      for (var b of bytes) { c ^= b; for (var j = 0; j < 8; j++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0); }
+      return (c ^ -1) >>> 0;
+    }
+    function zipSinCompresion(entradas) {
+      var piezas = [], central = [], offset = 0, directorio = 0;
+      function cabecera(largo) { return new DataView(new ArrayBuffer(largo)); }
+      entradas.forEach(function(f) {
+        var n = encoder.encode(f.nombre), b = f.bytes, crc = crc32(b), h = cabecera(30);
+        h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(8,0,true);
+        h.setUint32(14,crc,true); h.setUint32(18,b.length,true); h.setUint32(22,b.length,true); h.setUint16(26,n.length,true);
+        piezas.push(h.buffer,n,b);
+        var d = cabecera(46); d.setUint32(0,0x02014b50,true); d.setUint16(4,20,true); d.setUint16(6,20,true);
+        d.setUint32(16,crc,true); d.setUint32(20,b.length,true); d.setUint32(24,b.length,true);
+        d.setUint16(28,n.length,true); d.setUint32(42,offset,true);
+        central.push(d.buffer,n); directorio += 46+n.length; offset += 30+n.length+b.length;
+      });
+      var fin = cabecera(22); fin.setUint32(0,0x06054b50,true); fin.setUint16(8,entradas.length,true);
+      fin.setUint16(10,entradas.length,true); fin.setUint32(12,directorio,true); fin.setUint32(16,offset,true);
+      return new Blob(piezas.concat(central,[fin.buffer]),{type:'application/zip'});
+    }
+    function cargarImagen(url) {
+      return new Promise(function(resolve) {
+        var img = new Image(); img.crossOrigin = 'anonymous';
+        img.onload = function(){resolve(img);}; img.onerror = function(){resolve(null);}; img.src = url;
+      });
+    }
+    try {
+      for (var t of tareas) {
+        var prefijo = 'Tarea_' + (numeros[t.id] || '00');
+        var contenido = C.separarPromptGuia(t.instrucciones || '').instrucciones
+          .replace(/^(LECTURA|PRACTICA):\d+\n/,'').replace(/^LAB2027:[^\n]*\n?/,'')
+          .replace(/^LABDATA2027:[^\n]*\n?/,'').replace(/\[BONO2027\]/g,'').trim();
+        var datos = {};
+        if (/^LAB2027:/.test(t.instrucciones || '')) {
+          try { datos = JSON.parse(((t.instrucciones || '').match(/^LABDATA2027: (.+)$/m) || [])[1] || '{}'); } catch(e) {}
+          contenido = 'Laboratorio virtual\nMateriales: '+(datos.materiales || 'Según indicaciones');
+          (Array.isArray(datos.videos) ? datos.videos : []).forEach(function(v,i) {
+            contenido += '\n\nVideo '+(i+1)+': '+(v.titulo || 'Actividad')+'\n'+(v.url || '')+'\n'+(v.indicaciones || '');
+          });
+        }
+        var lineas = [], ancho = 1410, lienzo = document.createElement('canvas');
+        lienzo.width=1600; lienzo.height=900; var ctx=lienzo.getContext('2d');
+        ctx.font='30px Arial';
+        function agregarTexto(s) {
+          String(s || '').split('\n').forEach(function(parrafo) {
+            if (!parrafo.trim()) { lineas.push(''); return; }
+            var linea='';
+            parrafo.split(/\s+/).forEach(function(palabra) {
+              var propuesta=linea?linea+' '+palabra:palabra;
+              if (ctx.measureText(propuesta).width > ancho && linea) { lineas.push(linea); linea=palabra; }
+              else linea=propuesta;
+            });
+            if(linea)lineas.push(linea);
+          });
+        }
+        agregarTexto(contenido || 'Esta tarea todavía no tiene instrucciones.');
+        var adjuntos=adjuntosDeTarea(t.id), imagenes=[];
+        for (var a of adjuntos) {
+          if (a.tipo === 'enlace' && a.enlace) agregarTexto('\nEnlace: '+a.enlace);
+          else if (a.tipo === 'imagen' && a.archivo_ruta) {
+            try {
+              var firmado=await db.storage.from(C.BUCKET_MATERIALES).createSignedUrl(a.archivo_ruta,600);
+              if (firmado.error) throw firmado.error;
+              var imagen=await cargarImagen(firmado.data.signedUrl);
+              if(imagen)imagenes.push({imagen:imagen,nombre:a.titulo || a.archivo_nombre || 'Imagen'});
+              else agregarTexto('\nImagen no disponible: '+(a.titulo || a.archivo_nombre || 'Adjunto'));
+            } catch(e) { agregarTexto('\nImagen no disponible: '+(a.titulo || 'Adjunto')); }
+          } else agregarTexto('\nArchivo adjunto: '+(a.archivo_nombre || a.titulo || 'Documento'));
+        }
+        var paginas=[];
+        while(lineas.length) paginas.push({texto:lineas.splice(0,15)});
+        if(!paginas.length) paginas.push({texto:[]});
+        imagenes.forEach(function(im){ paginas.push({foto:im}); });
+        for (var k=0;k<paginas.length;k++) {
+          ctx.fillStyle='#f7fafc';ctx.fillRect(0,0,1600,900);
+          ctx.fillStyle='#153949';ctx.fillRect(0,0,1600,155);
+          ctx.fillStyle='#fff';ctx.font='bold 38px Arial';
+          var titulo='Tarea '+(numeros[t.id] || '')+' · '+t.titulo;
+          if (ctx.measureText(titulo).width>1410) { ctx.font='bold 28px Arial'; }
+          ctx.fillText(titulo,90,87,1410);
+          ctx.font='23px Arial';ctx.fillText(C.esBono(t)?'Actividad de bono · opcional':'Actividad obligatoria',90,130);
+          ctx.fillStyle='#153949';
+          if(paginas[k].foto) {
+            var im=paginas[k].foto, foto=im.imagen, escala=Math.min(1410/foto.width,620/foto.height);
+            ctx.font='26px Arial';ctx.fillText(im.nombre,90,205,1410);
+            ctx.drawImage(foto,800-foto.width*escala/2,235,foto.width*escala,foto.height*escala);
+          } else {
+            ctx.font='30px Arial'; paginas[k].texto.forEach(function(l,i){ctx.fillText(l,90,215+i*41,1410);});
+          }
+          ctx.font='20px Arial';ctx.fillText('C.E.B.G. El Jiral · '+(k+1)+' / '+paginas.length,90,860);
+          var blob=await new Promise(function(resolve){lienzo.toBlob(resolve,'image/jpeg',0.9);});
+          if(!blob)throw new Error('No se pudo generar la imagen.');
+          archivos.push({nombre:prefijo+'_pagina_'+String(k+1).padStart(2,'0')+'.jpg',bytes:new Uint8Array(await blob.arrayBuffer())});
+        }
+      }
+      var zip=zipSinCompresion(archivos), url=URL.createObjectURL(zip), enlace=document.createElement('a');
+      enlace.href=url; enlace.download='Tareas_clase_JPG.zip'; document.body.appendChild(enlace); enlace.click(); enlace.remove();
+      setTimeout(function(){URL.revokeObjectURL(url);},60000);
+      aviso(archivos.length+' imágenes JPG preparadas en un ZIP.','ok');
+    } catch(e) { aviso('No se pudieron preparar las imágenes: '+C.textoError(e),'error'); }
+  }
+
   // Lista de alumnos del salón: «1. Apellidos, Nombres», una línea por estudiante.
   function listaAlumnosTexto() {
     return S.mats.map(function (m, i) { return (i + 1) + '. ' + nombreEst(m); }).join('\n');
@@ -2666,6 +2774,7 @@
     else {
       if (!soloLaboratorios && !S.verPapelera) sec.appendChild(el('div',{clase:'cabecera-acciones acciones-tareas-generales'},[
         boton('🖨️ Imprimir todas las tareas en PDF',function(){ imprimirTareasClase(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno'),
+        boton('🖼️ Descargar tareas en JPG (ZIP)',function(){ descargarTareasJpg(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno'),
         el('a',{href:'portal2027-rubrica-universal.html',target:'_blank',rel:'noopener',clase:'boton boton-relleno',texto:'📋 Calificar con rúbrica'})
       ]));
       const grupo=lista;
