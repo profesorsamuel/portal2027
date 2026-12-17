@@ -216,6 +216,7 @@
     var tablaZona = el('div', { clase: 'ap-scroll' });
     function pintarTabla() {
     var visibles = cols.filter(function (c, i) { return ocultas.indexOf(ids[i]) === -1; });
+    if (esAsis) cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'P = presente · T = tardanza · A = ausente · AJ = ausencia justificada. Toque la marca activa para dejarla sin registrar. 📎 permite tomar foto o adjuntar un justificante.' }));
     var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })];
     visibles.forEach(function (c) {
       var titulo = [el('div', { clase: 'ap-col-tipo', texto: c.tipo }), el('div', { clase: 'ap-col-desc', texto: c.descripcion || '—' })];
@@ -272,27 +273,16 @@
       el('thead', null, [el('tr', null, [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' }), el('th', { scope: 'col', texto: 'Nota de la parte' })])]),
       el('tbody', null, cuerpo)])]);
   }
-  function botonTraerConducta() {
-    var b = el('button', { clase: 'boton boton-chico', type: 'button', texto: 'Traer asistencia y comportamiento de la semana',
-      title: 'Calcula las dos partes con las fechas de la semana. Puede repetirlo cuando cambie la asistencia.',
-      disabled: !S.ev.semana_inicio || !S.ev.semana_fin || !!S.ev.bloqueada });
-    b.addEventListener('click', function () {
-      b.disabled = true;
-      encolar(async function () {
-        try {
-          var d = await consultar(db.rpc('portal2027_aplicar_asistencia_comportamiento', { p_evaluacion: S.ev.id }));
-          await cargarEvaluacion();
-          pintar();
-          P.aviso('Listo. Nuevos: ' + (d.creados || 0) + ' · Cambiados: ' + (d.actualizados || 0) + ' · Sin cambio: ' + (d.sin_cambio || 0) + '.', 'ok');
-        } catch (e) { P.aviso('No se pudo traer. ' + P.traducirError(e), 'error'); b.disabled = false; }
-      });
-    });
-    return b;
+  async function actualizarSemana(ses) {
+    if (!S.ev.semana_inicio || !S.ev.semana_fin || ses.fecha < S.ev.semana_inicio || ses.fecha > S.ev.semana_fin) return;
+    await consultar(db.rpc('portal2027_aplicar_asistencia_comportamiento', { p_evaluacion: S.ev.id }));
+    await cargarEvaluacion();
   }
 
   /* ---------- por día: Asistencia y Comportamiento ---------- */
   var ESTADOS_ASIS = ['presente', 'tardanza', 'ausente', 'justificada'];
-  var ABREV_ASIS = { presente: 'Presente', tardanza: 'Tardanza', ausente: 'Ausente', justificada: 'Ausencia justificada' };
+  var ABREV_ASIS = { presente: 'P', tardanza: 'T', ausente: 'A', justificada: 'AJ' };
+  var NOMBRES_ASIS = { presente: 'Presente', tardanza: 'Tardanza', ausente: 'Ausente', justificada: 'Ausencia justificada' };
   function claveDia(a, b) { return a + '|' + b; }
   function sigAsis(e) { if (!e) return 'presente'; var i = ESTADOS_ASIS.indexOf(e); return i === ESTADOS_ASIS.length - 1 ? null : ESTADOS_ASIS[i + 1]; }
   function sigConducta(e) { return e === 'bien' ? 'mal' : e === 'mal' ? null : 'bien'; }
@@ -304,9 +294,11 @@
       todas(function () { return db.from('portal2027_sesiones_asistencia').select('id,fecha,bloque,bloqueada,eliminada_en').eq('asignacion_id', asig).eq('trimestre_id', tr).is('eliminada_en', null).order('fecha').order('bloque').order('id'); }),
       todas(function () { return db.from('portal2027_asistencia').select('sesion_id,matricula_id,estado,version,sesion:portal2027_sesiones_asistencia!inner(asignacion_id,trimestre_id)').eq('sesion.asignacion_id', asig).eq('sesion.trimestre_id', tr).order('id'); }),
       todas(function () { return db.from('portal2027_comportamiento').select('sesion_id,matricula_id,estado,version,comentario,sesion:portal2027_sesiones_asistencia!inner(asignacion_id,trimestre_id)').eq('sesion.asignacion_id', asig).eq('sesion.trimestre_id', tr).order('id'); }),
-      consultar(db.from('portal2027_config_conducta_semanal').select('base,descuento_ausencia,descuento_tardanza,minimo').eq('asignacion_id', asig).maybeSingle())
+      consultar(db.from('portal2027_config_conducta_semanal').select('base,descuento_ausencia,descuento_tardanza,minimo').eq('asignacion_id', asig).maybeSingle()),
+      db.from('portal2027_justificantes_asistencia').select('sesion_id,matricula_id,ruta,nombre').eq('asignacion_id', asig).then(function (respuesta) { return respuesta.error ? [] : respuesta.data; })
     ]);
-    var d = { ses: r[0], asis: {}, comp: {} };
+    var d = { ses: r[0], asis: {}, comp: {}, docs: {} };
+    r[4].forEach(function (x) { d.docs[claveDia(x.sesion_id, x.matricula_id)] = x; });
     r[1].forEach(function (x) { d.asis[claveDia(x.sesion_id, x.matricula_id)] = { estado: x.estado, version: x.version }; });
     r[2].forEach(function (x) { d.comp[claveDia(x.sesion_id, x.matricula_id)] = { estado: x.estado, version: x.version, comentario: x.comentario || '' }; });
     S.dia = d;
@@ -327,6 +319,7 @@
       try {
         var r = await consultar(db.rpc('portal2027_guardar_asistencia', { p_sesion: ses.id, p_matricula: mat.id, p_estado: sigAsis(prev.estado), p_version: prev.version || 0 }));
         S.dia.asis[k] = { estado: r.estado, version: r.version };
+        await actualizarSemana(ses);
       } catch (e) { P.aviso('No se guardó la asistencia. ' + P.traducirError(e), 'error'); }
       pintarDia();
     });
@@ -339,6 +332,7 @@
       try {
         var r = await consultar(db.rpc('portal2027_guardar_comportamiento', { p_sesion: ses.id, p_matricula: mat.id, p_estado: sigConducta(prev.estado), p_version: prev.version || 0 }));
         S.dia.comp[k] = { estado: r.estado, version: r.version, comentario: prev.comentario || '' };
+        await actualizarSemana(ses);
       } catch (e) { P.aviso('No se guardó la conducta. ' + P.traducirError(e), 'error'); }
       pintarDia();
     });
@@ -379,9 +373,31 @@
       try {
         var r = await consultar(db.rpc('portal2027_guardar_asistencia', { p_sesion: ses.id, p_matricula: mat.id, p_estado: estado, p_version: prev.version || 0 }));
         S.dia.asis[k] = { estado: r.estado, version: r.version };
+        await actualizarSemana(ses);
       } catch (e) { P.aviso('No se guardó la asistencia. ' + P.traducirError(e), 'error'); }
       pintarDia();
     });
+  }
+
+  async function abrirJustificante(ses, mat, archivo) {
+    var clave = claveDia(ses.id, mat.id), ruta = ses.id + '/' + mat.id + '/' + nuevoId() + '/' + archivo.name;
+    if (archivo.size > 10485760 || !/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(archivo.type)) {
+      P.aviso('Use una foto JPG, PNG, WebP o PDF de máximo 10 MB.', 'error'); return;
+    }
+    try {
+      var subida = await db.storage.from('portal2027-justificantes').upload(ruta, archivo, { contentType: archivo.type });
+      if (subida.error) throw subida.error;
+      try {
+        await consultar(db.from('portal2027_justificantes_asistencia').upsert({ sesion_id: ses.id, matricula_id: mat.id, asignacion_id: S.asig.id, ruta: ruta, nombre: archivo.name }, { onConflict: 'sesion_id,matricula_id' }));
+      } catch (e) { await db.storage.from('portal2027-justificantes').remove([ruta]); throw e; }
+      S.dia.docs[clave] = { ruta: ruta, nombre: archivo.name };
+      P.aviso('Justificante guardado.', 'ok'); pintarDia();
+    } catch (e) { P.aviso('No se guardó el justificante. ' + P.traducirError(e), 'error'); }
+  }
+  async function verJustificante(ruta) {
+    var r = await db.storage.from('portal2027-justificantes').createSignedUrl(ruta, 60);
+    if (r.error) { P.aviso('No se pudo abrir el justificante.', 'error'); return; }
+    window.open(r.data.signedUrl, '_blank', 'noopener');
   }
 
   function vistaDia() {
@@ -432,11 +448,26 @@
         var k = claveDia(s.id, m.id), bloq = !!s.bloqueada, nombre = nombreEst(m.estudiante) + ' · ' + fechaCorta(s.fecha);
         if (esAsis) {
           var a = S.dia.asis[k] || { estado: null };
-          var opcionesMarca = [{ v: '', t: 'Sin registrar' }].concat(ESTADOS_ASIS.map(function (v) { return { v: v, t: ABREV_ASIS[v] }; }));
-          var marca = el('select', { disabled: bloq, 'aria-label': 'Asistencia de ' + nombre }, opcionesMarca.map(function (o) { return el('option', { value: o.v, texto: o.t }); }));
-          marca.value = a.estado || '';
-          marca.addEventListener('change', function () { guardarMarcaAsis(s, m, marca.value || null); });
-          celdas.push(el('td', null, [marca]));
+          var botones = el('div', { clase: 'ap-marcas', role: 'group', 'aria-label': 'Asistencia de ' + nombre });
+          ESTADOS_ASIS.forEach(function (estado) {
+            var activo = a.estado === estado;
+            botones.appendChild(el('button', { type: 'button', clase: 'ap-marca ap-marca-' + estado, disabled: bloq,
+              'aria-label': NOMBRES_ASIS[estado] + ' · ' + nombre, 'aria-pressed': activo ? 'true' : 'false',
+              title: NOMBRES_ASIS[estado], texto: ABREV_ASIS[estado],
+              onclick: function () { guardarMarcaAsis(s, m, activo ? null : estado); } }));
+          });
+          var doc = S.dia.docs[k];
+          var archivo = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,application/pdf', capture: 'environment',
+            'aria-label': 'Fotografiar o adjuntar justificante de ' + nombre });
+          archivo.style.display = 'none';
+          archivo.addEventListener('change', function () { if (archivo.files[0]) abrirJustificante(s, m, archivo.files[0]); });
+          var adjuntos = el('div', { clase: 'ap-adjuntos' }, [
+            el('button', { type: 'button', disabled: bloq, title: 'Tomar foto o adjuntar justificante',
+              'aria-label': 'Adjuntar justificante · ' + nombre, texto: doc ? '📎 Cambiar' : '📎 Adjuntar',
+              onclick: function () { archivo.click(); } }), archivo]);
+          if (doc) adjuntos.appendChild(el('button', { type: 'button', title: doc.nombre,
+            'aria-label': 'Ver justificante · ' + nombre, texto: 'Ver', onclick: function () { verJustificante(doc.ruta); } }));
+          celdas.push(el('td', null, [botones, adjuntos]));
         } else {
           var c = S.dia.comp[k] || { estado: null, comentario: '' };
           var txt = c.estado === 'bien' ? 'Bien' : c.estado === 'mal' ? 'Mal' : '—';
@@ -453,13 +484,13 @@
         var cfg = S.configAsistencia, marcas = ses.map(function (s) { return (S.dia.asis[claveDia(s.id,m.id)] || {}).estado; }).filter(Boolean);
         var aus = marcas.filter(function (e) { return e === 'ausente' || e === 'A'; }).length;
         var tard = marcas.filter(function (e) { return e === 'tardanza' || e === 'T'; }).length;
-        var nota = marcas.length ? Math.round(Math.min(5, Number(cfg.base), Math.max(Number(cfg.minimo), Number(cfg.base) - aus * Number(cfg.descuento_ausencia) - tard * Number(cfg.descuento_tardanza))) * 100) / 100 : null;
+        var nota = marcas.length ? Math.round(marcas.reduce(function (total, e) { return total + ((e === 'ausente' || e === 'A') ? 1 : (e === 'tardanza' || e === 'T') ? 4 : 5); }, 0) * 100 / marcas.length) / 100 : null;
         celdas.push(el('td', { clase: 'ap-final', texto: num(nota) }));
       }
       return el('tr', null, celdas);
     });
     if (esAsis) cab.push(el('th', { scope: 'col', texto: S.vistaAsistencia === 'periodo' ? 'Nota del período' : 'Nota de los días mostrados' }));
-    if (esAsis) cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Nota calculada con los días visibles: base ' + num(S.configAsistencia.base) + ', −' + num(S.configAsistencia.descuento_ausencia) + ' por ausencia y −' + num(S.configAsistencia.descuento_tardanza) + ' por tardanza. La ausencia justificada no descuenta. La nota semanal de la apreciación se guarda con el botón «Traer asistencia y comportamiento de la semana».' }));
+    if (esAsis) cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Nota de asistencia: promedio de los días registrados (P = 5, T = 4, A = 1, AJ = 5). Se actualiza automáticamente al marcar.' }));
     cont.appendChild(el('div', { clase: 'ap-scroll' }, [el('table', { clase: 'ap-tabla' }, [el('thead', null, [el('tr', null, cab)]), el('tbody', null, filas)])]));
     return cont;
   }
@@ -492,9 +523,9 @@
     } else {
       var esAsis = S.parte === 'asistencia';
       caja.appendChild(el('p', { clase: 'ap-ayuda', texto: esAsis
-        ? 'Sale de las listas de asistencia de las fechas de la semana: baja la nota por cada ausencia y tardanza (la ausencia justificada no baja). Los descuentos son los del botón de conducta de la libreta.'
+        ? 'Se calcula automáticamente con los días registrados de la semana: P = 5, T = 4, A = 1 y AJ = 5.'
         : 'Sale de las marcas de «Bien» y «Mal» que puso en clase durante las fechas de la semana. Los descuentos son los del botón de conducta de la libreta.' }));
-      caja.appendChild(el('div', { clase: 'ap-acciones' }, [botonTraerConducta()]));
+
       caja.appendChild(el('p', { clase: 'ap-ayuda', texto: 'El botón actualiza Asistencia y Comportamiento a la vez. Un estudiante sin marcas en esas fechas queda sin nota en esta parte (no cuenta como cero).' }));
       var zona = el('div');
       S.zonaDia = zona;
