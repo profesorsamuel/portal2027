@@ -185,7 +185,7 @@
           c.porMat[m.id] = reg; S.registros.push(reg);
         }
         await cargarResumen();
-        pintarTarjetasYFinal();
+        pintar();
       } catch (e) { P.aviso('No se guardó. ' + P.traducirError(e), 'error'); restaurar(); }
     });
   }
@@ -646,7 +646,7 @@
   }
 
   async function elegirEvaluacion(id) {
-    if (S.ev && S.ev.id !== id) { S.fechaAsistencia = ''; S[claveDias] = null; }
+    if (S.ev && S.ev.id !== id) { S.fechaAsistencia = ''; S.diasAsistencia = null; S.diasComportamiento = null; }
     S.ev = S.evals.filter(function (e) { return e.id === id; })[0] || S.evals[0];
     try { var u = new URL(window.location.href); u.searchParams.set('evaluacion', S.ev.id); window.history.replaceState(null, '', u.toString()); } catch (e) { /* sin historial: no importa */ }
     try { await cargarEvaluacion(); pintar(); }

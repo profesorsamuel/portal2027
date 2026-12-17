@@ -2203,24 +2203,26 @@
       const porcentajes={}; let validos=true,totalPct=0;
       PARTES.forEach(p=>{const v=inputs[p[0]].value.trim().replace(',','.');const n=Number(v);if(v===''||!Number.isFinite(n)||n<0||n>100) validos=false;else{porcentajes[p[0]]=n;totalPct+=n;}});
       validos=validos&&Math.abs(totalPct-100)<.005;
-      const completos=filasActuales.map(f=>{
-        const partes=PARTES.filter(p=>f.partes&&f.partes[p[0]]!==null&&f.partes[p[0]]!==undefined);
-        if(!partes.length)return null;
-        const sin=promedio(partes.map(p=>Number(f.partes[p[0]])));
-        const peso=validos?partes.reduce((a,p)=>a+porcentajes[p[0]],0):0;
-        const contrib={};
-        if(peso>0)partes.forEach(p=>{contrib[p[0]]=Number(f.partes[p[0]])*porcentajes[p[0]]/peso;});
-        return {sin:sin,contrib:contrib,con:peso>0?Object.values(contrib).reduce((a,b)=>a+b,0):null};
-      }).filter(Boolean);
+      const conDatos=filasActuales.filter(f=>PARTES.some(p=>f.partes&&f.partes[p[0]]!==null&&f.partes[p[0]]!==undefined));
       PARTES.forEach(p=>{
-        const clave=p[0];const valores=filasActuales.map(f=>f.partes&&f.partes[clave]).filter(v=>v!==null&&v!==undefined).map(Number);
-        notas[clave].textContent='Promedio sin porcentaje: '+mostrar(promedio(valores))+(valores.length?' · '+valores.length+' estudiantes':' · sin notas');
-        const aportesParte=completos.filter(x=>x.con!==null).map(x=>x.contrib[clave]||0);
-        aportes[clave].textContent='Aporte promedio con porcentaje: '+(validos?mostrar(promedio(aportesParte)):'—');
+        const clave=p[0];
+        const valores=filasActuales.map(f=>f.partes&&f.partes[clave]).filter(v=>v!==null&&v!==undefined).map(Number);
+        const sin=promedio(valores);
+        notas[clave].textContent='Promedio sin porcentaje: '+mostrar(sin)+(valores.length?' · '+valores.length+' estudiantes':' · sin notas');
+        aportes[clave].textContent='Nota con porcentaje ('+(porcentajes[clave]===undefined?'—':porcentajes[clave])+' %): '+(validos&&sin!==null?mostrar(sin*porcentajes[clave]/100):'—');
       });
-      const sin=promedio(completos.map(x=>x.sin));
-      const con=promedio(completos.filter(x=>x.con!==null).map(x=>x.con));
-      resumenGrupo.textContent='Promedio general sin porcentajes: '+mostrar(sin)+' · Promedio general con porcentajes: '+(validos?mostrar(con):'—')+(validos?'':' · escriba porcentajes que sumen 100 %');
+      const sin=promedio(conDatos.map(f=>promedio(PARTES.map(p=>f.partes[p[0]]).filter(v=>v!==null&&v!==undefined).map(Number))));
+      const aportesTotales=validos?PARTES.map(p=>{
+        const valores=filasActuales.map(f=>f.partes&&f.partes[p[0]]).filter(v=>v!==null&&v!==undefined).map(Number);
+        return valores.length?promedio(valores)*porcentajes[p[0]]/100:0;
+      }).reduce((a,b)=>a+b,0):null;
+      const notaLibreta=promedio(conDatos.map(f=>f.partes&&f.partes.final).filter(v=>v!==null&&v!==undefined).map(Number));
+      resumenGrupo.textContent='Promedio sin porcentaje: '+mostrar(sin)+' · Suma de aportes con porcentaje: '+mostrar(aportesTotales)
+        +' · Nota final de la libreta: '+mostrar(notaLibreta)
+        +(validos?'':' · escriba porcentajes que sumen 100 %');
+      if(validos&&conDatos.length&&PARTES.some(p=>!filasActuales.some(f=>f.partes&&f.partes[p[0]]!==null&&f.partes[p[0]]!==undefined))) {
+        resumenGrupo.appendChild(el('small',{texto:' La libreta redistribuye el porcentaje de las partes sin nota; por eso su nota final puede ser mayor que la suma de aportes.'}));
+      }
     }
     async function actualizarNotas(){
       if(!semanas.value) return;
