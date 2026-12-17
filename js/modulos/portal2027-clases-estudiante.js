@@ -1256,10 +1256,10 @@
                   try{const d=marco.contentDocument;if(d&&d.body){if(typeof ResizeObserver!=='undefined')new ResizeObserver(ajustar).observe(d.body);d.documentElement.style.overflow='hidden';}}catch(e){}
                 });
                 return marco;
-              })(),
-              enlace('introduccion-2027.html','Abrir en pantalla completa')]),
+              })()]),
+            el('div',{clase:'pasos-s1-fila'},[
             paso(2,'📝','Completa tu ficha','Revisa tus datos y los de tu acudiente. Esta tarea tiene nota.',el('button',{type:'button',clase:'paso-s1-boton',onclick:()=>ir(id+'/tareas'),texto:'Ir a Tareas'})),
-            paso(3,'🧪','Haz el diagnóstico','Ocho preguntas para saber qué recuerdas. No lleva nota; solo cuenta tu primer intento.',enlace('diagnostico-2027.html'+grado,'Empezar diagnóstico'))]));
+            paso(3,'🧪','Haz el diagnóstico','Ocho preguntas para saber qué recuerdas. No lleva nota; solo cuenta tu primer intento.',enlace('diagnostico-2027.html'+grado,'Empezar diagnóstico'))])]));
         }
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
