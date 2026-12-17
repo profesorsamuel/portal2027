@@ -475,7 +475,6 @@
           var c = S.dia.comp[k] || { estado: null, comentario: '' };
           var txt = c.estado === 'bien' ? 'Bien' : c.estado === 'mal' ? 'Mal' : '—';
           var ta = el('textarea', { maxlength: '500', disabled: bloq, 'aria-label': 'Comentario · ' + nombre, placeholder: 'Qué hizo', value: c.comentario });
-          ta.addEventListener('change', function () { guardarComentario(s, m, ta.value); });
           var marcas = el('div', { clase: 'ap-marcas ap-conducta', role: 'group', 'aria-label': 'Comportamiento de ' + nombre });
           ['bien', 'mal'].forEach(function (estado) {
             var activo = c.estado === estado;
@@ -485,10 +484,33 @@
               texto: estado === 'bien' ? 'Bien' : 'Mal',
               onclick: function () { marcarConducta(s, m, activo ? null : estado); } }));
           });
-          var comentario = el('details', { clase: 'ap-coment ap-coment-conducta' }, [
-            el('summary', { texto: c.comentario ? '💬 Ver comentario' : '💬 Agregar comentario' }), ta]);
-          if (c.estado === 'mal' || c.comentario) comentario.open = true;
-          celdas.push(el('td', null, [marcas, comentario]));
+          var icono = el('button', { type: 'button', clase: 'ap-icono-comentario',
+            title: c.comentario ? 'Ver o editar comentario' : 'Escribir comentario',
+            'aria-label': (c.comentario ? 'Ver o editar comentario' : 'Escribir comentario') + ' · ' + nombre,
+            texto: c.comentario ? '💬' : '🗨️', onclick: function () {
+              var dialogo = el('dialog', { clase: 'ap-dialogo-comentario' });
+              var titulo = el('h3', { texto: 'Comentario · ' + nombre });
+              var guardar = el('button', { type: 'button', clase: 'boton boton-chico', texto: 'Guardar y cerrar', disabled: bloq });
+              var cancelar = el('button', { type: 'button', clase: 'boton boton-secundario', texto: 'Cancelar' });
+              guardar.addEventListener('click', function () {
+                guardar.disabled = true;
+                encolar(async function () {
+                  try {
+                    await consultar(db.rpc('portal2027_guardar_comentario_conducta', { p_sesion: s.id, p_matricula: m.id, p_comentario: ta.value.trim() }));
+                    dialogo.close(); dialogo.remove();
+                    await cargarDia(); pintarDia();
+                  } catch (e) { guardar.disabled = false; P.aviso('No se guardó el comentario. ' + P.traducirError(e), 'error'); }
+                });
+              });
+              cancelar.addEventListener('click', function () { dialogo.close(); dialogo.remove(); });
+              dialogo.addEventListener('close', function () { dialogo.remove(); });
+              dialogo.appendChild(titulo);
+              dialogo.appendChild(el('p', { texto: 'Fecha: ' + s.fecha + ' · ' + (c.estado === 'mal' ? 'Mal' : c.estado === 'bien' ? 'Bien' : 'Sin marca') }));
+              dialogo.appendChild(ta);
+              dialogo.appendChild(el('div', { clase: 'ap-dialogo-acciones' }, [cancelar, guardar]));
+              document.body.appendChild(dialogo); dialogo.showModal(); ta.focus();
+            } });
+          celdas.push(el('td', null, [marcas, icono]));
         }
       });
       if (esAsis) {
