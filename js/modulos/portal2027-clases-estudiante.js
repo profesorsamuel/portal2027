@@ -247,6 +247,23 @@
     }));
   }
 
+  function videoDeEnlace(x) {
+    var segura=C.urlSegura(x.enlace);
+    if(!segura)return null;
+    var url;
+    try {url=new URL(segura);} catch(e){return null;}
+    var host=url.hostname.toLowerCase(), ruta=url.pathname, video=null;
+    if(host==='youtu.be')video=url.pathname.split('/')[1];
+    else if(/^(www\.|m\.)?youtube\.com$/.test(host))video=url.searchParams.get('v') || (ruta.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)||[])[1];
+    if(video && /^[\w-]{11}$/.test(video))return el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+video,title:x.titulo||'Video de la clase',loading:'lazy',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture',allowfullscreen:''});
+    if(/^(www\.|player\.)?vimeo\.com$/.test(host)) {
+      var id=(ruta.match(/\/(?:video\/)?(\d+)/)||[])[1];
+      if(id)return el('iframe',{src:'https://player.vimeo.com/video/'+id,title:x.titulo||'Video de la clase',loading:'lazy',allow:'autoplay; fullscreen; picture-in-picture',allowfullscreen:''});
+    }
+    if(/\.(mp4|webm|ogg)$/i.test(ruta))return el('video',{src:segura,controls:'',preload:'metadata'});
+    return null;
+  }
+
   function mosaico(fotos, bucket, galeria) {
     return el('ul', { clase: 'mosaico' }, fotos.map(function (x) {
       var img = el('img', { alt: '', hidden: true, decoding: 'async' });
@@ -1238,14 +1255,23 @@
             barra.querySelectorAll('button').forEach(function(b){
               b.setAttribute('aria-pressed',String(b.dataset.tipo===grupo.id));
             });
-            contenidoMateriales.replaceChildren(galeriaMateriales(grupo.archivos,c,aviso));
+            if(grupo.id==='links'){
+              contenidoMateriales.replaceChildren(el('div',{clase:'materiales-videos'},grupo.archivos.map(function(x){
+                var video=videoDeEnlace(x);
+                return el('article',{clase:'material-video-tarjeta'},[
+                  el('h4',{texto:x.titulo||'Enlace de la clase'}),
+                  video ? el('div',{clase:'material-video-marco'},[video]) : null,
+                  !video ? el('p',{texto:'Este enlace se abre en otra página.'}) : null,
+                  C.enlace(x.enlace,'🔗 Abrir enlace original')
+                ]);
+              })));
+            } else contenidoMateriales.replaceChildren(galeriaMateriales(grupo.archivos,c,aviso));
           }
           categorias.forEach(function(grupo){
             var b=el('button',{type:'button',clase:'materiales-tipo-boton',texto:grupo.texto+' · '+grupo.archivos.length});
             b.dataset.tipo=grupo.id;b.addEventListener('click',function(){mostrar(grupo);});barra.append(b);
           });
           panel.append(barra,contenidoMateriales);
-          mostrar(categorias[0]);
         }
       }else{
         const visibles=tareasNormales;
