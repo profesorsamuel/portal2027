@@ -47,3 +47,13 @@
 .ap-coment{margin-top:4px;font-size:.85rem}
 .ap-coment summary{cursor:pointer;list-style:none;display:inline-block;padding:0 4px}
 .ap-coment textarea{display:block;width:150px;height:56px;margin-top:4px}
+
+.ap-marcas{display:flex;justify-content:center;gap:3px;white-space:nowrap}
+.ap-marca{width:30px;height:30px;padding:0;border:1px solid #9cb1b8;border-radius:5px;background:#fff;color:#263b43;font-weight:800;cursor:pointer}
+.ap-marca[aria-pressed="true"]{background:#145d75;color:#fff;border-color:#145d75}
+.ap-marca-ausente[aria-pressed="true"]{background:#a83434;border-color:#a83434}
+.ap-marca-justificada[aria-pressed="true"]{background:#456c28;border-color:#456c28}
+.ap-marca:disabled{opacity:.5;cursor:not-allowed}
+.ap-adjuntos{display:flex;justify-content:center;gap:4px;margin-top:4px}
+.ap-adjuntos button{font-size:.75rem;padding:2px 5px;border:1px solid #b5c5cd;border-radius:4px;background:#fff;cursor:pointer}
+.ap-dia .ap-tabla td{min-width:148px}
