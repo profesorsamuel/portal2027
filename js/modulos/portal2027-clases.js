@@ -2193,15 +2193,40 @@
     const asignacion=S.asig.id, trimestre=S.trimestreId, unidad=S.plan.find(u=>u.id===S.claseId);
     const estado=el('p',{clase:'aprec-estado',role:'status','aria-live':'polite',texto:'Cargando porcentajes…'});
     const total=el('strong',{clase:'aprec-total'}), semanas=el('select',{'aria-label':'Semana de la apreciación'});
-    const inputs={}, enlaces={}, notas={};
+    const inputs={}, enlaces={}, notas={}, aportes={};
+    const resumenGrupo=el('div',{clase:'aprec-resumen-grupo',role:'status','aria-live':'polite'});
+    let filasActuales=[];
+    const redondear=n=>Math.round(n*100)/100;
+    function promedio(lista){return lista.length?redondear(lista.reduce((a,b)=>a+b,0)/lista.length):null;}
+    function mostrar(n){return n===null?'—':String(redondear(n));}
+    function recalcularVista(){
+      const porcentajes={}; let validos=true,totalPct=0;
+      PARTES.forEach(p=>{const v=inputs[p[0]].value.trim().replace(',','.');const n=Number(v);if(v===''||!Number.isFinite(n)||n<0||n>100) validos=false;else{porcentajes[p[0]]=n;totalPct+=n;}});
+      validos=validos&&Math.abs(totalPct-100)<.005;
+      const completos=filasActuales.map(f=>{
+        const partes=PARTES.filter(p=>f.partes&&f.partes[p[0]]!==null&&f.partes[p[0]]!==undefined);
+        if(!partes.length)return null;
+        const sin=promedio(partes.map(p=>Number(f.partes[p[0]])));
+        const peso=validos?partes.reduce((a,p)=>a+porcentajes[p[0]],0):0;
+        const contrib={};
+        if(peso>0)partes.forEach(p=>{contrib[p[0]]=Number(f.partes[p[0]])*porcentajes[p[0]]/peso;});
+        return {sin:sin,contrib:contrib,con:peso>0?Object.values(contrib).reduce((a,b)=>a+b,0):null};
+      }).filter(Boolean);
+      PARTES.forEach(p=>{
+        const clave=p[0];const valores=filasActuales.map(f=>f.partes&&f.partes[clave]).filter(v=>v!==null&&v!==undefined).map(Number);
+        notas[clave].textContent='Promedio sin porcentaje: '+mostrar(promedio(valores))+(valores.length?' · '+valores.length+' estudiantes':' · sin notas');
+        const aportesParte=completos.filter(x=>x.con!==null).map(x=>x.contrib[clave]||0);
+        aportes[clave].textContent='Aporte promedio con porcentaje: '+(validos?mostrar(promedio(aportesParte)):'—');
+      });
+      const sin=promedio(completos.map(x=>x.sin));
+      const con=promedio(completos.filter(x=>x.con!==null).map(x=>x.con));
+      resumenGrupo.textContent='Promedio general sin porcentajes: '+mostrar(sin)+' · Promedio general con porcentajes: '+(validos?mostrar(con):'—')+(validos?'':' · escriba porcentajes que sumen 100 %');
+    }
     async function actualizarNotas(){
       if(!semanas.value) return;
       try {
         const resumen=await consultar(db.rpc('portal2027_apreciacion_resumen',{p_evaluacion:semanas.value}));
-        PARTES.forEach(function(p){
-          const valores=(resumen.filas||[]).map(f=>f.partes&&f.partes[p[0]]).filter(v=>v!==null&&v!==undefined);
-          notas[p[0]].textContent=valores.length?'Promedio del grupo: '+(Math.round(valores.reduce((a,b)=>a+Number(b),0)/valores.length*100)/100)+' · con nota: '+valores.length:'Sin notas todavía';
-        });
+        filasActuales=resumen.filas||[]; recalcularVista();
       } catch(e) { estado.textContent='No se pudieron actualizar las notas. '+C.textoError(e); }
     }
     if(alActualizar) alActualizar.refrescar=actualizarNotas;
@@ -2211,6 +2236,7 @@
       try {
         const d=await consultar(db.rpc('portal2027_apreciacion_config_guardar',{p_asignacion:asignacion,p_diarias:v.diarias,p_comportamiento:v.comportamiento,p_asistencia:v.asistencia,p_extra:v.extra}));
         estado.textContent='Porcentajes guardados. Notas recalculadas: '+((d&&d.notas_recalculadas)||0)+'.';
+        await actualizarNotas();
       } catch(e) { estado.textContent='No se guardaron los porcentajes. '+C.textoError(e); }
       guardar.disabled=false;
     },'boton-relleno');
@@ -2224,6 +2250,7 @@
       suma=Math.round(suma*100)/100;
       const bien=completos&&suma===100;
       total.textContent='Total: '+suma+' %'+(bien?' ✓':' (debe ser 100)');
+      recalcularVista();
       return bien?v:null;
     }
     const tarjetas=PARTES.map(function(p){
@@ -2235,8 +2262,9 @@
         if(hayPendientes()){estado.textContent='Espere a que se guarden las notas pendientes antes de salir.';return;}
         if(alElegir) alElegir(p[0], enlaces[p[0]].href);
       });
-      notas[p[0]]=el('small',{texto:'Sin notas todavía'});
-      return el('div',{clase:'aprec-tarjeta'},[el('b',{texto:p[1]}),el('small',{texto:p[2]}),notas[p[0]],el('label',null,[inputs[p[0]],' %']),enlaces[p[0]]]);
+      notas[p[0]]=el('small',{clase:'aprec-nota-sin',texto:'Promedio sin porcentaje: —'});
+      aportes[p[0]]=el('small',{clase:'aprec-nota-con',texto:'Aporte promedio con porcentaje: —'});
+      return el('div',{clase:'aprec-tarjeta'},[el('b',{texto:p[1]}),el('small',{texto:p[2]}),el('label',null,['Porcentaje: ',inputs[p[0]],' %']),notas[p[0]],aportes[p[0]],enlaces[p[0]]]);
     });
     function enlazar(){
       PARTES.forEach(function(p){
@@ -2246,7 +2274,7 @@
     semanas.addEventListener('change',function(){enlazar();actualizarNotas();});
     const rejilla=el('div',{clase:'aprec-rejilla'},tarjetas);
     const panel=el('details',{clase:'aprec-panel',open:true},[el('summary',{texto:'Calificación de la apreciación: 4 notas y sus porcentajes'}),
-      rejilla,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado]);
+      rejilla,resumenGrupo,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado]);
     (async function(){
       try {
         const c=await consultar(db.rpc('portal2027_apreciacion_config_obtener',{p_asignacion:asignacion}));
