@@ -155,3 +155,8 @@ body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tar
 .unidades27-estudiante .materiales-tipo-boton[aria-pressed="true"]{background:#14587c;border-color:#14587c;color:#fff;box-shadow:0 5px 14px #14587c38}
 .unidades27-estudiante .materiales-tipo-boton:focus-visible{outline:3px solid #f6ad37;outline-offset:3px}
 @media(max-width:520px){.unidades27-estudiante .materiales-tipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.unidades27-estudiante .materiales-tipo-boton{padding:11px 8px;font-size:13px}}
+.unidades27-estudiante .materiales-videos{display:grid;gap:18px}
+.unidades27-estudiante .material-video-tarjeta{padding:18px;border:1px solid #d8e5ef;border-radius:18px;background:#fff;box-shadow:0 5px 16px #153d5a12}
+.unidades27-estudiante .material-video-tarjeta h4{margin:0 0 13px;color:#164360}
+.unidades27-estudiante .material-video-marco{width:100%;aspect-ratio:16/9;max-height:650px;margin:0 0 15px;background:#102e43;border-radius:12px;overflow:hidden}
+.unidades27-estudiante .material-video-marco iframe,.unidades27-estudiante .material-video-marco video{display:block;width:100%;height:100%;border:0}
