@@ -122,6 +122,16 @@ body.pagina-asistencia #contenido .bloque>h2{font-size:20px;color:var(--as-ink);
 .pagina-asistencia .asis-trimestre-tabla thead .asis-trimestre-nombre{z-index:3}
 .pagina-asistencia .asis-trimestre-fecha small{display:block;font-weight:normal;color:var(--as-muted)}
 .pagina-asistencia .asis-trimestre-tabla .asis-trimestre-pendiente{color:var(--as-muted);background:var(--as-bg)}
+body.pagina-asistencia #contenido{max-width:1600px}
+@media(min-width:1024px){.pagina-asistencia #contenido .asistencia-cuerpo{grid-template-columns:minmax(0,1fr)}.pagina-asistencia #contenido .asistencia-cuerpo>div:last-child{grid-column:auto}.pagina-asistencia .asis-config{position:static}.pagina-asistencia #contenido .asis-filtros{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pagina-asistencia #contenido .asis-desplegable{position:relative}
+.pagina-asistencia #contenido .asis-desplegable>summary{list-style:none;display:inline-flex;align-items:center;min-height:40px}
+.pagina-asistencia #contenido .asis-desplegable>summary::-webkit-details-marker{display:none}
+.pagina-asistencia #contenido .asis-desplegable[open]>summary{background:var(--as-bg)}
+.pagina-asistencia #contenido .asis-desplegable>.asis-calendario,.pagina-asistencia #contenido .asis-desplegable>.asis-form-nueva,.pagina-asistencia #contenido .asis-desplegable>.asis-opciones{margin-top:8px;padding:10px;border:1px solid var(--as-line);border-radius:10px;background:var(--as-surface)}
+.pagina-asistencia #contenido .asis-desplegable>.asis-calendario{width:min(550px,90vw)}
+.pagina-asistencia #contenido .asis-desplegable>.asis-form-nueva{width:min(720px,90vw)}
+.pagina-asistencia #contenido .asis-opciones{display:flex;gap:8px;flex-wrap:wrap}
 .pagina-asistencia .asis-volver{min-height:44px}
 html.simulacion-activa .pagina-asistencia .rapido-cabecera{position:static}
 @media(max-width:820px){
