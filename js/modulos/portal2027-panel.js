@@ -229,7 +229,7 @@
     var rejilla = el('nav', { clase: 'menu-estudiante no-imprimir', 'aria-label': 'Menú del estudiante' });
     var barra = el('div', { clase: 'volver-menu no-imprimir', hidden: true });
     var tituloActual = el('span', { clase: 'volver-titulo' });
-    var volver = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: '← Volver al menú' });
+    var volver = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: '← Regresar' });
     barra.appendChild(volver);
     barra.appendChild(tituloActual);
 
@@ -311,6 +311,7 @@
       if (m) { abrir(Number(m[1]), false); } else { mostrarMenu(); }
     }
     volver.addEventListener('click', function () {
+      if (tituloActual.textContent === 'Mis clases y tareas' && !items.find(function(it){return it.titulo==='Mis clases y tareas'}).sec.dispatchEvent(new CustomEvent('portal2027-regresar-clase', { cancelable:true }))) return;
       try { window.history.pushState({}, '', window.location.pathname + window.location.search); } catch (e) { /* sin historial */ }
       mostrarMenu();
       window.scrollTo({ top: 0 });

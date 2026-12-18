@@ -1189,6 +1189,12 @@
       dibujar(datosActuales);
       sec.scrollIntoView({block:'start'});
     }
+    sec.addEventListener('portal2027-regresar-clase',function(e){
+      if(pantallaActual==='inicio')return;
+      e.preventDefault();
+      const [id,seccion]=pantallaActual.split('/');
+      ir(seccion?id:'inicio');
+    });
     function dibujar(datos){
       datosActuales=datos;
       const abiertos=Array.from(cont.querySelectorAll('details')).map((n,i)=>n.open?i:-1).filter(i=>i>=0);
@@ -1212,10 +1218,11 @@
       resumen.hidden=!!actual;
       const panel=el('div',{clase:'unidades27 unidades27-estudiante'});
       cont.append(panel);
-      function cabecera(u){
+      function cabecera(u,detalle){
         const bienvenida=Number(u.c.numero)===1;
-        return [bienvenida?null:el('strong',{texto:C.nombreUnidad(u.c.numero)}),el('b',{texto:bienvenida?'Bienvenidos al año escolar 2027':u.c.tema}),
-          el('small',{texto:C.periodo(u.c)}),el('span',{clase:'clase-pills'},[...indicadores(contarTareas(u.tareas)),el('span',{texto:'📎 '+u.archivos.length+' archivos'})])];
+        const contadores=el('span',{clase:'clase-pills'},[...indicadores(contarTareas(u.tareas)),el('span',{texto:'📎 '+u.archivos.length+' archivos'})]);
+        const contenido=[bienvenida?null:el('strong',{texto:C.nombreUnidad(u.c.numero)}),el('b',{texto:bienvenida?'Bienvenidos al año escolar 2027':u.c.tema}),el('small',{texto:C.periodo(u.c)})];
+        return detalle?[contadores,...contenido]:[...contenido,contadores];
       }
       if(!actual){
         if(!materias.length)panel.append(el('p',{texto:'Sin asignaturas para este trimestre.'}));
@@ -1229,7 +1236,7 @@
       }
       const {c,tareas,archivos}=actual;
       const tareasNormales=tareas;
-      panel.append(boton('← Regresar',()=>ir(seccion?id:'inicio')),el('div',{clase:'unidad27'},cabecera(actual)));
+      panel.append(el('div',{clase:'unidad27'},cabecera(actual,true)));
       if(Array.isArray(c.rubrica_clase)&&c.rubrica_clase.length){
         panel.append(el('details',{clase:'rubrica-clase-estudiante'},[
           el('summary',{texto:'📋 Rúbrica de la clase'}),
