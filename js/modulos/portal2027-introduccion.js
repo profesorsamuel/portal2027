@@ -12,10 +12,10 @@ if(window.self!==window.top)document.getElementById('regresar').hidden=true;
 // Usa la misma ficha del portal de estudiantes dentro del panel 8.
 (function(){
   const zona=document.getElementById('ficha-en-introduccion');
-  let cargada=false;
+  let cargando=false;
   async function cargarFicha(){
-    if(cargada||!zona)return;
-    cargada=true;zona.textContent='Cargando tu ficha…';
+    if(cargando||!zona)return;
+    cargando=true;zona.textContent='Cargando tu ficha…';
     try{
       const db=window.portal2027.db;
       const r=await db.auth.getSession();
@@ -23,11 +23,12 @@ if(window.self!==window.top)document.getElementById('regresar').hidden=true;
       if(!r.data.session){zona.textContent='Inicia sesión como estudiante para completar tu ficha.';return}
       zona.replaceChildren();
       await window.portal2027.renderEstudianteFicha(zona,{sesion:r.data.session});
-    }catch(err){zona.textContent='No se pudo cargar tu ficha. Recarga la página e inténtalo de nuevo.';console.error('Ficha de introducción',err);cargada=false}
+    }catch(err){zona.textContent='No se pudo cargar tu ficha. Recarga la página e inténtalo de nuevo.';console.error('Ficha de introducción',err)}finally{cargando=false}
   }
   buttons.find(b=>b.dataset.i==='7').addEventListener('click',cargarFicha);
   $('prev').addEventListener('click',()=>{if(cur===7)cargarFicha()});
   $('next').addEventListener('click',()=>{if(cur===7)cargarFicha()});
+  window.addEventListener('storage',ev=>{if(ev.key==='portal2027-ficha-cambio'&&cur===7)cargarFicha()});
 })();
 
 // El ejercicio se responde dentro del panel de introducción.
@@ -40,7 +41,7 @@ if(window.self!==window.top)document.getElementById('regresar').hidden=true;
   seleccion.addEventListener('click',e=>{
     const boton=e.target.closest('[data-diagnostico-grado]');if(!boton)return;
     seleccion.hidden=true;zona.hidden=false;
-    marco.src='diagnostico-2027.html?g='+boton.dataset.diagnosticoGrado+'&integrado=1&v=20261294';
+    marco.src='diagnostico-2027.html?g='+boton.dataset.diagnosticoGrado+'&integrado=1&v=20261218';
   });
   cambiar.addEventListener('click',()=>{marco.removeAttribute('src');zona.hidden=true;seleccion.hidden=false});
   marco.addEventListener('load',()=>{ajustar();try{const doc=marco.contentDocument;if(doc&&typeof ResizeObserver!=='undefined')new ResizeObserver(ajustar).observe(doc.body)}catch(e){}});

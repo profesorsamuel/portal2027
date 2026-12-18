@@ -1237,6 +1237,18 @@
       const {c,tareas,archivos}=actual;
       const tareasNormales=tareas;
       panel.append(el('div',{clase:'unidad27'},cabecera(actual,true)));
+      if(Number(c.numero)>=2 && Number(c.numero)<=10){
+        const numero=Math.floor(Number(c.numero)/2);
+        const ejercicio=(actual.m.ejerciciosEscritos||[]).find(function(x){return new RegExp('^Ejercicio escrito\\s+'+numero+'\\b','i').test(x.titulo||'');});
+        if(ejercicio && ejercicio.fecha_limite){
+          const fecha=new Date(ejercicio.fecha_limite+'T12:00:00');
+          const etiqueta=Number.isNaN(fecha.getTime())?ejercicio.fecha_limite:fecha.toLocaleDateString('es-PA',{day:'numeric',month:'long',year:'numeric'});
+          panel.append(el('section',{clase:'ejercicio-escrito-estudiante'},[
+            el('strong',{texto:'✏️ Ejercicio escrito · Clase '+numero}),
+            el('span',{texto:'Fecha límite: '+etiqueta+' · '+(ejercicio.valor==null?'Pendiente':'Calificado')})
+          ]));
+        }
+      }
       if(Array.isArray(c.rubrica_clase)&&c.rubrica_clase.length){
         panel.append(el('details',{clase:'rubrica-clase-estudiante'},[
           el('summary',{texto:'📋 Rúbrica de la clase'}),
@@ -1254,7 +1266,7 @@
           const enlace=(href,txt)=>el('a',{clase:'paso-s1-boton',href:href,onclick:guardar,texto:txt});
           panel.append(el('section',{clase:'ruta-s1'},[
             (function(){
-              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261217'+(grado?'&g=8':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
+              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261218'+(grado?'&g=8':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
               const ajustar=()=>{try{const d=marco.contentDocument;if(!d||!d.documentElement)return;marco.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';}catch(e){}};
               marco.addEventListener('load',()=>{
                 ajustar();
@@ -1338,6 +1350,11 @@
         if (r.error) { throw r.error; }
         var rc=await db.rpc('portal2027_mis_rubricas_clase',{p_trimestre:sel.value});
         if(rc.error)throw rc.error;
+        var escritos=await db.rpc('portal2027_mis_ejercicios_escritos',{p_trimestre:sel.value});
+        if(escritos.error)throw escritos.error;
+        for(var materiaEscrita of (r.data.materias||[])){
+          materiaEscrita.ejerciciosEscritos=(escritos.data||[]).filter(function(x){return x.materia===materiaEscrita.materia;});
+        }
         var rubricasClase=new Map((rc.data||[]).map(function(x){return [x.clase_id,x.rubrica];}));
         for(var materiaRub of (r.data.materias||[]))for(var unidadRub of (materiaRub.plan||[])){
           unidadRub.rubrica_clase=rubricasClase.get(unidadRub.id)||null;

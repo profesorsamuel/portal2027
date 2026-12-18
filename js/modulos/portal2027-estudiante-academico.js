@@ -324,7 +324,7 @@
         var nivelEsc = deEste.length === 1 ? lineaNivel(infoNivel(rubricas, e.id, deEste[0].titulo)) : null;
         return el('tr', null, [
           el('td', { clase: 'nota-que', texto: 'Ejercicio ' + (numEj || n) + (numEj ? ' · '+(bloqueEj.inicio === 12 ? 'Clase 5 / Semana 12' : bloqueEj.titulo+' · '+bloqueEj.periodo) : '') }),
-          el('td', { clase: 'nota-tema' }, [e.tema || '—', nivelEsc]),
+          el('td', { clase: 'nota-tema' }, [e.tema || '—', e.fecha_limite ? el('small', { texto: ' · Fecha límite: '+new Date(e.fecha_limite+'T12:00:00').toLocaleDateString('es-PA',{day:'numeric',month:'long',year:'numeric'}) }) : null, nivelEsc]),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]);
       });
