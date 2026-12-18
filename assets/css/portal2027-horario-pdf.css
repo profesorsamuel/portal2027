@@ -1,0 +1,10 @@
+@page{size:A4 landscape;margin:14mm}
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#183b50;margin:0;padding:18px;background:#fff;font-size:12px}
+.encabezado{background:#164767;color:#fff;padding:18px 24px;border-radius:9px;margin-bottom:16px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.encabezado small{font-size:10px;letter-spacing:1px;text-transform:uppercase}.encabezado h1{font-size:25px;margin:5px 0}.encabezado p{margin:0;color:#d9edf7}
+h2{font-size:17px;margin:22px 0 10px;border-bottom:2px solid #cbdde7;padding-bottom:7px}
+table{width:100%;table-layout:fixed;border-collapse:collapse;margin:10px 0 16px;font-size:11px}
+th,td{border:1px solid #cbd9e1;padding:10px 7px;text-align:left;vertical-align:middle;overflow-wrap:anywhere;line-height:1.3}
+thead th{background:#deedf5;color:#164767;-webkit-print-color-adjust:exact;print-color-adjust:exact}thead th:first-child{width:17%}tbody th{background:#f0f6f9;white-space:nowrap}tbody tr:nth-child(even) td{background:#f8fbfd}tbody td:not(:empty){font-weight:600}
+.agenda-debajo-horario>h3{display:none}.agenda-categoria{margin:12px 0 16px;break-inside:avoid-page}.agenda-categoria>h3{font-size:14px;color:#164767;margin:0 0 8px}.agenda-categoria.agenda-bonos{border-top:1px solid #d8bd7d;padding-top:11px}.agenda-tareas-grupo h4{font-size:11px;margin:10px 0 6px;color:#526a78}.agenda-tareas-grupo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 11px}.agenda-tareas-grupo h4{grid-column:1/-1}.agenda-tarea-fila{border:1px solid #d7e2e8;border-left:3px solid #2581a0;border-radius:4px;padding:7px 9px;break-inside:avoid;min-height:30px}.agenda-bonos .agenda-tarea-fila{border-left-color:#c89628}.agenda-tarea-fila strong{font-size:10px}.agenda-plazo{display:block;font-size:9px;color:#79540e;margin-top:3px}.con-estado{display:none}footer{margin-top:18px;border-top:1px solid #cbd9e1;padding-top:8px;color:#667c89;font-size:10px}
+@media print{body{padding:0}.agenda-categoria{break-inside:auto}}
