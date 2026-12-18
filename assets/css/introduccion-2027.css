@@ -15,3 +15,5 @@ html.incrustado,html.incrustado body{background:transparent}html.incrustado .top
 #seleccion-diagnostico{display:flex;flex-wrap:wrap;gap:8px}#seleccion-diagnostico[hidden],#diagnostico-en-panel[hidden]{display:none}#seleccion-diagnostico .action{background:#146d91;color:#fff}#marco-diagnostico{display:block;width:100%;min-height:380px;border:0;margin-top:8px}#cambiar-diagnostico{margin-top:12px}
 
 .horario-publicado{padding:15px;border:1px solid #d6e5ed;border-radius:12px;margin:12px 0}.horario-publicado h3{margin:0 0 10px}.horario-publicado img{display:block;width:100%;max-height:750px;object-fit:contain;margin-top:12px;border-radius:9px}.horario-publicado a{display:inline-block;padding:8px 12px;background:#146d91;color:white;border-radius:8px;text-decoration:none}
+
+.horario-tabla-contenedor{width:100%;overflow-x:auto}.horario-tabla{min-width:620px;font-size:13px}.horario-tabla th,.horario-tabla td{padding:8px;vertical-align:top;min-width:100px}.horario-tabla th:first-child{min-width:95px;white-space:nowrap}.horario-recreo{background:#fff2cb;font-weight:700}
