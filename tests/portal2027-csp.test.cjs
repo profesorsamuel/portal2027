@@ -15,5 +15,5 @@ for (const file of pages) test('CSP: '+file,()=>{
  assert.equal(scripts.includes('https://cdn.jsdelivr.net'),!file.includes('prompt-planificacion'));
  assert.equal(scripts.includes('https://cdn.sheetjs.com'),/portal2027-(admin|libreta)\.html/.test(file));
  assert.equal(policy.includes('connect-src \'self\' https://gwxghgpsgvaletrqmwcn.supabase.co'),!file.includes('prompt-planificacion'));
- assert.equal(/img-src[^;]*https:\/\/gwxghgpsgvaletrqmwcn.supabase.co/.test(policy),/(?:portal2027-(admin|clases|estudiante|profesor)|introduccion-2027)\.html/.test(file));
+ assert.equal(/img-src[^;]*https:\/\/gwxghgpsgvaletrqmwcn.supabase.co/.test(policy),/(?:portal2027-(admin|clases|estudiante|profesor)|introduccion-2027|portal2027-horarios-publicar)\.html/.test(file));
 });
