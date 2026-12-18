@@ -530,7 +530,7 @@
     function actualizarProgreso(){
       var a=0,c=0;
       S.mats.forEach(function(m){if(!ses)return;var k=clave(ses.id,m.id);if(S.asist[k]&&S.asist[k].estado)a++;if(S.comp[k]&&S.comp[k].estado)c++;});
-      progreso.textContent='Asistencia: '+a+'/'+S.mats.length+' · Conducta: '+(S.compError?'no disponible':c+'/'+S.mats.length);
+      progreso.textContent=S.pestana==='comportamiento'?'Conducta: '+(S.compError?'no disponible':c+'/'+S.mats.length):'Asistencia: '+a+'/'+S.mats.length;
     }
     function control(m, conducta){
       var k=ses?clave(ses.id,m.id):'', datos=conducta?S.comp:S.asist;
@@ -552,11 +552,12 @@
     }
     var filas=S.mats.map(function(m,i){
       if(q && (m.estudiante.codigo+' '+nombreEst(m.estudiante)).toLowerCase().indexOf(q)===-1)return null;
-      return el('tr',null,[el('td',{clase:'rapido-num',texto:String(i+1)}),el('th',{scope:'row',texto:nombreEst(m.estudiante)}),el('td',{clase:'asis-celda-asistencia','data-etiqueta':'Asistencia'},[control(m,false)]),el('td',{clase:'asis-celda-conducta','data-etiqueta':'Conducta'},[S.compError?el('span',{texto:'No disponible'}):control(m,true)])]);
+      var esComp=S.pestana==='comportamiento';
+      return el('tr',null,[el('td',{clase:'rapido-num',texto:String(i+1)}),el('th',{scope:'row',texto:nombreEst(m.estudiante)}),esComp?el('td',{clase:'asis-celda-conducta','data-etiqueta':'Conducta'},[S.compError?el('span',{texto:'No disponible'}):control(m,true)]):el('td',{clase:'asis-celda-asistencia','data-etiqueta':'Asistencia'},[control(m,false)])]);
     }).filter(Boolean);
     zonaTabla.appendChild(el('div',{clase:'rapido-cabecera'},[S.diaAbierto?el('button',{type:'button',clase:'boton boton-secundario asis-volver',texto:'← Calendario',onclick:function(){S.diaAbierto=false;S.errorDia='';dibujar();}}):null,el('strong',{texto:fechaTexto(fecha)+(ses?' · Bloque '+ses.bloque+(ses.bloqueada?' · Bloqueada':''):' · Sin sesión')}),progreso]));
-    zonaTabla.appendChild(el('div',{clase:'rapido-scroll'},[el('table',{clase:'rapido-tabla'},[el('thead',null,[el('tr',null,['N.º','Estudiante','Asistencia · '+fechaTexto(fecha),'Conducta · '+fechaTexto(fecha)].map(function(t){return el('th',{scope:'col',texto:t});}))]),el('tbody',null,filas)])]));
-    if(S.compError)zonaTabla.appendChild(el('p',{clase:'mensaje error',texto:S.compError}));
+    zonaTabla.appendChild(el('div',{clase:'rapido-scroll'},[el('table',{clase:'rapido-tabla'},[el('thead',null,[el('tr',null,['N.º','Estudiante',(S.pestana==='comportamiento'?'Conducta · ':'Asistencia · ')+fechaTexto(fecha)].map(function(t){return el('th',{scope:'col',texto:t});}))]),el('tbody',null,filas)])]));
+    if(S.compError&&S.pestana==='comportamiento')zonaTabla.appendChild(el('p',{clase:'mensaje error',texto:S.compError}));
     actualizarProgreso();
   }
   function dibujarTabla() {
@@ -646,14 +647,17 @@
   }
   function dibujarTrimestre() {
     zonaTabla.textContent = '';
+    var comp = S.pestana === 'comportamiento';
     var tr0 = S.trimestres.find(function (x) { return x.id === S.trimestreId; });
     var fechas = fechasTrimestre();
     var fechasPasadas = fechas.filter(function (d) { return d.fecha <= hoy(); });
     var registradas = fechas.filter(function (d) { return d.sesiones.length > 0 && fechaEnHorario(d.fecha); }).length;
-    var avisoTrimestre = el('p', { clase: 'bloque-ayuda', texto:
-      'Trimestre completo · ' + fechas.length + ' fechas de clase · ' + registradas + ' con sesión · ' +
+    var avisoTrimestre = el('p', { clase: 'bloque-ayuda', texto: comp
+      ? 'Comportamiento del trimestre · ' + fechas.length + ' fechas de clase · ' + registradas + ' con sesión. Una casilla sin evaluar no cuenta como mal comportamiento.'
+      : 'Trimestre completo · ' + fechas.length + ' fechas de clase · ' + registradas + ' con sesión · ' +
       fechasPasadas.filter(function (d) { return !d.sesiones.length; }).length +
       ' fechas anteriores sin registrar. Una casilla pendiente no es una ausencia.' });
+    if (comp && S.compError) zonaTabla.appendChild(el('p', { clase: 'mensaje error', role: 'alert', texto: S.compError }));
     zonaTabla.appendChild(avisoTrimestre);
     var erroneas = S.sesiones.filter(function (x) {
       return sesionFueraHorario(x) && (!tr0 || ((!tr0.fecha_inicio || x.fecha >= tr0.fecha_inicio) && (!tr0.fecha_fin || x.fecha <= tr0.fecha_fin)));
@@ -679,36 +683,37 @@
         el('small', { texto: fuera ? 'Sin clase' : d.sesiones.length ? d.sesiones.length + ' sesión(es)' : 'Sin registrar' })
       ]));
     });
-    encabezado.push(el('th', { scope: 'col', texto: 'P' }), el('th', { scope: 'col', texto: 'A' }),
-      el('th', { scope: 'col', texto: 'T' }), el('th', { scope: 'col', texto: 'J' }),
-      el('th', { scope: 'col', texto: 'Sin marcar' }));
+    var claves = comp ? ['bien', 'mal', 'sin'] : ['presente', 'ausente', 'tardanza', 'justificada', 'sin'];
+    (comp ? ['Bien', 'Mal', 'Sin evaluar'] : ['P', 'A', 'T', 'J', 'Sin marcar']).forEach(function (t) {
+      encabezado.push(el('th', { scope: 'col', texto: t }));
+    });
     var q = S.buscar.trim().toLowerCase();
     var filas = S.mats.filter(function (m) {
       return !q || (m.estudiante.codigo + ' ' + nombreEst(m.estudiante)).toLowerCase().includes(q);
     }).map(function (m) {
-      var conteo = { presente: 0, ausente: 0, tardanza: 0, justificada: 0, sin: 0 };
+      var conteo = {}; claves.forEach(function (k) { conteo[k] = 0; });
       var celdas = [el('th', { scope: 'row', clase: 'asis-trimestre-nombre', texto: nombreEst(m.estudiante) })];
       fechas.forEach(function (d) {
         var marcas = d.sesiones.map(function (ses) {
-          var registro = S.asist[clave(ses.id, m.id)];
+          var registro = (comp ? S.comp : S.asist)[clave(ses.id, m.id)];
           var estado = registro && registro.estado;
           if (!fechaEnHorario(d.fecha)) { /* día sin clase: no cuenta */ }
           else if (estado && Object.prototype.hasOwnProperty.call(conteo, estado)) conteo[estado]++;
           else conteo.sin++;
-          var etiqueta = estado ? (estadoPorCodigo(estado) || {}).abreviatura || estado : '—';
+          var etiqueta = comp ? (estado === 'bien' ? 'Bien' : estado === 'mal' ? 'Mal' : '—') : (estado ? (estadoPorCodigo(estado) || {}).abreviatura || estado : '—');
           return (d.sesiones.length > 1 ? 'B' + ses.bloque + ': ' : '') + etiqueta;
         });
         celdas.push(el('td', { clase: d.sesiones.length ? (fechaEnHorario(d.fecha) ? 'asis-trimestre-registrada' : 'asis-trimestre-registrada asis-trimestre-error') : 'asis-trimestre-pendiente',
           title: fechaTexto(d.fecha) + (d.sesiones.length ? '' : ' · Sin sesión registrada'),
           texto: marcas.length ? marcas.join(' · ') : '—' }));
       });
-      ['presente', 'ausente', 'tardanza', 'justificada', 'sin'].forEach(function (k) {
+      claves.forEach(function (k) {
         celdas.push(el('td', { texto: String(conteo[k]) }));
       });
       return el('tr', null, celdas);
     });
     zonaTabla.appendChild(el('div', { clase: 'asis-trimestre-scroll', tabindex: '0', role: 'region',
-      'aria-label': 'Asistencia de todo el trimestre; deslice horizontalmente para ver más fechas' }, [
+      'aria-label': (comp ? 'Comportamiento' : 'Asistencia') + ' de todo el trimestre; deslice horizontalmente para ver más fechas' }, [
       el('table', { clase: 'asis-trimestre-tabla' }, [el('thead', null, [el('tr', null, encabezado)]),
         el('tbody', null, filas)])
     ]));
@@ -927,10 +932,16 @@
         cSel ? el('details',{clase:'asis-ayuda'},[el('summary',{texto:'Detalles del período'}),banner]) : null
       ]),
       el('section', { clase: 'bloque asis-lista' }, [
-        el('h2', { texto: 'Asistencia y comportamiento' }),
+        el('div', { clase: 'asis-pestanas', role: 'tablist', 'aria-label': 'Tipo de registro' }, [
+          ['asistencia', 'Asistencia'], ['comportamiento', 'Comportamiento']].map(function (t) {
+          var activa = S.pestana === t[0];
+          return el('button', { type: 'button', role: 'tab', 'aria-selected': String(activa),
+            clase: 'asis-pestana' + (activa ? ' asis-pestana-activa' : ''), texto: t[1],
+            onclick: function () { if (S.pestana !== t[0]) { S.pestana = t[0]; dibujar(); } } });
+        })),
         el('div', { clase: 'formulario-fila asis-sesion' }, [el('label', null, ['Sesión', selSes]), btnVista]),
         masivas,
-        S.vistaResumen ? leyenda : null,
+        S.vistaResumen && S.pestana === 'asistencia' ? leyenda : null,
         zonaTabla
       ]),
       zonaExtra
@@ -955,6 +966,7 @@
     db.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT') { window.location.replace(P.rutaInicio()); } });
     S.info = info;
     S.vistaResumen = true;
+    S.pestana = 'asistencia';
 
     var params = new URLSearchParams(window.location.search);
     var asigId = params.get('asignacion');
