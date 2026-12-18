@@ -40,8 +40,34 @@ if(window.self!==window.top)document.getElementById('regresar').hidden=true;
   seleccion.addEventListener('click',e=>{
     const boton=e.target.closest('[data-diagnostico-grado]');if(!boton)return;
     seleccion.hidden=true;zona.hidden=false;
-    marco.src='diagnostico-2027.html?g='+boton.dataset.diagnosticoGrado+'&integrado=1';
+    marco.src='diagnostico-2027.html?g='+boton.dataset.diagnosticoGrado+'&integrado=1&v=20261217';
   });
   cambiar.addEventListener('click',()=>{marco.removeAttribute('src');zona.hidden=true;seleccion.hidden=false});
   marco.addEventListener('load',()=>{ajustar();try{const doc=marco.contentDocument;if(doc&&typeof ResizeObserver!=='undefined')new ResizeObserver(ajustar).observe(doc.body)}catch(e){}});
+})();
+
+// Horarios publicados únicamente para las asignaciones del estudiante.
+(function(){
+ const zona=document.getElementById('horarios-estudiante');let cargando=false;
+ async function cargar(){
+  if(cargando)return;cargando=true;zona.textContent='Cargando horarios…';
+  try{
+   const db=window.portal2027.db;const r=await db.rpc('portal2027_horarios_listar');if(r.error)throw r.error;
+   const lista=(r.data||[]).filter(x=>x.archivo_ruta&&!x.puede_editar);zona.replaceChildren();
+   if(!lista.length){zona.textContent='Tu profesor todavía no ha publicado un horario para tu grupo.';return}
+   for(const h of lista){
+    const card=document.createElement('article');card.className='horario-publicado';
+    const t=document.createElement('h3');t.textContent=h.materia+' · '+h.salon;card.append(t);
+    const url=await db.storage.from('portal2027-horarios').createSignedUrl(h.archivo_ruta,600);
+    if(url.error){const error=document.createElement('p');error.textContent='No se pudo abrir este horario. Actualiza la página.';card.append(error)}
+    else{
+     const enlace=document.createElement('a');enlace.textContent='Abrir '+h.archivo_nombre;enlace.href=url.data.signedUrl;enlace.target='_blank';enlace.rel='noopener noreferrer';card.append(enlace);
+     if(/\.(png|jpe?g|webp)$/i.test(h.archivo_ruta)){const imagen=document.createElement('img');imagen.src=url.data.signedUrl;imagen.alt='Horario de '+h.materia+' '+h.salon;imagen.loading='lazy';card.append(imagen)}
+    }zona.append(card);
+   }
+  }catch(e){zona.textContent='No se pudieron cargar tus horarios. Intenta de nuevo más tarde.';console.error('Horarios de estudiante',e)}
+  finally{cargando=false}
+ }
+ buttons.find(b=>b.dataset.i==='9').addEventListener('click',cargar);
+ $('next').addEventListener('click',()=>{if(cur===9)cargar()});
 })();
