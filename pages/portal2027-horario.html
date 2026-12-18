@@ -105,15 +105,21 @@
     </form>
 
     <details id="detalle-avanzado" class="tarjeta">
-      <summary>Opciones avanzadas: cargar plantilla o archivo JSON</summary>
+      <summary>Cargar horario desde Excel o JSON</summary>
       <div class="tarjeta-cuerpo">
-        <p class="ayuda">Solo si ya tiene un archivo de horario. Lo que cargue aquí se revisa primero; no se guarda solo.</p>
+        <p class="ayuda">Sube tu horario en Excel (.xlsx), revisa las franjas y luego confirma para reemplazar el horario del profesor. También puedes usar JSON.</p><p><a class="boton boton-secundario" href="../data/horarios/Horario_semanal_ejemplo_2027.xlsx" download="Horario_semanal_ejemplo_2027.xlsx">Descargar ejemplo en Excel</a></p>
         <p><button id="cargar-ejemplo-seis" type="button" class="boton boton-secundario">Cargar el ejemplo de los seis grupos</button></p><p class="ayuda">El ejemplo coincide con la tabla que compartió. Revíselo antes de guardar: reemplazaría el horario actual del profesor.</p><p><button id="cargar-plantilla" type="button" class="boton boton-secundario">Cargar horario de Samuel 2027 (editable)</button></p>
-        <div id="zona-archivo" class="zona-archivo" role="button" tabindex="0" aria-label="Arrastre un archivo JSON o seleccione uno">
-          <strong>Arrastre aquí su archivo .json</strong>
+        <div id="zona-archivo" class="zona-archivo" role="button" tabindex="0" aria-label="Arrastre un archivo Excel o JSON o seleccione uno">
+          <strong>Arrastre aquí su archivo Excel (.xlsx) o JSON</strong>
           <p>o selecciónelo desde su computadora</p>
-          <input type="file" id="archivo-horario" accept=".json,application/json">
-          <p id="archivo-estado" aria-live="polite">El archivo se carga para revisión; no se guarda automáticamente.</p>
+          <input type="file" id="archivo-horario" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json">
+          <p id="archivo-estado" aria-live="polite">El Excel se carga para revisión; no se guarda automáticamente.</p>
+        </div>
+        <div id="vista-excel-horario" class="tarjeta" hidden>
+          <h3>Horario leído del Excel</h3>
+          <p class="ayuda">Revise las clases de cada día. Al confirmar se reemplazará el horario semanal completo del profesor.</p>
+          <div class="tabla-contenedor"><table class="tabla-datos tabla-compacta"><thead><tr><th>Día</th><th>Hora</th><th>Grupo y materia</th></tr></thead><tbody id="filas-excel-horario"></tbody></table></div>
+          <button type="button" id="guardar-excel-horario" class="boton boton-principal">Confirmar y guardar horario del Excel</button>
         </div>
         <details id="detalle-importar" class="sub-detalle">
           <summary>Pegar horario (JSON)</summary>
@@ -180,6 +186,7 @@
 <script src="../js/core/portal2027-conexion.js?v=20261294"></script>
 <script src="../js/core/portal2027-permisos.js?v=20261294"></script>
 <script src="../js/core/portal2027-dialogos.js?v=20261294"></script>
+<script src="../js/vendor/xlsx-0.20.3.full.min.js"></script>
 <script src="../js/modulos/portal2027-horario.js?v=20261294"></script>
 <script src="../js/modulos/portal2027-horario-paneles.js?v=20261294"></script>
 </body>
