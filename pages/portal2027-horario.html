@@ -21,7 +21,7 @@
     <div>
       <a class="volver" href="portal2027-profesor.html">← Volver al panel docente</a>
       <h1>Horario y calendario de clases</h1>
-      <p class="subtitulo">Aquí arma su semana de clases y ve cuántas sesiones tendrá en el trimestre.</p>
+      <p class="subtitulo">Escriba aquí su horario una sola vez. Al guardarlo, cada estudiante verá automáticamente las clases de su salón en «10. Horarios». También puede consultar cuántas sesiones tendrá en el trimestre.</p>
     </div>
     <div class="selectores">
       <label>Año lectivo <select id="anio"></select></label>
@@ -41,7 +41,7 @@
 
   <!-- ===================== 1. HORARIO SEMANAL ===================== -->
   <section class="bloque" id="semana">
-    <h2>1. Mi horario semanal</h2>
+    <h2>1. Mi horario semanal</h2><p class="ayuda">Este es el horario del profesor: incluye todos sus salones. El portal lo reparte automáticamente a cada salón cuando usted lo guarda.</p>
     <p class="ayuda">Así se ve su semana. Hoy aparece marcado. Si algo no está bien, baje a «Editar horario».</p>
     <div id="resumen-semana" class="fichas"></div>
     <div id="semana-grid" class="semana-grid" aria-live="polite"></div>
@@ -108,7 +108,7 @@
       <summary>Opciones avanzadas: cargar plantilla o archivo JSON</summary>
       <div class="tarjeta-cuerpo">
         <p class="ayuda">Solo si ya tiene un archivo de horario. Lo que cargue aquí se revisa primero; no se guarda solo.</p>
-        <p><button id="cargar-plantilla" type="button" class="boton boton-secundario">Cargar horario de Samuel 2027 (editable)</button></p>
+        <p><button id="cargar-ejemplo-seis" type="button" class="boton boton-secundario">Cargar el ejemplo de los seis grupos</button></p><p class="ayuda">El ejemplo coincide con la tabla que compartió. Revíselo antes de guardar: reemplazaría el horario actual del profesor.</p><p><button id="cargar-plantilla" type="button" class="boton boton-secundario">Cargar horario de Samuel 2027 (editable)</button></p>
         <div id="zona-archivo" class="zona-archivo" role="button" tabindex="0" aria-label="Arrastre un archivo JSON o seleccione uno">
           <strong>Arrastre aquí su archivo .json</strong>
           <p>o selecciónelo desde su computadora</p>
