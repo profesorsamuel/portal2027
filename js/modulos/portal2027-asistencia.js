@@ -146,10 +146,7 @@
       if (destino) { S.claseSel = destino.id; S.calendarioSemana = lunesDe(S.inicioPedido); }
       S.inicioPedido = null;
     }
-    if (S.claseSel !== 'todo' && !claseDePlan(S.claseSel)) {
-      var hoyC = claseDeHoy();
-      S.claseSel = hoyC ? hoyC.id : 'todo';
-    }
+    if (S.claseSel !== 'todo' && !claseDePlan(S.claseSel)) S.claseSel = 'todo';
   }
 
   async function cargarDiasHorario() {
@@ -550,6 +547,8 @@
   }
   function dibujarTabla() {
     if (!S.vistaResumen) { dibujarRapido(); return; }
+    dibujarTrimestre();
+    return;
     zonaTabla.textContent = '';
     filasEst = {};
     resumenes = {};
@@ -605,6 +604,86 @@
     if (ses.length === 0) {
       zonaTabla.appendChild(el('p', { clase: 'vacio-texto', texto: 'Aún no hay sesiones en este trimestre. Agregue la primera con el formulario de arriba.' }));
     }
+  }
+
+  // Una columna por fecha del horario; las fechas sin sesión quedan pendientes, nunca ausentes.
+  function fechasTrimestre() {
+    var tr = S.trimestres.find(function (x) { return x.id === S.trimestreId; });
+    var sesiones = S.sesiones.filter(function (x) { return !x.eliminada_en; });
+    var fechas = new Map();
+    sesiones.forEach(function (s) {
+      if (tr && tr.fecha_inicio && s.fecha < tr.fecha_inicio) return;
+      if (tr && tr.fecha_fin && s.fecha > tr.fecha_fin) return;
+      if (!fechas.has(s.fecha)) fechas.set(s.fecha, []);
+      fechas.get(s.fecha).push(s);
+    });
+    if (tr && tr.fecha_inicio && tr.fecha_fin && S.horarioDias.length) {
+      var dias = new Set(S.horarioDias.map(function (h) { return Number(h.dia); }));
+      var fecha = tr.fecha_inicio, limite = 0;
+      while (fecha <= tr.fecha_fin && limite++ < 370) {
+        var p = fecha.split('-').map(Number);
+        var dia = (new Date(p[0], p[1] - 1, p[2]).getDay() + 6) % 7 + 1;
+        if (dias.has(dia) && !fechas.has(fecha)) fechas.set(fecha, []);
+        fecha = sumarDias(fecha, 1);
+      }
+    }
+    return Array.from(fechas, function (par) { return { fecha: par[0], sesiones: par[1] }; })
+      .sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });
+  }
+  function dibujarTrimestre() {
+    zonaTabla.textContent = '';
+    var fechas = fechasTrimestre();
+    var fechasPasadas = fechas.filter(function (d) { return d.fecha <= hoy(); });
+    var registradas = fechas.filter(function (d) { return d.sesiones.length > 0; }).length;
+    var avisoTrimestre = el('p', { clase: 'bloque-ayuda', texto:
+      'Trimestre completo · ' + fechas.length + ' fechas de clase · ' + registradas + ' con sesión · ' +
+      fechasPasadas.filter(function (d) { return !d.sesiones.length; }).length +
+      ' fechas anteriores sin registrar. Una casilla pendiente no es una ausencia.' });
+    zonaTabla.appendChild(avisoTrimestre);
+    zonaTabla.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Deslice la tabla hacia los lados para consultar todas las fechas. Para registrar o cambiar una marca, pulse «Ver asistencia del día» y elija la fecha.' }));
+    if (!S.horarioDias.length) zonaTabla.appendChild(el('p', { clase: 'mensaje info', texto:
+      S.horarioAviso || 'No hay horario configurado. Se muestran solamente las sesiones registradas.' }));
+    var encabezado = [el('th', { scope: 'col', clase: 'asis-trimestre-nombre', texto: 'Estudiante' })];
+    fechas.forEach(function (d) {
+      encabezado.push(el('th', { scope: 'col', clase: 'asis-trimestre-fecha', title: fechaTexto(d.fecha) }, [
+        el('span', { texto: diaSemana(d.fecha) + ' ' + fechaTexto(d.fecha).slice(0, 5) }),
+        el('small', { texto: d.sesiones.length ? d.sesiones.length + ' sesión(es)' : 'Sin registrar' })
+      ]));
+    });
+    encabezado.push(el('th', { scope: 'col', texto: 'P' }), el('th', { scope: 'col', texto: 'A' }),
+      el('th', { scope: 'col', texto: 'T' }), el('th', { scope: 'col', texto: 'J' }),
+      el('th', { scope: 'col', texto: 'Sin marcar' }));
+    var q = S.buscar.trim().toLowerCase();
+    var filas = S.mats.filter(function (m) {
+      return !q || (m.estudiante.codigo + ' ' + nombreEst(m.estudiante)).toLowerCase().includes(q);
+    }).map(function (m) {
+      var conteo = { presente: 0, ausente: 0, tardanza: 0, justificada: 0, sin: 0 };
+      var celdas = [el('th', { scope: 'row', clase: 'asis-trimestre-nombre', texto: nombreEst(m.estudiante) })];
+      fechas.forEach(function (d) {
+        var marcas = d.sesiones.map(function (ses) {
+          var registro = S.asist[clave(ses.id, m.id)];
+          var estado = registro && registro.estado;
+          if (estado && Object.prototype.hasOwnProperty.call(conteo, estado)) conteo[estado]++;
+          else conteo.sin++;
+          var etiqueta = estado ? (estadoPorCodigo(estado) || {}).abreviatura || estado : '—';
+          return (d.sesiones.length > 1 ? 'B' + ses.bloque + ': ' : '') + etiqueta;
+        });
+        celdas.push(el('td', { clase: d.sesiones.length ? 'asis-trimestre-registrada' : 'asis-trimestre-pendiente',
+          title: fechaTexto(d.fecha) + (d.sesiones.length ? '' : ' · Sin sesión registrada'),
+          texto: marcas.length ? marcas.join(' · ') : '—' }));
+      });
+      ['presente', 'ausente', 'tardanza', 'justificada', 'sin'].forEach(function (k) {
+        celdas.push(el('td', { texto: String(conteo[k]) }));
+      });
+      return el('tr', null, celdas);
+    });
+    zonaTabla.appendChild(el('div', { clase: 'asis-trimestre-scroll', tabindex: '0', role: 'region',
+      'aria-label': 'Asistencia de todo el trimestre; deslice horizontalmente para ver más fechas' }, [
+      el('table', { clase: 'asis-trimestre-tabla' }, [el('thead', null, [el('tr', null, encabezado)]),
+        el('tbody', null, filas)])
+    ]));
+    if (!fechas.length) zonaTabla.appendChild(el('p', { clase: 'vacio-texto', texto:
+      'No hay fechas de clase en el horario ni sesiones registradas para este trimestre.' }));
   }
 
   function dibujarPapelera() {
@@ -682,7 +761,7 @@
       return el('option', { value: c.id, selected: !!cSel && cSel.id === c.id,
         texto: (act ? '✓ ' : '') + c.etiqueta + ' (' + fechaTexto(c.fecha_inicio).slice(0, 5) + ' al ' + fechaTexto(c.fecha_fin).slice(0, 5) + ')' });
     })));
-    selClase.addEventListener('change', function () { S.claseSel = selClase.value; S.calendarioSemana = null; S.fechaRapida=null; S.sesionRapidaId=null; dibujar(); });
+    selClase.addEventListener('change', function () { S.claseSel = selClase.value; S.calendarioSemana = null; S.fechaRapida=null; S.sesionRapidaId=null; if (S.claseSel !== 'todo') S.vistaResumen = false; dibujar(); });
     var banner = null;
     if (cSel) {
       var esActiva = hoyTxt >= cSel.fecha_inicio && hoyTxt <= cSel.fecha_fin;
@@ -752,7 +831,7 @@
     function actualizarAcciones(){var x=sesionPorId(selSes.value);btnMarcar.disabled=btnBien.disabled=!x||x.bloqueada||x.fecha>hoy();if(S.compError)btnBien.disabled=true;}
     selSes.addEventListener('change',function(){S.sesionRapidaId=selSes.value;var eleg=sesionPorId(selSes.value);if(eleg){S.fechaRapida=eleg.fecha;inFecha.value=eleg.fecha;}actualizarAcciones();dibujarTabla();});
     actualizarAcciones();
-    var btnVista=el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:S.vistaResumen?'Volver a lista diaria':'Ver resumen del período',onclick:function(){S.vistaResumen=!S.vistaResumen;dibujar();}});
+    var btnVista=el('button',{type:'button',clase:'boton boton-secundario boton-chico',texto:S.vistaResumen?'Ver asistencia del día':'Ver trimestre completo',onclick:function(){S.vistaResumen=!S.vistaResumen;S.diaAbierto=false;dibujar();}});
     var btnHist = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Historial' });
     var btnPap = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Papelera' });
     var btnRec = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Recargar', onclick: function () { recargar('Asistencia recargada.'); } });
@@ -842,6 +921,7 @@
     if (!info || !rolPanel) { window.location.replace(P.rutaInicio()); return; }
     db.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT') { window.location.replace(P.rutaInicio()); } });
     S.info = info;
+    S.vistaResumen = true;
 
     var params = new URLSearchParams(window.location.search);
     var asigId = params.get('asignacion');
