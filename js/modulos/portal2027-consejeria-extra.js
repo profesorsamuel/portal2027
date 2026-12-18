@@ -25,7 +25,7 @@ function horarioEstudiante(z,alFinal){
    const panel=z.querySelector('.agenda-debajo-horario');if(panel&&panel.dataset.ready!=='1'){estado.textContent='Espera a que carguen las actividades para incluirlas en el PDF.';return}
    const w=window.open('','_blank');if(!w){estado.textContent='Permite las ventanas emergentes para guardar el horario en PDF.';return}
    const doc=w.document;doc.title='Horario '+salon+' · 2027';
-   const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('../assets/css/portal2027-horario-pdf.css?v=20261300',location.href).href;doc.head.appendChild(css);
+   const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('../assets/css/portal2027-horario-pdf.css?v=20261301',location.href).href;doc.head.appendChild(css);
    const encabezado=doc.createElement('header');encabezado.className='encabezado';const escuela=doc.createElement('small');escuela.textContent='C.E.B.G. El Jiral · Portal 2027';const titulo=doc.createElement('h1');titulo.textContent='Horario semanal · '+salon;const subtitulo=doc.createElement('p');subtitulo.textContent='Clases de lunes a viernes';encabezado.append(escuela,titulo,subtitulo);doc.body.appendChild(encabezado);
    doc.body.appendChild(tabla.cloneNode(true));
    const actividades=z.querySelector('.agenda-debajo-horario');
