@@ -244,7 +244,7 @@
   /* ================= ADMINISTRACIÓN ================= */
   async function renderAdmin(zona, info) {
     var aviso = crearAviso();
-    var sec = el('section', { clase: 'bloque' }, [
+    var sec = el('section', { clase: 'bloque admin-estudiantes' }, [
       el('h2', { texto: 'Estudiantes' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Importe la hoja «Importar» del Excel, revise la vista previa y confirme. Reimportar el mismo archivo no duplica: actualiza lo que cambió.' }),
       aviso
