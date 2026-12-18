@@ -985,7 +985,7 @@
 
       contenido.appendChild(el('header', { clase: 'panel-cabecera' }, [
         el('div', null, [
-          el('p', { clase: 'panel-centro', texto: 'C.E.B.G. El Jiral · Asistencia' }),
+          el('p', { clase: 'panel-centro', texto: 'C.E.B.G. El Jiral · Asistencia y apreciación' }),
           el('h1', { texto: S.asig.materia.nombre + ' · ' + S.asig.salon.nombre }),
           el('p', { clase: 'panel-datos', texto: 'Año lectivo ' + S.asig.salon.anio.anio })
         ]),
@@ -995,6 +995,7 @@
           el('details',{clase:'asis-menu'},[el('summary',{texto:'⋯ Más'}),el('div',{clase:'asis-menu-contenido'},[el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId), texto: 'Planificación' }),el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Cerrar sesión', onclick: P.cerrarSesion })])])
         ])
       ]));
+      if (window.portal2027Vistas) { contenido.appendChild(window.portal2027Vistas.barra); }
       contenido.appendChild(barra);
       await cargarAsistencia();
       dibujar();

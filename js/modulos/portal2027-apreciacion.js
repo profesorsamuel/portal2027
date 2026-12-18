@@ -6,7 +6,13 @@
   'use strict';
 
   var P = window.portal2027, el = P.el, db = P.db;
-  var contenido = document.getElementById('contenido');
+  var contenido = document.getElementById('contenido-apreciacion') || document.getElementById('contenido');
+  var unificada = contenido.id === 'contenido-apreciacion';   // dentro de la página unificada (pestaña de Apreciación)
+  // Si alguien abre la página antigua de Apreciación (marcador o enlace viejo), pasa a la página unificada. El modo «solo=1» (ventanas de la clase) se queda aquí.
+  if (!unificada && !/[?&]solo=1(&|$)/.test(window.location.search)) {
+    window.location.replace('portal2027-asistencia.html' + (window.location.search || '?') + (window.location.search ? '&' : '') + 'vista=apreciacion');
+    return;
+  }
 
   var PARTES = [
     { k: 'diarias', titulo: 'Notas diarias', sub: 'Plataforma: tareas, laboratorios, ejercicios, lecturas' },
@@ -724,12 +730,14 @@
         e.opcion = 'T' + t + ' · Apreciación ' + contador[t] + ' — ' + (e.tema || 'Semana ' + e.semana) + fechas;
       });
 
-      contenido.appendChild(el('header', { clase: 'panel-cabecera' }, [
+      if (!unificada) {
+        contenido.appendChild(el('header', { clase: 'panel-cabecera' }, [
         el('div', null, [el('p', { clase: 'panel-centro', texto: 'C.E.B.G. El Jiral · Apreciación' }), el('h1', { texto: asig.materia.nombre + ' · ' + asig.salon.nombre }), el('p', { clase: 'panel-datos', texto: 'Año lectivo ' + asig.salon.anio.anio + ' · ' + S.mats.length + ' estudiantes' })]),
         el('div', { clase: 'cabecera-acciones' }, [
           el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(asig.id), texto: 'Volver a la libreta' }),
           el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Cerrar sesión', onclick: P.cerrarSesion })])
       ]));
+      }
       if (!S.evals.length) {
         contenido.appendChild(el('p', { clase: 'mensaje info', texto: 'Esta materia y grupo todavía no tienen apreciaciones semanales. Se crean desde la planificación.' }));
         return;

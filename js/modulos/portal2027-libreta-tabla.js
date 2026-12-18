@@ -107,7 +107,7 @@
         ev.semana ? boton('Desglose', 'Ver registros de la semana', function () { abrirDesglose(ev); }) : null,
         // Página de las 4 partes de la apreciación (notas diarias, comportamiento, asistencia, preguntas y agregadas) y sus porcentajes.
         ev.semana ? el('button', { clase: 'mini', type: 'button', texto: 'Partes', title: 'Ver las 4 partes de esta apreciación y sus porcentajes', 'aria-label': 'Partes de la apreciación',
-          onclick: function () { window.location.href = P.raiz + 'pages/portal2027-apreciacion.html?asignacion=' + encodeURIComponent(S.asig.id) + '&evaluacion=' + encodeURIComponent(ev.id); } }) : null,
+          onclick: function () { window.location.href = P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(S.asig.id) + '&vista=apreciacion&evaluacion=' + encodeURIComponent(ev.id); } }) : null,
         boton(ev.bloqueada ? '🔒' : '🔓', ev.bloqueada ? 'Desbloquear columna' : 'Bloquear columna', function () { alternarBloqueo(ev); }),
         (S.planEv && S.planEv[ev.id])
           ? boton('🔗', 'Ligada a la planificación (Clase ' + S.planEv[ev.id] + '): no se puede eliminar aquí', function () { aviso(textoPlan(ev), 'info'); })
