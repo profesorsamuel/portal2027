@@ -779,3 +779,5 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 
 
 .fechas-escritos-clase{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:9px 0;border:1px solid #c7dbea;border-radius:9px;background:#f5faff}.fechas-escritos-clase>strong{flex:1 1 100%;color:#174760}.fechas-escritos-clase label{font-size:12px;font-weight:600}.fechas-escritos-clase input{display:block;margin-top:4px}
+
+.ejercicio-escrito-estudiante{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center;margin:1rem 0;padding:.85rem 1rem;border:1px solid #b8d5e2;border-left:4px solid #18799a;border-radius:9px;background:#f2f9fc;color:#17445d}.ejercicio-escrito-estudiante span{font-size:.9rem}
