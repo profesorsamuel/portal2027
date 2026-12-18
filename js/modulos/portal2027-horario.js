@@ -741,6 +741,13 @@
       inputArchivo.click();
     }
   });
+  $('cargar-ejemplo-seis').onclick = async () => {
+    try {
+      const resp=await fetch('../data/horarios/horario-ejemplo-seis-grupos.json',{cache:'no-store'});
+      if(!resp.ok)throw Error('No se encontró el ejemplo de los seis grupos.');
+      mostrarImportacion(await resp.json(),'Ejemplo de seis grupos');
+    }catch(e){msg(e.message,true)}
+  };
   $('cargar-plantilla').onclick = async () => {
     try {
       const resp = await fetch('../data/horarios/horario-samuel-2027.json', {

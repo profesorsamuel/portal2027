@@ -66,12 +66,15 @@
       sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Aún no tiene grupos asignados. Pida a la administración que se los asigne.' }));
       return sec;
     }
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Escriba una sola vez su horario semanal. El portal mostrará automáticamente a cada estudiante las clases de su salón.' }));
+    sec.appendChild(el('div', { clase: 'grupo-docente-acciones' }, [
+      el('a', { clase: 'boton boton-principal', href: P.raiz + 'pages/portal2027-horario.html', texto: '📅 Editar mi horario semanal' }),
+      el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-horarios-publicar.html', texto: 'Archivo de horario (opcional)' })
+    ]));
     sec.appendChild(el('div', { clase: 'grupos-docente' }, filas.map(function (f) {
       return el('article', { clase: 'grupo-docente' }, [
         el('header', { clase: 'grupo-docente-cabecera' }, [el('h3', { texto: f.grupo }), el('p', { texto: f.materia + ' · ' + f.anio + (f.profesor ? ' · ' + f.profesor : '') })]),
         el('div', { clase: 'grupo-docente-acciones' }, [
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-horario.html', texto: 'Horario' }),
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-horarios-publicar.html?asignacion=' + encodeURIComponent(f.id), texto: 'Publicar horario' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(f.id), texto: 'Libreta' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(f.id), texto: 'Planificación' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(f.id), texto: 'Asistencia' }),
