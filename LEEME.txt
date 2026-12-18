@@ -1,9 +1,46 @@
-Portal 2027 — Organización de clases y notas del estudiante
-Subir los tres archivos JS y el archivo de prueba conservando sus rutas.
-No ejecutar SQL de modificación. Mantener las migraciones 0130 y 0131 instaladas.
-Tras publicar en GitHub Pages, Ctrl+F5; en móvil cerrar y abrir la página o limpiar caché.
-Se agrupan únicamente semanas con materiales/tareas devueltos por la RPC existente; no se revelan clases ocultas.
-Las notas se mantienen vinculadas a sus IDs originales. Se muestra examen si la RPC lo devuelve; el motor compartido sigue calculando categorías con notas.
-Si una apreciación antigua está asociada a una semana no canónica, no se fusiona ni se oculta.
-El archivo de auditoría SQL es opcional y solo lee las relaciones existentes. Revisar los resultados antes de modificar notas.
-Base: ZIP portal2027-main (4)(1).zip. No sustituye los archivos de sincronización del docente ni las migraciones.
+HORARIO DE CADA GRUPO (JPG / FOTO) + EXCEL CON HORAS DE 12 HORAS
+=================================================================
+Las carpetas de este zip son las mismas de su repositorio (portal2027).
+Copie el contenido ENCIMA del repositorio y reemplace cuando pregunte.
+
+DÓNDE VA CADA ARCHIVO
+---------------------
+ 1. supabase/migrations/0167_horario_grupo_imagen.sql
+      -> NO se sube a GitHub. Abra el archivo, copie TODO,
+         péguelo en Supabase > SQL Editor y pulse Run. (HÁGALO PRIMERO)
+ 2. js/modulos/portal2027-admin.js          -> js/modulos/        (reemplazar)
+ 3. js/modulos/portal2027-horario.js        -> js/modulos/        (reemplazar)
+ 4. assets/css/portal2027-admin-compacto.css-> assets/css/        (reemplazar)
+ 5. pages/portal2027-horario.html           -> pages/             (reemplazar)
+ 6. data/horarios/Horario_plantilla_vacia_2027.xlsx -> data/horarios/ (nuevo)
+ 7. data/horarios/Horario_demo_2027.xlsx            -> data/horarios/ (nuevo)
+ 8. README.md                               -> raíz del repositorio (reemplazar; la prueba automática exige el número 0167)
+
+Después: Commit en GitHub, espere el despliegue y recargue con Ctrl+F5.
+
+CÓMO SE USA
+-----------
+Imagen del grupo (solo administrador):
+  Administración > Años, grupos y materias > Grupos.
+  Cada grupo tiene: Subir imagen (JPG, PNG o WebP) · Tomar foto (cámara del celular)
+  · Ver · Quitar. Las fotos grandes se reducen solas.
+  Ven la imagen: administradores, profesores del grupo, consejeros del grupo y
+  estudiantes matriculados en ese grupo.
+
+Excel del profesor:
+  Editar mi horario semanal > Descargar plantilla vacía (o Descargar horario demo)
+  > llenar > Cargar horario desde Excel > revisar la vista previa > confirmar.
+
+HORAS (FORMATO PANAMÁ, NO MILITAR)
+----------------------------------
+  Escriba 12:20 PM, 1:30 PM, 3:35 PM. También se aceptan 1:30 pm y 1:30 p. m.
+  Si escribe la hora sin AM/PM: 12 y 1 a 6 se toman como PM; 7 a 11 como AM.
+  El formato militar anterior (13:30) sigue funcionando.
+  La columna «Hora» (Hora 1, Hora 2…) es opcional y sirve de guía.
+
+CAMBIOS RESPECTO AL PAQUETE ANTERIOR
+------------------------------------
+  - El SQL pasó de 0165 a 0167 porque ya existen 0165 y 0166 en el repositorio.
+  - El lector de Excel ahora acepta la columna «Hora» al inicio (antes rechazaba
+    la plantilla porque esperaba «Hora inicio» en la columna A).
+  - Horas en 12 horas en las plantillas, en la lectura y en la vista previa.
