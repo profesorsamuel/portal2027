@@ -89,7 +89,10 @@
     ]);
 
     var consultaPlan = function (campos) { return db.from('portal2027_plan_clases').select(campos).eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('numero'); };
-    const respuestaPlan=await consultaPlan('id,numero,tema,fecha_inicio,fecha_fin,visible_estudiantes,evaluacion_id,inicio_unidad,fin_unidad,rubrica_clase');
+    const camposPlan='id,numero,tema,fecha_inicio,fecha_fin,visible_estudiantes,evaluacion_id,inicio_unidad,fin_unidad,rubrica_clase';
+    let respuestaPlan=await consultaPlan(camposPlan+',objetivo,inicio_actividad,desarrollo_actividad,cierre_actividad,recursos,observaciones');
+    S.detalleDisponible=!respuestaPlan.error;
+    if(respuestaPlan.error)respuestaPlan=await consultaPlan(camposPlan);
     if(respuestaPlan.error)throw respuestaPlan.error;
     S.visibilidadDisponible=true;
     S.plan=C.unidades(respuestaPlan.data||[]);
@@ -157,17 +160,49 @@
       campo('Fecha límite',fecha),estadoFecha
     ]);
   }
+  function areaTexto(valor,max,filas,ayuda){return el('textarea',{rows:String(filas||3),maxlength:String(max),placeholder:ayuda||'',value:valor||''});}
   function editorUnidad(c){
     const tema=el('input',{value:c.tema,required:true,maxlength:120});
     const inicio=el('input',{type:'date',value:c.inicio,required:true});
     const fin=el('input',{type:'date',value:c.fin,required:true});
+    const det=!!S.detalleDisponible;
+    const objetivo=areaTexto(c.objetivo,600,2,'¿Qué debe lograr el estudiante en esta clase?');
+    const act1=areaTexto(c.inicio_actividad,2000,3,'Motivación o pregunta inicial · tiempo');
+    const act2=areaTexto(c.desarrollo_actividad,2000,4,'Actividad principal · tiempo');
+    const act3=areaTexto(c.cierre_actividad,2000,3,'Síntesis o evaluación · tiempo');
+    const recursos=areaTexto(c.recursos,1000,2,'Materiales, láminas, guías, laboratorio…');
+    const obs=areaTexto(c.observaciones,2000,3,'Notas solo para usted: ajustes, qué funcionó, pendientes.');
     const guardar=boton('Guardar cambios',async()=>{
       if(!tema.value.trim()||!inicio.value||!fin.value||fin.value<inicio.value)return aviso('Revise el tema y las fechas.','error');
       guardar.disabled=true;
-      await accion('Guardando…','Clase actualizada en los salones vinculados.',()=>consultar(db.rpc('portal2027_editar_unidad',{p_clase:c.id,p_tema:tema.value,p_inicio:inicio.value,p_fin:fin.value})));
+      await accion('Guardando…','Clase actualizada en los salones vinculados.',async()=>{
+        await consultar(db.rpc('portal2027_editar_unidad',{p_clase:c.id,p_tema:tema.value,p_inicio:inicio.value,p_fin:fin.value}));
+        if(det)await consultar(db.rpc('portal2027_editar_detalle_unidad',{p_clase:c.id,p_objetivo:objetivo.value,p_inicio:act1.value,p_desarrollo:act2.value,p_cierre:act3.value,p_recursos:recursos.value,p_observaciones:obs.value}));
+      });
       guardar.disabled=false;
+    },'boton-principal-chico');
+    const hijos=[el('summary',{texto:'✏️ Editar clase y planificación'}),campo('Tema',tema),campo('Inicio',inicio),campo('Finalización',fin)];
+    if(det){
+      hijos.push(el('h3',{clase:'editor27-titulo',texto:'Planificación de la clase'}),campo('🎯 Objetivo',objetivo),campo('▶ Inicio',act1),campo('🧩 Desarrollo',act2),campo('🏁 Cierre',act3),campo('📦 Recursos',recursos),
+        campo('🔒 Observaciones privadas (los estudiantes no las ven)',obs));
+    }else{
+      hijos.push(el('p',{clase:'mensaje info',texto:'Para agregar objetivo, inicio, desarrollo, cierre y recursos, ejecute la migración 0169 en Supabase.'}));
+    }
+    hijos.push(guardar);
+    return el('details',{clase:'editor27'},hijos);
+  }
+  // Interruptor publicar / ocultar, usado en la lista de clases y dentro de la clase abierta.
+  function conmutadorVisibilidad(c){
+    var check = el('input', { type: 'checkbox', checked: c.visible_estudiantes !== false, disabled: !S.visibilidadDisponible, title: S.visibilidadDisponible ? 'Publicar u ocultar clase' : 'Ejecute la migración 0069 en Supabase para activar este control' });
+    check.addEventListener('change', async function () {
+      var nuevo = check.checked; check.disabled = true;
+      var ok = await accion('Actualizando visibilidad…', nuevo ? 'Clase publicada para los estudiantes.' : 'Clase oculta para los estudiantes.', async function () {
+        var r = await db.rpc('portal2027_visibilidad_clase', { p_clase: c.id, p_visible: nuevo });
+        if (r.error) throw r.error;
+      });
+      if (!ok) { check.checked = !nuevo; check.disabled = false; }
     });
-    return el('details',{clase:'editor27'},[el('summary',{texto:'✏️ Editar clase'}),campo('Tema',tema),campo('Inicio',inicio),campo('Finalización',fin),guardar]);
+    return el('label', { clase: 'clase-publicacion' }, [check, el('span', { texto: !S.visibilidadDisponible ? 'Pendiente de activar en Supabase' : (c.visible_estudiantes !== false ? 'Visible a estudiantes' : 'Oculta a estudiantes') })]);
   }
   function tareasUnidad(id,papelera){
     return agruparJuegos(S.tareas.filter(t=>(t.clase_id||null)===id && (papelera||!t.eliminada_en))).sort(C.ordenTareasUnidad);
@@ -184,16 +219,7 @@
         el('span', { clase: 'clase-conteo' }, [chip('📎 ' + nm, nm ? 'azul' : ''), chip('✏️ ' + nt, nt ? 'ambar' : '')])
       ]);
       if (esSin) return selector;
-      var check = el('input', { type: 'checkbox', checked: c.visible_estudiantes !== false, disabled: !S.visibilidadDisponible, title: S.visibilidadDisponible ? 'Publicar u ocultar clase' : 'Ejecute la migración 0069 en Supabase para activar este control' });
-      check.addEventListener('change', async function () {
-        var nuevo = check.checked; check.disabled = true;
-        var ok = await accion('Actualizando visibilidad…', nuevo ? 'Clase publicada para los estudiantes.' : 'Clase oculta para los estudiantes.', async function () {
-          var r = await db.rpc('portal2027_visibilidad_clase', { p_clase: c.id, p_visible: nuevo });
-          if (r.error) throw r.error;
-        });
-        if (!ok) { check.checked = !nuevo; check.disabled = false; }
-      });
-      return el('div', { clase: 'clase-control-visibilidad' }, [selector, el('label', { clase: 'clase-publicacion' }, [check, el('span', { texto: !S.visibilidadDisponible ? 'Pendiente de activar en Supabase' : (c.visible_estudiantes !== false ? 'Visible a estudiantes' : 'Oculta a estudiantes') })])]);
+      return el('div', { clase: 'clase-control-visibilidad' }, [selector, conmutadorVisibilidad(c)]);
     })));
     if (!S.plan.length) sec.appendChild(el('p', { clase: 'mensaje info', texto: 'Agregue las clases en Planificación para organizar sus recursos.' }));
     sec.appendChild(el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(S.asig.id), texto: 'Ir a Planificación' }));
@@ -204,13 +230,12 @@
   function cabeceraClase() {
     const c=S.plan.find(u=>u.id===S.claseId);
     return el('section',{clase:'unidad27'},[
-      boton('← Regresar',()=>{S.vistaClase=false;dibujar();},'portal-regresar'),
+      boton('← Todas las clases',()=>{S.vistaClase=false;dibujar();},'portal-regresar'),
       el('strong',{texto:C.nombreUnidad(c?.numero)}),c?el('b',{texto:c.tema}):null,
-      c?el('small',{texto:C.periodo(c)}):null,c?editorUnidad(c):null,c?fechasEscritosClase(c):null,
-      c?menuUX('Asistencia y participación',[
-        el('a',{clase:'boton',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+c.id,texto:'Asistencia y conducta'}),
-        el('a',{clase:'boton',href:P.raiz+'pages/portal2027-libreta.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&semana='+c.numero,texto:'Participación y notas'})
-      ]):null
+      c?el('small',{texto:C.periodo(c)}):null,
+      c&&c.objetivo?el('p',{clase:'clase-objetivo',texto:'🎯 '+c.objetivo}):null,
+      c?conmutadorVisibilidad(c):null,
+      c?editorUnidad(c):null,c?fechasEscritosClase(c):null
     ]);
   }
 
@@ -3158,7 +3183,7 @@
     });
     var papelera = el('input', { type: 'checkbox', checked: S.verPapelera });
     papelera.addEventListener('change', function () { S.verPapelera = papelera.checked; dibujar(); });
-    zona.appendChild(menuUX('⋯ Más · Trimestre ' + ((S.trimestres.find(function(t) { return t.id === S.trimestreId; }) || {}).numero || '') + (S.verPapelera ? ' · Papelera activa' : ''), [
+    zona.appendChild(menuUX('⚙ Ajustes · Trimestre ' + ((S.trimestres.find(function(t) { return t.id === S.trimestreId; }) || {}).numero || '') + (S.verPapelera ? ' · Papelera activa' : ''), [
       campo('Trimestre', selTr),
       el('label', { clase: 'etiqueta-check' }, [papelera, 'Mostrar papelera']),
       boton('Recargar', async function () {
@@ -3190,16 +3215,18 @@
     return el('section',{clase:'unidades27 tablero-clase-acciones'},[
       semana1?el('a',{clase:'accion27',href:'introduccion-2027.html',texto:'📘 Introducción y reglas ›'}):null,
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
-      boton('📁 Materiales ('+materiales.length+') ›',()=>abrirVentana('material'),'accion27'),
-      boton('📝 Tareas ('+tareas.length+') ›',()=>abrirVentana('tareas'),'accion27'),
-      boton('📊 Revisar y calificar · '+pendientes+' por revisar',()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
+      el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
+      el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-libreta.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&semana='+((S.plan.find(x=>x.id===S.claseId)||{}).numero||''),texto:'🙋 Participación y notas ›'}),
+      boton(materiales.length?'📁 Materiales ('+materiales.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
+      boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
+      boton('📊 Revisar y calificar · '+(pendientes?pendientes+' por revisar':'nada pendiente'),()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
     ]);
   }
   function ventanaClase() {
     var cuerpo = S.ventana === 'material' ? seccionMateriales() : seccionTareas(false);
     return el('div', { clase: 'ventana-clase' }, [
       el('div', { clase: 'ventana-clase-barra' }, [
-        boton('← Regresar', cerrarVentana, 'portal-regresar'),
+        boton('← Volver a la clase', cerrarVentana, 'portal-regresar'),
         el('strong', { texto: VENTANAS[S.ventana] || '' })
       ]),
       cuerpo
@@ -3242,7 +3269,7 @@
         ]),
         el('div', { clase: 'cabecera-acciones' }, [
           el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id), texto: '📒 Libreta' }),
-          el('a', { clase: 'boton boton-secundario portal-regresar', href: P.rutaPanel(rolPanel), texto: '← Regresar' }),
+          el('a', { clase: 'boton boton-secundario portal-regresar', href: P.rutaPanel(rolPanel), texto: '← Panel' }),
           el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Cerrar sesión', onclick: P.cerrarSesion })
         ])
       ]));
