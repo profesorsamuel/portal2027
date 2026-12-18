@@ -230,7 +230,7 @@
       el('h2', { texto: 'Profesores y materias que imparten' }),
       el('div', { clase: 'personas-intro' }, [el('h3', { texto: 'Gestión de personas' }), el('p', { texto: 'Matriculados 2027 coincide con las cuentas vinculadas a las matrículas de ese año. Las cuentas antiguas están separadas; puede archivarlas sin borrar el historial.' })]),
       filtros,
-      tipoPersonas === 'antiguas' && grupos.antiguas.length ? el('div', {clase:'acciones-cuentas', style:'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0'}, [
+      tipoPersonas === 'antiguas' && grupos.antiguas.length ? el('div', {clase:'acciones-cuentas'}, [
         el('button', {type:'button', clase:'boton boton-peligro', texto:'Archivar todas las cuentas sin matrícula 2027 ('+grupos.antiguas.length+')', onclick: async function(evento){
         var boton = evento.currentTarget;
         await confirmarCambio(boton, 'Archivar cuentas antiguas', 'Se desactivarán las cuentas estudiantiles sin matrícula 2027. No se borrarán datos ni profesores.', 'Archivar cuentas', async function(){
