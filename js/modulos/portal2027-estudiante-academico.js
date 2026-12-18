@@ -28,8 +28,8 @@
   }
 
   // Un grupo (Apreciación o Ejercicio escrito): tabla «qué es · tema · nota» y su promedio.
-  function grupoNotas(titulo, colQue, filas, promedioTexto) {
-    var cab = [el('h4', null, [titulo, promedioTexto ? el('span', { clase: 'promedio-grupo', texto: 'Promedio: ' + promedioTexto }) : null])];
+  function grupoNotas(titulo, colQue, filas, promedioTexto, esExamen) {
+    var cab = [el('h4', null, [titulo, el('span', { clase: 'promedio-grupo', texto: (esExamen ? 'Nota: ' : 'Promedio: ') + (promedioTexto || 'Pendiente') })])];
     if (filas.length === 0) {
       cab.push(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay notas de ' + titulo.toLowerCase() + ' en esta materia.' }));
       return el('div', { clase: 'grupo-notas' }, cab);
@@ -132,11 +132,6 @@
     datos.materias.forEach(function (m) {
       var bloque = el('div', { clase: 'materia-notas' }, [el('h3', { texto: m.materia })]);
       var evals = m.evaluaciones.filter(function (e) { return VISIBLES.indexOf(e.categoria) !== -1; });
-      if (evals.length === 0) {
-        bloque.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay notas de apreciación ni de ejercicio escrito en esta materia.' }));
-        cont.appendChild(bloque);
-        return;
-      }
       var notas = {};
       evals.forEach(function (e) { if (M.esNota(e.valor)) { notas[e.id] = Number(e.valor); } });
       var r = M.calcular(evals, notas);
@@ -328,19 +323,25 @@
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]);
       });
-      bloque.appendChild(grupoNotas('Apreciación', 'Qué es', filasApre, r.categorias.apreciacion.texto));
+      bloque.appendChild(grupoNotas('Apreciación', 'Apreciaciones', filasApre, r.categorias.apreciacion.texto));
       bloque.appendChild(grupoNotas('Ejercicio escrito', 'Ejercicio', filasEsc, r.categorias.ejercicio_escrito.texto));
 
       var filasExamen = evals.filter(function(e){return e.categoria === 'examen';}).map(function(e){
         return el('tr',null,[el('td',{texto:'Examen trimestral · Semana 13'}),el('td',{texto:e.tema || '—'}),el('td',{clase:'col-nota'},[celdaNota(notas[e.id])])]);
       });
-      if (filasExamen.length) bloque.appendChild(grupoNotas('Examen trimestral','Evaluación',filasExamen,r.categorias.examen.texto));
+      if (!filasExamen.length) filasExamen.push(el('tr',null,[
+        el('td',{texto:'Examen trimestral · Semana 13'}),
+        el('td',{texto:'Pendiente de programación'}),
+        el('td',{clase:'col-nota'},[celdaNota(null)])
+      ]));
+      bloque.appendChild(grupoNotas('Examen final','Evaluación',filasExamen,r.categorias.examen.texto,true));
 
       // Promedio final: solo aparece cuando ya hay al menos una nota.
       var conNota = r.final !== null;
+      var tresCategorias = M.CATEGORIAS.every(function(c){return r.categorias[c].promedio !== null;});
       bloque.appendChild(el('div', { clase: 'promedio-final' + (conNota ? '' : ' sin-nota') }, [
-        el('span', { clase: 'pf-texto' }, [(m.publicada ? 'Promedio final de ' : 'Promedio provisional de ') + m.materia,
-          el('span', { clase: 'pf-ayuda', texto: conNota ? 'Promedio de las categorías con notas registradas' : 'Todavía no hay notas para calcularlo' })]),
+        el('span', { clase: 'pf-texto' }, [(tresCategorias ? 'Nota final de ' : 'Promedio provisional de ') + m.materia,
+          el('span', { clase: 'pf-ayuda', texto: tresCategorias ? 'Promedio de apreciaciones, ejercicios escritos y examen final' : conNota ? 'Faltan categorías por calificar; se promedian solo las que tienen nota' : 'Todavía no hay notas para calcularlo' })]),
         el('span', { clase: 'pf-numero', texto: conNota ? r.textoFinal : 'Sin promedio' })
       ]));
       cont.appendChild(bloque);
