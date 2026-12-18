@@ -850,3 +850,64 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .aprec-final .aprec-nota.nota-media{background:#e0a21a;color:#fff}
 .aprec-final .aprec-nota.nota-baja{background:#d04545;color:#fff}
 @media(max-width:640px){.aprec-semana{margin-left:0;width:100%}.aprec-semana select{flex:1}.aprec-pie .boton-relleno{flex:1}}
+
+
+/* ====== Notas diarias (matriz de tareas): presentación renovada ====== */
+.diarias-resumen{margin:0 0 10px;padding:12px 14px;border:1px solid #cfdeea;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(24,59,98,.08)}
+.diarias-resumen-fila{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px}
+.diarias-chip{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;font-size:.84rem;font-weight:750;border:1px solid transparent}
+.diarias-chip.chip-info{background:#e6f1fa;color:#154a73;border-color:#b9d6ec}
+.diarias-chip.chip-ok{background:#dff3e7;color:#17663f;border-color:#9fd5b5}
+.diarias-chip.chip-falta{background:#fff1dc;color:#8a5000;border-color:#f1cf94}
+.diarias-chip.chip-revisar{background:#eee7fa;color:#5a34a0;border-color:#cbb9ee}
+.diarias-chip.chip-error{background:#fdeaea;color:#a12626;border-color:#f0b4b4}
+.diarias-progreso{display:block;width:100%;height:10px;border:0;border-radius:99px;overflow:hidden;background:#e3ecf3;accent-color:#2f9a6b}
+.diarias-progreso::-webkit-progress-bar{background:#e3ecf3;border-radius:99px}
+.diarias-progreso::-webkit-progress-value{background:linear-gradient(90deg,#176da0,#2f9a6b);border-radius:99px}
+.diarias-progreso::-moz-progress-bar{background:linear-gradient(90deg,#176da0,#2f9a6b);border-radius:99px}
+
+.semana-matriz-dialog [role=status]{border-left:4px solid #176da0;border-radius:10px;background:#eaf3fb;color:#1d4763;font-size:.88rem}
+.semana-matriz-dialog .semana-matriz-columnas{margin:0 0 10px;padding:10px 14px;border:1px solid #cfdeea;border-radius:12px;background:#fff}
+.semana-matriz-dialog .semana-matriz-columnas>summary{cursor:pointer;font-weight:750;color:#153e65}
+.semana-matriz-dialog .semana-matriz-barra input{min-height:42px;padding:8px 12px;border:1px solid #b9ccdd;border-radius:10px;background:#fff}
+
+.semana-matriz-dialog .semana-matriz-scroll{border:1px solid #cfdeea;border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(24,59,98,.09)}
+.semana-matriz-dialog .semana-matriz-tabla thead th{padding:10px 8px;background:linear-gradient(180deg,#1a527f,#153e65);color:#fff;border-right:1px solid rgba(255,255,255,.16);border-bottom:0;font-size:.82rem;line-height:1.25;vertical-align:bottom}
+.semana-matriz-dialog .semana-matriz-tabla thead th small{color:#cfe3f3;font-weight:500}
+.semana-matriz-dialog .semana-matriz-tabla thead th:first-child{background:#102e50;color:#fff}
+.semana-matriz-dialog .semana-matriz-tabla thead th:last-child{background:#176044}
+.semana-matriz-dialog .semana-matriz-ocultar{display:inline-block;margin:0 auto 7px;padding:3px 10px;min-height:0;font-size:.7rem;font-weight:600;color:#dcebf7;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:999px}
+.semana-matriz-dialog .semana-matriz-ocultar:is(:hover,:focus-visible){background:#fff;color:#153e65}
+.semana-matriz-dialog .semana-matriz-tabla tbody th{padding:10px 12px;background:#f1f7fb;color:#153449;font-size:.88rem;box-shadow:2px 0 5px rgba(22,55,74,.07)}
+.semana-matriz-dialog .semana-matriz-tabla tbody tr:nth-child(even) td{background:#f7fafd}
+.semana-matriz-dialog .semana-matriz-tabla tbody tr:hover td,.semana-matriz-dialog .semana-matriz-tabla tbody tr:hover th{background:#e8f3fb}
+.semana-matriz-dialog .semana-matriz-tabla td{padding:9px 8px;min-width:128px}
+.semana-matriz-dialog .semana-matriz-tabla td input{width:78px;min-height:42px;font-size:1.15rem;font-weight:800;text-align:center;border:2px solid #b9ccdd;border-radius:10px;background:#fff;color:#153449}
+.semana-matriz-dialog .semana-matriz-tabla td input:focus{border-color:#176da0;outline:3px solid #cfe5f6;outline-offset:1px}
+.semana-matriz-dialog .semana-matriz-tabla td small{margin:5px 0 0;font-size:.74rem;font-weight:650;color:#6b7f90}
+
+.semana-matriz-dialog .semana-matriz-tabla td.celda-alta input{border-color:#2f9a6b;background:#eaf8f0;color:#17663f}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-media input{border-color:#e0a21a;background:#fff7e3;color:#8a5a00}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-baja input{border-color:#d04545;background:#fdecec;color:#a12626}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-error input{border-color:#c23030;background:#fff0f0;color:#a12626;box-shadow:0 0 0 3px #f6c9c9}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-vacia input{border-style:dashed;background:#fbfcfe}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-revisar input{border-color:#7c4dbc;background:#f4eefb}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-alta small{color:#17663f}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-media small{color:#8a5a00}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-baja small,.semana-matriz-dialog .semana-matriz-tabla td.celda-error small{color:#a12626}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-revisar small{color:#5a34a0}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-vacia small{color:#8a97a3}
+.semana-matriz-dialog .semana-matriz-tabla td.celda-pendiente small{color:#8a5000}
+.semana-matriz-dialog .semana-matriz-abrir{margin-top:5px;padding:3px 9px;min-height:0;font-size:.74rem;border-radius:999px}
+
+.diarias-prom{display:inline-grid;place-items:center;min-width:54px;padding:6px 14px;border-radius:999px;font-size:1.05rem;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.diarias-prom.nota-alta{background:#2f9a6b;color:#fff}
+.diarias-prom.nota-media{background:#e0a21a;color:#fff}
+.diarias-prom.nota-baja{background:#d04545;color:#fff}
+.diarias-prom.nota-vacia{background:#e7eef4;color:#7a8b99;box-shadow:none}
+
+.semana-matriz-dialog .semana-matriz-panel{padding:14px;border:1px solid #cfdeea;border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(24,59,98,.09)}
+.semana-matriz-dialog .semana-matriz-panel:has(>p:only-child){display:grid;place-items:center;text-align:center;color:#5b7183;background:repeating-linear-gradient(135deg,#f7fafc,#f7fafc 12px,#f1f6fa 12px,#f1f6fa 24px);border-style:dashed}
+.semana-matriz-dialog .semana-matriz-panel:has(>p:only-child)::before{content:"📷";display:block;font-size:2rem;margin-bottom:6px}
+.semana-matriz-dialog .semana-matriz-panel h3{color:#153e65;padding-bottom:6px;border-bottom:2px solid #e1ebf3}
+.semana-matriz-dialog .semana-matriz-tarjeta{border-radius:12px;border-color:#d6e2ee;background:#f7fafd}
