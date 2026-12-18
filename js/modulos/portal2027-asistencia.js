@@ -158,6 +158,19 @@
       if (!filas.length) S.horarioAviso = 'No hay días asignados a esta materia y grupo en el horario. Revise Horario.';
     } catch (e) { S.horarioAviso = 'No se pudo consultar el horario; la asistencia sigue disponible.'; }
   }
+  // ¿Esa fecha cae en un día con clase de esta materia y grupo según el horario? Sin horario no se puede juzgar: se acepta.
+  var NOMBRES_DIA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  function numeroDia(fecha) { var p = fecha.split('-').map(Number); return (new Date(p[0], p[1] - 1, p[2]).getDay() + 6) % 7 + 1; }
+  function fechaEnHorario(fecha) {
+    if (!S.horarioDias.length) return true;
+    var n = numeroDia(fecha);
+    return S.horarioDias.some(function (h) { return Number(h.dia) === n; });
+  }
+  function sesionFueraHorario(ses) { return !ses.eliminada_en && !fechaEnHorario(ses.fecha); }
+  function textoSinClase(fecha) {
+    return 'El ' + NOMBRES_DIA[numeroDia(fecha) - 1] + ' ' + fechaTexto(fecha) + ' no tiene clase de esta materia y grupo en el horario. ' +
+      'Si realmente hubo clase ese día, agréguela primero en Horario.';
+  }
   function sumarDias(fecha, dias) {
     var p = fecha.split('-').map(Number), d = new Date(p[0], p[1]-1, p[2]+dias);
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -510,6 +523,7 @@
     filasEst = {}; filasComp = {}; resumenes = {}; resumenesComp = {};
     var fecha=S.fechaRapida || (ses&&ses.fecha) || hoy();
     if(!ses) zonaTabla.appendChild(el('div',{clase:'asis-vacio'},[el('span',{texto:fecha>hoy()?'ⓘ Fecha futura: solo consulta.':'ⓘ Sin sesión para esta fecha.'}),el('button',{type:'button',clase:'boton',texto:fecha===hoy()?'Agregar sesión de hoy':'Agregar sesión de la fecha',onclick:function(){if(fecha<=hoy()&&S.abrirDia){S.abrirDia(fecha);return;}var f=contenido.querySelector('.asis-form-nueva');if(f)f.requestSubmit();}})]));
+    if(ses&&sesionFueraHorario(ses))zonaTabla.appendChild(el('div',{clase:'mensaje error asis-sin-clase',role:'alert'},[el('span',{texto:'⚠ '+textoSinClase(ses.fecha)+' Esta sesión no se puede marcar; si fue un error, elimínela.'}),el('button',{type:'button',clase:'boton boton-chico',texto:'Eliminar esta sesión',onclick:function(){return aPapelera(ses,true);}})]));
     if(!ses&&S.errorDia)zonaTabla.appendChild(el('p',{clase:'mensaje error',role:'alert',texto:S.errorDia}));
     var q = S.buscar.trim().toLowerCase();
     var progreso = el('p',{clase:'rapido-progreso',role:'status'});
@@ -522,7 +536,7 @@
       var k=ses?clave(ses.id,m.id):'', datos=conducta?S.comp:S.asist;
       var opciones=conducta?[{codigo:'bien',etiqueta:'Bien',abreviatura:'Bien'},{codigo:'mal',etiqueta:'Mal',abreviatura:'Mal'}]:S.estados.filter(function(e){return e.activo || (datos[k]&&datos[k].estado===e.codigo);});
       var grupo=el('div',{clase:'rapido-opciones',role:'group','aria-label':(conducta?'Conducta de ':'Asistencia de ')+nombreEst(m.estudiante)});
-      var estadoGuardado=el('span',{clase:'asis-guardado',role:'status'}); var ocupado=false, bloqueado=!ses||ses.bloqueada||ses.fecha>hoy()||(conducta&&!!S.compError);
+      var estadoGuardado=el('span',{clase:'asis-guardado',role:'status'}); var ocupado=false, bloqueado=!ses||ses.bloqueada||ses.fecha>hoy()||sesionFueraHorario(ses)||(conducta&&!!S.compError);
       var botones=opciones.concat([{codigo:'',etiqueta:'Sin evaluar',abreviatura:'—'}]).map(function(e){
         var btn=el('button',{type:'button',clase:'rapido-marca est-'+(e.codigo||'vacio'),texto:e.abreviatura||e.etiqueta,title:e.etiqueta,'aria-label':e.etiqueta+' · '+nombreEst(m.estudiante)});
         btn.addEventListener('click',async function(){
@@ -632,21 +646,37 @@
   }
   function dibujarTrimestre() {
     zonaTabla.textContent = '';
+    var tr0 = S.trimestres.find(function (x) { return x.id === S.trimestreId; });
     var fechas = fechasTrimestre();
     var fechasPasadas = fechas.filter(function (d) { return d.fecha <= hoy(); });
-    var registradas = fechas.filter(function (d) { return d.sesiones.length > 0; }).length;
+    var registradas = fechas.filter(function (d) { return d.sesiones.length > 0 && fechaEnHorario(d.fecha); }).length;
     var avisoTrimestre = el('p', { clase: 'bloque-ayuda', texto:
       'Trimestre completo · ' + fechas.length + ' fechas de clase · ' + registradas + ' con sesión · ' +
       fechasPasadas.filter(function (d) { return !d.sesiones.length; }).length +
       ' fechas anteriores sin registrar. Una casilla pendiente no es una ausencia.' });
     zonaTabla.appendChild(avisoTrimestre);
+    var erroneas = S.sesiones.filter(function (x) {
+      return sesionFueraHorario(x) && (!tr0 || ((!tr0.fecha_inicio || x.fecha >= tr0.fecha_inicio) && (!tr0.fecha_fin || x.fecha <= tr0.fecha_fin)));
+    }).sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });
+    if (erroneas.length) {
+      zonaTabla.appendChild(el('div', { clase: 'mensaje error asis-sin-clase', role: 'alert' }, [
+        el('strong', { texto: '⚠ ' + erroneas.length + ' sesión(es) en días sin clase según el horario. No cuentan en los totales; elimínelas si fueron un error.' }),
+        el('ul', null, erroneas.map(function (x) {
+          return el('li', null, [el('span', { texto: diaSemana(x.fecha) + ' ' + fechaTexto(x.fecha) + ' · bloque ' + x.bloque + ' ' 
+            }), el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', texto: 'Eliminar',
+            onclick: function () { return aPapelera(x, true); } })]);
+        }))
+      ]));
+    }
     if (!S.horarioDias.length) zonaTabla.appendChild(el('p', { clase: 'mensaje info', texto:
       S.horarioAviso || 'No hay horario configurado. Se muestran solamente las sesiones registradas.' }));
     var encabezado = [el('th', { scope: 'col', clase: 'asis-trimestre-nombre', texto: 'Estudiante' })];
     fechas.forEach(function (d) {
-      encabezado.push(el('th', { scope: 'col', clase: 'asis-trimestre-fecha', title: fechaTexto(d.fecha) }, [
-        el('span', { texto: diaSemana(d.fecha) + ' ' + fechaTexto(d.fecha).slice(0, 5) }),
-        el('small', { texto: d.sesiones.length ? d.sesiones.length + ' sesión(es)' : 'Sin registrar' })
+      var fuera = d.sesiones.length > 0 && !fechaEnHorario(d.fecha);
+      encabezado.push(el('th', { scope: 'col', clase: 'asis-trimestre-fecha' + (fuera ? ' asis-trimestre-error' : ''),
+        title: fuera ? 'Sin clase en el horario: revise o elimine esta sesión' : fechaTexto(d.fecha) }, [
+        el('span', { texto: (fuera ? '⚠ ' : '') + diaSemana(d.fecha) + ' ' + fechaTexto(d.fecha).slice(0, 5) }),
+        el('small', { texto: fuera ? 'Sin clase' : d.sesiones.length ? d.sesiones.length + ' sesión(es)' : 'Sin registrar' })
       ]));
     });
     encabezado.push(el('th', { scope: 'col', texto: 'P' }), el('th', { scope: 'col', texto: 'A' }),
@@ -662,12 +692,13 @@
         var marcas = d.sesiones.map(function (ses) {
           var registro = S.asist[clave(ses.id, m.id)];
           var estado = registro && registro.estado;
-          if (estado && Object.prototype.hasOwnProperty.call(conteo, estado)) conteo[estado]++;
+          if (!fechaEnHorario(d.fecha)) { /* día sin clase: no cuenta */ }
+          else if (estado && Object.prototype.hasOwnProperty.call(conteo, estado)) conteo[estado]++;
           else conteo.sin++;
           var etiqueta = estado ? (estadoPorCodigo(estado) || {}).abreviatura || estado : '—';
           return (d.sesiones.length > 1 ? 'B' + ses.bloque + ': ' : '') + etiqueta;
         });
-        celdas.push(el('td', { clase: d.sesiones.length ? 'asis-trimestre-registrada' : 'asis-trimestre-pendiente',
+        celdas.push(el('td', { clase: d.sesiones.length ? (fechaEnHorario(d.fecha) ? 'asis-trimestre-registrada' : 'asis-trimestre-registrada asis-trimestre-error') : 'asis-trimestre-pendiente',
           title: fechaTexto(d.fecha) + (d.sesiones.length ? '' : ' · Sin sesión registrada'),
           texto: marcas.length ? marcas.join(' · ') : '—' }));
       });
@@ -799,6 +830,7 @@
         aviso('La fecha debe estar dentro de ' + cSel.etiqueta + ' (' + fechaTexto(cSel.fecha_inicio) + ' al ' + fechaTexto(cSel.fecha_fin) + '). Para otras fechas elija «Todo el trimestre».', 'error'); return;
       }
       if (!(bloque >= 1 && bloque <= 12) || Math.floor(bloque) !== bloque) { aviso('El bloque debe ser un número de 1 a 12.', 'error'); return; }
+      if (!fechaEnHorario(inFecha.value)) { aviso(textoSinClase(inFecha.value), 'error'); return; }
       crearSesionConPresentes({ p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_fecha: inFecha.value, p_bloque: bloque, p_descripcion: inDesc.value });
     });
 
@@ -807,7 +839,7 @@
     var elegida = sesionRapida();
     S.sesionRapidaId = elegida ? elegida.id : null;
     var selSes = el('select', { 'aria-label': 'Sesión' }, [el('option',{value:'',texto:'Sin sesión',selected:!elegida})].concat(abiertas.map(function (s) {
-      return el('option', { value: s.id, texto: fechaTexto(s.fecha) + ' · bloque ' + s.bloque, selected: s.id === S.sesionRapidaId });
+      return el('option', { value: s.id, texto: (sesionFueraHorario(s) ? '⚠ ' : '') + fechaTexto(s.fecha) + ' · bloque ' + s.bloque + (sesionFueraHorario(s) ? ' · sin clase en horario' : ''), selected: s.id === S.sesionRapidaId });
     })));
     var selEst = el('select', { 'aria-label': 'Estado' }, S.estados.filter(function (e) { return e.activo; }).map(function (e) {
       return el('option', { value: e.codigo, texto: e.etiqueta });
@@ -870,6 +902,7 @@
       S.errorDia = ''; S.fechaRapida = fecha; S.sesionRapidaId = null; S.vistaResumen = false; S.diaAbierto = true;
       var existe = S.sesiones.find(function (s) { return !s.eliminada_en && s.fecha === fecha; });
       if (existe) { S.sesionRapidaId = existe.id; dibujar(); contenido.scrollIntoView({ block: 'start' }); return; }
+      if (!fechaEnHorario(fecha)) { S.errorDia = textoSinClase(fecha); dibujar(); aviso(S.errorDia, 'error'); return; }
       if (fecha > hoy()) { dibujar(); aviso('Fecha futura: puede preparar la sesión con Agregar sesión, pero no registrar asistencia todavía.', 'info'); return; }
       S.abriendoDia = true;
       try {
