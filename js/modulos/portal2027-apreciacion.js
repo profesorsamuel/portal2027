@@ -24,7 +24,7 @@
   var EXTRA_TIPOS = ['Pregunta', 'Pregunta en salón', 'Participación en clase', 'Nota agregada', 'Donación', 'Tarea extra'];
   var TIPOS_NUEVOS = ['Pregunta en salón', 'Nota agregada', 'Donación', 'Tarea extra'];
 
-  var S = { asig: null, trims: [], evals: [], ev: null, mats: [], registros: [], resumen: null, parte: 'diarias', ctx: null, dia: null, zonaDia: null, vistaAsistencia: 'dia', vistaComportamiento: 'dia', fechaAsistencia: '', diasAsistencia: null, diasComportamiento: null, configAsistencia: null };
+  var S = { asig: null, trims: [], evals: [], ev: null, mats: [], registros: [], resumen: null, parte: 'diarias', ctx: null, dia: null, zonaDia: null, vistaAsistencia: 'dia', vistaComportamiento: 'dia', fechaAsistencia: '', diasAsistencia: null, diasComportamiento: null, configAsistencia: null, erroresDia: 0, ultimoError: '' };
   var soloParte = false;
   var cola = Promise.resolve();
   var zonas = {};
@@ -41,7 +41,32 @@
   }
   function encolar(fn) { var p = cola.then(fn); cola = p.catch(function () { /* un fallo no bloquea lo siguiente */ }); return p; }
   function nombreEst(e) { return ((e.apellidos || '') + ', ' + (e.nombres || '')).replace(/^, |, $/g, ''); }
-  function num(v) { return v === null || v === undefined ? '—' : String(Number(v)); }
+  // Presentación: las notas siempre con un decimal (4.0, 5.0, 2.8). Solo se muestra; el valor guardado no cambia.
+  function num(v) { return v === null || v === undefined || v === '' || !isFinite(Number(v)) ? '—' : Number(v).toFixed(1); }
+  function claseNota(v) {
+    if (v === null || v === undefined || v === '' || !isFinite(Number(v))) { return 'nota-vacia'; }
+    var n = Number(Number(v).toFixed(1));
+    return n >= 4 ? 'nota-alta' : n >= 3 ? 'nota-media' : 'nota-baja';
+  }
+  // Caja de nota: 5 → «5.0», 2.5 → «2.5»; si la nota guardada tiene dos decimales (4.25) se deja tal cual para no alterarla al editar.
+  function notaTexto(v) { var n = Number(v); return Math.abs(n * 10 - Math.round(n * 10)) < 1e-9 ? n.toFixed(1) : String(n); }
+  function insignia(v) { return el('span', { clase: 'ap-nota ' + claseNota(v), texto: num(v) }); }
+  // Contador de errores de la pantalla (solo para el resumen de arriba y la franja roja).
+  function falloDia(texto, e) { S.erroresDia += 1; S.ultimoError = texto + (e ? P.traducirError(e) : ''); P.aviso(S.ultimoError, 'error'); }
+  function okDia() { S.erroresDia = 0; S.ultimoError = ''; }
+  // Resumen con chips de color y barra de progreso: marcas (o notas) puestas, estudiantes sin marca y errores.
+  function resumenChips(palabra, puestas, total, sin) {
+    var pct = total ? Math.round(puestas * 100 / total) : 0;
+    var chips = el('div', { clase: 'ap-resumen-fila' }, [
+      el('span', { clase: 'ap-chip chip-info', texto: puestas + ' de ' + total + ' ' + palabra + 's puestas (' + pct + ' %)' }),
+      el('span', { clase: 'ap-chip ' + (sin ? 'chip-falta' : 'chip-ok'), title: sin ? 'Sin ' + palabra + ' la nota queda vacía y no cuenta en la nota final de la semana.' : null,
+        texto: sin ? (sin === 1 ? '1 estudiante' : sin + ' estudiantes') + ' sin ' + palabra : 'Todos con ' + palabra }),
+      el('span', { clase: 'ap-chip ' + (S.erroresDia ? 'chip-error' : 'chip-ok'), role: 'status',
+        texto: S.erroresDia ? S.erroresDia + (S.erroresDia === 1 ? ' error' : ' errores') : 'Sin errores' })
+    ]);
+    return el('div', { clase: 'ap-resumen', role: 'group', 'aria-label': 'Resumen de ' + palabra + 's' }, [chips,
+      el('progress', { clase: 'ap-progreso', max: String(total || 1), value: puestas, 'aria-label': 'Avance de ' + palabra + 's puestas' })]);
+  }
   function pctTxt(v) { return String(Number(v)) + ' %'; }
   function nuevoId() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') { return window.crypto.randomUUID(); }
@@ -104,7 +129,7 @@
     PARTES.forEach(function (p) {
       var inp = el('input', { type: 'text', inputmode: 'decimal', maxlength: '6', value: c ? String(Number(c[p.k])) : '', 'aria-label': 'Porcentaje de ' + p.titulo });
       inputs[p.k] = inp;
-      fila.appendChild(el('label', null, [p.titulo + ' (%)', inp]));
+      fila.appendChild(el('label', { clase: 'ap-p-' + p.k }, [p.titulo + ' (%)', inp]));
     });
     var total = el('span', { clase: 'ap-total', role: 'status', 'aria-live': 'polite' });
     var boton = el('button', { clase: 'boton boton-chico', type: 'button', texto: 'Guardar porcentajes', disabled: true });
@@ -148,11 +173,11 @@
     var cont = el('div', { clase: 'ap-tarjetas', role: 'group', 'aria-label': 'Partes de la apreciación' });
     PARTES.forEach(function (p) {
       var pr = promedioParte(p.k);
-      var b = el('button', { type: 'button', clase: 'ap-tarjeta', 'aria-pressed': String(S.parte === p.k), onclick: function () { S.parte = p.k; pintar(); } }, [
+      var b = el('button', { type: 'button', clase: 'ap-tarjeta ap-p-' + p.k, 'aria-pressed': String(S.parte === p.k), onclick: function () { S.parte = p.k; okDia(); pintar(); } }, [
         el('span', { clase: 'ap-tarjeta-titulo', texto: p.titulo }),
         el('span', { clase: 'ap-tarjeta-peso', texto: c ? pctTxt(c[p.k]) : '— %' }),
         el('span', { clase: 'ap-tarjeta-sub', texto: p.sub }),
-        el('span', { clase: 'ap-tarjeta-prom', texto: pr.n ? 'Promedio del grupo: ' + (Math.round(pr.prom * 100) / 100) + ' · con nota: ' + pr.n + ' de ' + S.mats.length : 'Sin notas todavía' })
+        el('span', { clase: 'ap-tarjeta-prom', texto: pr.n ? 'Promedio del grupo: ' + num(pr.prom) + ' · con nota: ' + pr.n + ' de ' + S.mats.length : 'Sin notas todavía' })
       ]);
       cont.appendChild(b);
     });
@@ -177,8 +202,8 @@
   function guardarRegistro(c, m, input) {
     return encolar(async function () {
       var reg = c.porMat[m.id], p = parseNota(input.value);
-      function restaurar() { input.value = reg && reg.valor !== null && reg.valor !== undefined ? String(Number(reg.valor)) : ''; }
-      if (!p.ok) { P.aviso('La nota debe ser un número de 0 a 5.', 'error'); restaurar(); return; }
+      function restaurar() { input.value = reg && reg.valor !== null && reg.valor !== undefined ? notaTexto(reg.valor) : ''; }
+      if (!p.ok) { falloDia('La nota debe ser un número de 0 a 5.'); restaurar(); pintar(); return; }
       var actual = reg && reg.valor !== null && reg.valor !== undefined ? Number(reg.valor) : null;
       if (actual === p.v) { return; }
       try {
@@ -190,9 +215,9 @@
           reg = { id: q.id, version: q.version, valor: p.v, matricula_id: m.id, tipo: c.tipo, descripcion: c.descripcion, grupo: c.grupo };
           c.porMat[m.id] = reg; S.registros.push(reg);
         }
-        await cargarResumen();
+        await cargarResumen(); okDia();
         pintar();
-      } catch (e) { P.aviso('No se guardó. ' + P.traducirError(e), 'error'); restaurar(); }
+      } catch (e) { falloDia('No se guardó. ', e); restaurar(); pintar(); }
     });
   }
   // Una columna por cada registro de la parte (como el Desglose). editable=false: solo lectura.
@@ -228,8 +253,13 @@
       });
     }
     var tablaZona = el('div', { clase: 'ap-scroll' });
+    var resumenZona = el('div', { clase: 'ap-resumen-zona' });
     function pintarTabla() {
     var visibles = cols.filter(function (c, i) { return ocultas.indexOf(ids[i]) === -1; });
+    function conNota(m, c) { var r = c.porMat[m.id]; return !!r && r.valor !== null && r.valor !== undefined; }
+    var puestas = 0, sinNota = 0;
+    S.mats.forEach(function (m) { var n = visibles.filter(function (c) { return conNota(m, c); }).length; puestas += n; if (!n) { sinNota += 1; } });
+    resumenZona.textContent = ''; resumenZona.appendChild(resumenChips('nota', puestas, S.mats.length * visibles.length, sinNota));
     var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })];
     visibles.forEach(function (c) {
       var fechaCreacion = c.creado_en ? new Date(c.creado_en).toLocaleDateString('es-PA', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
@@ -283,9 +313,9 @@
     var cuerpo = S.mats.map(function (m) {
       var celdas = [celdaNombre(m)];
       visibles.forEach(function (c) {
-        var reg = c.porMat[m.id], v = reg && reg.valor !== null && reg.valor !== undefined ? String(Number(reg.valor)) : '';
-        if (!editable) { celdas.push(el('td', { texto: v === '' ? '—' : v })); return; }
-        var inp = el('input', { type: 'text', inputmode: 'decimal', maxlength: '4', clase: 'ap-nota-input', value: v, disabled: !!(S.ev && S.ev.bloqueada),
+        var reg = c.porMat[m.id], v = reg && reg.valor !== null && reg.valor !== undefined ? notaTexto(reg.valor) : '';
+        if (!editable) { celdas.push(el('td', null, [insignia(v === '' ? null : v)])); return; }
+        var inp = el('input', { type: 'text', inputmode: 'decimal', maxlength: '4', clase: 'ap-nota-input ' + (v === '' ? 'nota-vacia' : claseNota(v)), value: v, disabled: !!(S.ev && S.ev.bloqueada),
           'aria-label': 'Nota de ' + nombreEst(m.estudiante) + ' en ' + c.tipo + ' ' + (c.descripcion || '') });
         inp.addEventListener('change', function () { guardarRegistro(c, m, inp); });
         inp.addEventListener('keydown', function (k) {
@@ -297,17 +327,17 @@
         });
         celdas.push(el('td', null, [inp]));
       });
-      celdas.push(el('td', { clase: 'ap-final', texto: num(filaDe(m.id).partes[parte]) }));
-      return el('tr', null, celdas);
+      celdas.push(el('td', { clase: 'ap-final' }, [insignia(filaDe(m.id).partes[parte])]));
+      return el('tr', { clase: visibles.some(function (c) { return conNota(m, c); }) ? null : 'ap-fila-pendiente' }, celdas);
     });
     tablaZona.textContent = '';
     tablaZona.appendChild(el('table', { clase: 'ap-tabla' }, [el('thead', null, [el('tr', null, cab)]), el('tbody', null, cuerpo)]));
     }
     pintarControles(); pintarTabla();
-    return el('div', null, [controles, tablaZona]);
+    return el('div', null, [resumenZona, controles, tablaZona]);
   }
   function tablaSimple(parte) {
-    var cuerpo = S.mats.map(function (m) { return el('tr', null, [celdaNombre(m), el('td', { clase: 'ap-final', texto: num(filaDe(m.id).partes[parte]) })]); });
+    var cuerpo = S.mats.map(function (m) { return el('tr', null, [celdaNombre(m), el('td', { clase: 'ap-final' }, [insignia(filaDe(m.id).partes[parte])])]); });
     return el('div', { clase: 'ap-scroll' }, [el('table', { clase: 'ap-tabla' }, [
       el('thead', null, [el('tr', null, [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' }), el('th', { scope: 'col', texto: 'Nota de la parte' })])]),
       el('tbody', null, cuerpo)])]);
@@ -384,8 +414,8 @@
       try {
         var r = await consultar(db.rpc('portal2027_guardar_asistencia', { p_sesion: ses.id, p_matricula: mat.id, p_estado: sigAsis(prev.estado), p_version: prev.version || 0 }));
         S.dia.asis[k] = { estado: r.estado, version: r.version };
-        await actualizarSemana(ses);
-      } catch (e) { P.aviso('No se guardó la asistencia. ' + P.traducirError(e), 'error'); }
+        await actualizarSemana(ses); okDia();
+      } catch (e) { falloDia('No se guardó la asistencia. ', e); }
       pintarDia();
     });
   }
@@ -397,8 +427,8 @@
       try {
         var r = await consultar(db.rpc('portal2027_guardar_comportamiento', { p_sesion: ses.id, p_matricula: mat.id, p_estado: estado, p_version: prev.version || 0 }));
         S.dia.comp[k] = { estado: r.estado, version: r.version, comentario: prev.comentario || '' };
-        await actualizarSemana(ses);
-      } catch (e) { P.aviso('No se guardó la conducta. ' + P.traducirError(e), 'error'); }
+        await actualizarSemana(ses); okDia();
+      } catch (e) { falloDia('No se guardó la conducta. ', e); }
       pintarDia();
     });
   }
@@ -409,7 +439,7 @@
       try {
         await consultar(db.rpc('portal2027_guardar_comentario_conducta', { p_sesion: ses.id, p_matricula: mat.id, p_comentario: limpio }));
         await cargarDia();
-      } catch (e) { P.aviso('No se guardó el comentario. ' + P.traducirError(e), 'error'); }
+      } catch (e) { falloDia('No se guardó el comentario. ', e); }
       pintarDia();
     });
   }
@@ -424,8 +454,8 @@
         try {
           await consultar(db.rpc('portal2027_crear_sesion', { p_asignacion: S.asig.id, p_trimestre: S.ev.trimestre_id, p_fecha: fecha, p_bloque: 1, p_descripcion: '' }));
           await cargarDia();
-          await seleccionarFecha(fecha);
-        } catch (e) { P.aviso('No se agregó la sesión. ' + P.traducirError(e), 'error'); }
+          await seleccionarFecha(fecha); okDia();
+        } catch (e) { falloDia('No se agregó la sesión. ', e); }
         pintarDia();
       });
   }
@@ -438,8 +468,8 @@
       try {
         var r = await consultar(db.rpc('portal2027_guardar_asistencia', { p_sesion: ses.id, p_matricula: mat.id, p_estado: estado, p_version: prev.version || 0 }));
         S.dia.asis[k] = { estado: r.estado, version: r.version };
-        await actualizarSemana(ses);
-      } catch (e) { P.aviso('No se guardó la asistencia. ' + P.traducirError(e), 'error'); }
+        await actualizarSemana(ses); okDia();
+      } catch (e) { falloDia('No se guardó la asistencia. ', e); }
       pintarDia();
     });
   }
@@ -456,8 +486,8 @@
         await consultar(db.from('portal2027_justificantes_asistencia').upsert({ sesion_id: ses.id, matricula_id: mat.id, asignacion_id: S.asig.id, ruta: ruta, nombre: archivo.name }, { onConflict: 'sesion_id,matricula_id' }));
       } catch (e) { await db.storage.from('portal2027-justificantes').remove([ruta]); throw e; }
       S.dia.docs[clave] = { ruta: ruta, nombre: archivo.name };
-      P.aviso('Justificante guardado.', 'ok'); pintarDia();
-    } catch (e) { P.aviso('No se guardó el justificante. ' + P.traducirError(e), 'error'); }
+      P.aviso('Justificante guardado.', 'ok'); okDia(); pintarDia();
+    } catch (e) { falloDia('No se guardó el justificante. ', e); }
   }
   async function verJustificante(ruta) {
     var r = await db.storage.from('portal2027-justificantes').createSignedUrl(ruta, 60);
@@ -474,7 +504,7 @@
     cont.appendChild(el('div', { clase: 'ap-acciones' }, [el('label', null, ['Fecha de la sesión ', fecha]),
       el('button', { clase: 'boton boton-chico', type: 'button', texto: 'Agregar sesión en esta fecha', onclick: function () { crearSesion(fecha.value); } })]));
     var ses = S.dia.ses;
-    if (!ses.length) { cont.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Todavía no hay sesiones en este trimestre. Elija una fecha válida y agregue la primera.' })); return cont; }
+    if (!ses.length) { cont.appendChild(el('p', { clase: 'ap-ayuda ap-estado', texto: 'Todavía no hay sesiones en este trimestre. Elija una fecha válida y agregue la primera.' })); return cont; }
     var esAsis = S.parte === 'asistencia';
     if ((esAsis ? S.vistaAsistencia : S.vistaComportamiento) === 'dia') {
       var fechaVista = S.fechaAsistencia;
@@ -483,7 +513,7 @@
         var correspondiente = S.evals.filter(function (ev) {
           return ev.trimestre_id === S.ev.trimestre_id && ev.semana_inicio <= fechaVista && ev.semana_fin >= fechaVista;
         })[0];
-        cont.appendChild(el('p', { clase: 'mensaje info', texto: 'La fecha ' + fechaVista + ' corresponde a ' +
+        cont.appendChild(el('p', { clase: 'mensaje info ap-estado', texto: 'La fecha ' + fechaVista + ' corresponde a ' +
           (correspondiente ? correspondiente.etiqueta : 'otra semana') + '. Su nota se guarda allí; esta apreciación (' +
           S.ev.etiqueta + ') solo muestra las fechas ' + S.ev.semana_inicio + ' a ' + S.ev.semana_fin + '.' }));
       }
@@ -524,6 +554,7 @@
     var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })].concat(ses.map(function (s) {
       return el('th', { scope: 'col' }, [el('div', { texto: fechaCorta(s.fecha) }), s.bloqueada ? el('small', { texto: 'Bloqueada' }) : null]);
     }));
+    var contMarcas = 0, contSin = 0;
     var filas = S.mats.map(function (m) {
       var celdas = [el('th', { scope: 'row', clase: 'nombre', texto: nombreEst(m.estudiante) })];
       ses.forEach(function (s) {
@@ -577,8 +608,8 @@
                   try {
                     await consultar(db.rpc('portal2027_guardar_comentario_conducta', { p_sesion: s.id, p_matricula: m.id, p_comentario: ta.value.trim() }));
                     dialogo.close(); dialogo.remove();
-                    await cargarDia(); pintarDia();
-                  } catch (e) { guardar.disabled = false; P.aviso('No se guardó el comentario. ' + P.traducirError(e), 'error'); }
+                    await cargarDia(); okDia(); pintarDia();
+                  } catch (e) { guardar.disabled = false; falloDia('No se guardó el comentario. ', e); }
                 });
               });
               cancelar.addEventListener('click', function () { dialogo.close(); dialogo.remove(); });
@@ -595,30 +626,34 @@
       if (esAsis) {
         var marcasAsistencia = ses.map(function (s) { return (S.dia.asis[claveDia(s.id,m.id)] || {}).estado; }).filter(Boolean);
         var notaAsistencia = marcasAsistencia.length ? Math.round(marcasAsistencia.reduce(function (total, e) { return total + ((e === 'ausente' || e === 'A') ? 1 : (e === 'tardanza' || e === 'T') ? 4 : 5); }, 0) * 100 / marcasAsistencia.length) / 100 : null;
-        celdas.push(el('td', { clase: 'ap-final', texto: num(notaAsistencia) }));
+        celdas.push(el('td', { clase: 'ap-final' }, [insignia(notaAsistencia)]));
       } else {
         var marcasConducta = ses.map(function (s) { return (S.dia.comp[claveDia(s.id,m.id)] || {}).estado; }).filter(Boolean);
         var notaConducta = marcasConducta.length ? Math.round(marcasConducta.reduce(function (total, e) { return total + (e === 'mal' ? 1 : 5); }, 0) * 100 / marcasConducta.length) / 100 : null;
-        celdas.push(el('td', { clase: 'ap-final', texto: num(notaConducta) }));
+        celdas.push(el('td', { clase: 'ap-final' }, [insignia(notaConducta)]));
       }
-      return el('tr', null, celdas);
+      var nMarcas = (esAsis ? marcasAsistencia : marcasConducta).length;
+      contMarcas += nMarcas; if (!nMarcas) { contSin += 1; }
+      return el('tr', { clase: nMarcas ? null : 'ap-fila-pendiente' }, celdas);
     });
+    cont.insertBefore(resumenChips('marca', contMarcas, S.mats.length * ses.length, contSin), cont.firstChild);
+    if (S.ultimoError) { cont.insertBefore(el('p', { clase: 'mensaje error ap-estado', role: 'alert', texto: S.ultimoError }), cont.children[1] || null); }
     cab.push(el('th', { scope: 'col', texto: esAsis ? (S.vistaAsistencia === 'periodo' ? 'Nota del período' : 'Promedio') : 'Promedio' }));
-    cont.appendChild(el('p', { clase: 'ap-ayuda', texto: esAsis ? 'Nota de asistencia: promedio de los días registrados (P = 5, T = 4, A = 1, AJ = 5).' : 'Comportamiento: Bien = 5, Mal = 1. El promedio usa solo los días visibles que tengan marca.' }));
+    cont.appendChild(el('p', { clase: 'ap-ayuda ap-estado ap-leyenda', texto: esAsis ? 'Nota de asistencia: promedio de los días registrados (P = 5, T = 4, A = 1, AJ = 5).' : 'Comportamiento: Bien = 5, Mal = 1. El promedio usa solo los días visibles que tengan marca.' }));
     cont.appendChild(el('div', { clase: 'ap-scroll' }, [el('table', { clase: 'ap-tabla' }, [el('thead', null, [el('tr', null, cab)]), el('tbody', null, filas)])]));
     return cont;
   }
 
   function vistaParte() {
     var p = PARTES.filter(function (x) { return x.k === S.parte; })[0];
-    var caja = el('section', { clase: 'ap-bloque', 'aria-live': 'polite' });
+    var caja = el('section', { clase: 'ap-bloque ap-parte ap-p-' + S.parte, 'aria-live': 'polite' });
     caja.appendChild(el('h2', { texto: p.titulo + ' · ' + S.ev.etiqueta }));
     if (S.parte === 'diarias') {
-      caja.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Estas notas vienen de la plataforma (tareas, laboratorios, ejercicios, lecturas). Cada tipo promedia sus notas (mínimo 1) y la parte es el promedio de los tipos. Para poner o cambiar notas use «Calificar tareas».' }));
+      caja.appendChild(el('p', { clase: 'ap-ayuda ap-estado', texto: 'Estas notas vienen de la plataforma (tareas, laboratorios, ejercicios, lecturas). Cada tipo promedia sus notas (mínimo 1) y la parte es el promedio de los tipos. Para poner o cambiar notas use «Calificar tareas».' }));
       caja.appendChild(el('div', { clase: 'ap-acciones' }, [enlace('portal2027-clases.html', 'Abrir Calificar tareas'), enlace('portal2027-libreta.html', 'Abrir la libreta')]));
       caja.appendChild(tablaRegistros('diarias', false, 'Todavía no hay registros de notas diarias en esta apreciación.'));
     } else if (S.parte === 'extra') {
-      caja.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Aquí agrega las notas que usted decida: preguntas en el salón, donaciones, tareas extras… Cree una columna y escriba la nota de 0 a 5 de cada estudiante (vacío = no cuenta). La parte es el promedio de estas notas.' }));
+      caja.appendChild(el('p', { clase: 'ap-ayuda ap-estado', texto: 'Aquí agrega las notas que usted decida: preguntas en el salón, donaciones, tareas extras… Cree una columna y escriba la nota de 0 a 5 de cada estudiante (vacío = no cuenta). La parte es el promedio de estas notas.' }));
       var tipo = el('select', { 'aria-label': 'Tipo de nota' }, TIPOS_NUEVOS.map(function (t) { return el('option', { value: t, texto: t }); }));
       var desc = el('input', { type: 'text', maxlength: '120', placeholder: 'Ej.: Pregunta sobre la célula', 'aria-label': 'Descripción de la nota' });
       var agregar = el('button', { clase: 'boton boton-chico', type: 'button', texto: 'Agregar columna', disabled: !!S.ev.bloqueada });
@@ -636,14 +671,14 @@
       caja.appendChild(tablaRegistros('extra', true, 'Todavía no hay columnas. Agregue la primera con el botón de arriba.'));
     } else {
       var esAsis = S.parte === 'asistencia';
-      caja.appendChild(el('p', { clase: 'ap-ayuda', texto: esAsis
+      caja.appendChild(el('p', { clase: 'ap-ayuda ap-estado', texto: esAsis
         ? 'Se calcula automáticamente con los días registrados de la semana: P = 5, T = 4, A = 1 y AJ = 5.'
         : 'Se calcula automáticamente con las marcas de la semana: Bien = 5 y Mal = 1. Puede escribir un comentario en cada fecha.' }));
 
-      caja.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Los cambios se guardan automáticamente. Si no hay marcas, la nota queda vacía.' }));
+      caja.appendChild(el('p', { clase: 'ap-ayuda ap-estado', texto: 'Los cambios se guardan automáticamente. Si no hay marcas, la nota queda vacía.' }));
       var zona = el('div');
       S.zonaDia = zona;
-      zona.appendChild(el('p', { clase: 'ap-ayuda', texto: 'Cargando días…' }));
+      zona.appendChild(el('p', { clase: 'ap-ayuda ap-estado', texto: 'Cargando días…' }));
       caja.appendChild(zona);
 
       encolar(async function () {
@@ -658,21 +693,21 @@
   /* ---------- nota final ---------- */
   function bloqueFinal() {
     var c = config();
-    var caja = el('section', { clase: 'ap-bloque' });
+    var caja = el('section', { clase: 'ap-bloque ap-final-bloque' });
     caja.appendChild(el('h2', { texto: 'Nota de la apreciación · ' + S.ev.etiqueta }));
     caja.appendChild(el('p', { clase: 'ap-ayuda', texto: c
       ? 'Nota = (porcentaje × nota de cada parte) sumado, dividido entre los porcentajes de las partes que sí tienen nota.'
       : 'Sin porcentajes guardados: se muestra la nota que hoy tiene la libreta.' }));
     var cab = [el('th', { scope: 'col', clase: 'nombre', texto: 'Estudiante' })];
-    PARTES.forEach(function (p) { cab.push(el('th', { scope: 'col' }, [p.titulo, c ? el('div', { clase: 'ap-col-desc', texto: pctTxt(c[p.k]) }) : null])); });
+    PARTES.forEach(function (p) { cab.push(el('th', { scope: 'col', clase: 'ap-th-' + p.k }, [p.titulo, c ? el('div', { clase: 'ap-col-desc', texto: pctTxt(c[p.k]) }) : null])); });
     cab.push(el('th', { scope: 'col', texto: 'Nota' }));
     var cuerpo = S.mats.map(function (m) {
       var f = filaDe(m.id), pa = f.partes || {};
       var final = c ? pa.final : f.nota;
       var desfase = c && !f.manual && f.nota !== null && pa.final !== null && Number(f.nota) !== Number(pa.final);
       var celdaF = el('td', { clase: 'ap-final' + (desfase ? ' ap-desfase' : ''), title: desfase ? 'La libreta guarda ' + num(f.nota) + '. Se actualizará al guardar un registro de esta semana.' : null }, [
-        num(f.manual ? f.nota : final), f.manual ? el('span', { clase: 'ap-manual', texto: 'corregida a mano' }) : null]);
-      return el('tr', null, [celdaNombre(m)].concat(PARTES.map(function (p) { return el('td', { texto: num(pa[p.k]) }); }), [celdaF]));
+        insignia(f.manual ? f.nota : final), f.manual ? el('span', { clase: 'ap-manual', texto: 'corregida a mano' }) : null]);
+      return el('tr', null, [celdaNombre(m)].concat(PARTES.map(function (p) { return el('td', null, [insignia(pa[p.k])]); }), [celdaF]));
     });
     caja.appendChild(el('div', { clase: 'ap-scroll' }, [el('table', { clase: 'ap-tabla' }, [el('thead', null, [el('tr', null, cab)]), el('tbody', null, cuerpo)])]));
     return caja;
@@ -692,7 +727,7 @@
   }
 
   async function elegirEvaluacion(id) {
-    if (S.ev && S.ev.id !== id) { S.fechaAsistencia = ''; S.diasAsistencia = null; S.diasComportamiento = null; }
+    if (S.ev && S.ev.id !== id) { S.fechaAsistencia = ''; S.diasAsistencia = null; S.diasComportamiento = null; okDia(); }
     S.ev = S.evals.filter(function (e) { return e.id === id; })[0] || S.evals[0];
     try { var u = new URL(window.location.href); u.searchParams.set('evaluacion', S.ev.id); window.history.replaceState(null, '', u.toString()); } catch (e) { /* sin historial: no importa */ }
     try { await cargarEvaluacion(); pintar(); }
