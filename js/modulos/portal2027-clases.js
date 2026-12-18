@@ -2375,6 +2375,9 @@
   function panelApreciacion(hayPendientes, alElegir, alActualizar) {
     const PARTES=[['diarias','Notas diarias','Tareas, laboratorios y ejercicios'],['comportamiento','Comportamiento','Conducta en clase'],
       ['asistencia','Asistencia','Ausencias y tardanzas'],['extra','Preguntas y notas agregadas','Salón, donaciones, tareas extras']];
+    const ICONOS={diarias:'📝',comportamiento:'🤝',asistencia:'🗓️',extra:'⭐'};
+    const claseNota=n=>n===null||n===undefined||!Number.isFinite(Number(n))?'nota-vacia':Number(n)>=4?'nota-alta':Number(n)>=3?'nota-media':'nota-baja';
+    const celdaNota=(n,extra)=>el('td',{clase:'aprec-celda '+(extra||''),'data-nota':'1'},[el('span',{clase:'aprec-nota '+claseNota(n),texto:mostrar(n)})]);
     const asignacion=S.asig.id, trimestre=S.trimestreId, unidad=S.plan.find(u=>u.id===S.claseId);
     const estado=el('p',{clase:'aprec-estado',role:'status','aria-live':'polite',texto:'Cargando porcentajes…'});
     const total=el('strong',{clase:'aprec-total'}), semanas=el('select',{'aria-label':'Semana de la apreciación'});
@@ -2402,7 +2405,7 @@
         el('thead',null,[el('tr',null,['Estudiante','Notas diarias','Comportamiento','Asistencia','Preguntas y notas agregadas','Nota final individual'].map(t=>el('th',{scope:'col',texto:t})))]),
         el('tbody',null,S.mats.map(m=>{
           const registro=porMatricula.get(m.id), partes=registro&&registro.partes||{};
-          return el('tr',null,[nombreEst(m),mostrar(partes.diarias),mostrar(partes.comportamiento),mostrar(partes.asistencia),mostrar(partes.extra),mostrar(partes.final)].map(t=>el('td',{texto:t})));
+          return el('tr',null,[el('td',{clase:'aprec-nombre',texto:nombreEst(m)}),celdaNota(partes.diarias),celdaNota(partes.comportamiento),celdaNota(partes.asistencia),celdaNota(partes.extra),celdaNota(partes.final,'aprec-final')]);
         }))
       ]));
     }
@@ -2461,13 +2464,14 @@
       suma=Math.round(suma*100)/100;
       const bien=completos&&suma===100;
       total.textContent='Total: '+suma+' %'+(bien?' ✓':' (debe ser 100)');
+      total.classList.toggle('aprec-total-ok',bien); total.classList.toggle('aprec-total-mal',!bien);
       recalcularVista();
       return bien?v:null;
     }
     const tarjetas=PARTES.map(function(p){
       inputs[p[0]]=el('input',{type:'text',inputmode:'decimal',maxlength:'6',disabled:true,'aria-label':'Porcentaje de '+p[1]});
       inputs[p[0]].addEventListener('input',programarGuardado);
-      enlaces[p[0]]=el('a',{clase:'boton',texto:'Ver y poner notas'});
+      enlaces[p[0]]=el('a',{clase:'boton aprec-ir',texto:'Ver y poner notas →'});
       enlaces[p[0]].addEventListener('click',function(e){
         e.preventDefault();
         if(hayPendientes()){estado.textContent='Espere a que se guarden las notas pendientes antes de salir.';return;}
@@ -2475,7 +2479,10 @@
       });
       notas[p[0]]=el('small',{clase:'aprec-nota-sin',texto:'Promedio sin porcentaje: —'});
       aportes[p[0]]=el('small',{clase:'aprec-nota-con',texto:'Aporte promedio con porcentaje: —'});
-      return el('div',{clase:'aprec-tarjeta'},[el('b',{texto:p[1]}),el('small',{texto:p[2]}),el('label',null,['Porcentaje: ',inputs[p[0]],' %']),notas[p[0]],aportes[p[0]],enlaces[p[0]]]);
+      return el('div',{clase:'aprec-tarjeta aprec-p-'+p[0]},[
+        el('div',{clase:'aprec-tarjeta-cab'},[el('span',{clase:'aprec-icono','aria-hidden':'true',texto:ICONOS[p[0]]}),el('div',null,[el('b',{texto:p[1]}),el('small',{clase:'aprec-desc',texto:p[2]})])]),
+        el('label',{clase:'aprec-campo-pct'},[el('span',{texto:'Porcentaje'}),el('span',{clase:'aprec-input-pct'},[inputs[p[0]],el('em',{texto:'%'})])]),
+        notas[p[0]],aportes[p[0]],enlaces[p[0]]]);
     });
     function enlazar(){
       PARTES.forEach(function(p){
@@ -2485,7 +2492,7 @@
     semanas.addEventListener('change',function(){enlazar();actualizarNotas();});
     const rejilla=el('div',{clase:'aprec-rejilla'},tarjetas);
     const panel=el('details',{clase:'aprec-panel',open:true},[el('summary',{texto:'Calificación de la apreciación: 4 notas y sus porcentajes'}),
-      rejilla,el('div',{clase:'aprec-pie'},[total,guardar,semanas]),estado,
+      rejilla,el('div',{clase:'aprec-pie'},[total,guardar,el('label',{clase:'aprec-semana'},[el('span',{texto:'Semana'}),semanas])]),estado,
       el('h3',{texto:'Notas de cada estudiante'}),tablaEstudiantes]);
     (async function(){
       try {
