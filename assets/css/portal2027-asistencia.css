@@ -157,6 +157,5 @@ html.simulacion-activa .pagina-asistencia .rapido-cabecera{position:static}
 
 /* Página unificada: Asistencia y conducta | Apreciación (un solo encabezado, dos vistas) */
 .pagina-asistencia .vistas-barra{margin-top:12px}
-.pagina-asistencia.vista-asistencia #contenido-apreciacion{display:none}
-.pagina-asistencia.vista-apreciacion #contenido>:not(.panel-cabecera):not(.vistas-barra){display:none}
+.pagina-asistencia #contenido-apreciacion{margin-top:8px;scroll-margin-top:12px}
 .pagina-asistencia #contenido-apreciacion:empty{display:none}
