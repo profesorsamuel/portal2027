@@ -22,25 +22,18 @@ function horarioEstudiante(z,alFinal){
   ['Hora',...days.slice(1)].forEach(t=>fila.appendChild($('th',t)));cab.appendChild(fila);tabla.appendChild(cab);
   const cuerpo=$('tbody');rangos.forEach(rango=>{const [inicio,fin]=rango.split('|'),tr=$('tr');tr.appendChild($('th',inicio+'–'+fin));for(let d=1;d<=5;d++){const materias=clases.filter(c=>c.dia===d&&String(c.hora_inicio).slice(0,5)===inicio&&String(c.hora_fin).slice(0,5)===fin).map(c=>c.materia);tr.appendChild($('td',materias.join(' / ')))}cuerpo.appendChild(tr)});tabla.appendChild(cuerpo);scroll.appendChild(tabla);contenedor.appendChild(scroll);
   acciones.appendChild(boton('📄 Guardar horario en PDF',()=>{
+   const panel=z.querySelector('.agenda-debajo-horario');if(panel&&panel.dataset.ready!=='1'){estado.textContent='Espera a que carguen las actividades para incluirlas en el PDF.';return}
    const w=window.open('','_blank');if(!w){estado.textContent='Permite las ventanas emergentes para guardar el horario en PDF.';return}
    const doc=w.document;doc.title='Horario '+salon+' · 2027';
-   const style=doc.createElement('style');style.textContent=`
-    @page{size:A4 landscape;margin:15mm}
-    *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#183c53;margin:0;padding:22px;background:white}
-    .encabezado{background:#173e60;color:white;padding:22px 28px;border-radius:12px;margin-bottom:20px}
-    .encabezado small{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#d8edf9}
-    h1{font-size:26px;margin:8px 0 3px}p{margin:0;font-size:13px}
-    table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;font-size:12px;border:1px solid #cad9e2;border-radius:8px;overflow:hidden}
-    th,td{padding:13px 9px;border-right:1px solid #d6e1e8;border-bottom:1px solid #d6e1e8;text-align:left;vertical-align:middle;line-height:1.35;overflow-wrap:anywhere}
-    thead th{background:#e9f2f8;color:#173e60;font-weight:700}thead th:first-child{width:16%}
-    tbody th{background:#f0f6fa;font-weight:700;white-space:nowrap}tbody tr:nth-child(even) td{background:#f7fafc}
-    tbody td:not(:empty){font-weight:600;color:#166281}tr:last-child>*{border-bottom:0}tr>*:last-child{border-right:0}
-    footer{margin-top:18px;border-top:1px solid #d6e1e8;padding-top:10px;font-size:11px;color:#68808e}
-    @media print{body{padding:0}.encabezado{-webkit-print-color-adjust:exact;print-color-adjust:exact}thead th,tbody th,tbody tr:nth-child(even) td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-   `;doc.head.appendChild(style);
+   const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('../assets/css/portal2027-horario-pdf.css?v=20261299',location.href).href;doc.head.appendChild(css);
    const encabezado=doc.createElement('header');encabezado.className='encabezado';const escuela=doc.createElement('small');escuela.textContent='C.E.B.G. El Jiral · Portal 2027';const titulo=doc.createElement('h1');titulo.textContent='Horario semanal · '+salon;const subtitulo=doc.createElement('p');subtitulo.textContent='Clases de lunes a viernes';encabezado.append(escuela,titulo,subtitulo);doc.body.appendChild(encabezado);
-   doc.body.appendChild(tabla.cloneNode(true));const pie=doc.createElement('footer');pie.textContent='Horario de clases del estudiante · '+salon;doc.body.appendChild(pie);
-   doc.close();w.setTimeout(()=>{w.focus();w.print()},500);
+   doc.body.appendChild(tabla.cloneNode(true));
+   const actividades=z.querySelector('.agenda-debajo-horario');
+   if(actividades){const tituloActividades=doc.createElement('h2');tituloActividades.textContent='Actividades y ejercicios';doc.body.appendChild(tituloActividades);doc.body.appendChild(actividades.cloneNode(true));}
+   const pie=doc.createElement('footer');pie.textContent='C.E.B.G. El Jiral · '+salon+' · Portal 2027';doc.body.appendChild(pie);
+   css.onload=()=>{w.focus();w.print()};
+   css.onerror=()=>{estado.textContent='No se cargó el diseño del PDF. Recarga la página e inténtalo de nuevo.'};
+   doc.close();
   }));
  }).catch(e=>aviso(estado,e));
 }
@@ -112,20 +105,37 @@ P.renderConsejeriaEstudianteExtra=async function(z){
        return {...t,materia:mat.materia,trimestre:tr.numero,bono:!!(P.clases&&P.clases.esBono&&P.clases.esBono(t)),estado:calificadas?'Calificada':entregadas?'Entregada':'Pendiente'};
       });
      });
-     let escritos=[];try{escritos=await query(db.rpc('portal2027_mis_ejercicios_escritos',{p_trimestre:tr.id}))}catch(e){console.warn('Ejercicios escritos no disponibles',e)}
-     return materias.concat(escritos.map(e=>({id:e.id,titulo:e.titulo,materia:e.materia,trimestre:tr.numero,fecha_limite:e.fecha_limite,bono:false,estado:e.valor!=null?'Calificada':'Pendiente',escrito:true})));
+     let escritos=[];try{escritos=await query(db.rpc('portal2027_mis_ejercicios_escritos',{p_trimestre:tr.id}))}catch(e){console.warn('Fechas de ejercicios escritos no disponibles',e)}
+     let notasEscritas=[];try{const reporte=await query(db.rpc('portal2027_mis_notas_completas',{p_trimestre:tr.id}));notasEscritas=(reporte.materias||[])}catch(e){console.warn('Notas de ejercicios escritos no disponibles',e)}
+     const ejercicios=(datos.materias||[]).flatMap(mat=>{
+      const clases=[...new Set((mat.plan||[]).map(c=>Number(c.numero)).filter(n=>n>=2&&n<=10).map(n=>Math.floor(n/2)))];
+      const notasMateria=notasEscritas.find(x=>x.asignacion_id===mat.asignacion_id);
+      const evaluaciones=(notasMateria?.evaluaciones||[]).filter(e=>e.categoria==='ejercicio_escrito');
+      return clases.map(numero=>{
+       const evaluacion=evaluaciones.find(e=>Number(e.semana)>=numero*2&&Number(e.semana)<=numero*2+1)
+         ||evaluaciones.find(e=>new RegExp('^Ejercicio\\s+'+numero+'\\b','i').test(e.tema||''))
+         ||evaluaciones[numero-1];
+       const fecha=escritos.find(e=>e.id===evaluacion?.id)
+         ||escritos.find(e=>e.materia===mat.materia&&new RegExp('^Ejercicio escrito\\s+'+numero+'\\b','i').test(e.titulo||''));
+       return {id:evaluacion?.id||'escrito-'+mat.asignacion_id+'-'+numero,titulo:'Ejercicio escrito · Clase '+numero,
+        materia:mat.materia,trimestre:tr.numero,fecha_limite:fecha?.fecha_limite||null,bono:false,
+        estado:evaluacion?.valor!=null||fecha?.valor!=null?'Calificada':'Pendiente',escrito:true};
+      });
+     });
+     return materias.concat(ejercicios);
     }));
-    const tareas=listas.flat();mensaje.textContent='';
+    const tareas=listas.flat();mensaje.textContent='';salida.dataset.ready='1';
     const ahora=typeof P.instanteAcademico==='function'?P.instanteAcademico():Date.now();
     function plazo(t){if(!t.fecha_limite)return '';const fin=new Date(String(t.fecha_limite).slice(0,10)+'T23:59:59-05:00').getTime();if(!Number.isFinite(fin))return '';const dias=Math.ceil((fin-ahora)/86400000);return dias<0?'Venció hace '+Math.abs(dias)+' día'+(Math.abs(dias)===1?'':'s'):dias===0?'Vence hoy':'Faltan '+dias+' día'+(dias===1?'':'s');}
+    function tituloUniforme(t){let v=String(t||'').trim().replace(/\s+/g,' ');if(v===v.toLocaleUpperCase('es'))v=v.toLocaleLowerCase('es');return v.charAt(0).toLocaleUpperCase('es')+v.slice(1);}
     const orden={Pendiente:0,Entregada:1,Calificada:2};tareas.sort((a,b)=>orden[a.estado]-orden[b.estado]||((a.fecha_limite||'9999').localeCompare(b.fecha_limite||'9999'))||a.titulo.localeCompare(b.titulo,'es'));
     for(const bono of [false,true]){
      const bloque=$('section',undefined,'agenda-categoria'+(bono?' agenda-bonos':''));bloque.appendChild($('h3',(bono?'⭐ Bonos opcionales':'Tareas obligatorias')+' ('+tareas.filter(t=>t.bono===bono).length+')'));
      for(const etiqueta of ['Pendiente','Entregada','Calificada']){
       const grupo=tareas.filter(t=>t.bono===bono&&t.estado===etiqueta);
       if(!grupo.length)continue;
-      const seccion=$('div',undefined,'agenda-tareas-grupo');seccion.appendChild($('h4',(etiqueta==='Pendiente'?'Pendientes':etiqueta+'s')+' ('+grupo.length+')'));
-      grupo.forEach(t=>{const fila=$('div',undefined,'agenda-tarea-fila');fila.appendChild($('strong',t.titulo));const restante=etiqueta==='Pendiente'?plazo(t):'';if(restante)fila.appendChild($('small',restante,'agenda-plazo'));seccion.appendChild(fila)});bloque.appendChild(seccion);
+      const seccion=$('div',undefined,'agenda-tareas-grupo'+(!bono?' agenda-obligatorias':''));seccion.appendChild($('h4',(etiqueta==='Pendiente'?'Pendientes':etiqueta+'s')+' ('+grupo.length+')'));
+      grupo.forEach(t=>{const fila=$('div',undefined,'agenda-tarea-fila');fila.appendChild($('strong',tituloUniforme(t.titulo)));const restante=etiqueta==='Pendiente'?plazo(t):'';if(restante)fila.appendChild($('small',restante,'agenda-plazo'));seccion.appendChild(fila)});bloque.appendChild(seccion);
      }
      if(!bloque.querySelector('.agenda-tareas-grupo'))bloque.appendChild($('p','No hay actividades en esta sección.'));
      salida.appendChild(bloque);
