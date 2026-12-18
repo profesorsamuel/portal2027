@@ -240,6 +240,31 @@
     var c = contarComp(matId);
     f.bien.textContent = String(c.bien); f.mal.textContent = String(c.mal); f.sin.textContent = String(c.sin);
   }
+  // La apreciación semanal se mantiene al día: tras marcar asistencia o conducta, se recalcula sola
+  // la semana afectada (con una breve espera para agrupar varias marcas seguidas).
+  var syncTimer = null, syncFechas = {};
+  function programarSincronizacion(ses) {
+    if (!ses || !ses.fecha) { return; }
+    syncFechas[ses.fecha] = true;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(sincronizarApreciaciones, 1200);
+  }
+  async function sincronizarApreciaciones() {
+    var fechas = Object.keys(syncFechas); syncFechas = {};
+    if (!fechas.length) { return; }
+    try {
+      var evs = await consultar(db.from('portal2027_evaluaciones').select('id,semana_inicio,semana_fin,bloqueada')
+        .eq('asignacion_id', S.asig.id).eq('trimestre_id', S.trimestreId).eq('categoria', 'apreciacion').is('eliminada_en', null));
+      var ids = evs.filter(function (e) {
+        return !e.bloqueada && e.semana_inicio && e.semana_fin && fechas.some(function (f) { return f >= e.semana_inicio && f <= e.semana_fin; });
+      }).map(function (e) { return e.id; });
+      for (var i = 0; i < ids.length; i++) {
+        await consultar(db.rpc('portal2027_aplicar_asistencia_comportamiento', { p_evaluacion: ids[i] }));
+      }
+    } catch (e) {
+      aviso('Se guardó la marca, pero la apreciación no se actualizó sola: ' + textoError(e) + ' Abra la libreta o use «Actualizar nota».', 'error');
+    }
+  }
   function actualizarResumenComp(sesId) {
     var span = resumenesComp[sesId];
     if (!span) { return; }
@@ -258,6 +283,7 @@
       S.comp[k] = { estado: r.data.estado, version: r.data.version };
       marca('ok');
       actualizarFilaComp(mat.id); actualizarResumenComp(ses.id);
+      programarSincronizacion(ses);
       aviso('Comportamiento guardado.', 'ok');
       return { ok: true, estado: r.data.estado };
     } catch (e) {
@@ -412,6 +438,7 @@
       marca('ok');
       actualizarFila(mat.id);
       actualizarResumen(ses.id);
+      programarSincronizacion(ses);
       aviso('Asistencia guardada.', 'ok');
       return { ok: true, estado: r.data.estado };
     } catch (e) {

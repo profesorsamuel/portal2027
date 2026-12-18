@@ -3216,7 +3216,6 @@
       semana1?el('a',{clase:'accion27',href:'introduccion-2027.html',texto:'📘 Introducción y reglas ›'}):null,
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
-      el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-libreta.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&semana='+((S.plan.find(x=>x.id===S.claseId)||{}).numero||''),texto:'🙋 Participación y notas ›'}),
       boton(materiales.length?'📁 Materiales ('+materiales.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
       boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
       boton('📊 Revisar y calificar · '+(pendientes?pendientes+' por revisar':'nada pendiente'),()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')

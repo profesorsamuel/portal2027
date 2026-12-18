@@ -95,6 +95,21 @@
 
   async function cargarLibreta() {
     var asigId = S.asig.id, trId = S.trimestreId;
+    // Trae a la apreciación la asistencia y la conducta de cada semana que tenga sesiones. No bloquea la libreta si falla.
+    try {
+      var sesLib = await db.from('portal2027_sesiones_asistencia').select('fecha').eq('asignacion_id', asigId).eq('trimestre_id', trId).is('eliminada_en', null);
+      var apLib = await db.from('portal2027_evaluaciones').select('id,semana_inicio,semana_fin,bloqueada').eq('asignacion_id', asigId).eq('trimestre_id', trId).eq('categoria', 'apreciacion').is('eliminada_en', null);
+      if (!sesLib.error && !apLib.error) {
+        var fechasLib = (sesLib.data || []).map(function (x) { return x.fecha; });
+        var semanasLib = (apLib.data || []).filter(function (e) {
+          return !e.bloqueada && e.semana_inicio && e.semana_fin && fechasLib.some(function (f) { return f >= e.semana_inicio && f <= e.semana_fin; });
+        });
+        for (var iLib = 0; iLib < semanasLib.length; iLib++) {
+          var rLib = await db.rpc('portal2027_aplicar_asistencia_comportamiento', { p_evaluacion: semanasLib[iLib].id });
+          if (rLib.error) { console.warn('Apreciación no actualizada', rLib.error); break; }
+        }
+      }
+    } catch (eLib) { console.warn('Apreciación no actualizada', eLib); }
     // Sincroniza promedios heredados antes de leer la libreta. No modifica trimestres cerrados.
     {
       var sync = await db.rpc('portal2027_sincronizar_apreciaciones', { p_asignacion: asigId, p_trimestre: trId });
