@@ -294,7 +294,7 @@
           el('td', { clase: 'nota-tema', texto: ((temasClases || {})[m.asignacion_id] || {})[infoBloque ? infoBloque.inicio : Number(e.semana)] || (Number(e.semana) === 1 ? 'Bienvenidos al año escolar 2027' : Number(e.semana) === 2 || Number(e.semana) === 3 ? 'La investigación científica' : e.tema || '—') }),
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]);
-        var volver = el('button', { type:'button', clase:'boton boton-secundario', texto:'← Regresar al índice de apreciaciones' });
+        var volver = el('button', { type:'button', clase:'boton boton-secundario', texto:'← Regresar' });
         detalle.insertBefore(volver, detalle.firstChild);
         function mostrarIndice() {
           filasApre.forEach(function (fila) {

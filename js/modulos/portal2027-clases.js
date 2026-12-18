@@ -178,7 +178,7 @@
   function cabeceraClase() {
     const c=S.plan.find(u=>u.id===S.claseId);
     return el('section',{clase:'unidad27'},[
-      boton('← Regresar',()=>{S.vistaClase=false;dibujar();}),
+      boton('← Regresar',()=>{S.vistaClase=false;dibujar();},'portal-regresar'),
       el('strong',{texto:C.nombreUnidad(c?.numero)}),c?el('b',{texto:c.tema}):null,
       c?el('small',{texto:C.periodo(c)}):null,c?editorUnidad(c):null,
       c?menuUX('Asistencia y participación',[
@@ -2471,7 +2471,7 @@
 
     // Ventana de Notas diarias: la tabla de tareas
     var ventanaDiarias=el('dialog',{clase:'semana-matriz-dialog'});
-    var volverDiarias=boton('← Volver',function(){
+    var volverDiarias=boton('← Regresar',function(){
       if(!ocupada && (!hayPendientes() || confirm('¿Volver sin guardar los cambios pendientes?'))) ventanaDiarias.close();
     });
     ventanaDiarias.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:NOMBRES_PARTE.diarias+' · '+S.asig.salon.nombre}),volverDiarias]),mensaje,cuerpo);
@@ -2500,7 +2500,7 @@
           if(contenido) observadorAltura.observe(contenido);
         } catch(e) { fr.style.height='70vh'; }
       });
-      w.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:NOMBRES_PARTE[parte]}),boton('← Volver',function(){w.close();})]),fr);
+      w.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:NOMBRES_PARTE[parte]}),boton('← Regresar',function(){w.close();})]),fr);
       w.addEventListener('close',function(){if(observadorAltura) observadorAltura.disconnect();if(refrescoApreciacion.refrescar) refrescoApreciacion.refrescar();w.remove();});
       document.body.appendChild(w); w.showModal();
     }
@@ -2769,7 +2769,7 @@
     var tareaEditada=lista.find(function(t){return t.id===S.editando;});
     if(tareaEditada && !tareaEditada.eliminada_en && !/^(DUELO2027:|FICHA2027:)/.test(tareaEditada.instrucciones||'')){
       return el('section',{clase:'bloque bloque-tareas editor-tarea-exclusivo'},[
-        boton('← Regresar a tareas',function(){S.editando=null;dibujar();window.scrollTo(0,0);},'boton-relleno'),
+        boton('← Regresar',function(){S.editando=null;dibujar();window.scrollTo(0,0);},'portal-regresar'),
         el('h2',{texto:'Tarea '+(numeros[tareaEditada.id]||'—')+' · '+tareaEditada.titulo}),
         el('ul',{clase:'lista-clases tareas-cuadricula'},[tarjetaTarea(tareaEditada,numeros[tareaEditada.id])])
       ]);
@@ -2777,7 +2777,7 @@
     if (S.nuevaTarea) {
       var cambiarTipo = function(tipo) { return function() { if (S.nuevaTarea !== tipo && window.confirm('¿Cambiar el tipo de tarea? Se perderán los datos sin guardar.')) { S.nuevaTarea = tipo; dibujar(); } }; };
       return el('section',{clase:'bloque bloque-tareas editor-tarea-exclusivo nueva-tarea-exclusiva'},[
-        boton('← Regresar a tareas',function(){S.nuevaTarea=false;S.borrador=null;dibujar();window.scrollTo(0,0);},'boton-relleno'),
+        boton('← Regresar',function(){S.nuevaTarea=false;S.borrador=null;dibujar();window.scrollTo(0,0);},'portal-regresar'),
         el('h2',{texto:'Nueva tarea'}),
         el('div',{clase:'cabecera-acciones'},[
           boton('📝 Tarea normal',cambiarTipo('casa'),S.nuevaTarea==='casa'?'boton-relleno':''),
@@ -3173,7 +3173,7 @@
     var cuerpo = S.ventana === 'material' ? seccionMateriales() : seccionTareas(false);
     return el('div', { clase: 'ventana-clase' }, [
       el('div', { clase: 'ventana-clase-barra' }, [
-        boton('← Volver', cerrarVentana, 'boton-relleno'),
+        boton('← Regresar', cerrarVentana, 'portal-regresar'),
         el('strong', { texto: VENTANAS[S.ventana] || '' })
       ]),
       cuerpo
@@ -3216,7 +3216,7 @@
         ]),
         el('div', { clase: 'cabecera-acciones' }, [
           el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id), texto: '📒 Libreta' }),
-          el('a', { clase: 'boton boton-secundario', href: P.rutaPanel(rolPanel), texto: '← Volver al panel' }),
+          el('a', { clase: 'boton boton-secundario portal-regresar', href: P.rutaPanel(rolPanel), texto: '← Regresar' }),
           el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Cerrar sesión', onclick: P.cerrarSesion })
         ])
       ]));
