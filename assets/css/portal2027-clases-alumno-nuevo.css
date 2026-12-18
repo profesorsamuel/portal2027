@@ -140,3 +140,7 @@ body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea>.boton-camara
   transform: translateY(-2px); box-shadow: 0 12px 22px #18518324;
 }
 @media(max-width:650px){.clases-alumno-ux .accesos-clase-estudiante{grid-template-columns:1fr;}}
+
+/* Resumen compacto al entrar en una clase: contadores en la primera línea. */
+.clases-alumno-ux .unidades27-estudiante>div.unidad27{min-height:0;padding:16px 18px;gap:5px}
+.clases-alumno-ux .unidades27-estudiante>div.unidad27>.clase-pills{margin:0 0 5px;justify-content:flex-start;gap:6px}
