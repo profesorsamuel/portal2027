@@ -238,3 +238,8 @@ body[data-rol="administrador"] .horario-grupo-estado{display:block;font-size:11p
 .visor-horario-caja{box-sizing:border-box;max-width:min(96vw,1100px);max-height:94vh;overflow:auto;padding:12px;border-radius:12px;background:#fff}
 .visor-horario-caja .cabecera-acciones{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .visor-horario-img{display:block;max-width:100%;height:auto;margin-top:8px}
+
+.visor-horario-scroll{overflow-x:auto;margin-top:8px}
+.visor-horario-excel{border-collapse:collapse;width:100%;font-size:12px}
+.visor-horario-excel th,.visor-horario-excel td{border:1px solid #c9d6e2;padding:5px 8px;text-align:left;white-space:nowrap}
+.visor-horario-excel th{background:#17476f;color:#fff}
