@@ -7,7 +7,27 @@ function boton(txt,fn){const b=$('button',txt,'boton boton-secundario boton-chic
 function input(tipo,placeholder){const e=$('input');e.type=tipo;e.placeholder=placeholder;e.setAttribute('aria-label',placeholder);return e}
 function aviso(z,e){z.textContent=e.message||String(e);z.className='mensaje error'}
 function encabezado(z,t){z.appendChild($('h3',t));}
+function horarioEstudiante(z){
+ z.replaceChildren();encabezado(z,'Mi horario de clases');
+ const estado=$('p','Cargando horario…','con-estado'),contenedor=$('div'),acciones=$('div',undefined,'con-extra-nav');
+ z.append(estado,acciones,contenedor);
+ query(db.rpc('portal2027_mi_horario_semanal')).then(rows=>{
+  const clases=rows.filter(r=>r.tipo==='clase');estado.textContent='';
+  if(!clases.length){estado.textContent='Tu profesor aún no ha guardado clases para tu salón en el horario semanal.';return}
+  const salon=clases[0].salon||'mi salón';
+  contenedor.appendChild($('p','Clases de '+salon+' · C.E.B.G. El Jiral'));
+  const rangos=[...new Set(clases.map(r=>String(r.hora_inicio).slice(0,5)+'|'+String(r.hora_fin).slice(0,5)))].sort();
+  const scroll=$('div',undefined,'con-horario-scroll'),tabla=$('table',undefined,'con-horario-tabla'),cab=$('thead'),fila=$('tr');
+  ['Hora',...days.slice(1)].forEach(t=>fila.appendChild($('th',t)));cab.appendChild(fila);tabla.appendChild(cab);
+  const cuerpo=$('tbody');rangos.forEach(rango=>{const [inicio,fin]=rango.split('|'),tr=$('tr');tr.appendChild($('th',inicio+'–'+fin));for(let d=1;d<=5;d++){const materias=clases.filter(c=>c.dia===d&&String(c.hora_inicio).slice(0,5)===inicio&&String(c.hora_fin).slice(0,5)===fin).map(c=>c.materia);tr.appendChild($('td',materias.join(' / ')))}cuerpo.appendChild(tr)});tabla.appendChild(cuerpo);scroll.appendChild(tabla);contenedor.appendChild(scroll);
+  acciones.appendChild(boton('📄 Descargar horario PDF',()=>{
+   const w=window.open('','_blank');if(!w){estado.textContent='Permite las ventanas emergentes para guardar el horario en PDF.';return}
+   const doc=w.document;doc.title='Horario '+salon+' · 2027';const style=doc.createElement('style');style.textContent='body{font:14px Arial,sans-serif;margin:24px;color:#17343d}h1{font-size:23px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #aac0cb;padding:10px;text-align:left}thead{background:#164766;color:white}@page{size:A4 landscape;margin:16mm}';doc.head.appendChild(style);doc.body.appendChild($('h1','Horario semanal · '+salon));doc.body.appendChild($('p','C.E.B.G. El Jiral · Portal 2027'));doc.body.appendChild(tabla.cloneNode(true));w.addEventListener('load',()=>w.print(),{once:true});w.setTimeout(()=>w.print(),400);
+  }));
+ }).catch(e=>aviso(estado,e));
+}
 function horario(z,salon,editar){
+ if(!editar){horarioEstudiante(z);return}
  z.replaceChildren();encabezado(z,editar?'Horario de consejería':'Mi horario de clases');
  const estado=$('p',undefined,'con-estado');z.appendChild(estado);
  const herramientas=$('div',undefined,'con-extra-nav');z.appendChild(herramientas);
@@ -45,5 +65,26 @@ function actividadesGenerales(z,salon){
  form.addEventListener('submit',async ev=>{ev.preventDefault();try{if(!titulo.value.trim())throw Error('Escriba el título');const datos={titulo:titulo.value.trim(),descripcion:descripcion.value.trim(),enlace:enlace.value.trim()||null,fecha_limite:fecha.value||null,visible:publicar.checked};if(datos.enlace&&!/^https:\/\//i.test(datos.enlace))throw Error('El enlace debe comenzar con https://');if(form.dataset.editar){await query(db.from('portal2027_actividades_generales').update(datos).eq('id',form.dataset.editar))}else{await query(db.from('portal2027_actividades_generales').insert({...datos,salon_id:salon}))}form.reset();publicar.checked=true;delete form.dataset.editar;guardar.textContent='➕ Publicar actividad';estado.textContent='Actividad guardada correctamente.';await cargar()}catch(e){aviso(estado,e)}});cargar();
 }
 P.renderConsejeriaExtra=function(z,salon){const nav=$('div',undefined,'con-extra-nav'),c=$('div');z.appendChild(nav);z.appendChild(c);[['horario','🗓️ Horario del grupo'],['generales','📋 Actividades para estudiantes'],['pagos','💰 Actividades y pagos']].forEach(([id,label])=>nav.appendChild(boton(label,()=>{if(id==='horario')horario(c,salon,true);else if(id==='generales')actividadesGenerales(c,salon);else pagos(c,salon)})));horario(c,salon,true)};
-P.renderConsejeriaEstudianteExtra=async function(z){const sec=$('section',undefined,'bloque agenda-estudiante-nueva');sec.appendChild($('h2','Mi horario y actividades'));z.appendChild(sec);const avisoEl=$('p');sec.appendChild(avisoEl);try{const mats=await query(db.from('portal2027_matriculas').select('salon_id,estudiante_id,anio:portal2027_anios(anio)'));mats.sort((a,b)=>(b.anio?.anio||0)-(a.anio?.anio||0));if(!mats.length)return;const m=mats[0],tabs=$('div',undefined,'con-extra-nav'),body=$('div');sec.appendChild(tabs);sec.appendChild(body);tabs.appendChild(boton('🗓️ Mi horario',()=>horario(body,m.salon_id,false)));const actividadesBtn=boton('💰 Mis actividades',async()=>{body.replaceChildren();const invitacion='https://chat.whatsapp.com/BlcEdb5yYoNEQGQpWJ5zhE';const tarjeta=$('section',undefined,'con-pago-card');tarjeta.appendChild($('strong','Actividad 1 · Unirse al grupo de WhatsApp de Consejería'));tarjeta.appendChild($('p','Ingresa al grupo de consejería para recibir comunicados y avisos. También puedes compartir la invitación con tu acudiente u otra persona de confianza.'));const acciones=$('div',undefined,'con-extra-nav');const enlace=$('a','📱 Unirme al grupo','boton');enlace.href=invitacion;enlace.target='_blank';enlace.rel='noopener noreferrer';acciones.appendChild(enlace);acciones.appendChild(boton('🔗 Copiar enlace',async()=>{try{await navigator.clipboard.writeText(invitacion);mensaje.textContent='Enlace copiado. Puedes pegarlo en WhatsApp y enviarlo a otra persona.'}catch(_){mensaje.textContent='Copia este enlace: '+invitacion}}));const compartir=boton('📤 Compartir invitación',()=>{const texto='Invitación al grupo de Consejería: '+invitacion;window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(texto),'_blank','noopener,noreferrer')});acciones.appendChild(compartir);tarjeta.appendChild(acciones);const mensaje=$('p','El ingreso al grupo se confirma dentro de WhatsApp.');tarjeta.appendChild(mensaje);body.appendChild(tarjeta);try{const generales=await query(db.from('portal2027_actividades_generales').select('*').eq('salon_id',m.salon_id).eq('visible',true).order('creado_en',{ascending:true}));generales.forEach((a,i)=>{const card=$('section',undefined,'con-pago-card');card.appendChild($('strong','Actividad '+(i+2)+' · '+a.titulo));if(a.descripcion)card.appendChild($('p',a.descripcion));if(a.fecha_limite)card.appendChild($('p','Fecha límite: '+a.fecha_limite));if(a.enlace){const link=$('a','🔗 Abrir enlace','boton');link.href=a.enlace;link.target='_blank';link.rel='noopener noreferrer';card.appendChild(link);card.appendChild(boton('📋 Copiar enlace',()=>navigator.clipboard.writeText(a.enlace).catch(()=>alert(a.enlace))));}body.appendChild(card)})}catch(e){if(!/portal2027_actividades_generales|schema cache|PGRST205/i.test(e.message||''))aviso(body,e)}try{const acts=await query(db.from('portal2027_actividades_consejeria').select('*').eq('salon_id',m.salon_id));const pagos=await query(db.from('portal2027_pagos_consejeria').select('actividad_id,abono').eq('estudiante_id',m.estudiante_id));const map=new Map(pagos.map(p=>[p.actividad_id,Number(p.abono)]));acts.forEach(a=>{const pagado=map.get(a.id)||0;const div=$('div',undefined,'con-linea');div.appendChild($('span',a.titulo+' · B/.'+Number(a.monto).toFixed(2)+' · '+(pagado>=a.monto?'Pagó':pagado>0?'Abono':'Pendiente')+' · Saldo B/.'+Math.max(0,a.monto-pagado).toFixed(2)));body.appendChild(div)});if(!acts.length)body.appendChild($('p','No hay otras actividades registradas.'))}catch(e){aviso(body,e)}});tabs.appendChild(actividadesBtn);actividadesBtn.click()}catch(e){aviso(avisoEl,e)}};
+P.renderConsejeriaEstudianteExtra=async function(z){
+ const sec=$('section',undefined,'bloque agenda-estudiante-nueva');sec.appendChild($('h2','Mi horario y actividades'));z.appendChild(sec);
+ const estado=$('p');sec.appendChild(estado);
+ try{
+  const mats=await query(db.from('portal2027_matriculas').select('salon_id,estudiante_id,anio:portal2027_anios(anio)'));
+  mats.sort((a,b)=>(b.anio?.anio||0)-(a.anio?.anio||0));if(!mats.length){estado.textContent='No hay un salón asignado.';return}
+  const m=mats[0],tabs=$('div',undefined,'con-extra-nav'),body=$('div');sec.append(tabs,body);
+  tabs.appendChild(boton('🗓️ Mi horario',()=>horario(body,m.salon_id,false)));
+  async function actividades(){
+   body.replaceChildren();const mensaje=$('p','Cargando actividades…');body.appendChild(mensaje);
+   try{
+    const generales=await query(db.from('portal2027_actividades_generales').select('*').eq('salon_id',m.salon_id).eq('visible',true).order('creado_en',{ascending:true}));
+    const completadas=await query(db.from('portal2027_actividades_estudiante_estado').select('actividad_id').eq('estudiante_id',m.estudiante_id));
+    const hechas=new Set(completadas.map(x=>x.actividad_id));mensaje.textContent='';
+    function seccion(titulo,lista,realizada){const bloque=$('section');bloque.appendChild($('h3',titulo+' ('+lista.length+')'));if(!lista.length)bloque.appendChild($('p',realizada?'Aún no hay actividades realizadas.':'No hay actividades pendientes.'));lista.forEach(a=>{const card=$('article',undefined,'con-pago-card');card.appendChild($('strong',a.titulo));if(a.descripcion)card.appendChild($('p',a.descripcion));if(a.fecha_limite)card.appendChild($('p','Fecha límite: '+a.fecha_limite));if(a.enlace&&/^https:\/\//i.test(a.enlace)){const link=$('a','🔗 Abrir actividad','boton');link.href=a.enlace;link.target='_blank';link.rel='noopener noreferrer';card.appendChild(link)}const marcar=boton(realizada?'↩️ Volver a pendientes':'✓ Marcar como realizada',async()=>{marcar.disabled=true;try{if(realizada)await query(db.from('portal2027_actividades_estudiante_estado').delete().eq('actividad_id',a.id).eq('estudiante_id',m.estudiante_id));else await query(db.from('portal2027_actividades_estudiante_estado').upsert({actividad_id:a.id,estudiante_id:m.estudiante_id},{onConflict:'actividad_id,estudiante_id'}));await actividades()}catch(e){aviso(mensaje,e);marcar.disabled=false}});card.appendChild(marcar);bloque.appendChild(card)});body.appendChild(bloque)}
+    seccion('Actividades pendientes',generales.filter(a=>!hechas.has(a.id)),false);
+    seccion('Actividades realizadas',generales.filter(a=>hechas.has(a.id)),true);
+   }catch(e){aviso(mensaje,e)}
+  }
+  tabs.appendChild(boton('📋 Mis actividades',actividades));horario(body,m.salon_id,false);
+ }catch(e){aviso(estado,e)}
+};
 })();
