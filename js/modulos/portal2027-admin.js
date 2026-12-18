@@ -529,6 +529,8 @@
   /* ---------- Horario del grupo en imagen (JPG/PNG/WebP o foto) ---------- */
   var BUCKET_HORARIO_GRUPO = 'portal2027-horarios-grupo';
   var TIPOS_HORARIO_GRUPO = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+  var MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  function esExcelHorario(archivo) { return /\.xlsx$/i.test(archivo.name || ''); }
   function horariosMapa(lista) {
     if (!Array.isArray(lista)) { return null; }
     var mapa = {};
@@ -559,8 +561,17 @@
     return { blob: blob, tipo: 'image/jpeg' };
   }
   async function subirHorarioGrupo(salon, archivo) {
-    var img = await prepararImagenHorario(archivo);
-    var ext = TIPOS_HORARIO_GRUPO[img.tipo];
+    var img;
+    if (esExcelHorario(archivo)) {
+      if (archivo.size > 2 * 1024 * 1024) { throw new Error('El Excel supera 2 MB.'); }
+      var Xl = await P.cargarExcel();
+      var libro = Xl.read(await archivo.arrayBuffer(), { type: 'array' });
+      if (!libro.SheetNames.length) { throw new Error('El Excel no tiene hojas.'); }
+      img = { blob: new Blob([await archivo.arrayBuffer()], { type: MIME_XLSX }), tipo: MIME_XLSX };
+    } else {
+      img = await prepararImagenHorario(archivo);
+    }
+    var ext = img.tipo === MIME_XLSX ? 'xlsx' : TIPOS_HORARIO_GRUPO[img.tipo];
     var ruta = salon.id + '/' + crypto.randomUUID() + '.' + ext;
     var sube = await db.storage.from(BUCKET_HORARIO_GRUPO).upload(ruta, img.blob, { contentType: img.tipo, upsert: false });
     if (sube.error) { throw sube.error; }
@@ -577,7 +588,31 @@
     var firma = await db.storage.from(BUCKET_HORARIO_GRUPO).createSignedUrl(registro.archivo_ruta, 600);
     if (firma.error) { throw firma.error; }
     var cerrar = el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', texto: 'Cerrar' });
-    var imagen = el('img', { src: firma.data.signedUrl, alt: 'Horario del grupo ' + salon.nombre, clase: 'visor-horario-img' });
+    var imagen;
+    if (/\.xlsx$/i.test(registro.archivo_ruta)) {
+      imagen = el('div', { clase: 'visor-horario-tabla' }, [el('p', { clase: 'horario-grupo-estado', texto: 'Cargando horario…' })]);
+      (async function () {
+        try {
+          var bajada = await db.storage.from(BUCKET_HORARIO_GRUPO).download(registro.archivo_ruta);
+          if (bajada.error) { throw bajada.error; }
+          var Xl = await P.cargarExcel();
+          var libro = Xl.read(await bajada.data.arrayBuffer(), { type: 'array' });
+          var hoja = libro.Sheets['Horario semanal'] || libro.Sheets[libro.SheetNames[0]];
+          var filasX = Xl.utils.sheet_to_json(hoja, { header: 1, raw: false, defval: '' });
+          var ini = filasX.findIndex(function (f) { return f.some(function (c) { return /^lunes$/i.test(String(c).trim()); }); });
+          filasX = filasX.slice(ini < 0 ? 0 : ini).filter(function (f) { return f.some(function (c) { return String(c).trim(); }); });
+          var ancho = filasX.reduce(function (m, f) { return Math.max(m, f.length); }, 0);
+          var cuerpo = filasX.map(function (f, i) {
+            var celdas = [];
+            for (var c = 0; c < ancho; c++) { celdas.push(el(i === 0 ? 'th' : 'td', { texto: String(f[c] === undefined ? '' : f[c]) })); }
+            return el('tr', null, celdas);
+          });
+          imagen.replaceChildren(el('div', { clase: 'visor-horario-scroll' }, [el('table', { clase: 'tabla visor-horario-excel' }, [el('tbody', null, cuerpo)])]));
+        } catch (e) { imagen.replaceChildren(el('p', { clase: 'mensaje error', texto: P.traducirError(e) })); }
+      })();
+    } else {
+      imagen = el('img', { src: firma.data.signedUrl, alt: 'Horario del grupo ' + salon.nombre, clase: 'visor-horario-img' });
+    }
     var capa = el('div', { clase: 'visor-horario-capa', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Horario del grupo ' + salon.nombre }, [
       el('div', { clase: 'visor-horario-caja' }, [
         el('div', { clase: 'cabecera-acciones' }, [el('strong', { texto: 'Horario del grupo ' + salon.nombre }), cerrar]),
@@ -614,7 +649,18 @@
     botonSubir.addEventListener('click', function () { elegir.click(); });
     var botonFoto = el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', texto: 'Tomar foto' });
     botonFoto.addEventListener('click', function () { foto.click(); });
-    var botones = [botonSubir, botonFoto, elegir, foto];
+    var elegirExcel = el('input', { type: 'file', accept: '.xlsx,' + MIME_XLSX, hidden: true, 'aria-label': 'Elegir Excel del horario de ' + s.nombre });
+    elegirExcel.addEventListener('change', function () {
+      var archivo = elegirExcel.files && elegirExcel.files[0];
+      elegirExcel.value = '';
+      if (!archivo) { return; }
+      if (!esExcelHorario(archivo)) { aviso('Elija un archivo Excel .xlsx.', 'error'); return; }
+      aviso('Subiendo el horario de ' + s.nombre + '…', 'info');
+      ejecutar(function () { return subirHorarioGrupo(s, archivo); }, 'Horario de ' + s.nombre + ' guardado.');
+    });
+    var botonExcel = el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', texto: 'Subir Excel' });
+    botonExcel.addEventListener('click', function () { elegirExcel.click(); });
+    var botones = [botonSubir, botonFoto, botonExcel, elegir, foto, elegirExcel];
     if (registro) {
       var ver = el('button', { type: 'button', clase: 'boton boton-chico', texto: 'Ver' });
       ver.addEventListener('click', function () { verHorarioGrupo(s, registro).catch(function (e) { aviso(P.traducirError(e), 'error'); }); });
@@ -702,7 +748,13 @@
     return el('section', { clase: 'bloque' }, [
       el('h2', { texto: 'Grupos' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Premedia: 7A, 7B, 7C, 8A, 8B, 8C, 9A, 9B y 9C. Seleccione el año y cree todos de una vez; los grupos existentes se conservan sin duplicarlos.' }),
-      form, tabla(['Grupo', 'Año', 'Horario del grupo (imagen o foto)', ''], filas, 'Todavía no hay grupos. Use «Crear los 9 grupos de premedia».')
+      el('p', { clase: 'bloque-ayuda' }, [
+        'Horario de cada grupo: imagen, foto o Excel. ',
+        el('a', { clase: 'boton boton-secundario boton-chico', href: '../data/horarios/Horario_grupo_plantilla_2027.xlsx', download: 'Horario_grupo_plantilla_2027.xlsx', texto: 'Descargar plantilla Excel del grupo' }),
+        ' ',
+        el('a', { clase: 'boton boton-secundario boton-chico', href: '../data/horarios/Horario_grupo_demo_7A_2027.xlsx', download: 'Horario_grupo_demo_7A_2027.xlsx', texto: 'Descargar demo (7A)' })
+      ]),
+      form, tabla(['Grupo', 'Año', 'Horario del grupo (imagen, foto o Excel)', ''], filas, 'Todavía no hay grupos. Use «Crear los 9 grupos de premedia».')
     ]);
   }
 
