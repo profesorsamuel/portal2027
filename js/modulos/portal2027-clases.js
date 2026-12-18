@@ -797,7 +797,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261301', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261300', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -2388,7 +2388,8 @@
     function guardarBorrador(){try{localStorage.setItem(llaveBorrador,JSON.stringify(Object.fromEntries(PARTES.map(p=>[p[0],inputs[p[0]].value]))));}catch(e){/* almacenamiento opcional */}}
     const redondear=n=>Math.round(n*100)/100;
     function promedio(lista){return lista.length?redondear(lista.reduce((a,b)=>a+b,0)/lista.length):null;}
-    function mostrar(n){return n===null||n===undefined||!Number.isFinite(Number(n))?'—':String(redondear(Number(n)));}
+    function mostrar(n){return n===null||n===undefined||!Number.isFinite(Number(n))?'—':(Math.round(Number(n)*10)/10).toFixed(1);}
+    function mostrar2(n){return n===null||n===undefined||!Number.isFinite(Number(n))?'—':(Math.round(Number(n)*100)/100).toFixed(2);}
     function recalcularVista(){
       const porcentajes={}; let validos=true,totalPct=0;
       PARTES.forEach(p=>{const v=inputs[p[0]].value.trim().replace(',','.');const n=Number(v);if(v===''||!Number.isFinite(n)||n<0||n>100) validos=false;else{porcentajes[p[0]]=n;totalPct+=n;}});
@@ -2398,7 +2399,7 @@
         const valores=filasActuales.map(f=>f.partes&&f.partes[clave]).filter(v=>v!==null&&v!==undefined).map(Number);
         const sin=promedio(valores);
         notas[clave].textContent='Promedio sin porcentaje: '+mostrar(sin)+(valores.length?' · '+valores.length+' estudiantes':' · sin notas');
-        aportes[clave].textContent='Nota con porcentaje ('+(porcentajes[clave]===undefined?'—':porcentajes[clave])+' %): '+(validos&&sin!==null?mostrar(sin*porcentajes[clave]/100):'—');
+        aportes[clave].textContent='Nota con porcentaje ('+(porcentajes[clave]===undefined?'—':porcentajes[clave])+' %): '+(validos&&sin!==null?mostrar2(sin*porcentajes[clave]/100):'—');
       });
       const porMatricula=new Map(filasActuales.map(f=>[f.matricula_id,f]));
       tablaEstudiantes.replaceChildren(el('table',null,[
