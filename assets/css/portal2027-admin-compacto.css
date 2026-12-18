@@ -218,3 +218,13 @@ body[data-rol="administrador"] .listado-profesores tr[hidden]{display:none!impor
 
 body[data-rol="administrador"] .personas-filtros{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
 @media(max-width:760px){body[data-rol="administrador"] .personas-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Estudiantes (admin): herramientas desplegables en dos columnas. Solo presentación.
+   Cerradas ocupan media fila; al abrirse, la tarjeta usa todo el ancho para su formulario. */
+body[data-rol="administrador"] .admin-estudiantes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-items:start}
+body[data-rol="administrador"] .admin-estudiantes>:not(details){grid-column:1/-1;min-width:0}
+body[data-rol="administrador"] .admin-estudiantes>details{margin:0!important;min-width:0}
+body[data-rol="administrador"] .admin-estudiantes>details[open]{grid-column:1/-1}
+body[data-rol="administrador"] .admin-estudiantes>details>summary{min-height:48px;padding:10px 14px!important;font-size:15px!important}
+@media(max-width:760px){body[data-rol="administrador"] .admin-estudiantes{grid-template-columns:minmax(0,1fr)}}
