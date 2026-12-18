@@ -640,7 +640,6 @@
       fechasPasadas.filter(function (d) { return !d.sesiones.length; }).length +
       ' fechas anteriores sin registrar. Una casilla pendiente no es una ausencia.' });
     zonaTabla.appendChild(avisoTrimestre);
-    zonaTabla.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Deslice la tabla hacia los lados para consultar todas las fechas. Para registrar o cambiar una marca, pulse «Ver asistencia del día» y elija la fecha.' }));
     if (!S.horarioDias.length) zonaTabla.appendChild(el('p', { clase: 'mensaje info', texto:
       S.horarioAviso || 'No hay horario configurado. Se muestran solamente las sesiones registradas.' }));
     var encabezado = [el('th', { scope: 'col', clase: 'asis-trimestre-nombre', texto: 'Estudiante' })];
@@ -846,7 +845,6 @@
       return el('span', null, [el('strong', { texto: e.abreviatura }), ' = ' + e.etiqueta]);
     }));
 
-    leyenda.appendChild(el('span', { clase: 'leyenda-toque', texto: 'Casilla izquierda = asistencia (toque: — → P → A → T → J → —). Casilla derecha = comportamiento (toque: — → Bien → Mal → —; teclado: B, M, Supr, Enter baja, flechas). Al abrir un día desde el calendario, las casillas comienzan sin marcar.' }));
 
     var btnEnviar = el('button', {type:'button', clase:'boton', texto:'Actualizar nota de conducta en la apreciación', disabled: !cSel || !!cSel.sinApreciacion || !!S.compError,
       onclick: async function(){
@@ -886,12 +884,14 @@
 
     var cuerpo = el('div', { clase: 'asistencia-cuerpo secciones' + (S.diaAbierto ? ' asis-modo-dia' : '') }, [
       el('section', { clase: 'bloque asis-config' }, [
-        el('h2', { texto: 'Nueva sesión' }),
         el('div', { clase: 'formulario-fila asis-filtros' }, [el('label', null, ['Trimestre', selTrim]), el('label', null, ['Apreciación o período', selClase]), cSel ? el('label', null, ['Semana', selSemana]) : null, el('label', null, ['Estudiante', buscar])]),
-        el('div',{clase:'asis-resumen-linea'},[el('span',{texto:textoPeriodo+' · '+sesionesPeriodo+' sesiones'}),el('details',{clase:'asis-ayuda'},[el('summary',{texto:'ⓘ Detalles del período'}),banner])]),
-        el('div',{clase:'asis-herramientas'},[btnRec,el('details',{clase:'asis-menu'},[el('summary',{texto:'⋯ Más opciones'}),el('div',{clase:'asis-menu-contenido'},[btnHist,btnPap])])]),
-        crearCalendarioAsistencia(inFecha, cSel, abrirDiaFn),
-        formNueva
+        el('div',{clase:'asis-herramientas'},[
+          btnRec,
+          el('details',{clase:'asis-desplegable'},[el('summary',{texto:'Calendario'}),crearCalendarioAsistencia(inFecha, cSel, abrirDiaFn)]),
+          el('details',{clase:'asis-desplegable'},[el('summary',{texto:'Agregar sesión'}),formNueva]),
+          el('details',{clase:'asis-desplegable'},[el('summary',{texto:'Más opciones'}),el('div',{clase:'asis-opciones'},[btnHist,btnPap])])
+        ]),
+        cSel ? el('details',{clase:'asis-ayuda'},[el('summary',{texto:'Detalles del período'}),banner]) : null
       ]),
       el('section', { clase: 'bloque asis-lista' }, [
         el('h2', { texto: 'Asistencia y comportamiento' }),
