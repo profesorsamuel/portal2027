@@ -69,19 +69,31 @@ P.renderConsejeriaEstudianteExtra=async function(z){
  const sec=$('section',undefined,'bloque agenda-estudiante-nueva');sec.appendChild($('h2','Mi horario y actividades'));z.appendChild(sec);
  const estado=$('p');sec.appendChild(estado);
  try{
-  const mats=await query(db.from('portal2027_matriculas').select('salon_id,estudiante_id,anio:portal2027_anios(anio)'));
+  const mats=await query(db.from('portal2027_matriculas').select('salon_id,estudiante_id,anio_id,anio:portal2027_anios(anio)'));
   mats.sort((a,b)=>(b.anio?.anio||0)-(a.anio?.anio||0));if(!mats.length){estado.textContent='No hay un salón asignado.';return}
   const m=mats[0],tabs=$('div',undefined,'con-extra-nav'),body=$('div');sec.append(tabs,body);
   tabs.appendChild(boton('🗓️ Mi horario',()=>horario(body,m.salon_id,false)));
   async function actividades(){
-   body.replaceChildren();const mensaje=$('p','Cargando actividades…');body.appendChild(mensaje);
+   body.replaceChildren();const mensaje=$('p','Cargando tareas con nota…');body.appendChild(mensaje);
    try{
-    const generales=await query(db.from('portal2027_actividades_generales').select('*').eq('salon_id',m.salon_id).eq('visible',true).order('creado_en',{ascending:true}));
-    const completadas=await query(db.from('portal2027_actividades_estudiante_estado').select('actividad_id').eq('estudiante_id',m.estudiante_id));
-    const hechas=new Set(completadas.map(x=>x.actividad_id));mensaje.textContent='';
-    function seccion(titulo,lista,realizada){const bloque=$('section');bloque.appendChild($('h3',titulo+' ('+lista.length+')'));if(!lista.length)bloque.appendChild($('p',realizada?'Aún no hay actividades realizadas.':'No hay actividades pendientes.'));lista.forEach(a=>{const card=$('article',undefined,'con-pago-card');card.appendChild($('strong',a.titulo));if(a.descripcion)card.appendChild($('p',a.descripcion));if(a.fecha_limite)card.appendChild($('p','Fecha límite: '+a.fecha_limite));if(a.enlace&&/^https:\/\//i.test(a.enlace)){const link=$('a','🔗 Abrir actividad','boton');link.href=a.enlace;link.target='_blank';link.rel='noopener noreferrer';card.appendChild(link)}const marcar=boton(realizada?'↩️ Volver a pendientes':'✓ Marcar como realizada',async()=>{marcar.disabled=true;try{if(realizada)await query(db.from('portal2027_actividades_estudiante_estado').delete().eq('actividad_id',a.id).eq('estudiante_id',m.estudiante_id));else await query(db.from('portal2027_actividades_estudiante_estado').upsert({actividad_id:a.id,estudiante_id:m.estudiante_id},{onConflict:'actividad_id,estudiante_id'}));await actividades()}catch(e){aviso(mensaje,e);marcar.disabled=false}});card.appendChild(marcar);bloque.appendChild(card)});body.appendChild(bloque)}
-    seccion('Actividades pendientes',generales.filter(a=>!hechas.has(a.id)),false);
-    seccion('Actividades realizadas',generales.filter(a=>hechas.has(a.id)),true);
+    const trimestres=await query(db.from('portal2027_trimestres').select('id,numero').eq('anio_id',m.anio_id).order('numero'));
+    const listas=await Promise.all(trimestres.map(async tr=>{
+     const datos=await query(db.rpc('portal2027_mis_unidades',{p_trimestre:tr.id}));
+     let notas=[];try{notas=await query(db.rpc('portal2027_mis_rubricas',{p_trimestre:tr.id}))}catch(e){console.warn('Notas no disponibles',e)}
+     const calificaciones=new Map(notas.map(n=>[n.tarea_id,n.nota]));
+     return (datos.materias||[]).flatMap(mat=>(mat.tareas||[]).filter(t=>t.vale_nota).map(t=>({...t,materia:mat.materia,trimestre:tr.numero,nota:calificaciones.get(t.id)})));
+    }));
+    const tareas=listas.flat();mensaje.textContent='';
+    const ahora=typeof P.instanteAcademico==='function'?P.instanteAcademico():Date.now();
+    function plazo(t){if(!t.fecha_limite)return 'Sin fecha límite';const fin=new Date(t.fecha_limite).getTime();if(!Number.isFinite(fin))return 'Sin fecha límite';const dias=Math.ceil((fin-ahora)/86400000);return dias<0?'Venció hace '+Math.abs(dias)+' día'+(Math.abs(dias)===1?'':'s'):dias===0?'Vence hoy':'Faltan '+dias+' día'+(dias===1?'':'s');}
+    function estado(t){if(t.nota!=null)return 'Calificada';if(t.entrega)return 'Entregada';return 'Pendiente';}
+    const orden={Pendiente:0,Entregada:1,Calificada:2};tareas.sort((a,b)=>orden[estado(a)]-orden[estado(b)]||((a.fecha_limite||'9999').localeCompare(b.fecha_limite||'9999'))||a.titulo.localeCompare(b.titulo,'es'));
+    body.appendChild($('p',tareas.filter(t=>estado(t)==='Pendiente').length+' pendientes · '+tareas.filter(t=>estado(t)==='Entregada').length+' entregadas · '+tareas.filter(t=>estado(t)==='Calificada').length+' calificadas','con-estado'));
+    for(const etiqueta of ['Pendiente','Entregada','Calificada']){
+     const grupo=tareas.filter(t=>estado(t)===etiqueta),seccion=$('section',undefined,'agenda-tareas-grupo');seccion.appendChild($('h3',(etiqueta==='Pendiente'?'Pendientes':etiqueta+'s')+' ('+grupo.length+')'));
+     if(!grupo.length)seccion.appendChild($('p','No hay tareas en este estado.'));
+     grupo.forEach(t=>{const fila=$('div',undefined,'agenda-tarea-fila');fila.appendChild($('strong',t.titulo));const meta=$('span',etiqueta+' · '+t.materia+' · Trimestre '+t.trimestre+(etiqueta==='Pendiente'?' · '+plazo(t):t.fecha_limite?' · Límite: '+String(t.fecha_limite).slice(0,10):''));meta.className='agenda-tarea-meta';fila.appendChild(meta);seccion.appendChild(fila)});body.appendChild(seccion);
+    }
    }catch(e){aviso(mensaje,e)}
   }
   tabs.appendChild(boton('📋 Mis actividades',actividades));horario(body,m.salon_id,false);
