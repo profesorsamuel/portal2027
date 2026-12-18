@@ -245,7 +245,14 @@
             var r = await consultar(db.rpc('portal2027_borrar_cuentas_sin_matricula', {p_ejecutar:true}));
             if(!r || r.ejecutado !== true) throw new Error('No se pudo completar el borrado.');
           }, 'Cuentas sin matrícula 2027 borradas.', async function(){
-            var v = await consultar(db.rpc('portal2027_borrar_cuentas_sin_matricula', {p_ejecutar:false}));
+            var v;
+            try {
+              v = await consultar(db.rpc('portal2027_borrar_cuentas_sin_matricula', {p_ejecutar:false}));
+            } catch (err) {
+              console.error('Vista previa del borrado falló:', err);
+              aviso('Error de Supabase: ' + [err && err.message, err && err.code, err && err.details, err && err.hint].filter(Boolean).join(' · '), 'error');
+              return false;
+            }
             var lista = (v && v.cuentas) || [];
             if(!lista.length){ aviso('No hay cuentas sin matrícula 2027 para borrar.', 'info'); return false; }
             var ejemplo = lista.slice(0,5).map(function(c){return c.nombre || c.correo;}).join(', ');
