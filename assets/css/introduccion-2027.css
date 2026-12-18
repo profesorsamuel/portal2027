@@ -9,3 +9,5 @@ a.action{display:inline-block;text-decoration:none;font-weight:700;color:#fff}a.
 
 html.incrustado,html.incrustado body{background:transparent}html.incrustado .top,html.incrustado .strip,html.incrustado .hero{display:none}html.incrustado main{margin:0 auto;padding:0}html.incrustado .layout{margin-top:0}
 .botones-diag{display:flex;flex-wrap:wrap;gap:10px}
+
+#ficha-en-introduccion .ficha-estudiante-nueva{max-width:100%;overflow-wrap:anywhere}#ficha-en-introduccion .formulario-ficha{display:grid;gap:14px;margin:16px 0}#ficha-en-introduccion .formulario-ficha label{display:grid;gap:5px;font-weight:650}#ficha-en-introduccion .formulario-ficha input{width:100%;min-width:0;padding:10px;border:1px solid #b9d1de;border-radius:8px;font:inherit}#ficha-en-introduccion .formulario-ficha button,#ficha-en-introduccion .foto-marco~button{background:#146d91;color:#fff}#ficha-en-introduccion .tabla-contenedor{overflow-x:auto}#ficha-en-introduccion .foto-img{width:160px;max-width:100%;height:160px;object-fit:cover;border-radius:12px}#ficha-en-introduccion .foto-marco{min-height:100px}#ficha-en-introduccion .contacto-invalido{color:#a23c2b}
