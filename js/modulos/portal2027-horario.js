@@ -11,7 +11,8 @@
     horario = [],
     trimestres = [],
     exclusiones = [],
-    opciones = [];
+    opciones = [],
+    pedidoSalon = (/[?&]asignacion=([^&#]+)/.exec((typeof location !== 'undefined' && location.search) || '') || [])[1] || '';
   function msg(t, bad = false) {
     $('estado').textContent = t;
     $('estado').className = 'barra-estado ' + (bad ? 'error' : 'ok');
@@ -188,18 +189,29 @@
     if (filas.length) poner(tb, filas);
     else filaVacia(tb, 'Todavía no hay franjas. Use «Preparar el horario de 2027 con un clic» o agregue una franja.', 5);
   }
+  function syncFiltroSalon() {
+    const f = $('filtro-salon'), prev = f.value || pedidoSalon;
+    const lista = asigs().slice().sort((a, b) => nombre(a).localeCompare(nombre(b)));
+    poner(f, [el('option', { value: '', texto: 'Todos mis grupos' }), ...lista.map((a) => el('option', { value: a.id, texto: nombre(a) }))]);
+    f.value = lista.some((a) => a.id === prev) ? prev : '';
+    pedidoSalon = '';
+  }
   function renderSemana() {
-    const g = $('semana-grid'), res = $('resumen-semana'), hoy = P.fechaAcademica().getDay(), cl = horario.filter((h) => h.tipo === 'clase');
-    if (!horario.length) {
+    syncFiltroSalon();
+    const fs = $('filtro-salon').value;
+    const horarioTodo = horario;
+    const horario_ = fs ? horarioTodo.filter((h) => h.asignacion_id === fs) : horarioTodo;
+    const g = $('semana-grid'), res = $('resumen-semana'), hoy = P.fechaAcademica().getDay(), cl = horario_.filter((h) => h.tipo === 'clase');
+    if (!horarioTodo.length) {
       res.textContent = '';
       const vacio = el('p', { clase: 'dia-vacio', texto: 'Todavía no hay horario guardado. Baje a «Editar horario» y presione «Preparar mis clases».' });
       vacio.style.gridColumn = '1/-1'; poner(g, [vacio]); return;
     }
     const conteo = {};
     cl.forEach((h) => (conteo[h.asignacion_id] = (conteo[h.asignacion_id] || 0) + 1));
-    fichas(res, cl.length, 'clases por semana', conteo);
+    fichas(res, cl.length, fs ? 'clases por semana en este salón' : 'clases por semana', conteo);
     poner(g, [1, 2, 3, 4, 5].map((d) => {
-      const hs = horario.filter((h) => h.dia === d);
+      const hs = horario_.filter((h) => h.dia === d);
       const titulo = el('h4', { texto: dias[d] });
       if (d === hoy) titulo.appendChild(el('small', { texto: 'Hoy' }));
       const tarjetas = hs.map((h) => {
@@ -214,6 +226,7 @@
       return el('div', { clase: 'dia-col' + (d === hoy ? ' hoy' : '') }, [titulo, ...tarjetas]);
     }));
   }
+  $('filtro-salon').onchange = () => renderSemana();
   async function cargarHorario() {
     if (!$('anio').value || !$('profesor').value) {
       horario = [];
