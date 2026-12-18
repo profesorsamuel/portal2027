@@ -230,14 +230,29 @@
       el('h2', { texto: 'Profesores y materias que imparten' }),
       el('div', { clase: 'personas-intro' }, [el('h3', { texto: 'Gestión de personas' }), el('p', { texto: 'Matriculados 2027 coincide con las cuentas vinculadas a las matrículas de ese año. Las cuentas antiguas están separadas; puede archivarlas sin borrar el historial.' })]),
       filtros,
-      tipoPersonas === 'antiguas' && grupos.antiguas.length ? el('button', {type:'button', clase:'boton boton-peligro', texto:'Archivar todas las cuentas sin matrícula 2027 ('+grupos.antiguas.length+')', onclick: async function(evento){
+      tipoPersonas === 'antiguas' && grupos.antiguas.length ? el('div', {clase:'acciones-cuentas', style:'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0'}, [
+        el('button', {type:'button', clase:'boton boton-peligro', texto:'Archivar todas las cuentas sin matrícula 2027 ('+grupos.antiguas.length+')', onclick: async function(evento){
         var boton = evento.currentTarget;
         await confirmarCambio(boton, 'Archivar cuentas antiguas', 'Se desactivarán las cuentas estudiantiles sin matrícula 2027. No se borrarán datos ni profesores.', 'Archivar cuentas', async function(){
           await cargar();
           var ids = datos.perfiles.filter(function(p){return p.activo !== false && !esPersonal(p) && esEstudiante(p) && !matriculado2027(p);}).map(function(p){return p.id;});
           if(ids.length) await consultar(db.from('portal2027_perfiles').update({activo:false}).in('id',ids));
         }, 'Cuentas antiguas archivadas.');
-      }}) : el('span',{hidden:true}),
+      }}),
+        el('button', {type:'button', clase:'boton boton-peligro', texto:'Borrar definitivamente las cuentas sin matrícula 2027 ('+grupos.antiguas.length+')', onclick: async function(evento){
+          var boton = evento.currentTarget;
+          await confirmarCambio(boton, 'Borrar cuentas definitivamente', 'Se borrarán definitivamente las cuentas estudiantiles sin matrícula 2027 y todo lo ligado a ellas. No se puede deshacer.', 'Borrar definitivamente', async function(){
+            var r = await consultar(db.rpc('portal2027_borrar_cuentas_sin_matricula', {p_ejecutar:true}));
+            if(!r || r.ejecutado !== true) throw new Error('No se pudo completar el borrado.');
+          }, 'Cuentas sin matrícula 2027 borradas.', async function(){
+            var v = await consultar(db.rpc('portal2027_borrar_cuentas_sin_matricula', {p_ejecutar:false}));
+            var lista = (v && v.cuentas) || [];
+            if(!lista.length){ aviso('No hay cuentas sin matrícula 2027 para borrar.', 'info'); return false; }
+            var ejemplo = lista.slice(0,5).map(function(c){return c.nombre || c.correo;}).join(', ');
+            return 'Se borrarán definitivamente ' + lista.length + ' cuentas (' + ejemplo + (lista.length>5?'…':'') + ') y todo lo ligado a ellas. Los estudiantes con matrícula 2027 no se tocan. Esta acción no se puede deshacer.';
+          });
+        }})
+      ]) : el('span',{hidden:true}),
       el('div', { clase: 'herramientas-profesores' }, [buscar, contador]),
       tabla(cab, filas, 'No hay cuentas en esta categoría.'),
       zonaAsignar
