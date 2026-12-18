@@ -231,3 +231,10 @@ body[data-rol="administrador"] .admin-estudiantes>details>summary{min-height:48p
 
 /* Personas: botones de acciones sobre cuentas sin matrícula */
 body[data-rol="administrador"] .acciones-cuentas{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+
+/* Horario del grupo en imagen: estado en la tabla y visor */
+body[data-rol="administrador"] .horario-grupo-estado{display:block;font-size:11px;color:#536a7c;margin:0 0 5px}
+.visor-horario-capa{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px;background:#0b1b2bcc}
+.visor-horario-caja{box-sizing:border-box;max-width:min(96vw,1100px);max-height:94vh;overflow:auto;padding:12px;border-radius:12px;background:#fff}
+.visor-horario-caja .cabecera-acciones{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.visor-horario-img{display:block;max-width:100%;height:auto;margin-top:8px}
