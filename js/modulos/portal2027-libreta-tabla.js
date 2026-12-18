@@ -104,9 +104,8 @@
       tema,
       ev.categoria==='ejercicio_escrito' ? el('label',{clase:'ejercicio-fecha-limite'},['Fecha límite',el('input',{type:'date',value:ev.fecha_limite||'',disabled:ev.bloqueada||S.cerrado,'aria-label':'Fecha límite del ejercicio escrito',onchange:function(){cambiarFechaEscrito(ev,this)}})]) : null,
       el('div', { clase: 'col-acciones' }, [
-        ev.semana ? boton('Desglose', 'Ver registros de la semana', function () { abrirDesglose(ev); }) : null,
         // Página de las 4 partes de la apreciación (notas diarias, comportamiento, asistencia, preguntas y agregadas) y sus porcentajes.
-        ev.semana ? el('button', { clase: 'mini', type: 'button', texto: 'Partes', title: 'Ver las 4 partes de esta apreciación y sus porcentajes', 'aria-label': 'Partes de la apreciación',
+        ev.semana ? el('button', { clase: 'mini', type: 'button', texto: 'Desglose', title: 'Ver el desglose de esta apreciación: notas diarias, comportamiento, asistencia y porcentajes', 'aria-label': 'Desglose de la apreciación',
           onclick: function () { window.location.href = P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(S.asig.id) + '&vista=apreciacion&evaluacion=' + encodeURIComponent(ev.id); } }) : null,
         boton(ev.bloqueada ? '🔒' : '🔓', ev.bloqueada ? 'Desbloquear columna' : 'Bloquear columna', function () { alternarBloqueo(ev); }),
         (S.planEv && S.planEv[ev.id])
