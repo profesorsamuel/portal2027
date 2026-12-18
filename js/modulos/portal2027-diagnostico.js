@@ -1,3 +1,4 @@
+if(new URLSearchParams(location.search).has('integrado'))document.documentElement.classList.add('diagnostico-integrado');
 // Cada pregunta: [enunciado, respuesta correcta, distractor, distractor]
 const B={
 7:['Diagnóstico de Ciencias · 7°',[

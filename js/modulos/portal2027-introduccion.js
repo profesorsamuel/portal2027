@@ -6,8 +6,6 @@ const d=document.createElement('dialog');document.body.append(d);d.onclick=()=>d
 document.getElementById('regresar').addEventListener('click',e=>{if(history.length>1){e.preventDefault();history.back()}});
 if(window.self!==window.top)document.getElementById('regresar').hidden=true;
 
-(function(){const c=new URLSearchParams(location.search).get('c'),as=document.querySelectorAll('.ir-diagnostico');if(c)as.forEach(a=>a.addEventListener('click',()=>{try{sessionStorage.setItem('p27-volver',c)}catch(e){}}))})();
-
 (function(){if(window.self!==window.top)document.documentElement.classList.add('incrustado');})();
 
 
@@ -30,4 +28,20 @@ if(window.self!==window.top)document.getElementById('regresar').hidden=true;
   buttons.find(b=>b.dataset.i==='7').addEventListener('click',cargarFicha);
   $('prev').addEventListener('click',()=>{if(cur===7)cargarFicha()});
   $('next').addEventListener('click',()=>{if(cur===7)cargarFicha()});
+})();
+
+// El ejercicio se responde dentro del panel de introducción.
+(function(){
+  const seleccion=document.getElementById('seleccion-diagnostico');
+  const zona=document.getElementById('diagnostico-en-panel');
+  const marco=document.getElementById('marco-diagnostico');
+  const cambiar=document.getElementById('cambiar-diagnostico');
+  function ajustar(){try{const doc=marco.contentDocument;if(doc&&doc.documentElement)marco.style.height=Math.max(380,Math.ceil(doc.documentElement.scrollHeight)+12)+'px'}catch(e){}}
+  seleccion.addEventListener('click',e=>{
+    const boton=e.target.closest('[data-diagnostico-grado]');if(!boton)return;
+    seleccion.hidden=true;zona.hidden=false;
+    marco.src='diagnostico-2027.html?g='+boton.dataset.diagnosticoGrado+'&integrado=1';
+  });
+  cambiar.addEventListener('click',()=>{marco.removeAttribute('src');zona.hidden=true;seleccion.hidden=false});
+  marco.addEventListener('load',()=>{ajustar();try{const doc=marco.contentDocument;if(doc&&typeof ResizeObserver!=='undefined')new ResizeObserver(ajustar).observe(doc.body)}catch(e){}});
 })();
