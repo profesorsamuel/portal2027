@@ -135,7 +135,7 @@
     var nombreArchivo = el('p', { clase: 'foto-archivo', texto: 'Ninguna foto elegida todavía.' });
     var btnCamara = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: '📷 Tomar foto', onclick: function () { camara.click(); } });
     var btnGaleria = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: '🖼️ Elegir de la galería', onclick: function () { entrada.click(); } });
-    var subir = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Subir foto' });
+    var subir = {disabled:false};
     var quitar = el('button', { clase: 'boton boton-secundario boton-chico boton-peligro', type: 'button', texto: 'Quitar foto', hidden: !est.foto_ruta });
 
     function ocupado(si) { subir.disabled = si; quitar.disabled = si; entrada.disabled = si; camara.disabled = si; btnCamara.disabled = si; btnGaleria.disabled = si; }
@@ -144,13 +144,14 @@
       var a = ev.target.files && ev.target.files[0];
       if (!a) { return; }
       seleccionado = a;
-      nombreArchivo.textContent = 'Foto elegida: ' + (a.name || 'foto') + ' (' + P.archivos.peso(a.size) + '). Toque «Subir foto» para guardarla.';
+      nombreArchivo.textContent = 'Guardando foto: ' + (a.name || 'foto') + '…';
       aviso.mostrar('', 'info');
       var url = URL.createObjectURL(a);
       var vista = el('img', { src: url, alt: 'Vista previa', clase: 'foto-img' });
       vista.addEventListener('load', function () { URL.revokeObjectURL(url); });
       imagen.textContent = '';
       imagen.appendChild(vista);
+      subirFoto();
     }
     entrada.addEventListener('change', elegir);
     camara.addEventListener('change', elegir);
@@ -163,7 +164,7 @@
       imagen.appendChild(el('img', { src: r.data.signedUrl, alt: 'Foto de ' + nombreEst(est), clase: 'foto-img' }));
     }
 
-    subir.addEventListener('click', async function () {
+    async function subirFoto() {
       var archivo = seleccionado;
       if (!archivo) { aviso.mostrar('Elija primero una foto: tómela con la cámara o elíjala de la galería.', 'error'); return; }
       ocupado(true);
@@ -197,7 +198,7 @@
         aviso.mostrar('No se guardó la foto. ' + P.archivos.textoError(e, 'fotos'), 'error');
       }
       ocupado(false);
-    });
+    }
 
     var quitarPendiente = false;
     quitar.addEventListener('click', async function () {
@@ -234,7 +235,7 @@
         entrada,
         camara,
         nombreArchivo,
-        el('div', { clase: 'cabecera-acciones' }, [subir, quitar]),
+        el('div', { clase: 'cabecera-acciones' }, [quitar]),
         aviso
       ])
     ]);
@@ -1213,9 +1214,9 @@
       ['telefono_acudiente', 'Teléfono(s) del acudiente', 'tel', 200],
       ['direccion', 'Dirección o comunidad', 'text', 500]
     ];
+    function fechaHoyLocal(){var hoy=new Date();return [hoy.getFullYear(),String(hoy.getMonth()+1).padStart(2,'0'),String(hoy.getDate()).padStart(2,'0')].join('-');}
     var controles = {};
     var avisoContacto = crearAviso();
-    var guardarContacto = el('button', { clase: 'boton', type: 'submit', texto: 'Guardar mis datos' });
     var formContacto = el('form', { clase: 'formulario-ficha' });
     campos.forEach(function (c) {
       var input = el('input', { type: c[2], value: f[c[0]] || '', maxlength: String(c[3]), required: ['correo_estudiante','telefono_estudiante','nombre_acudiente','telefono_acudiente'].indexOf(c[0]) !== -1 });
@@ -1240,31 +1241,50 @@
       formContacto.appendChild(etiqueta);
     });
     formContacto.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Puede escribir varios teléfonos separados por /, por ejemplo: 6000-0001 / 6500-0002.' }));
-    formContacto.appendChild(guardarContacto);
     formContacto.appendChild(avisoContacto);
     if (!f.nombre_acudiente || !f.telefono_acudiente) { avisoContacto.mostrar('Falta completar el nombre o teléfono de su acudiente.', 'info'); }
-    formContacto.addEventListener('submit', async function (ev) {
-      ev.preventDefault();
-      if (!formContacto.reportValidity()) { return; }
-      guardarContacto.disabled = true;
+    var guardandoContacto = false, cambiosPendientes = false, temporizadorContacto;
+    async function guardarAutomaticamente() {
+      if (guardandoContacto) { cambiosPendientes = true; return; }
+      if (!formContacto.checkValidity()) { avisoContacto.mostrar('Complete los datos obligatorios con valores válidos para guardarlos.', 'info'); return; }
+      guardandoContacto = true;
+      var datos = Object.fromEntries(campos.map(function(c){return [c[0], controles[c[0]].value.trim()];}));
+      avisoContacto.mostrar('Guardando cambios…', 'info');
       try {
         var r = await db.rpc('portal2027_completar_mis_datos', {
-          p_correo: controles.correo_estudiante.value.trim(), p_telefono: controles.telefono_estudiante.value.trim(),
-          p_acudiente: controles.nombre_acudiente.value.trim(), p_telefono_acudiente: controles.telefono_acudiente.value.trim(),
-          p_direccion: controles.direccion.value.trim()
+          p_correo: datos.correo_estudiante, p_telefono: datos.telefono_estudiante,
+          p_acudiente: datos.nombre_acudiente, p_telefono_acudiente: datos.telefono_acudiente,
+          p_direccion: datos.direccion
         });
-        if (r.error) { throw r.error; }
-        var fecha = await db.rpc('portal2027_mi_fecha_nacimiento', {p_fecha: controles.fecha_nacimiento.value || null});
-        if (fecha.error) throw fecha.error;
-        avisoContacto.mostrar('Datos guardados. La nota de la ficha se recalcula automáticamente. Recarga para ver la nota actualizada.', 'ok');
+        if (r.error) throw r.error;
+        // La fecha se guarda por separado: una fecha errónea no deshace los contactos.
+        if (datos.fecha_nacimiento && datos.fecha_nacimiento > fechaHoyLocal()) {
+          avisoContacto.mostrar('Los contactos se guardaron. La fecha de nacimiento debe ser una fecha real anterior a hoy; el modo simulación no cambia la edad.', 'error');
+          window.dispatchEvent(new Event('portal2027-ficha-actualizada'));
+          return;
+        }
+        if (datos.fecha_nacimiento) {
+          var fecha = await db.rpc('portal2027_mi_fecha_nacimiento', {p_fecha: datos.fecha_nacimiento});
+          if (fecha.error) throw fecha.error;
+        }
+        avisoContacto.mostrar('Datos guardados automáticamente.', 'ok');
         window.dispatchEvent(new Event('portal2027-ficha-actualizada'));
       } catch (e) { avisoContacto.mostrar(P.traducirError(e), 'error'); }
-      guardarContacto.disabled = false;
-    });
+      finally {
+        guardandoContacto = false;
+        if (cambiosPendientes || campos.some(function(c){return controles[c[0]].value.trim() !== datos[c[0]];})) {
+          cambiosPendientes = false; programarGuardado();
+        }
+      }
+    }
+    function programarGuardado(){clearTimeout(temporizadorContacto);temporizadorContacto=setTimeout(guardarAutomaticamente,650);}
+    campos.forEach(function(c){var control=controles[c[0]];control.addEventListener('input',programarGuardado);control.addEventListener('change',programarGuardado);control.addEventListener('blur',function(){if(temporizadorContacto){clearTimeout(temporizadorContacto);temporizadorContacto=null;guardarAutomaticamente();}});});
+    formContacto.addEventListener('submit',function(ev){ev.preventDefault();guardarAutomaticamente();});
     sec.appendChild(formContacto);
     sec.appendChild(el('h3', { texto: 'Mi foto' }));
-    if (!f.foto_ruta) sec.appendChild(el('p', { clase: 'contacto-invalido', texto: 'Foto pendiente: sube tu foto personal.' }));
-    sec.appendChild(tarjetaFoto(f, function(){window.dispatchEvent(new Event('portal2027-ficha-actualizada'));}));
+    var estadoFoto = el('p', { clase: f.foto_ruta ? 'con-estado' : 'contacto-invalido', texto: f.foto_ruta ? 'Foto registrada.' : 'Foto pendiente: sube tu foto personal.' });
+    sec.appendChild(estadoFoto);
+    sec.appendChild(tarjetaFoto(f, function(){estadoFoto.textContent=f.foto_ruta?'Foto registrada.':'Foto pendiente: sube tu foto personal.';estadoFoto.className=f.foto_ruta?'con-estado':'contacto-invalido';window.dispatchEvent(new Event('portal2027-ficha-actualizada'));}));
   }
 
   P.renderEstudiantesAdmin = renderAdmin;
