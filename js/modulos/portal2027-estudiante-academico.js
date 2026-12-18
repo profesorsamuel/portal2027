@@ -27,18 +27,40 @@
     return el('span', { clase: 'nota-valor' + (valor < NOTA_MINIMA ? ' nota-baja' : ''), texto: M.formatear(valor) });
   }
 
-  // Un grupo (Apreciación o Ejercicio escrito): tabla «qué es · tema · nota» y su promedio.
+  // Sección que se abre y se cierra con un botón (cerrada al inicio). cuerpo = nodo o función que lo llena la primera vez.
+  function desplegable(titulo, etiquetaDer, cuerpo, abierta) {
+    var id = 'desp-' + Math.random().toString(36).slice(2, 9);
+    var panel = el('div', { id: id, clase: 'grupo-cuerpo', hidden: !abierta });
+    var boton = el('button', { type: 'button', clase: 'grupo-toggle', 'aria-expanded': String(!!abierta), 'aria-controls': id }, [
+      el('span', { clase: 'grupo-flecha', 'aria-hidden': 'true', texto: '▸' }),
+      el('span', { clase: 'grupo-titulo', texto: titulo }),
+      etiquetaDer ? el('span', { clase: 'promedio-grupo', texto: etiquetaDer }) : null
+    ]);
+    var lleno = false;
+    function llenar() { if (lleno) { return; } lleno = true; if (typeof cuerpo === 'function') { cuerpo(panel); } else if (cuerpo) { panel.appendChild(cuerpo); } }
+    if (abierta) { llenar(); }
+    boton.addEventListener('click', function () {
+      var abrir = panel.hidden;
+      panel.hidden = !abrir;
+      boton.setAttribute('aria-expanded', String(abrir));
+      if (abrir) { llenar(); }
+    });
+    return { boton: boton, panel: panel, caja: el('div', { clase: 'grupo-notas grupo-desplegable' }, [boton, panel]) };
+  }
+
+  // Un grupo (Apreciación, Ejercicio escrito o Examen final): botón con su promedio; al hacer clic se abre la tabla.
   function grupoNotas(titulo, colQue, filas, promedioTexto, esExamen) {
-    var cab = [el('h4', null, [titulo, el('span', { clase: 'promedio-grupo', texto: (esExamen ? 'Nota: ' : 'Promedio: ') + (promedioTexto || 'Pendiente') })])];
+    var der = (esExamen ? 'Nota: ' : 'Promedio: ') + (promedioTexto || 'Pendiente');
+    var cuerpo;
     if (filas.length === 0) {
-      cab.push(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay notas de ' + titulo.toLowerCase() + ' en esta materia.' }));
-      return el('div', { clase: 'grupo-notas' }, cab);
+      cuerpo = el('p', { clase: 'vacio-texto', texto: 'Todavía no hay notas de ' + titulo.toLowerCase() + ' en esta materia.' });
+    } else {
+      cuerpo = el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-notas' }, [
+        el('thead', null, [el('tr', null, [el('th', { scope: 'col', texto: colQue }), el('th', { scope: 'col', texto: 'Tema' }), el('th', { scope: 'col', clase: 'col-nota', texto: 'Nota' })])]),
+        el('tbody', null, filas)
+      ])]);
     }
-    cab.push(el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-notas' }, [
-      el('thead', null, [el('tr', null, [el('th', { scope: 'col', texto: colQue }), el('th', { scope: 'col', texto: 'Tema' }), el('th', { scope: 'col', clase: 'col-nota', texto: 'Nota' })])]),
-      el('tbody', null, filas)
-    ])]));
-    return el('div', { clase: 'grupo-notas' }, cab);
+    return desplegable(titulo, der, cuerpo, false).caja;
   }
 
   // Etapa 3: nivel de rúbrica de una tarea (si tiene rúbrica y ya tiene nota). rubricas = lista de portal2027_mis_rubricas.
@@ -366,6 +388,58 @@
     if (datos.items.length > 100) { cont.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Se muestran las 100 sesiones más recientes.' })); }
   }
 
+  var ETIQ_ASIS = { P: 'Presente', presente: 'Presente', A: 'Ausente', ausente: 'Ausente', T: 'Tardanza', tardanza: 'Tardanza', J: 'Ausencia justificada', AJ: 'Ausencia justificada', ausente_justificado: 'Ausencia justificada' };
+
+  // Asistencia y comportamiento del trimestre: dos botones que se abren con clic (se cargan al abrir).
+  function dibujarAsisConducta(cont, trimestreId, materias) {
+    var abiertos = {};
+    cont.querySelectorAll('.grupo-toggle[aria-expanded="true"]').forEach(function (b) { abiertos[b.dataset.clave] = true; });
+    cont.textContent = '';
+
+    var dAsis = desplegable('Asistencia', null, function (panel) {
+      panel.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
+      consultar(db.rpc('portal2027_mi_asistencia', { p_trimestre: trimestreId })).then(function (datos) {
+        var estados = Object.keys(ETIQ_ASIS).map(function (c) { return { codigo: c, etiqueta: ETIQ_ASIS[c] }; });
+        dibujarAsistencia(panel, datos, estados);
+      }).catch(function (e) {
+        panel.textContent = '';
+        panel.appendChild(el('p', { clase: 'mensaje error', texto: 'No se pudo cargar la asistencia. ' + P.traducirError(e) }));
+      });
+    }, !!abiertos.asistencia);
+    dAsis.boton.dataset.clave = 'asistencia';
+
+    var dCond = desplegable('Comportamiento', null, function (panel) {
+      panel.appendChild(el('p', { clase: 'texto-estado', texto: 'Cargando…' }));
+      var pedidos = [];
+      (materias || []).forEach(function (m) {
+        (m.evaluaciones || []).filter(function (e) { return e.categoria === 'apreciacion'; }).forEach(function (e) {
+          pedidos.push(db.rpc('portal2027_mi_detalle_diario', { p_evaluacion: e.id }).then(function (r) {
+            if (r.error) { throw r.error; }
+            return ((r.data && r.data.comportamiento) || []).map(function (d) { return { materia: m.materia, fecha: d.fecha, bloque: d.bloque, estado: d.estado, comentario: d.comentario }; });
+          }));
+        });
+      });
+      Promise.all(pedidos).then(function (listas) {
+        var filas = [].concat.apply([], listas).sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)) || (b.bloque || 0) - (a.bloque || 0); });
+        panel.textContent = '';
+        if (!filas.length) { panel.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no hay registros de comportamiento en este trimestre.' })); return; }
+        var mal = filas.filter(function (f) { return f.estado === 'mal'; }).length;
+        panel.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Registros: ' + filas.length + ' · Bien: ' + (filas.length - mal) + ' · Mal: ' + mal + '.' }));
+        panel.appendChild(tabla(['Fecha', 'Materia', 'Bloque', 'Conducta', 'Comentario'], filas.slice(0, 100).map(function (f) {
+          return el('tr', null, [el('td', { texto: fechaTexto(f.fecha) }), el('td', { texto: f.materia }), el('td', { texto: f.bloque == null ? '' : String(f.bloque) }),
+            el('td', { texto: f.estado === 'bien' ? 'Bien' : 'Mal' }), el('td', { texto: f.comentario || '' })]);
+        })));
+      }).catch(function (e) {
+        panel.textContent = '';
+        panel.appendChild(el('p', { clase: 'mensaje error', texto: 'No se pudo cargar el comportamiento. ' + P.traducirError(e) }));
+      });
+    }, !!abiertos.comportamiento);
+    dCond.boton.dataset.clave = 'comportamiento';
+
+    cont.appendChild(dAsis.caja);
+    cont.appendChild(dCond.caja);
+  }
+
   P.renderEstudianteAcademico = async function (zona, info) {
     var sec = el('section', { clase: 'bloque reporte-imprimible notas-estudiante-nuevas' }, [el('h2', { texto: 'Mis notas y asistencia' })]);
     var cabImpresion = el('p', { clase: 'solo-impresion' });
@@ -381,6 +455,7 @@
     var sel = el('select', { 'aria-label': 'Trimestre' }, trims.map(function (t) { return el('option', { value: t.id, texto: 'Trimestre ' + t.numero }); }));
     var msg = el('p', { clase: 'mensaje error', role: 'alert', hidden: true });
     var zNotas = el('div');
+    var zAsisCond = el('div', { clase: 'asis-conducta-estudiante' });
     // Etapa 7B: «Ver mis notas» como reporte imprimible (PDF desde el navegador). Es informativo: sin promedio anual ni honor.
     var btnImp = el('button', { clase: 'boton boton-secundario boton-chico no-imprimir', type: 'button', texto: 'Imprimir o guardar mi reporte (PDF)', onclick: function () {
       var nombre = P.nombreCompleto(info && info.perfil) || 'Estudiante';
@@ -396,6 +471,8 @@
     sec.appendChild(msg);
     sec.appendChild(el('h3', { texto: 'Notas' }));
     sec.appendChild(zNotas);
+    sec.appendChild(el('h3', { texto: 'Asistencia y comportamiento' }));
+    sec.appendChild(zAsisCond);
 
     var ultimaFirma = '', turno = 0;
     async function cargar(silencioso) {
@@ -457,6 +534,7 @@
         var abierta = quieto && zNotas.querySelector('.fila-apre-detalle:not([hidden])');
         var abiertaId = abierta && abierta.id;
         dibujarNotas(zNotas, r.data, rubricas, numeros, partesOficiales, temasClases);
+        dibujarAsisConducta(zAsisCond, sel.value, r.data.materias);
         if (abiertaId) {
           var botonAbierto = zNotas.querySelector('[aria-controls="' + abiertaId + '"]');
           if (botonAbierto) botonAbierto.click();
