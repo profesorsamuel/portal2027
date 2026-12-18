@@ -1207,8 +1207,8 @@
     sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Complete los datos pendientes o actualice sus contactos. El correo de contacto no cambia su contraseña ni su forma de entrar. El nombre, código y grupo los administra la escuela.' }));
     var campos = [
       ['fecha_nacimiento', 'Fecha de nacimiento', 'date', 10],
-      ['correo_estudiante', 'Mi correo (opcional)', 'email', 254],
-      ['telefono_estudiante', 'Mi teléfono (opcional)', 'tel', 100],
+      ['correo_estudiante', 'Mi correo', 'email', 254],
+      ['telefono_estudiante', 'Mi teléfono', 'tel', 100],
       ['nombre_acudiente', 'Nombre completo del acudiente', 'text', 150],
       ['telefono_acudiente', 'Teléfono(s) del acudiente', 'tel', 200],
       ['direccion', 'Dirección o comunidad', 'text', 500]
@@ -1218,9 +1218,9 @@
     var guardarContacto = el('button', { clase: 'boton', type: 'submit', texto: 'Guardar mis datos' });
     var formContacto = el('form', { clase: 'formulario-ficha' });
     campos.forEach(function (c) {
-      var input = el('input', { type: c[2], value: f[c[0]] || '', maxlength: String(c[3]), required: c[0] === 'nombre_acudiente' || c[0] === 'telefono_acudiente' });
+      var input = el('input', { type: c[2], value: f[c[0]] || '', maxlength: String(c[3]), required: ['correo_estudiante','telefono_estudiante','nombre_acudiente','telefono_acudiente'].indexOf(c[0]) !== -1 });
       controles[c[0]] = input;
-      var obligatorio = ['fecha_nacimiento','nombre_acudiente','telefono_acudiente','direccion'].indexOf(c[0]) !== -1;
+      var obligatorio = ['fecha_nacimiento','correo_estudiante','telefono_estudiante','nombre_acudiente','telefono_acudiente','direccion'].indexOf(c[0]) !== -1;
       var nota = el('small', { clase: 'contacto-invalido', 'aria-live': 'polite' });
       var etiqueta = el('label', null, [c[1] + (obligatorio ? ' *' : ''), input, nota]);
       function revisar() {
