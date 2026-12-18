@@ -700,17 +700,32 @@
     if(!hoja)throw Error('El Excel no tiene hojas.');
     const matriz=window.XLSX.utils.sheet_to_json(hoja,{header:1,raw:false,defval:''});
     const limpiar=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-    const cabecera=matriz.findIndex(row=>limpiar(row[0])==='hora inicio'&&limpiar(row[1])==='hora fin'&&limpiar(row[2])==='lunes');
+    /* La columna «Hora» (Hora 1, Hora 2…) es opcional: se busca dónde empieza «Hora inicio». */
+    let ci=-1;
+    const cabecera=matriz.findIndex(row=>{const k=row.findIndex(x=>limpiar(x)==='hora inicio');if(k<0)return false;if(limpiar(row[k+1])==='hora fin'&&limpiar(row[k+2])==='lunes'){ci=k;return true}return false});
     if(cabecera<0)throw Error('Falta la cabecera Hora inicio, Hora fin, Lunes, Martes, Miércoles, Jueves, Viernes.');
     const dias=['lunes','martes','miercoles','jueves','viernes'];
-    if(dias.some((d,i)=>limpiar(matriz[cabecera][i+2])!==d))throw Error('Revise los encabezados de lunes a viernes.');
-    const horas=x=>{const t=String(x??'').trim();const m=/^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(t);if(!m||+m[1]>23||+m[2]>59)throw Error('Use horas como 12:20 o 15:35.');return m[1].padStart(2,'0')+':'+m[2]};
+    if(dias.some((d,i)=>limpiar(matriz[cabecera][ci+2+i])!==d))throw Error('Revise los encabezados de lunes a viernes.');
+    const horas=x=>{
+      const t=String(x??'').trim().toLowerCase().replace(/\./g,'').replace(/\s+/g,' ');
+      const m=/^(\d{1,2}):(\d{2})(?::\d{2})?\s?(am|pm|a m|p m)?$/.exec(t);
+      if(!m||+m[2]>59)throw Error('Use horas como 12:20 PM o 3:35 PM.');
+      let h=+m[1];const suf=m[3]?m[3].replace(' ','')[0]:'';
+      if(suf){
+        if(h<1||h>12)throw Error('Con AM o PM use horas de 1 a 12: '+x);
+        h=suf==='p'?(h===12?12:h+12):(h===12?0:h);
+      }else if(h<=12){
+        /* Sin AM/PM: jornada de la tarde. 12 y 1 a 6 = PM; 7 a 11 = AM. */
+        if(h>=1&&h<=6)h+=12;
+      }else if(h>23)throw Error('Use horas como 12:20 PM o 3:35 PM.');
+      return String(h).padStart(2,'0')+':'+m[2];
+    };
     const filas=[];
     for(let i=cabecera+1;i<matriz.length;i++){
-      const row=matriz[i]||[];if(!row.slice(0,7).some(x=>String(x??'').trim()))continue;
-      const inicio=horas(row[0]),fin=horas(row[1]);
+      const row=matriz[i]||[];if(!row.slice(ci,ci+7).some(x=>String(x??'').trim()))continue;
+      const inicio=horas(row[ci]),fin=horas(row[ci+1]);
       for(let d=1;d<=5;d++){
-        const valor=limpiar(row[d+1]);if(!valor||valor==='—'||valor==='-'||valor==='libre')continue;
+        const valor=limpiar(row[ci+1+d]);if(!valor||valor==='—'||valor==='-'||valor==='libre')continue;
         if(valor==='recreo'){filas.push({dia:d,inicio,fin,tipo:'recreo',etiqueta:'Recreo'});continue}
         const grupo=valor.match(/\b(7|8|9)\s*([abc])\b/i);
         if(!grupo)throw Error('Celda '+dias[d-1]+' de la fila '+(i+1)+': escriba «Ciencias 7A», «Informática 8A», «Recreo» o deje vacío.');
@@ -739,7 +754,7 @@
         const dias=['','Lunes','Martes','Miércoles','Jueves','Viernes'];
         resultado.filas.sort((a,b)=>a.dia-b.dia||a.inicio.localeCompare(b.inicio)).forEach(f=>{
           const tr=document.createElement('tr');
-          [dias[f.dia],f.inicio+'–'+f.fin,f.tipo==='recreo'?'Recreo':(f.materia+' '+f.grupo)].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.append(td)});
+          [dias[f.dia],rango(f.inicio,f.fin),f.tipo==='recreo'?'Recreo':(f.materia+' '+f.grupo)].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.append(td)});
           cuerpo.append(tr);
         });
       }

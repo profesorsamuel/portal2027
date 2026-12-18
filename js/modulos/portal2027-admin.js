@@ -52,9 +52,11 @@
       consultar(db.from('portal2027_materias').select('id,nombre').order('nombre')),
       consultar(db.from('portal2027_asignaciones').select('id,salon_id,materia_id,profesor_id,salon:portal2027_salones(nombre,anio:portal2027_anios(anio)),materia:portal2027_materias(nombre),profesor:portal2027_perfiles(nombres,apellidos,correo)')),
       consultar(db.from('portal2027_consejeros_salon').select('salon_id,consejero_id')),
-      todas(function(){return db.from('portal2027_matriculas').select('anio_id,estado,estudiante:portal2027_estudiantes(usuario_id)').order('id');})
+      todas(function(){return db.from('portal2027_matriculas').select('anio_id,estado,estudiante:portal2027_estudiantes(usuario_id)').order('id');}),
+      // Tolerante: si todavía no se ejecutó el SQL 0167, el panel sigue funcionando.
+      Promise.resolve(db.rpc('portal2027_horarios_grupo_listar')).then(function (x) { return x && !x.error ? x.data : null; }, function () { return null; })
     ]);
-    datos = { perfiles: r[0], roles: r[1], anios: r[2], salones: r[3], materias: r[4], asignaciones: r[5], consejerias: r[6], matriculados: new Set(r[7].filter(function(m){return r[2].some(function(a){return Number(a.anio) === 2027 && a.id === m.anio_id;}) && m.estudiante && m.estudiante.usuario_id;}).map(function(m){return m.estudiante.usuario_id;})) };
+    datos = { perfiles: r[0], roles: r[1], anios: r[2], salones: r[3], materias: r[4], asignaciones: r[5], consejerias: r[6], matriculados: new Set(r[7].filter(function(m){return r[2].some(function(a){return Number(a.anio) === 2027 && a.id === m.anio_id;}) && m.estudiante && m.estudiante.usuario_id;}).map(function(m){return m.estudiante.usuario_id;})), horariosGrupo: horariosMapa(r[8]) };
   }
 
   async function ejecutar(accion, textoOk) {
@@ -524,6 +526,114 @@
     return el('section', { clase: 'bloque bloque-materias' }, [el('h2', { texto: 'Materias' }), filas.length ? el('ul', { clase: 'lista-materias-compacta', 'aria-label': 'Materias registradas' }, filas) : el('p', { clase: 'vacio-texto', texto: 'Todavía no hay materias.' }), form]);
   }
 
+  /* ---------- Horario del grupo en imagen (JPG/PNG/WebP o foto) ---------- */
+  var BUCKET_HORARIO_GRUPO = 'portal2027-horarios-grupo';
+  var TIPOS_HORARIO_GRUPO = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+  function horariosMapa(lista) {
+    if (!Array.isArray(lista)) { return null; }
+    var mapa = {};
+    lista.forEach(function (h) { mapa[h.salon_id] = h; });
+    return mapa;
+  }
+  // Reduce fotos grandes del celular (máx. 2200 px, JPEG) para que suban rápido y quepan en el límite de 10 MB.
+  async function prepararImagenHorario(archivo) {
+    var tipo = archivo.type;
+    var bmp;
+    try { bmp = await createImageBitmap(archivo); }
+    catch (e) { throw new Error('No se pudo leer la imagen. Use una foto o un archivo JPG, PNG o WebP.'); }
+    var escala = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+    if (TIPOS_HORARIO_GRUPO[tipo] && escala === 1 && archivo.size <= 1500000) {
+      if (bmp.close) { bmp.close(); }
+      return { blob: archivo, tipo: tipo };
+    }
+    var ancho = Math.round(bmp.width * escala), alto = Math.round(bmp.height * escala);
+    var lienzo = document.createElement('canvas');
+    lienzo.width = ancho; lienzo.height = alto;
+    var ctx = lienzo.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, ancho, alto);
+    ctx.drawImage(bmp, 0, 0, ancho, alto);
+    if (bmp.close) { bmp.close(); }
+    var blob = await new Promise(function (ok) { lienzo.toBlob(ok, 'image/jpeg', 0.88); });
+    if (!blob) { throw new Error('No se pudo preparar la imagen.'); }
+    if (blob.size > 10 * 1024 * 1024) { throw new Error('La imagen supera 10 MB. Tome la foto con menos resolución.'); }
+    return { blob: blob, tipo: 'image/jpeg' };
+  }
+  async function subirHorarioGrupo(salon, archivo) {
+    var img = await prepararImagenHorario(archivo);
+    var ext = TIPOS_HORARIO_GRUPO[img.tipo];
+    var ruta = salon.id + '/' + crypto.randomUUID() + '.' + ext;
+    var sube = await db.storage.from(BUCKET_HORARIO_GRUPO).upload(ruta, img.blob, { contentType: img.tipo, upsert: false });
+    if (sube.error) { throw sube.error; }
+    var anterior;
+    try {
+      anterior = await consultar(db.rpc('portal2027_horario_grupo_publicar', { p_salon: salon.id, p_ruta: ruta, p_nombre: 'Horario ' + salon.nombre + '.' + ext }));
+    } catch (e) {
+      await db.storage.from(BUCKET_HORARIO_GRUPO).remove([ruta]);
+      throw e;
+    }
+    if (anterior) { await db.storage.from(BUCKET_HORARIO_GRUPO).remove([anterior]); }
+  }
+  async function verHorarioGrupo(salon, registro) {
+    var firma = await db.storage.from(BUCKET_HORARIO_GRUPO).createSignedUrl(registro.archivo_ruta, 600);
+    if (firma.error) { throw firma.error; }
+    var cerrar = el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', texto: 'Cerrar' });
+    var imagen = el('img', { src: firma.data.signedUrl, alt: 'Horario del grupo ' + salon.nombre, clase: 'visor-horario-img' });
+    var capa = el('div', { clase: 'visor-horario-capa', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Horario del grupo ' + salon.nombre }, [
+      el('div', { clase: 'visor-horario-caja' }, [
+        el('div', { clase: 'cabecera-acciones' }, [el('strong', { texto: 'Horario del grupo ' + salon.nombre }), cerrar]),
+        imagen
+      ])
+    ]);
+    function tecla(ev) { if (ev.key === 'Escape') { cerrarVisor(); } }
+    function cerrarVisor() { capa.remove(); document.removeEventListener('keydown', tecla); }
+    cerrar.addEventListener('click', cerrarVisor);
+    capa.addEventListener('click', function (ev) { if (ev.target === capa) { cerrarVisor(); } });
+    document.addEventListener('keydown', tecla);
+    document.body.appendChild(capa);
+    cerrar.focus();
+  }
+  function celdaHorarioGrupo(s) {
+    if (!datos.horariosGrupo) {
+      return el('td', null, [el('span', { clase: 'horario-grupo-estado', texto: 'Falta ejecutar el SQL 0167 en Supabase.' })]);
+    }
+    var registro = datos.horariosGrupo[s.id];
+    function entrada(captura) {
+      var campoArchivo = el('input', { type: 'file', accept: captura ? 'image/*' : 'image/jpeg,image/png,image/webp', hidden: true, 'aria-label': (captura ? 'Tomar foto del horario de ' : 'Elegir imagen del horario de ') + s.nombre });
+      if (captura) { campoArchivo.setAttribute('capture', 'environment'); }
+      campoArchivo.addEventListener('change', function () {
+        var archivo = campoArchivo.files && campoArchivo.files[0];
+        campoArchivo.value = '';
+        if (!archivo) { return; }
+        aviso('Subiendo el horario de ' + s.nombre + '…', 'info');
+        ejecutar(function () { return subirHorarioGrupo(s, archivo); }, 'Horario de ' + s.nombre + ' guardado.');
+      });
+      return campoArchivo;
+    }
+    var elegir = entrada(false), foto = entrada(true);
+    var botonSubir = el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', texto: registro ? 'Cambiar imagen' : 'Subir imagen' });
+    botonSubir.addEventListener('click', function () { elegir.click(); });
+    var botonFoto = el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', texto: 'Tomar foto' });
+    botonFoto.addEventListener('click', function () { foto.click(); });
+    var botones = [botonSubir, botonFoto, elegir, foto];
+    if (registro) {
+      var ver = el('button', { type: 'button', clase: 'boton boton-chico', texto: 'Ver' });
+      ver.addEventListener('click', function () { verHorarioGrupo(s, registro).catch(function (e) { aviso(P.traducirError(e), 'error'); }); });
+      var quitar = el('button', { type: 'button', clase: 'boton boton-secundario boton-chico boton-peligro', texto: 'Quitar' });
+      quitar.addEventListener('click', function () {
+        confirmarCambio(quitar, 'Quitar horario', '¿Quitar la imagen del horario del grupo ' + s.nombre + '?', 'Quitar horario', async function () {
+          var ruta = await consultar(db.rpc('portal2027_horario_grupo_retirar', { p_salon: s.id }));
+          if (ruta) { await db.storage.from(BUCKET_HORARIO_GRUPO).remove([ruta]); }
+        }, 'Horario de ' + s.nombre + ' quitado.');
+      });
+      botones = [ver].concat(botones, [quitar]);
+    }
+    var fecha = registro && registro.actualizado_en ? new Date(registro.actualizado_en).toLocaleDateString('es-PA') : '';
+    return el('td', null, [
+      el('span', { clase: 'horario-grupo-estado', texto: registro ? 'Horario cargado · ' + fecha : 'Sin horario' }),
+      el('div', { clase: 'cabecera-acciones' }, botones)
+    ]);
+  }
+
   /* ---------- Grupos ---------- */
   function seccionSalones() {
     var filas = datos.salones.map(function (s) {
@@ -553,6 +663,7 @@
       });
       return el('tr', null, [
         el('td', { texto: s.nombre }), el('td', { texto: s.anio ? String(s.anio.anio) : '' }),
+        celdaHorarioGrupo(s),
         el('td', null, [el('div', { clase: 'cabecera-acciones' }, [eliminar])])
       ]);
     });
@@ -591,7 +702,7 @@
     return el('section', { clase: 'bloque' }, [
       el('h2', { texto: 'Grupos' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Premedia: 7A, 7B, 7C, 8A, 8B, 8C, 9A, 9B y 9C. Seleccione el año y cree todos de una vez; los grupos existentes se conservan sin duplicarlos.' }),
-      form, tabla(['Grupo', 'Año', ''], filas, 'Todavía no hay grupos. Use «Crear los 9 grupos de premedia».')
+      form, tabla(['Grupo', 'Año', 'Horario del grupo (imagen o foto)', ''], filas, 'Todavía no hay grupos. Use «Crear los 9 grupos de premedia».')
     ]);
   }
 
