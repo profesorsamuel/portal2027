@@ -146,3 +146,8 @@ html.simulacion-activa .pagina-asistencia .rapido-cabecera{position:static}
  .pagina-asistencia #contenido .rapido-tabla td[data-etiqueta]::before{content:attr(data-etiqueta);display:block;margin-bottom:3px;font-size:12px;font-weight:700;color:var(--as-muted)}
  .pagina-asistencia #contenido .rapido-marca{min-width:52px;min-height:48px;font-size:17px}
 }
+
+.pagina-asistencia .asis-sin-clase{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin:8px 0}
+.pagina-asistencia .asis-sin-clase ul{margin:0;padding-left:18px}
+.pagina-asistencia .asis-sin-clase li{margin:4px 0}
+.pagina-asistencia .asis-trimestre-tabla th.asis-trimestre-error,.pagina-asistencia .asis-trimestre-tabla td.asis-trimestre-error{background:#fee2e2;color:#991b1b}
