@@ -1,1 +1,4 @@
-Sube los archivos conservando sus rutas. Incluye README.md, la migracion 0158 y las paginas con la misma version de cache. Si ya ejecutaste 0158 en Supabase, no vuelvas a ejecutar la migracion.
+1. Ejecuta supabase/migrations/0160_horarios_publicados.sql en Supabase SQL Editor. Si faltan 0158/0159, ejecuta primero las migraciones pendientes en orden.
+2. Sube los archivos conservando las carpetas del ZIP. Se incluye la version de cache unificada para evitar páginas viejas.
+3. En el portal del profesor, abre Publicar horario desde cada grupo y sube PDF/JPG/PNG/WebP (maximo 10 MB).
+4. El estudiante abre el punto 10. Horarios y ve solo los horarios publicados de sus grupos.
