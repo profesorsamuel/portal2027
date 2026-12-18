@@ -681,45 +681,62 @@
   const zonaArchivo = $('zona-archivo'),
     inputArchivo = $('archivo-horario'),
     estadoArchivo = $('archivo-estado');
-  async function cargarArchivoHorario(archivo) {
-    if (!archivo) return;
-    if (!/\.json$/i.test(archivo.name)) {
-      estadoArchivo.textContent = 'Solo se admiten archivos JSON (.json).';
-      msg(
-        'Seleccione un archivo .json; las imágenes JPG y los Excel no se interpretan aquí.',
-        true
-      );
-      return;
+  function franjasExcel(archivoExcel) {
+    if(!window.XLSX)throw Error('No se pudo cargar el lector de Excel. Recargue la página.');
+    const hoja=archivoExcel.Sheets['Horario semanal']||archivoExcel.Sheets[archivoExcel.SheetNames[0]];
+    if(!hoja)throw Error('El Excel no tiene hojas.');
+    const matriz=window.XLSX.utils.sheet_to_json(hoja,{header:1,raw:false,defval:''});
+    const limpiar=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+    const cabecera=matriz.findIndex(row=>limpiar(row[0])==='hora inicio'&&limpiar(row[1])==='hora fin'&&limpiar(row[2])==='lunes');
+    if(cabecera<0)throw Error('Falta la cabecera Hora inicio, Hora fin, Lunes, Martes, Miércoles, Jueves, Viernes.');
+    const dias=['lunes','martes','miercoles','jueves','viernes'];
+    if(dias.some((d,i)=>limpiar(matriz[cabecera][i+2])!==d))throw Error('Revise los encabezados de lunes a viernes.');
+    const horas=x=>{const t=String(x??'').trim();const m=/^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(t);if(!m||+m[1]>23||+m[2]>59)throw Error('Use horas como 12:20 o 15:35.');return m[1].padStart(2,'0')+':'+m[2]};
+    const filas=[];
+    for(let i=cabecera+1;i<matriz.length;i++){
+      const row=matriz[i]||[];if(!row.slice(0,7).some(x=>String(x??'').trim()))continue;
+      const inicio=horas(row[0]),fin=horas(row[1]);
+      for(let d=1;d<=5;d++){
+        const valor=limpiar(row[d+1]);if(!valor||valor==='—'||valor==='-'||valor==='libre')continue;
+        if(valor==='recreo'){filas.push({dia:d,inicio,fin,tipo:'recreo',etiqueta:'Recreo'});continue}
+        const grupo=valor.match(/\b(7|8|9)\s*([abc])\b/i);
+        if(!grupo)throw Error('Celda '+dias[d-1]+' de la fila '+(i+1)+': escriba «Ciencias 7A», «Informática 8A», «Recreo» o deje vacío.');
+        const salon=grupo[1]+grupo[2].toUpperCase();
+        const informatica=valor.includes('informat');
+        if(informatica&&grupo[1]!=='8')throw Error('Informática corresponde a 8A o 8B: revise la fila '+(i+1));
+        filas.push({dia:d,inicio,fin,tipo:'clase',grupo:salon,materia:informatica?'Informática':'Ciencias Naturales',etiqueta:''});
+      }
     }
-    if (archivo.size > 1024 * 1024) {
-      msg('El archivo supera 1 MB.', true);
-      return;
-    }
-    try {
-      const contenido = await archivo.text();
-      const datos = JSON.parse(contenido);
-      if (!Array.isArray(datos))
-        throw Error('El archivo debe contener una lista JSON de franjas');
-      if (datos.length > 80) throw Error('Máximo 80 franjas');
-      const resultado = mostrarImportacion(datos, 'Archivo JSON');
-      const pendientes = resultado.filas.filter(
-        (f) =>
-          f.tipo === 'clase' &&
-          (!f.asignacion_id || !asigs().some((a) => a.id === f.asignacion_id))
-      );
-      estadoArchivo.textContent = `${archivo.name}: ${datos.length} franjas cargadas para revisar.`;
-      if (pendientes.length)
-        msg(
-          `Archivo leído: ${datos.length} franjas, pero ${pendientes.length} clases tienen asignaciones pendientes. No guarde hasta resolverlas.`,
-          true
-        );
-      else
-        msg(`Archivo leído: ${datos.length} franjas. Revise antes de guardar.`);
-    } catch (e) {
-      estadoArchivo.textContent = 'No se pudo leer el archivo.';
-      msg('Archivo JSON inválido: ' + e.message, true);
-    }
+    if(!filas.length)throw Error('El Excel no tiene clases ni recreos.');
+    return filas;
   }
+  async function cargarArchivoHorario(archivo) {
+    if(!archivo)return;
+    const excel=/\.xlsx$/i.test(archivo.name),json=/\.json$/i.test(archivo.name);
+    if(!excel&&!json){estadoArchivo.textContent='Suba un Excel .xlsx o un JSON .json.';return}
+    if(archivo.size>1024*1024){estadoArchivo.textContent='El archivo supera 1 MB.';return}
+    try{
+      const datos=excel?franjasExcel(window.XLSX.read(await archivo.arrayBuffer(),{type:'array'})):JSON.parse(await archivo.text());
+      if(!Array.isArray(datos)||datos.length>80)throw Error('Se admiten entre 1 y 80 franjas.');
+      const resultado=mostrarImportacion(datos,archivo.name);
+      const vista=$('vista-excel-horario');vista.hidden=!excel;
+      if(excel){
+        $('detalle-importar').open=false;
+        const cuerpo=$('filas-excel-horario');cuerpo.replaceChildren();
+        const dias=['','Lunes','Martes','Miércoles','Jueves','Viernes'];
+        resultado.filas.sort((a,b)=>a.dia-b.dia||a.inicio.localeCompare(b.inicio)).forEach(f=>{
+          const tr=document.createElement('tr');
+          [dias[f.dia],f.inicio+'–'+f.fin,f.tipo==='recreo'?'Recreo':(f.materia+' '+f.grupo)].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.append(td)});
+          cuerpo.append(tr);
+        });
+      }
+
+      const pendientes=resultado.filas.filter(f=>f.tipo==='clase'&&(!f.asignacion_id||!asigs().some(a=>a.id===f.asignacion_id)));
+      estadoArchivo.textContent=archivo.name+': '+datos.length+' franjas cargadas para revisar.';
+      if(pendientes.length)msg('Faltan '+pendientes.length+' asignaciones. Revise grupos y materias antes de guardar.',true);
+    }catch(e){estadoArchivo.textContent='No se pudo leer el archivo.';msg('Revise el horario: '+e.message,true)}
+  }
+  $('guardar-excel-horario').addEventListener('click',()=> $('importar').click());
   inputArchivo.addEventListener('change', () =>
     cargarArchivoHorario(inputArchivo.files?.[0])
   );
