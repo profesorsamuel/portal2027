@@ -70,7 +70,7 @@
       return el('article', { clase: 'grupo-docente' }, [
         el('header', { clase: 'grupo-docente-cabecera' }, [el('h3', { texto: f.grupo }), el('p', { texto: f.materia + ' · ' + f.anio + (f.profesor ? ' · ' + f.profesor : '') })]),
         el('div', { clase: 'grupo-docente-acciones' }, [
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-horario.html', texto: 'Horario' }),
+            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-horario.html?asignacion=' + encodeURIComponent(f.id), texto: 'Horario' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(f.id), texto: 'Libreta' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(f.id), texto: 'Planificación' }),
             el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(f.id), texto: 'Asistencia' }),
