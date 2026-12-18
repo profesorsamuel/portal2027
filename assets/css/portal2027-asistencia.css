@@ -114,6 +114,14 @@ body.pagina-asistencia #contenido .bloque>h2{font-size:20px;color:var(--as-ink);
 @media(prefers-reduced-motion:reduce){.pagina-asistencia #contenido *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Móvil primero: al abrir un día solo se ve la lista de nombres con sus botones de asistencia y conducta. */
+.pagina-asistencia .asis-trimestre-scroll{max-width:100%;overflow:auto;max-height:70vh;border:1px solid var(--as-line);border-radius:10px}
+.pagina-asistencia .asis-trimestre-tabla{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
+.pagina-asistencia .asis-trimestre-tabla :is(th,td){padding:9px 8px;text-align:center;border-bottom:1px solid var(--as-line);border-right:1px solid var(--as-line);white-space:nowrap;background:var(--as-surface)}
+.pagina-asistencia .asis-trimestre-tabla thead th{position:sticky;top:0;z-index:2;background:var(--as-bg)}
+.pagina-asistencia .asis-trimestre-tabla .asis-trimestre-nombre{position:sticky;left:0;z-index:1;text-align:left;min-width:155px}
+.pagina-asistencia .asis-trimestre-tabla thead .asis-trimestre-nombre{z-index:3}
+.pagina-asistencia .asis-trimestre-fecha small{display:block;font-weight:normal;color:var(--as-muted)}
+.pagina-asistencia .asis-trimestre-tabla .asis-trimestre-pendiente{color:var(--as-muted);background:var(--as-bg)}
 .pagina-asistencia .asis-volver{min-height:44px}
 html.simulacion-activa .pagina-asistencia .rapido-cabecera{position:static}
 @media(max-width:820px){
