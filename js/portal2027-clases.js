@@ -1250,7 +1250,7 @@
         ]),
         el('div', { clase: 'cabecera-acciones' }, [
           el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(S.asig.id), texto: '📒 Libreta' }),
-          el('a', { clase: 'boton boton-secundario', href: P.rutaPanel(rolPanel), texto: '← Volver al panel' }),
+          el('a', { clase: 'boton boton-secundario portal-regresar', href: P.rutaPanel(rolPanel), texto: '← Regresar' }),
           el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Cerrar sesión', onclick: P.cerrarSesion })
         ])
       ]));

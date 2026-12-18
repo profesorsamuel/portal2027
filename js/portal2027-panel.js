@@ -228,7 +228,7 @@
     var rejilla = el('nav', { clase: 'menu-estudiante no-imprimir', 'aria-label': 'Menú del estudiante' });
     var barra = el('div', { clase: 'volver-menu no-imprimir', hidden: true });
     var tituloActual = el('span', { clase: 'volver-titulo' });
-    var volver = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: '← Volver al menú' });
+    var volver = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', texto: '← Regresar' });
     barra.appendChild(volver);
     barra.appendChild(tituloActual);
 
