@@ -123,7 +123,7 @@
     }));
     var filas = grupos[tipoPersonas].map(function (p) {
       var nombreOriginal = ((p.nombres || '') + ' ' + (p.apellidos || '')).trim();
-      var nombres = el('input', { type: 'text', value: nombreOriginal, style: 'min-width:240px', 'aria-label': 'Nombre completo de ' + P.nombreCompleto(p) });
+      var nombres = el('input', { type: 'text', value: nombreOriginal, 'aria-label': 'Nombre completo de ' + P.nombreCompleto(p) });
       var guardar = el('button', {
         clase: 'boton boton-secundario boton-chico', type: 'button', texto: 'Guardar nombre',
         onclick: function () {
