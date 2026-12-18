@@ -777,3 +777,5 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:last-child td{border-bottom:0}
 .semana-matriz-dialog .aprec-panel>h3{margin:1rem 0 .55rem;color:#173b54;font-size:1rem}
 
+
+.fechas-escritos-clase{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:9px 0;border:1px solid #c7dbea;border-radius:9px;background:#f5faff}.fechas-escritos-clase>strong{flex:1 1 100%;color:#174760}.fechas-escritos-clase label{font-size:12px;font-weight:600}.fechas-escritos-clase input{display:block;margin-top:4px}
