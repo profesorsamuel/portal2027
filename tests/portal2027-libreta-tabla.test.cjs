@@ -17,7 +17,7 @@ assert.equal(todos().filter(n=>n.className==='col-eval').length,3,'Respeta colum
 const inputs=todos().filter(n=>n.className==='nota-input');assert.equal(inputs.length,3);assert.equal(inputs[0].value,'4');assert(inputs[1].disabled);assert(inputs[2].disabled);assert(!inputs[2].events.change,'Semana automática no escribe directamente');
 inputs[0].value='4.5';inputs[0].events.change();assert.equal(llamadas[0].n,'guardar');assert.equal(llamadas[0].a[0].id,'a');assert.equal(llamadas[0].a[1].id,'m');assert.strictEqual(llamadas[0].a[2],inputs[0]);
 const tema=buscar(n=>n.className==='tema-input');tema.value='Nuevo tema';tema.events.change();assert.equal(llamadas.at(-1).n,'tema');
-buscar(n=>n.tag==='button'&&n.textContent==='Desglose').events.click();assert.equal(llamadas.at(-1).n,'desglose');
+assert(!todos().some(n=>n.tag==='button'&&n.textContent==='Partes'),'El botón Partes ahora se llama Desglose');assert.equal(todos().filter(n=>n.tag==='button'&&n.textContent==='Desglose').length,1,'Un solo Desglose por apreciación');
 buscar(n=>n.tag==='button'&&n.textContent==='🔗').events.click();assert.equal(llamadas.at(-1).n,'aviso');
 buscar(n=>n.tag==='button'&&n.textContent==='Igualar columnas').events.click();assert.equal(llamadas.at(-1).n,'igualar');
 S.abrirImport=registrar('importar');inputs[0].events.paste({clipboardData:{getData:()=> '4\n5'},preventDefault(){}});assert.equal(llamadas.at(-1).n,'importar');assert.equal(llamadas.at(-1).a[0].evId,'a');assert.equal(llamadas.at(-1).a[0].inicio,0);
