@@ -14,7 +14,11 @@ DÓNDE VA CADA ARCHIVO
  5. pages/portal2027-horario.html           -> pages/             (reemplazar)
  6. data/horarios/Horario_plantilla_vacia_2027.xlsx -> data/horarios/ (nuevo)
  7. data/horarios/Horario_demo_2027.xlsx            -> data/horarios/ (nuevo)
- 8. README.md                               -> raíz del repositorio (reemplazar; la prueba automática exige el número 0167)
+ 8. data/horarios/Horario_grupo_plantilla_2027.xlsx -> data/horarios/ (nuevo; plantilla del GRUPO)
+ 9. data/horarios/Horario_grupo_demo_7A_2027.xlsx   -> data/horarios/ (nuevo; demo del grupo 7A)
+10. supabase/migrations/0168_horario_grupo_excel.sql -> NO va a GitHub: pegar en Supabase > SQL Editor > Run
+    (después de la 0167, que ya ejecutó)
+11. README.md                               -> raíz del repositorio (reemplazar; la prueba automática exige el número 0168)
 
 Después: Commit en GitHub, espere el despliegue y recargue con Ctrl+F5.
 
@@ -23,7 +27,9 @@ CÓMO SE USA
 Imagen del grupo (solo administrador):
   Administración > Años, grupos y materias > Grupos.
   Cada grupo tiene: Subir imagen (JPG, PNG o WebP) · Tomar foto (cámara del celular)
-  · Ver · Quitar. Las fotos grandes se reducen solas.
+  · Subir Excel (.xlsx) · Ver · Quitar. Arriba de la tabla están los botones
+  «Descargar plantilla Excel del grupo» y «Descargar demo (7A)».
+  Ver muestra la imagen o el Excel como tabla. Las fotos grandes se reducen solas.
   Ven la imagen: administradores, profesores del grupo, consejeros del grupo y
   estudiantes matriculados en ese grupo.
 
