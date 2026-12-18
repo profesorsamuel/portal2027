@@ -41,7 +41,7 @@ if(window.self!==window.top)document.getElementById('regresar').hidden=true;
   seleccion.addEventListener('click',e=>{
     const boton=e.target.closest('[data-diagnostico-grado]');if(!boton)return;
     seleccion.hidden=true;zona.hidden=false;
-    marco.src='diagnostico-2027.html?g='+boton.dataset.diagnosticoGrado+'&integrado=1&v=20261299';
+    marco.src='diagnostico-2027.html?g='+boton.dataset.diagnosticoGrado+'&integrado=1&v=20261300';
   });
   cambiar.addEventListener('click',()=>{marco.removeAttribute('src');zona.hidden=true;seleccion.hidden=false});
   marco.addEventListener('load',()=>{ajustar();try{const doc=marco.contentDocument;if(doc&&typeof ResizeObserver!=='undefined')new ResizeObserver(ajustar).observe(doc.body)}catch(e){}});
