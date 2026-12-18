@@ -228,3 +228,6 @@ body[data-rol="administrador"] .admin-estudiantes>details{margin:0!important;min
 body[data-rol="administrador"] .admin-estudiantes>details[open]{grid-column:1/-1}
 body[data-rol="administrador"] .admin-estudiantes>details>summary{min-height:48px;padding:10px 14px!important;font-size:15px!important}
 @media(max-width:760px){body[data-rol="administrador"] .admin-estudiantes{grid-template-columns:minmax(0,1fr)}}
+
+/* Personas: botones de acciones sobre cuentas sin matrícula */
+body[data-rol="administrador"] .acciones-cuentas{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
