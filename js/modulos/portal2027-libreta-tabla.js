@@ -15,6 +15,7 @@
     var guardarCelda = contexto.guardarCelda;
     var moverFoco = contexto.moverFoco;
     var cambiarTema = contexto.cambiarTema;
+    var cambiarFechaEscrito = contexto.cambiarFechaEscrito;
     var cambiarTipo = contexto.cambiarTipo;
     var numeroEscrito = contexto.numeroEscrito;
     var semanaActiva = contexto.semanaActiva;
@@ -101,6 +102,7 @@
     return el('th', { scope: 'col', title: rotuloTema(), clase: 'col-eval' + (ev.oculta ? ' col-oculta' : '') }, [
       rotulo,
       tema,
+      ev.categoria==='ejercicio_escrito' ? el('label',{clase:'ejercicio-fecha-limite'},['Fecha límite',el('input',{type:'date',value:ev.fecha_limite||'',disabled:ev.bloqueada||S.cerrado,'aria-label':'Fecha límite del ejercicio escrito',onchange:function(){cambiarFechaEscrito(ev,this)}})]) : null,
       el('div', { clase: 'col-acciones' }, [
         ev.semana ? boton('Desglose', 'Ver registros de la semana', function () { abrirDesglose(ev); }) : null,
         // Página de las 4 partes de la apreciación (notas diarias, comportamiento, asistencia, preguntas y agregadas) y sus porcentajes.

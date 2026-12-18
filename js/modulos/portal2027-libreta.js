@@ -108,7 +108,7 @@
     var r = await Promise.all([
       todas(function () {
         return db.from('portal2027_evaluaciones')
-          .select('id,categoria,tema,tipo,orden,bloqueada,oculta,eliminada_en,version,semana,semana_inicio,semana_fin')
+          .select('id,categoria,tema,tipo,orden,bloqueada,oculta,eliminada_en,version,semana,semana_inicio,semana_fin,fecha_limite')
           .eq('asignacion_id', asigId).eq('trimestre_id', trId).order('orden').order('id');
       }),
       todas(function () {
@@ -264,6 +264,10 @@
     llamar('portal2027_actualizar_evaluacion', { p_id: ev.id, p_version: ev.version, p_tema: null, p_oculta: null, p_bloqueada: null, p_tipo: select.value },
       'Tipo guardado.');
   }
+  function cambiarFechaEscrito(ev,input){
+    if(input.value===(ev.fecha_limite||''))return;
+    llamar('portal2027_fecha_ejercicio_escrito',{p_evaluacion:ev.id,p_fecha:input.value||null},'Fecha límite guardada.');
+  }
   function cambiarTema(ev, input) {
     if (input.value.trim() === (ev.tema || '')) { return; }
     llamar('portal2027_actualizar_evaluacion', { p_id: ev.id, p_version: ev.version, p_tema: input.value, p_oculta: null, p_bloqueada: null }, 'Tema guardado.');
@@ -364,7 +368,7 @@
     estado: S, evaluacion: M, el: el, clave: clave, nombreEst: nombreEst,
     resultado: resultado, estaVisible: estaVisible, matsVisibles: matsVisibles,
     guardarCelda: guardarCelda, moverFoco: P.libretaTeclado.moverFoco,
-    cambiarTema: cambiarTema, cambiarTipo: cambiarTipo, numeroEscrito: numeroEscrito,
+    cambiarTema: cambiarTema, cambiarFechaEscrito: cambiarFechaEscrito, cambiarTipo: cambiarTipo, numeroEscrito: numeroEscrito,
     semanaActiva: semanaActiva, abrirDesglose: irACalificarTareas, alternarBloqueo: alternarBloqueo,
     aviso: aviso, textoPlan: textoPlan, aPapelera: aPapelera, agregarColumna: agregarColumna,
     iniciarRedimension: iniciarRedimension, leerAnchos: leerAnchos,

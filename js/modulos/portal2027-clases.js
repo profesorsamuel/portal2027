@@ -84,7 +84,7 @@
       // La migración 0131 replica materiales por asignación; consultar solo el salón actual.
       consultar(db.from('portal2027_materiales').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en', { ascending: false })),
       consultar(db.from('portal2027_tareas').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en')),
-      consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden,semana').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
+      consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden,semana,fecha_limite').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
       consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
     ]);
 
@@ -130,6 +130,22 @@
       });
     });
     return sel;
+  }
+  function fechasEscritosClase(c){
+    const escritos=S.evals.filter(e=>e.categoria==='ejercicio_escrito' && ((M.bloqueSemana(e.semana)||{}).inicio===c.numero || (!e.semana && S.evals.filter(x=>x.categoria==='ejercicio_escrito').indexOf(e)+1===(c.numero===12?5:Math.floor(c.numero/2)))));
+    if(!escritos.length)return null;
+    const panel=el('div',{clase:'fechas-escritos-clase'},[el('strong',{texto:'Ejercicios escritos · fechas límite'})]);
+    escritos.forEach(e=>{
+      const fecha=el('input',{type:'date',value:e.fecha_limite||'','aria-label':'Fecha límite de '+(e.tema||'ejercicio escrito')});
+      fecha.addEventListener('change',async()=>{
+        fecha.disabled=true;
+        const ok=await accion('Guardando fecha…','Fecha del ejercicio escrito actualizada.',()=>consultar(db.rpc('portal2027_fecha_ejercicio_escrito',{p_evaluacion:e.id,p_fecha:fecha.value||null})));
+        if(ok)e.fecha_limite=fecha.value||null;else fecha.value=e.fecha_limite||'';
+        fecha.disabled=false;
+      });
+      panel.appendChild(campo((e.tema||'Ejercicio escrito')+' · Fecha límite (opcional)',fecha));
+    });
+    return panel;
   }
   function editorUnidad(c){
     const tema=el('input',{value:c.tema,required:true,maxlength:120});
@@ -180,7 +196,7 @@
     return el('section',{clase:'unidad27'},[
       boton('← Regresar',()=>{S.vistaClase=false;dibujar();},'portal-regresar'),
       el('strong',{texto:C.nombreUnidad(c?.numero)}),c?el('b',{texto:c.tema}):null,
-      c?el('small',{texto:C.periodo(c)}):null,c?editorUnidad(c):null,
+      c?el('small',{texto:C.periodo(c)}):null,c?editorUnidad(c):null,c?fechasEscritosClase(c):null,
       c?menuUX('Asistencia y participación',[
         el('a',{clase:'boton',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+c.id,texto:'Asistencia y conducta'}),
         el('a',{clase:'boton',href:P.raiz+'pages/portal2027-libreta.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&semana='+c.numero,texto:'Participación y notas'})
@@ -746,7 +762,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261296', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261297', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();

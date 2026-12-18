@@ -100,18 +100,35 @@ P.renderConsejeriaEstudianteExtra=async function(z){
      const datos=await query(db.rpc('portal2027_mis_unidades',{p_trimestre:tr.id}));
      let notas=[];try{notas=await query(db.rpc('portal2027_mis_rubricas',{p_trimestre:tr.id}))}catch(e){console.warn('Notas no disponibles',e)}
      const calificaciones=new Map(notas.map(n=>[n.tarea_id,n.nota]));
-     return (datos.materias||[]).flatMap(mat=>(mat.tareas||[]).filter(t=>t.vale_nota).map(t=>({...t,materia:mat.materia,trimestre:tr.numero,nota:calificaciones.get(t.id)})));
+     const materias=(datos.materias||[]).flatMap(mat=>{
+      const grupos=new Map(),salida=[];
+      for(const t of (mat.tareas||[])){
+       const match=/^DUELO2027:/.test(t.instrucciones||'')&&/^(.*) · (\d+)\. (.+)$/.exec(t.titulo||'');
+       if(match){const clave=t.clase_id+'|'+match[1];if(!grupos.has(clave)){const grupo={...t,titulo:match[1],etapas:[]};grupos.set(clave,grupo);salida.push(grupo)}grupos.get(clave).etapas.push(t)}
+       else salida.push(t);
+      }
+      return salida.filter(t=>t.vale_nota&&!/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones||'')).map(t=>{
+       const etapas=t.etapas||[t],calificadas=etapas.every(x=>calificaciones.get(x.id)!=null),entregadas=etapas.every(x=>!!x.entrega);
+       return {...t,materia:mat.materia,trimestre:tr.numero,bono:!!(P.clases&&P.clases.esBono&&P.clases.esBono(t)),estado:calificadas?'Calificada':entregadas?'Entregada':'Pendiente'};
+      });
+     });
+     let escritos=[];try{escritos=await query(db.rpc('portal2027_mis_ejercicios_escritos',{p_trimestre:tr.id}))}catch(e){console.warn('Ejercicios escritos no disponibles',e)}
+     return materias.concat(escritos.map(e=>({id:e.id,titulo:e.titulo,materia:e.materia,trimestre:tr.numero,fecha_limite:e.fecha_limite,bono:false,estado:e.valor!=null?'Calificada':'Pendiente',escrito:true})));
     }));
     const tareas=listas.flat();mensaje.textContent='';
     const ahora=typeof P.instanteAcademico==='function'?P.instanteAcademico():Date.now();
-    function plazo(t){if(!t.fecha_limite)return 'Sin fecha límite';const fin=new Date(t.fecha_limite).getTime();if(!Number.isFinite(fin))return 'Sin fecha límite';const dias=Math.ceil((fin-ahora)/86400000);return dias<0?'Venció hace '+Math.abs(dias)+' día'+(Math.abs(dias)===1?'':'s'):dias===0?'Vence hoy':'Faltan '+dias+' día'+(dias===1?'':'s');}
-    function estado(t){if(t.nota!=null)return 'Calificada';if(t.entrega)return 'Entregada';return 'Pendiente';}
-    const orden={Pendiente:0,Entregada:1,Calificada:2};tareas.sort((a,b)=>orden[estado(a)]-orden[estado(b)]||((a.fecha_limite||'9999').localeCompare(b.fecha_limite||'9999'))||a.titulo.localeCompare(b.titulo,'es'));
-    salida.appendChild($('p',tareas.filter(t=>estado(t)==='Pendiente').length+' pendientes · '+tareas.filter(t=>estado(t)==='Entregada').length+' entregadas · '+tareas.filter(t=>estado(t)==='Calificada').length+' calificadas','con-estado'));
-    for(const etiqueta of ['Pendiente','Entregada','Calificada']){
-     const grupo=tareas.filter(t=>estado(t)===etiqueta),seccion=$('section',undefined,'agenda-tareas-grupo');seccion.appendChild($('h3',(etiqueta==='Pendiente'?'Pendientes':etiqueta+'s')+' ('+grupo.length+')'));
-     if(!grupo.length)seccion.appendChild($('p','No hay tareas en este estado.'));
-     grupo.forEach(t=>{const fila=$('div',undefined,'agenda-tarea-fila');fila.appendChild($('strong',t.titulo));const meta=$('span',etiqueta+' · '+t.materia+' · Trimestre '+t.trimestre+(etiqueta==='Pendiente'?' · '+plazo(t):t.fecha_limite?' · Límite: '+String(t.fecha_limite).slice(0,10):''));meta.className='agenda-tarea-meta';fila.appendChild(meta);seccion.appendChild(fila)});salida.appendChild(seccion);
+    function plazo(t){if(!t.fecha_limite)return '';const fin=new Date(String(t.fecha_limite).slice(0,10)+'T23:59:59-05:00').getTime();if(!Number.isFinite(fin))return '';const dias=Math.ceil((fin-ahora)/86400000);return dias<0?'Venció hace '+Math.abs(dias)+' día'+(Math.abs(dias)===1?'':'s'):dias===0?'Vence hoy':'Faltan '+dias+' día'+(dias===1?'':'s');}
+    const orden={Pendiente:0,Entregada:1,Calificada:2};tareas.sort((a,b)=>orden[a.estado]-orden[b.estado]||((a.fecha_limite||'9999').localeCompare(b.fecha_limite||'9999'))||a.titulo.localeCompare(b.titulo,'es'));
+    for(const bono of [false,true]){
+     const bloque=$('section',undefined,'agenda-categoria'+(bono?' agenda-bonos':''));bloque.appendChild($('h3',(bono?'⭐ Bonos opcionales':'Tareas obligatorias')+' ('+tareas.filter(t=>t.bono===bono).length+')'));
+     for(const etiqueta of ['Pendiente','Entregada','Calificada']){
+      const grupo=tareas.filter(t=>t.bono===bono&&t.estado===etiqueta);
+      if(!grupo.length)continue;
+      const seccion=$('div',undefined,'agenda-tareas-grupo');seccion.appendChild($('h4',(etiqueta==='Pendiente'?'Pendientes':etiqueta+'s')+' ('+grupo.length+')'));
+      grupo.forEach(t=>{const fila=$('div',undefined,'agenda-tarea-fila');fila.appendChild($('strong',t.titulo));const restante=etiqueta==='Pendiente'?plazo(t):'';if(restante)fila.appendChild($('small',restante,'agenda-plazo'));seccion.appendChild(fila)});bloque.appendChild(seccion);
+     }
+     if(!bloque.querySelector('.agenda-tareas-grupo'))bloque.appendChild($('p','No hay actividades en esta sección.'));
+     salida.appendChild(bloque);
     }
    }catch(e){aviso(mensaje,e)}
   }
