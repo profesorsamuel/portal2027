@@ -132,20 +132,30 @@
     return sel;
   }
   function fechasEscritosClase(c){
-    const escritos=S.evals.filter(e=>e.categoria==='ejercicio_escrito' && ((M.bloqueSemana(e.semana)||{}).inicio===c.numero || (!e.semana && S.evals.filter(x=>x.categoria==='ejercicio_escrito').indexOf(e)+1===(c.numero===12?5:Math.floor(c.numero/2)))));
-    if(!escritos.length)return null;
-    const panel=el('div',{clase:'fechas-escritos-clase'},[el('strong',{texto:'Ejercicios escritos · fechas límite'})]);
-    escritos.forEach(e=>{
-      const fecha=el('input',{type:'date',value:e.fecha_limite||'','aria-label':'Fecha límite de '+(e.tema||'ejercicio escrito')});
-      fecha.addEventListener('change',async()=>{
-        fecha.disabled=true;
-        const ok=await accion('Guardando fecha…','Fecha del ejercicio escrito actualizada.',()=>consultar(db.rpc('portal2027_fecha_ejercicio_escrito',{p_evaluacion:e.id,p_fecha:fecha.value||null})));
-        if(ok)e.fecha_limite=fecha.value||null;else fecha.value=e.fecha_limite||'';
-        fecha.disabled=false;
+    if(!c || c.numero<2 || c.numero>10)return null;
+    const numero=Math.floor(c.numero/2);
+    const escritos=S.evals.filter(e=>e.categoria==='ejercicio_escrito');
+    const existente=escritos.find(e=>(M.bloqueSemana(e.semana)||{}).ejercicio===numero)
+      ||escritos.find(e=>new RegExp('^Ejercicio\\s+'+numero+'\\s*[·-]').test(e.tema||''))
+      ||escritos.filter(e=>!e.semana)[numero-1];
+    const fecha=el('input',{type:'date',value:existente?.fecha_limite||'','aria-label':'Fecha límite del ejercicio escrito de Clase '+numero});
+    const estadoFecha=el('small',{texto:existente?'Fecha del ejercicio escrito':'Escribe una fecha para crear el ejercicio escrito de esta clase.'});
+    fecha.addEventListener('change',async()=>{
+      if(!fecha.value&&!existente)return;
+      fecha.disabled=true;
+      const valor=fecha.value||null;
+      const ok=await accion('Guardando ejercicio escrito…','Ejercicio escrito de Clase '+numero+' actualizado. El estudiante verá su fecha.',async()=>{
+        let id=existente?.id;
+        if(!id){id=await consultar(db.rpc('portal2027_crear_evaluacion',{p_asignacion:S.asig.id,p_trimestre:S.trimestreId,p_categoria:'ejercicio_escrito',p_tema:'Ejercicio '+numero+' · '+c.tema,p_tipo:'Ejercicio escrito'}));}
+        await consultar(db.rpc('portal2027_fecha_ejercicio_escrito',{p_evaluacion:id,p_fecha:valor}));
       });
-      panel.appendChild(campo((e.tema||'Ejercicio escrito')+' · Fecha límite (opcional)',fecha));
+      if(!ok)fecha.value=existente?.fecha_limite||'';
+      fecha.disabled=false;
     });
-    return panel;
+    return el('div',{clase:'fechas-escritos-clase'},[
+      el('strong',{texto:'✏️ Ejercicio escrito · Clase '+numero}),
+      campo('Fecha límite',fecha),estadoFecha
+    ]);
   }
   function editorUnidad(c){
     const tema=el('input',{value:c.tema,required:true,maxlength:120});
@@ -762,7 +772,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261297', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261298', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
