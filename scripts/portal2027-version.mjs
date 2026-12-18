@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const patron = /\?v=[0-9A-Za-z_-]+(?:&(?:amp;)?[a-z]+=[0-9A-Za-z_-]+)*/g;
+// En los .js solo se tocan versiones de 8 dígitos (?v=AAAAMMDD o &v=AAAAMMDD), para no dañar otras URL (p. ej. ?v=IDvideo).
+const patronJs = /([?&])v=(20\d{6})(?!\d)/g;
+const esJs = ruta => ruta.endsWith('.js');
+const vendor = ruta => ruta.split(path.sep).includes('vendor');
 
 async function archivos(dir) {
   const salida = [];
@@ -16,16 +20,18 @@ async function archivos(dir) {
     const ruta = path.join(dir, e.name);
     if (e.isDirectory()) salida.push(...await archivos(ruta));
     else if (e.name.endsWith('.html')) salida.push(ruta);
+    else if (e.name.endsWith('.js') && !vendor(ruta) && !ruta.includes(path.sep + 'tests' + path.sep)) salida.push(ruta);
   }
   return salida;
 }
 
-const lista = [...await archivos(raiz), path.join(raiz, 'js/core/portal2027-excel.js')];
+const lista = [...new Set(await archivos(raiz))];
 let nueva = process.argv[2];
 if (nueva === 'auto') {
   const todas = new Set();
   for (const archivo of lista) {
     const texto = await readFile(archivo, 'utf8');
+    if (esJs(archivo)) { for (const m of texto.matchAll(patronJs)) todas.add(m[2]); continue; }
     for (const m of texto.match(patron) || []) {
       const n = m.slice(3).match(/^\d{8}/);
       if (n) todas.add(n[0]);
@@ -44,9 +50,10 @@ const encontradas = new Map();
 let cambiados = 0;
 for (const archivo of lista) {
   const texto = await readFile(archivo, 'utf8');
-  for (const m of texto.match(patron) || []) encontradas.set(m, (encontradas.get(m) || 0) + 1);
+  const js = esJs(archivo);
+  for (const m of js ? [...texto.matchAll(patronJs)].map(x => '?v=' + x[2]) : texto.match(patron) || []) encontradas.set(m, (encontradas.get(m) || 0) + 1);
   if (!nueva) continue;
-  const nuevo = texto.replace(patron, '?v=' + nueva);
+  const nuevo = js ? texto.replace(patronJs, (_, sep) => sep + 'v=' + nueva) : texto.replace(patron, '?v=' + nueva);
   if (nuevo !== texto) { await writeFile(archivo, nuevo); cambiados++; }
 }
 
