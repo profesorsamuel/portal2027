@@ -1,39 +1,37 @@
-/* portal2027-vistas.js — pestañas de la página unificada: «Asistencia y conducta» y «Apreciación».
-   Las dos vistas comparten el mismo encabezado (el de Asistencia). Aquí solo se muestra una u otra;
-   cada módulo (asistencia / apreciación) sigue guardando sus datos como siempre. */
+/* portal2027-vistas.js — página unificada: «Asistencia y conducta» y «Apreciación» en UNA sola hoja.
+   Ya no se esconde una vista para mostrar la otra: las dos secciones se ven juntas, una debajo de la otra.
+   La barra de arriba son solo accesos rápidos para bajar a cada sección. */
 (function () {
   'use strict';
   var P = window.portal2027;
   var el = P.el;
   var qs = new URLSearchParams(window.location.search);
-  var actual = (qs.get('vista') === 'apreciacion' || qs.get('evaluacion') || qs.get('parte')) ? 'apreciacion' : 'asistencia';
-  var botones = {};
-  var DEFINICION = [['asistencia', 'Asistencia y conducta'], ['apreciacion', 'Apreciación']];
+  var pedidaApreciacion = (qs.get('vista') === 'apreciacion' || qs.get('evaluacion') || qs.get('parte')) ? true : false;
 
-  function mostrar(v, cambiarUrl) {
-    actual = v;
-    document.body.classList.toggle('vista-apreciacion', v === 'apreciacion');
-    document.body.classList.toggle('vista-asistencia', v === 'asistencia');
-    DEFINICION.forEach(function (d) {
-      var activa = d[0] === v;
-      botones[d[0]].setAttribute('aria-selected', String(activa));
-      botones[d[0]].classList.toggle('asis-pestana-activa', activa);
-    });
-    if (cambiarUrl && window.history && window.history.replaceState) {
-      var u = new URL(window.location.href);
-      if (v === 'apreciacion') { u.searchParams.set('vista', 'apreciacion'); }
-      else { u.searchParams.delete('vista'); u.searchParams.delete('evaluacion'); u.searchParams.delete('parte'); }
-      window.history.replaceState(null, '', u.pathname + u.search + u.hash);
-    }
+  function irA(v) {
+    var destino = v === 'apreciacion'
+      ? document.getElementById('contenido-apreciacion')
+      : (document.querySelector('#contenido .asis-lista') || document.getElementById('contenido'));
+    if (destino && destino.scrollIntoView) { destino.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
 
-  var barra = el('div', { clase: 'asis-pestanas vistas-barra', role: 'tablist', 'aria-label': 'Asistencia o apreciación' },
+  var DEFINICION = [['asistencia', 'Asistencia y conducta'], ['apreciacion', 'Apreciación']];
+  var barra = el('div', { clase: 'asis-pestanas vistas-barra', role: 'navigation', 'aria-label': 'Ir a una sección de la hoja' },
     DEFINICION.map(function (d) {
-      botones[d[0]] = el('button', { type: 'button', role: 'tab', clase: 'asis-pestana', texto: d[1],
-        onclick: function () { if (actual !== d[0]) { mostrar(d[0], true); } } });
-      return botones[d[0]];
+      return el('button', { type: 'button', clase: 'asis-pestana', texto: d[1], onclick: function () { irA(d[0]); } });
     }));
 
-  window.portal2027Vistas = { barra: barra, mostrar: mostrar, actual: function () { return actual; } };
-  mostrar(actual, false);
+  document.body.classList.add('vista-asistencia', 'vista-apreciacion');
+  window.portal2027Vistas = { barra: barra, mostrar: irA, actual: function () { return 'todo'; } };
+
+  // Si llegan desde la libreta pidiendo una apreciación, bajar a esa sección cuando ya esté dibujada.
+  if (pedidaApreciacion) {
+    var intentos = 0;
+    var t = setInterval(function () {
+      var cont = document.getElementById('contenido-apreciacion');
+      intentos++;
+      if (cont && cont.querySelector('.ap-selector')) { clearInterval(t); irA('apreciacion'); }
+      else if (intentos > 60) { clearInterval(t); }
+    }, 250);
+  }
 })();
