@@ -85,7 +85,7 @@ test('La migración 0121 define las funciones y la tabla que usa la pantalla, co
 test('El promedio semanal se lee de la libreta: el navegador no lo recalcula', () => {
   const js = leer('js/modulos/portal2027-clases.js');
   assert.ok(js.includes("select('matricula_id,valor').eq('evaluacion_id', ev.id)"), 'debe leer la nota de la apreciación de la semana');
-  assert.ok(js.includes(".select('id,categoria,tema,orden,semana')"), 'las evaluaciones deben traer la semana');
+  assert.ok(js.includes(".select('id,categoria,tema,orden,semana,fecha_limite')"), 'las evaluaciones deben traer la semana');
 });
 
 test('Todas las páginas usan la misma versión de caché', () => {
