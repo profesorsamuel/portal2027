@@ -1198,6 +1198,7 @@
       return;
     }
     var f = fichas[0];
+    function avisarOtrasVistas(){try{localStorage.setItem('portal2027-ficha-cambio',String(Date.now())+'-'+Math.random());}catch(_){} }
     if (fichas.length === 1 && typeof alCargarNombre === 'function') alCargarNombre(nombreEst(f));
     var mats = (f.matriculas || []).slice().sort(function (a, b) { return (b.anio ? b.anio.anio : 0) - (a.anio ? a.anio.anio : 0); });
     sec.appendChild(el('p', null, [el('strong', { texto: nombreEst(f) }), ' · Código ' + f.codigo]));
@@ -1214,7 +1215,7 @@
       ['telefono_acudiente', 'Teléfono(s) del acudiente', 'tel', 200],
       ['direccion', 'Dirección o comunidad', 'text', 500]
     ];
-    function fechaHoyLocal(){var hoy=new Date();return [hoy.getFullYear(),String(hoy.getMonth()+1).padStart(2,'0'),String(hoy.getDate()).padStart(2,'0')].join('-');}
+    function fechaHoyLocal(){var hoy=typeof P.fechaAcademica==='function'?P.fechaAcademica():new Date();return [hoy.getFullYear(),String(hoy.getMonth()+1).padStart(2,'0'),String(hoy.getDate()).padStart(2,'0')].join('-');}
     var controles = {};
     var avisoContacto = crearAviso();
     var formContacto = el('form', { clase: 'formulario-ficha' });
@@ -1259,8 +1260,8 @@
         if (r.error) throw r.error;
         // La fecha se guarda por separado: una fecha errónea no deshace los contactos.
         if (datos.fecha_nacimiento && datos.fecha_nacimiento > fechaHoyLocal()) {
-          avisoContacto.mostrar('Los contactos se guardaron. La fecha de nacimiento debe ser una fecha real anterior a hoy; el modo simulación no cambia la edad.', 'error');
-          window.dispatchEvent(new Event('portal2027-ficha-actualizada'));
+          avisoContacto.mostrar('Los contactos se guardaron. La fecha de nacimiento debe ser anterior o igual a la fecha académica mostrada. Revísala.', 'error');
+          window.dispatchEvent(new Event('portal2027-ficha-actualizada'));avisarOtrasVistas();
           return;
         }
         if (datos.fecha_nacimiento) {
@@ -1268,7 +1269,7 @@
           if (fecha.error) throw fecha.error;
         }
         avisoContacto.mostrar('Datos guardados automáticamente.', 'ok');
-        window.dispatchEvent(new Event('portal2027-ficha-actualizada'));
+        window.dispatchEvent(new Event('portal2027-ficha-actualizada'));avisarOtrasVistas();
       } catch (e) { avisoContacto.mostrar(P.traducirError(e), 'error'); }
       finally {
         guardandoContacto = false;
@@ -1284,7 +1285,20 @@
     sec.appendChild(el('h3', { texto: 'Mi foto' }));
     var estadoFoto = el('p', { clase: f.foto_ruta ? 'con-estado' : 'contacto-invalido', texto: f.foto_ruta ? 'Foto registrada.' : 'Foto pendiente: sube tu foto personal.' });
     sec.appendChild(estadoFoto);
-    sec.appendChild(tarjetaFoto(f, function(){estadoFoto.textContent=f.foto_ruta?'Foto registrada.':'Foto pendiente: sube tu foto personal.';estadoFoto.className=f.foto_ruta?'con-estado':'contacto-invalido';window.dispatchEvent(new Event('portal2027-ficha-actualizada'));}));
+    var tarjeta=tarjetaFoto(f, function(){estadoFoto.textContent=f.foto_ruta?'Foto registrada.':'Foto pendiente: sube tu foto personal.';estadoFoto.className=f.foto_ruta?'con-estado':'contacto-invalido';window.dispatchEvent(new Event('portal2027-ficha-actualizada'));avisarOtrasVistas();});
+    sec.appendChild(tarjeta);
+    async function actualizarDesdeOtraVista(ev){
+      if(ev.key!=='portal2027-ficha-cambio')return;
+      if(!sec.isConnected){window.removeEventListener('storage',actualizarDesdeOtraVista);return}
+      try{
+        var datos=await consultar(db.from('portal2027_estudiantes').select('fecha_nacimiento,correo_estudiante,telefono_estudiante,nombre_acudiente,telefono_acudiente,direccion,foto_ruta').eq('id',f.id));
+        if(!datos.length)return;
+        var nuevo=datos[0];
+        campos.forEach(function(c){var control=controles[c[0]];if(document.activeElement!==control){control.value=nuevo[c[0]]||'';var etiqueta=control.closest('label');if(etiqueta){var nota=etiqueta.querySelector('.contacto-invalido');if(nota){nota.textContent=control.value?'':'Dato pendiente';nota.hidden=!!control.value;etiqueta.classList.toggle('ficha-pendiente',!control.value);}}}});
+        if(nuevo.foto_ruta!==f.foto_ruta){f.foto_ruta=nuevo.foto_ruta;var reemplazo=tarjetaFoto(f,function(){avisarOtrasVistas();});tarjeta.replaceWith(reemplazo);tarjeta=reemplazo;estadoFoto.textContent=f.foto_ruta?'Foto registrada.':'Foto pendiente: sube tu foto personal.';estadoFoto.className=f.foto_ruta?'con-estado':'contacto-invalido';}
+      }catch(e){console.warn('Actualizar ficha',e)}
+    }
+    window.addEventListener('storage',actualizarDesdeOtraVista);
   }
 
   P.renderEstudiantesAdmin = renderAdmin;
