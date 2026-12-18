@@ -284,3 +284,7 @@ La sección «Mis notas» de `portal2027-estudiante.html` consulta `portal2027_m
 ### Migración 0140: hasta 20 fotos por entrega
 
 Aplique `0140_laboratorios_20_fotos.sql` después de 0138 para ampliar a 20 el límite de fotografías por entrega en la validación de Supabase. Publique los archivos de clases y estudiantes al mismo tiempo.
+
+## Horario semanal desde Excel
+
+En el portal del profesor, abra **Editar mi horario semanal** y luego **Cargar horario desde Excel o JSON**. Descargue el ejemplo en Excel, modifique las celdas de lunes a viernes y súbalo como `.xlsx`. Revise la vista previa y pulse **Confirmar y guardar horario del Excel**. Esta acción reemplaza el horario semanal completo del profesor; el portal reparte las clases por salón en la sección 10 del estudiante. Para otras franjas, agregue filas con hora de inicio y hora de fin. Deje vacíos los espacios sin clase y escriba `Recreo` en las pausas.

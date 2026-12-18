@@ -1,4 +1,1 @@
-1. Ejecuta supabase/migrations/0161_horario_estudiante_desde_profesor.sql en Supabase SQL Editor (mantén 0160 si ya se aplicó).
-2. Sube los demás archivos conservando exactamente sus carpetas.
-3. En el portal del profesor abre Editar mi horario semanal. Puedes editarlo manualmente o pulsar Más opciones > Cargar el ejemplo de los seis grupos; REVISA los datos antes de confirmar Reemplazar horario completo. El ejemplo no se publica por sí solo.
-4. Al guardar el horario del profesor, cada estudiante verá solo las clases de su salón en el punto 10. Los PDF e imágenes siguen disponibles como complemento opcional.
+Sube los cuatro archivos conservando sus rutas. No necesitas SQL nuevo para importar Excel; sí debes tener aplicada la migración 0161 para mostrar el horario a estudiantes. En el portal del profesor abre Editar mi horario semanal > Más opciones > Descargar ejemplo en Excel. Edita el Excel, súbelo en esa misma sección, revisa la vista previa y confirma. Guardar reemplaza el horario semanal completo del profesor.
