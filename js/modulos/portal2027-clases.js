@@ -797,7 +797,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261301', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261300', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -2575,6 +2575,7 @@
     dialog.addEventListener('close',function(){ventanaDiarias.remove();dialog.remove();});
     document.body.appendChild(dialog); dialog.showModal();
     var alumnos = S.mats.slice();
+    function fmtNota(x){var n=Number(x);return Number.isFinite(n)&&Math.abs(n*10-Math.round(n*10))<1e-9?n.toFixed(1):String(x);}
     var columnas = await Promise.all(tareas.map(async function(t){
       try {
         if (/^DUELO2027:/.test(t.instrucciones || '')) {
@@ -2622,7 +2623,7 @@
     var promedios=[];
     var filas=alumnos.map(function(m,i){var prom=el('strong'),detalle=el('small');promedios.push({valor:prom,detalle:detalle});return el('tr',null,[el('th',{scope:'row',texto:nombreEst(m)})].concat(columnas.map(function(col,j){
       var t=col.t,en=entregaDe(t.id,m.id), n=col.d&&(col.d.notas||[]).find(x=>x.matricula_id===m.id);
-      var v=n&&n.valor!=null?String(n.valor):(en&&en.nota_profesor!=null?String(en.nota_profesor):'');
+      var v=n&&n.valor!=null?fmtNota(n.valor):(en&&en.nota_profesor!=null?fmtNota(en.nota_profesor):'');
       var estadoCelda=el('small',{texto:en?(en.estado==='revisada'?'Revisada':'Por revisar'):(v!==''?'Nota registrada':'Sin entrega')});
       var input=el('input',{type:'text',inputmode:'decimal',maxlength:'5',value:v,'aria-label':nombreEst(m)+' · '+t.titulo});
       input.disabled=!!col.error||!col.d||col.d.modo==='sin_nota'||col.d.modo==='circuito';
@@ -2645,14 +2646,57 @@
       });
       var n=hechas;
       bonos.sort(function(a,b){return b-a;}).forEach(function(v){if(n&&v>suma/n){suma+=v;n++;}});
-      promedios[i].valor.textContent=hechas?(suma/n).toFixed(2):'—';
+      promedios[i].valor.textContent=hechas?(suma/n).toFixed(1):'—';
+      promedios[i].valor.className='diarias-prom '+(!hechas?'nota-vacia':suma/n>=4?'nota-alta':suma/n>=3?'nota-media':'nota-baja');
       promedios[i].detalle.textContent=hechas+' de '+total+' calificadas'+(n>hechas?' · +'+(n-hechas)+' bono':'');
     }
     alumnos.forEach(function(_,i){pintarPromedio(i);});
     var tabla=el('div',{clase:'semana-matriz-scroll'},[el('table',{clase:'semana-matriz-tabla'},[el('thead',null,[cab]),el('tbody',null,filas)])]);
     var area=el('div',{clase:'semana-matriz-area'},[tabla,panelEntrega]);
-    cuerpo.append(selectorColumnas,el('div',{clase:'semana-matriz-barra'},[motivo]),area);
+    var resumenEl=el('div',{clase:'diarias-resumen','aria-live':'polite'});
+    var pendienteMarco=false;
+    function clasificarCeldas(){
+      var requeridas=0,puestas=0,faltan=0,revisar=0,invalidas=0,conNota=new Set();
+      celdas.forEach(function(c){
+        var col=columnas[c.j], td=c.input.parentNode; if(!td||!col) return;
+        var txt=c.input.value.trim().replace(',','.'), n=txt===''?null:Number(txt), estadoTxt=c.estado.textContent||'';
+        var valida=n!==null&&Number.isFinite(n)&&n>=0&&n<=5, clase;
+        if(n!==null&&!valida) clase='celda-error';
+        else if(valida) clase=n>=4?'celda-alta':n>=3?'celda-media':'celda-baja';
+        else if(c.en) clase='celda-revisar';
+        else clase='celda-vacia';
+        if(/No se guard/i.test(estadoTxt)) clase='celda-error';
+        td.className=clase+(/pendiente/i.test(estadoTxt)?' celda-pendiente':'');
+        var exigible=!col.error&&col.d&&col.d.modo!=='sin_nota'&&!C.esBono(c.t);
+        if(clase==='celda-error') invalidas++;
+        if(exigible){
+          requeridas++;
+          if(valida){puestas++;conNota.add(c.i);}
+          else if(c.en) revisar++;
+          else faltan++;
+        }
+      });
+      var sinNinguna=alumnos.length-conNota.size;
+      var barra=el('progress',{clase:'diarias-progreso','aria-label':'Notas puestas'}); barra.max=Math.max(requeridas,1); barra.value=puestas;
+      var pct=requeridas?Math.round(puestas*100/requeridas):0;
+      var chips=[el('span',{clase:'diarias-chip chip-info',texto:'Puestas: '+puestas+' de '+requeridas+' ('+pct+' %)'})];
+      if(faltan) chips.push(el('span',{clase:'diarias-chip chip-falta',texto:'Sin nota: '+faltan}));
+      if(revisar) chips.push(el('span',{clase:'diarias-chip chip-revisar',texto:'Por revisar: '+revisar}));
+      if(sinNinguna&&requeridas) chips.push(el('span',{clase:'diarias-chip chip-falta',texto:'Estudiantes sin ninguna nota: '+sinNinguna+' de '+alumnos.length}));
+      if(invalidas) chips.push(el('span',{clase:'diarias-chip chip-error',texto:'⚠ Notas con error: '+invalidas+' (use 0 a 5)'}));
+      if(requeridas&&!faltan&&!revisar&&!invalidas) chips.push(el('span',{clase:'diarias-chip chip-ok',texto:'✓ Todo calificado'}));
+      resumenEl.replaceChildren(el('div',{clase:'diarias-resumen-fila'},chips),barra);
+    }
+    var observador=new MutationObserver(function(){
+      if(pendienteMarco) return; pendienteMarco=true;
+      requestAnimationFrame(function(){pendienteMarco=false;clasificarCeldas();});
+    });
+    observador.observe(tabla,{childList:true,subtree:true,characterData:true});
+    tabla.addEventListener('input',clasificarCeldas);
+    ventanaDiarias.addEventListener('close',function(){observador.disconnect();});
+    cuerpo.append(resumenEl,selectorColumnas,el('div',{clase:'semana-matriz-barra'},[motivo]),area);
     actualizarColumnas();
+    clasificarCeldas();
     mostrarEntrega(celdas.find(c=>c.en&&c.en.estado!=='revisada'&&archivosEntrega(c.en).some(a=>a&&a.ruta))||celdas.find(c=>c.en&&archivosEntrega(c.en).some(a=>a&&a.ruta))||null);
     function mostrarEntrega(c){
       seleccionada=c;notaActiva=null;++solicitudFoto;panelEntrega.textContent='';
