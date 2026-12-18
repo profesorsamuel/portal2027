@@ -1240,7 +1240,7 @@
       revisar();
       formContacto.appendChild(etiqueta);
     });
-    formContacto.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Puede escribir varios teléfonos separados por /, por ejemplo: 6000-0001 / 6500-0002.' }));
+    formContacto.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Si tiene un solo teléfono, escríbalo normalmente. Si tiene varios, puede separarlos con /, por ejemplo: 6000-0001 / 6500-0002.' }));
     formContacto.appendChild(avisoContacto);
     if (!f.nombre_acudiente || !f.telefono_acudiente) { avisoContacto.mostrar('Falta completar el nombre o teléfono de su acudiente.', 'info'); }
     var guardandoContacto = false, cambiosPendientes = false, temporizadorContacto;
