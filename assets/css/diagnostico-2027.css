@@ -2,3 +2,5 @@ body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:auto;padding:16px
 .regresar{display:inline-block;margin:10px;padding:8px 16px;border:1px solid #176b9e;border-radius:8px;background:#fff;color:#123a5e;font-weight:700;text-decoration:none}
 
 .progreso{font-weight:700;color:#176b9e}fieldset{min-height:190px}fieldset label{padding:12px;border-bottom:1px solid #e4ecf2;cursor:pointer}fieldset label:has(input:focus-visible){outline:2px solid #176b9e}
+
+html.diagnostico-integrado body{max-width:none;margin:0;padding:2px;background:#fff}html.diagnostico-integrado header,html.diagnostico-integrado .regresar{display:none}html.diagnostico-integrado fieldset{margin:8px 0}
