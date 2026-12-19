@@ -3491,6 +3491,25 @@
       var ok = await copiarTexto(PF.textoCompleto());
       aviso(ok === false ? 'No se pudo copiar.' : 'Plantilla copiada.', ok === false ? 'error' : 'ok');
     });
+    var cajaEquipos = el('details', { clase: 'pf-etapa' }, [el('summary', { texto: '👥 Equipos del salón (cargando…)' })]);
+    (async function () {
+      try {
+        var d = await consultar(db.rpc('portal2027_ce_equipos_salon', { p_salon: S.asig.salon.id }));
+        var eq = (d && d.equipos) || [], sin = (d && d.sin_equipo) || [];
+        cajaEquipos.querySelector('summary').textContent = '👥 Equipos del salón: ' + eq.length + ' equipo(s) · ' + sin.length + ' estudiante(s) sin equipo';
+        cajaEquipos.appendChild(el('p', { clase: 'pf-texto', texto: 'Cada equipo tiene de 4 a 6 integrantes. Solo el líder sube los archivos y pone la nota de trabajo (1 a 5) de cada integrante.' }));
+        eq.forEach(function (q) {
+          cajaEquipos.appendChild(el('p', { clase: 'pf-texto' }, [el('strong', { texto: q.nombre }), (q.grito ? ' · «' + q.grito + '»' : '') + ' · ' + q.total + ' integrantes' + (q.total < 4 ? ' ⚠ faltan para llegar a 4' : '')]));
+          cajaEquipos.appendChild(el('div', { clase: 'pf-tabla' }, [el('table', null, [
+            el('thead', null, [el('tr', null, ['Integrante', 'Rol', 'Nota del líder'].map(function (h) { return el('th', { texto: h }); }))]),
+            el('tbody', null, (q.integrantes || []).map(function (i) { return el('tr', null, [el('td', { texto: i.nombre + (i.es_lider ? ' 👑' : '') }), el('td', { texto: i.rol }), el('td', { texto: i.es_lider ? '—' : (i.nota == null ? 'Sin nota' : Number(i.nota).toFixed(1)) })]); }))
+          ])]));
+        });
+        if (sin.length) { cajaEquipos.appendChild(el('p', { clase: 'pf-texto', texto: 'Sin equipo (' + sin.length + '): ' + sin.join(' · ') })); }
+      } catch (e) {
+        cajaEquipos.hidden = true;   /* la actualización 0170 aún no está instalada en Supabase */
+      }
+    })();
     return el('section', { clase: 'bloque proyecto-final' }, [
       el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
       el('h2', { texto: '🎬 Ciencia en Escena' }),
@@ -3507,6 +3526,7 @@
         ])]),
         el('p', { clase: 'pf-texto', texto: PF.FESTIVAL.puntaje })
       ]),
+      cajaEquipos,
       el('div', { clase: 'pf-pasos' }, PF.PASOS_METODO.map(function (p, i) { return el('span', { clase: 'pf-paso', texto: (i + 1) + '. ' + p }); })),
       el('details', { clase: 'pf-etapa pf-concepto' }, [
         el('summary', { texto: '🔗 Es un proyecto interdisciplinario: el estudiante lo relaciona con 1 o 2 materias más' }),
