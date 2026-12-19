@@ -1,0 +1,9 @@
+.proyecto-final .pf-texto{white-space:pre-wrap;margin:8px 0 0;line-height:1.5}
+.proyecto-final .pf-pasos{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.proyecto-final .pf-paso{padding:4px 10px;border-radius:999px;background:#e6f4ea;color:#1e5b34;font-weight:700;font-size:.85rem}
+.proyecto-final .pf-etapa{border:1px solid #cadfed;border-radius:14px;padding:12px 14px;margin:10px 0;background:#f6fbff}
+.proyecto-final .pf-etapa summary{cursor:pointer;font-weight:700;color:#154469}
+.proyecto-final .pf-estado{margin-left:8px;font-size:.85rem;font-weight:700}
+.proyecto-final .pf-estado.pf-lista{color:#1e7a3c}
+.proyecto-final .pf-estado.pf-falta{color:#9a5b00}
+.proyecto-final .pf-acciones{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
