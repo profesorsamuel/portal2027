@@ -1,0 +1,20 @@
+/* Ciencia en Escena: bloques plegables y tabla de evaluación compacta. */
+.cmp-seccion{padding:.35rem .6rem;margin:.5rem 0}
+.cmp-seccion > h4{margin:0}
+.cmp-toggle{display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;min-height:40px;padding:.4rem .2rem;border:0;background:transparent;color:#17324d;font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.cmp-toggle::after{content:"+";flex:none;font-size:1.2rem;line-height:1;color:#475569}
+.cmp-toggle[aria-expanded="true"]::after{content:"–"}
+.cmp-toggle:focus-visible{outline:3px solid #f59e0b;outline-offset:2px;border-radius:8px}
+.cmp-cuerpo[hidden]{display:none}
+.cmp-cuerpo{padding:.2rem .2rem .5rem}
+.cmp-sub.cmp-sub{margin:.3rem 0;border:1px solid #dbe4ee;border-radius:10px;background:#fff}
+.cmp-sub.cmp-sub > .cmp-toggle{font-size:.95rem;padding:.3rem .7rem}
+.cmp-sub.cmp-sub > .cmp-cuerpo{padding:.2rem .7rem .6rem}
+.cmp-seccion .cmp-cuerpo p{margin:.3rem 0}
+.cmp-seccion .cmp-cuerpo ul{margin:.3rem 0;padding-left:1.2rem}
+.cmp-seccion .cmp-cuerpo li{margin:.15rem 0}
+.cmp-tabla{width:100%;border-collapse:collapse;font-size:.85rem}
+.cmp-tabla th,.cmp-tabla td{padding:.3rem .5rem;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+.cmp-tabla th{background:#eef3f8;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+.cmp-tabla td:last-child,.cmp-tabla th:last-child{white-space:nowrap;text-align:center}
+@media(max-width:600px){.cmp-tabla{font-size:.8rem}.cmp-tabla th,.cmp-tabla td{padding:.25rem .35rem}}
