@@ -630,13 +630,15 @@
     // Un botón por tipo (Imágenes, PDF, Enlaces, Otros) que abre o cierra su grupo.
     const GRUPOS=[['imagen','🖼️','Imágenes'],['pdf','📕','PDF'],['enlace','🔗','Enlaces'],['otros','🎧','Audio, video y documentos']];
     const grupoDe=m=>esFoto(m)?'imagen':/\.pdf$/i.test(m.archivo_nombre||'')?'pdf':(!m.archivo_ruta&&m.enlace)?'enlace':'otros';
-    S.gruposAbiertos=S.gruposAbiertos||{};
-    const abierto=g=>!!S.gruposAbiertos[S.claseId+':'+g];
+    // Funciona como pestañas: al tocar un botón se ve solo ese tipo; al tocarlo otra vez se cierra.
+    const abierto=g=>S.grupoActivo===S.claseId+':'+g;
+    const repintar=[];
     const botonesGrupo=GRUPOS.map(([g,icono,nombreG])=>{
       const cantidad=lista.filter(m=>!m.eliminado_en&&grupoDe(m)===g).length;
       const bt=el('button',{type:'button',clase:'rm-grupo rm-grupo-'+g});
       const pintar=()=>{bt.textContent=icono+' '+nombreG+' ('+cantidad+')  '+(abierto(g)?'▲ Cerrar':'▼ Abrir');bt.setAttribute('aria-expanded',String(abierto(g)));};
-      bt.onclick=()=>{S.gruposAbiertos[S.claseId+':'+g]=!abierto(g);pintar();filtrar();};
+      repintar.push(pintar);
+      bt.onclick=()=>{const k=S.claseId+':'+g;S.grupoActivo=S.grupoActivo===k?null:k;repintar.forEach(f=>f());filtrar();};
       bt.hidden=!cantidad;
       pintar();
       return bt;
