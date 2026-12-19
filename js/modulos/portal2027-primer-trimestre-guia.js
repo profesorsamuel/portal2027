@@ -14,7 +14,7 @@
   function node(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
   function build() {
     const wrap = node('section', 'guia-trimestre-2027'); wrap.id = 'guia-primer-trimestre-2027';
-    wrap.append(node('p','guia-eyebrow','TU RUTA DE APRENDIZAJE · 1 DE MARZO AL 28 DE MAYO'), node('h2','',titulo),node('p','', 'Empieza con curiosidad: primero descubre qué sabes, después investiga, experimenta, crea y demuestra lo aprendido. Son 13 semanas de trabajo.'));
+    wrap.append(node('h2','',titulo),node('p','', 'Empieza con curiosidad: primero descubre qué sabes, después investiga, experimenta, crea y demuestra lo aprendido. Son 13 semanas de trabajo.'));
     const timeline = node('div','guia-etapas');
     etapas.forEach((e,i)=>{ const a=node('article','guia-etapa'); a.append(node('span','guia-numero',String(i+1).padStart(2,'0')),node('div','guia-fecha',e[0]+' · '+e[2]),node('h3','',e[1]),node('p','',e[3])); timeline.append(a); });
     wrap.append(timeline);
