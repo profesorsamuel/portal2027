@@ -3348,6 +3348,7 @@
     return S.tareas.filter(function (t) { return !t.eliminada_en && (t.clase_id || null) === S.claseId && t.titulo === etapa.titulo; })[0] || null;
   }
   function fechaSugeridaProyecto(c, e) {
+    if (e && e.hasta) { return e.hasta; }
     if (!c || !c.inicio || !c.fin) { return ''; }
     var a = new Date(c.inicio + 'T12:00:00'), b = new Date(c.fin + 'T12:00:00');
     var dias = Math.max(0, Math.round((b - a) / 86400000));
@@ -3384,7 +3385,7 @@
       ]);
     });
     return el('div', { clase: 'pf-tabla' }, [el('table', null, [
-      el('thead', null, [el('tr', null, ['Etapa', 'Qué suben', 'Fecha límite', 'Estado'].map(function (h) { return el('th', { texto: h }); }))]),
+      el('thead', null, [el('tr', null, ['Etapa', 'Qué suben', 'Fecha límite (hasta)', 'Estado'].map(function (h) { return el('th', { texto: h }); }))]),
       el('tbody', null, cuerpo)
     ])]);
   }
@@ -3469,6 +3470,18 @@
       });
       quitarViejas.disabled = false;
     }, 'boton-peligro') : null;
+    var sinFecha = pares.filter(function (x) { return x.t && x.e.hasta && C.aInputFecha(x.t.fecha_limite || '').slice(0, 10) !== x.e.hasta; });
+    var ponerFechas = sinFecha.length ? boton('📅 Poner las fechas del cronograma en ' + sinFecha.length + ' tarea(s)', async function () {
+      if (!window.confirm('Se pondrá como fecha límite el «hasta» de cada etapa (la última termina el ' + PF.LIMITE + ', 2 semanas antes del fin del trimestre). ¿Continuar?')) { return; }
+      ponerFechas.disabled = true;
+      await accion('Poniendo fechas…', 'Fechas del cronograma guardadas. El estudiante ya las ve.', async function () {
+        for (var i = 0; i < sinFecha.length; i++) {
+          var x = sinFecha[i];
+          await consultar(db.rpc('portal2027_actualizar_tarea', { p_id: x.t.id, p_version: x.t.version, p_titulo: null, p_instrucciones: null, p_fecha_limite: isoFinDelDia(x.e.hasta), p_limpiar_plazo: false, p_evaluacion: null, p_limpiar_evaluacion: false, p_publicada: null, p_a_papelera: null }));
+        }
+      });
+      ponerFechas.disabled = false;
+    }) : null;
     var copiar = boton('📋 Copiar plantilla completa', async function () {
       var ok = await copiarTexto(PF.textoCompleto());
       aviso(ok === false ? 'No se pudo copiar.' : 'Plantilla copiada.', ok === false ? 'error' : 'ok');
@@ -3490,11 +3503,12 @@
         quitarViejas,
         crear,
         actualizar,
+        ponerFechas,
         el('label', { clase: 'etiqueta-check' }, [publicar, 'Publicar para los estudiantes al crear']),
         copiar
       ]),
       el('h3', { texto: '🗓 Cronograma de trabajo' }),
-      el('p', { clase: 'bloque-ayuda', texto: 'Las fechas se proponen dentro de ' + (c ? C.periodo(c) : 'la clase') + '. Cámbielas si quiere: son la fecha límite que ve el estudiante. La entrevista puede hacerse en fechas distintas por equipo, siempre antes de su fecha límite.' }),
+      el('p', { clase: 'bloque-ayuda', texto: 'El proyecto empieza con la primera clase (' + PF.TRIM_INICIO + ') y termina 2 semanas antes del fin del trimestre (' + PF.LIMITE + '). Cada etapa va «desde» un lunes «hasta» un viernes; la fecha de abajo es la fecha límite que ve el estudiante. Puede cambiarla si lo necesita.' }),
       cronogramaProyecto(c, pares),
       el('h3', { texto: '📋 Control del proyecto por estudiante' }),
       controlProyecto(pares),

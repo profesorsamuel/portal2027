@@ -1,9 +1,57 @@
-/* Proyecto final científico: plantilla de 4 etapas que el profesor crea como tareas de la clase.
-   Los estudiantes suben sus fotos con el sistema de entregas que ya existe (no usa tablas nuevas). */
+/* Proyecto final científico: 4 etapas que el profesor crea como tareas de la clase.
+   Cada etapa trae una plantilla modelo (formato escolar MEDUCA) y sus fechas de «desde» y «hasta».
+   Los estudiantes suben sus fotos con el sistema de entregas que ya existe (no usa tablas nuevas).
+   Para cambiar el trimestre, edite solo TRIM_INICIO y TRIM_FIN. */
 (function () {
   'use strict';
   var P = window.portal2027;
   var PREFIJO = 'Proyecto final · ';
+
+  /* ---------- fechas del trimestre ---------- */
+  var TRIM_INICIO = '2027-03-01';   /* lunes de la semana 1 (primera clase) */
+  var TRIM_FIN = '2027-05-28';      /* viernes de la semana 13 (fin del trimestre) */
+  var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  function aFecha(iso) { return new Date(iso + 'T12:00:00'); }
+  function sumarDias(iso, n) {
+    var d = aFecha(iso); d.setDate(d.getDate() + n);
+    var p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function largo(iso) {
+    var d = aFecha(iso);
+    return DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
+  }
+  function corto(iso) { return largo(iso).replace(/ de \d{4}$/, ''); }
+  /* La fecha límite del proyecto es 2 semanas antes de que termine el trimestre (semanas 12 y 13: repaso y examen). */
+  var LIMITE = sumarDias(TRIM_FIN, -14);
+  function lunes(s) { return sumarDias(TRIM_INICIO, (s - 1) * 7); }
+  function viernes(s) { return sumarDias(TRIM_INICIO, (s - 1) * 7 + 4); }
+
+  function bloqueFechas(sem1, sem2, hasta) {
+    return [
+      '**📅 Fechas de esta etapa**',
+      '• Desde: ' + largo(lunes(sem1)) + '.',
+      '• Hasta (fecha límite de entrega): ' + largo(hasta || viernes(sem2)) + '.',
+      '• Semanas del trimestre: ' + (sem1 === sem2 ? 'semana ' + sem1 : 'semanas ' + sem1 + ' a ' + sem2) + '.',
+      'Si entregas después de esa fecha, la entrega se marca como tardía.'
+    ].join('\n');
+  }
+
+  var ENCABEZADO = [
+    'REPÚBLICA DE PANAMÁ · MINISTERIO DE EDUCACIÓN',
+    'C.E.B.G. EL JIRAL',
+    'Asignatura: Ciencias Naturales · Grado y grupo: ______ · Trimestre: I · Año: 2027',
+    'Estudiante: ____________________ · Docente: ____________________ · Fecha: ____________'
+  ].join('\n');
+
+  function rubrica(criterios) {
+    return [
+      '**⭐ Cómo te evaluarán (escala MEDUCA de 1 a 5: 5 Excelente · 4 Bueno · 3 Satisfactorio · 2 Por mejorar · 1 Insuficiente)**',
+      criterios.map(function (c) { return '• ' + c[0] + ' → 5: ' + c[1] + ' · 3: ' + c[2] + ' · 1: ' + c[3] + '.'; }).join('\n')
+    ].join('\n');
+  }
 
   var EJEMPLO = [
     '**Ejemplo (básico): ¿Las semillas de frijol crecen mejor con luz o en la oscuridad?**',
@@ -44,145 +92,155 @@
     '**Ejemplo (frijol):** Ciencias + Matemática + Español. Matemática: mido la altura en cm, hago una tabla y un gráfico de barras. Español: escribo mi informe con oraciones claras y sin faltas de ortografía.'
   ].join('\n');
 
-  function textoObservacion(momento, ejemplo, pedido) {
-    return [
-      '**Mientras haces tu proyecto, observa y anota. Este es el registro: ' + momento + '.**',
-      'Toma fotos de tu proyecto y escribe en tu hoja de observaciones:',
-      '1. Fecha y hora.',
-      '2. Qué observo (con mis sentidos: color, tamaño, olor, forma, cambios).',
-      '3. Qué medí (número y unidad, por ejemplo 3 cm).',
-      '4. Qué cambió desde el registro anterior.',
-      '5. Algún problema que tuve y cómo lo resolví.',
-      '6. Conexión con mis otras materias: qué usé de ellas (por ejemplo, Matemática para medir o Artes para dibujar lo que vi).',
-      '',
-      '**Ejemplo (frijol):**',
-      ejemplo,
-      '',
-      '**Qué debes subir:** ' + pedido,
-      'IMPORTANTE: cuando subes de nuevo en una misma tarea, las fotos nuevas reemplazan a las anteriores. Por eso sube todas las fotos de este registro juntas, en una sola entrega.'
-    ].join('\n');
-  }
+  /* ---------- etapa 1: semanas 1 y 2 ---------- */
+  var T1 = [
+    bloqueFechas(1, 2),
+    '',
+    '**Tu proyecto científico del trimestre**',
+    'Harás un proyecto sencillo usando el método científico y lo relacionarás con 1 o 2 materias más. Lo trabajas desde la primera clase hasta la fecha límite de la etapa 4. Primero haces el plan: el anteproyecto.',
+    '',
+    '**📝 PLANTILLA MODELO (cópiala en una hoja o en tu cuaderno y complétala)**',
+    ENCABEZADO,
+    '',
+    'ANTEPROYECTO DE INVESTIGACIÓN',
+    '1. Título del proyecto: ______________________________',
+    '2. Observación (¿qué vi que me dio curiosidad?): ______________________________',
+    '3. Pregunta de investigación (¿…?): ______________________________',
+    '4. Objetivo (empieza con un verbo: comparar, medir, descubrir…): Comparar ______ para saber ______.',
+    '5. Hipótesis: «Creo que ______ porque ______».',
+    '6. Variables: qué voy a cambiar ______ · qué voy a medir ______ · qué dejo igual ______.',
+    '7. Materiales (lista): ______________________________',
+    '8. Procedimiento (pasos en orden): 1) ______ 2) ______ 3) ______ 4) ______',
+    '9. Materias con las que se relaciona (1 o 2) y cómo las usaré: ______________________________',
+    '10. Mi cronograma: observaciones del ' + corto(lunes(3)) + ' al ' + corto(viernes(7)) + ' · resultados del ' + corto(lunes(8)) + ' al ' + corto(viernes(9)) + ' · entrega final el ' + corto(LIMITE) + '.',
+    '',
+    BLOQUE_INTER,
+    '',
+    EJEMPLO,
+    '',
+    rubrica([
+      ['Pregunta e hipótesis', 'clara, se puede probar y explica el porqué', 'se entiende pero falta el porqué', 'no hay pregunta o hipótesis'],
+      ['Plan (variables, materiales, pasos)', 'completo y en orden', 'le faltan 1 o 2 partes', 'casi no se entiende cómo lo hará'],
+      ['Conexión con otras materias', 'explica cómo usará 1 o 2 materias', 'nombra la materia sin explicar', 'no la menciona']
+    ]),
+    '',
+    '**Qué debes subir:** una foto clara de tu hoja con el anteproyecto (puedes subir más de una foto). Si es posible, agrega una foto de tus materiales.',
+    'Elige un tema fácil que puedas hacer en casa con cosas baratas. Espera la revisión de tu profesor antes de empezar.'
+  ].join('\n');
+
+  /* ---------- etapa 2: semanas 3 a 7 ---------- */
+  var T2 = [
+    bloqueFechas(3, 7),
+    '',
+    '**Mientras haces tu proyecto, observa y anota.**',
+    'Durante estas 5 semanas haz un registro por semana (mínimo 5 registros). Toma fotos y llena la tabla en tu hoja de observaciones.',
+    '',
+    '**📝 PLANTILLA MODELO (úsala en tu hoja y repítela por cada registro)**',
+    ENCABEZADO,
+    '',
+    'REGISTRO DE OBSERVACIONES · Proyecto: ______________________________',
+    'Registro n.º ___ · Fecha y hora: ________ · Semana ___',
+    '1. Qué observo (con mis sentidos: color, tamaño, olor, forma, cambios): ______________________________',
+    '2. Qué medí (número y unidad, por ejemplo 3 cm): ______________________________',
+    '3. Qué cambió desde el registro anterior: ______________________________',
+    '4. Problema que tuve y cómo lo resolví: ______________________________',
+    '5. Conexión con mis otras materias (qué usé de ellas): ______________________________',
+    '6. Foto n.º ___ (pégala o dibújala).',
+    '',
+    '**Ejemplo (frijol):**',
+    '• Registro 1, semana 3: puse las semillas en los dos vasos. No se ve nada todavía. Medida: 0 cm en los dos vasos.',
+    '• Registro 3, semana 5: el vaso de la ventana tiene una raíz blanca pequeña. El de la caja también. Medida: 1 cm / 1 cm.',
+    '• Registro 5, semana 7: el frijol de la ventana tiene tallo verde de 4 cm. El de la caja tiene tallo de 6 cm, pero es amarillo y delgado.',
+    '',
+    rubrica([
+      ['Registros', '5 o más, con fecha, medida y foto', '3 o 4 registros o les faltan datos', '1 o 2 registros'],
+      ['Observación y medidas', 'detalladas, con número y unidad', 'generales, con pocas medidas', 'sin medidas'],
+      ['Constancia', 'registros repartidos en las 5 semanas', 'registros juntos en pocos días', 'todo hecho el último día']
+    ]),
+    '',
+    '**Qué debes subir:** las fotos de tu proyecto en sus distintos momentos y las fotos de tu hoja de observaciones.',
+    'IMPORTANTE: cuando subes de nuevo en una misma tarea, las fotos nuevas reemplazan a las anteriores. Por eso sube todas las fotos de esta etapa juntas, en una sola entrega, antes de la fecha límite.'
+  ].join('\n');
+
+  /* ---------- etapa 3: semanas 8 y 9 ---------- */
+  var T3 = [
+    bloqueFechas(8, 9),
+    '',
+    '**Ahora organiza lo que encontraste.**',
+    '',
+    '**📝 PLANTILLA MODELO (cópiala en una hoja y complétala)**',
+    ENCABEZADO,
+    '',
+    'RESULTADOS Y CONCLUSIÓN · Proyecto: ______________________________',
+    '1. Resultados: tabla con mis medidas (fecha | muestra A | muestra B | observación).',
+    '2. Gráfico: de barras o de líneas con los datos de la tabla (a mano, en el celular o en la computadora).',
+    '3. Análisis: ¿qué pasó? ¿Hubo diferencias? ¿Por qué crees que pasó?',
+    '4. Conclusión: mi hipótesis fue correcta / parcialmente correcta / incorrecta, porque ______. (Equivocarse también es ciencia.)',
+    '5. ¿Qué mejoraría si lo repitiera? ______________________________',
+    '6. Mis otras materias: gráfico o promedio (Matemática), explicación con mis palabras (Español), dibujo del resultado (Artística), según las que elegí.',
+    '',
+    '**Ejemplo (frijol):**',
+    '• Resultados: al final el frijol con luz midió 4 cm y era verde. El frijol en la caja midió 6 cm pero era amarillo y débil.',
+    '• Conclusión: mi hipótesis fue parcialmente correcta. Sin luz el frijol creció más alto, pero estaba débil y sin color verde. Con luz creció más sano.',
+    '• Mejoraría: usar más semillas y medir por más días.',
+    '• Matemática: gráfico de barras con la altura de cada vaso y el promedio de las semillas.',
+    '',
+    rubrica([
+      ['Tabla y gráfico', 'correctos, con título, unidades y datos reales', 'con algún error o sin unidades', 'no hay tabla ni gráfico'],
+      ['Análisis y conclusión', 'explica el porqué y dice si la hipótesis se cumplió', 'conclusión sin explicar el porqué', 'no responde a la pregunta'],
+      ['Mejoras y otras materias', 'propone mejoras y usa 1 o 2 materias', 'cumple solo una de las dos', 'ninguna']
+    ]),
+    '',
+    '**Qué debes subir:** una foto final de tu proyecto y una foto de tu hoja con los resultados, el gráfico y la conclusión.'
+  ].join('\n');
+
+  /* ---------- etapa 4: semanas 10 y 11 (fecha límite del proyecto) ---------- */
+  var T4 = [
+    bloqueFechas(10, 11, LIMITE),
+    'Esta es la fecha límite de todo el proyecto. Queda 2 semanas antes de que termine el trimestre (semana 12: repaso general · semana 13: examen).',
+    '',
+    '**Entrega final de tu proyecto.** Debes subir dos documentos:',
+    '',
+    '**A) Presentación en PowerPoint (9 diapositivas). Modelo:**',
+    '1. Portada: República de Panamá, Ministerio de Educación, C.E.B.G. El Jiral, título del proyecto, tu nombre, grado y grupo, docente y fecha.',
+    '2. Observación y pregunta.',
+    '3. Hipótesis y objetivo.',
+    '4. Materiales y pasos (con foto).',
+    '5. Observaciones durante el proyecto (2 o 3 fotos).',
+    '6. Resultados (tabla o gráfico).',
+    '7. Conexión con otras materias: cuáles usé (1 o 2) y cómo me ayudaron.',
+    '8. Conclusión: ¿mi hipótesis fue correcta?',
+    '9. Lo que aprendí y bibliografía (si consultaste libros o páginas).',
+    '',
+    '**B) Informe escrito (1 o 2 páginas). Modelo:**',
+    ENCABEZADO,
+    'TÍTULO DEL PROYECTO: ______________________________',
+    '1. Introducción: qué quería saber y por qué me interesó.',
+    '2. Objetivo, pregunta e hipótesis.',
+    '3. Materiales y procedimiento: qué hice, paso a paso.',
+    '4. Observaciones y resultados (con tabla o gráfico).',
+    '5. Conexión interdisciplinaria: qué materias usé además de Ciencias y cómo las apliqué.',
+    '6. Conclusión: lo que aprendí y qué mejoraría.',
+    '7. Bibliografía (autor, título, año o página web) y anexos (fotos).',
+    '',
+    rubrica([
+      ['Informe', 'tiene las 7 partes, ordenado y sin faltas de ortografía', 'le faltan 1 o 2 partes', 'incompleto o desordenado'],
+      ['PowerPoint', '9 diapositivas claras, con fotos y gráfico', 'faltan diapositivas o es difícil de leer', 'solo texto copiado'],
+      ['Explicación del proyecto', 'explica con sus palabras y responde preguntas', 'explica leyendo, con ayuda', 'no logra explicar su proyecto']
+    ]),
+    '',
+    '**Cómo subirlos:** en PowerPoint ve a Archivo > Guardar como > PDF y sube el PDF. El informe también lo puedes subir en PDF, o como fotos claras de tus hojas escritas a mano. Tu profesor te pedirá que expliques tu proyecto en clase.'
+  ].join('\n');
 
   var ETAPAS = [
-    {
-      clave: 'anteproyecto', corto: 'Anteproy.', frac: 0.12, titulo: PREFIJO + '1. Anteproyecto',
-      sube: 'Foto de la hoja del anteproyecto y de los materiales',
-      texto: [
-        '**Tu proyecto científico de esta clase**',
-        'En cada clase harás un proyecto pequeño y sencillo usando el método científico. Primero haces el plan: el anteproyecto.',
-        '',
-        '**Escribe en una hoja o en tu cuaderno:**',
-        '1. Título de mi proyecto.',
-        '2. Observación: ¿qué cosa vi que me dio curiosidad?',
-        '3. Pregunta: lo que quiero saber (¿…?).',
-        '4. Hipótesis: lo que creo que va a pasar y por qué («Creo que… porque…»).',
-        '5. Qué voy a cambiar, qué voy a medir y qué dejo igual.',
-        '6. Materiales: lista de lo que necesito.',
-        '7. Pasos: cómo lo voy a hacer, en orden.',
-        '8. Mis materias: Ciencias Naturales y 1 o 2 materias más con las que se relaciona (y cómo las voy a usar).',
-        '',
-        BLOQUE_INTER,
-        '',
-        EJEMPLO,
-        '',
-        '**Qué debes subir:** una foto clara de tu hoja con el anteproyecto (puedes subir más de una foto). Si es posible, agrega una foto de tus materiales.',
-        'Elige un tema fácil que puedas hacer en casa con cosas baratas. Espera la revisión de tu profesor antes de empezar.'
-      ].join('\n')
-    },
-    {
-      clave: 'obs1', corto: 'Obs. 1', frac: 0.25, titulo: PREFIJO + '2. Observaciones 1 · Inicio',
-      sube: 'Fotos del montaje inicial y de tu hoja de observaciones',
-      texto: textoObservacion('inicio del proyecto',
-        '• Día 1: puse las semillas en los dos vasos. No se ve nada todavía. Medida: 0 cm en los dos vasos.',
-        'las fotos de cómo quedó armado tu proyecto al empezar (todos los materiales y el montaje) y una foto de tu hoja de observaciones.')
-    },
-    {
-      clave: 'entrevista', corto: 'Entrevista', frac: 0.4, titulo: PREFIJO + '3. Entrevista a un profesor',
-      sube: 'Foto del equipo con el profesor y foto de la hoja de preguntas y respuestas',
-      texto: [
-        '**Entrevista a un profesor (en equipo)**',
-        'Vas a entrevistar a un profesor de una de las materias con las que relacionaste tu proyecto (o a un profesor de Ciencias) para saber cómo esa materia ayuda a tu proyecto.',
-        '',
-        '**Cómo hacerlo:**',
-        '1. Forma un equipo de 2 o 3 compañeros. Cada equipo acuerda su propia fecha con el profesor (puede ser un día distinto al de otros equipos, pero antes de la fecha límite).',
-        '2. Pidan permiso al profesor y acuerden día y hora.',
-        '3. Escriban 5 preguntas sobre su proyecto. Repartan roles: entrevistador, anotador y fotógrafo (pueden rotarlos).',
-        '4. Hagan la entrevista y anoten las respuestas. Sean puntuales y respetuosos.',
-        '5. Cada estudiante escribe en su hoja: fecha de la entrevista, nombre del profesor, materia, integrantes del equipo, las preguntas y las respuestas.',
-        '',
-        '**Ejemplo de preguntas (frijol + Matemática):**',
-        '• ¿Qué gráfico sirve mejor para comparar la altura de dos plantas?',
-        '• ¿Cómo se calcula el promedio de 3 semillas?',
-        '• ¿Qué hago si mis medidas salen distintas cada día?',
-        '',
-        '**Qué debes subir:** una foto del equipo con el profesor (solo si él lo permite) y una foto de tu hoja con las preguntas y respuestas. Cada integrante sube su propia entrega.'
-      ].join('\n')
-    },
-    {
-      clave: 'obs2', corto: 'Obs. 2', frac: 0.55, titulo: PREFIJO + '4. Observaciones 2 · Mitad',
-      sube: 'Fotos del proyecto a la mitad y de tu hoja de observaciones',
-      texto: textoObservacion('mitad del proyecto',
-        '• Día 3: el vaso de la ventana tiene una raíz blanca pequeña. El de la caja también. Medida: 1 cm / 1 cm.',
-        'las fotos de tu proyecto a la mitad del trabajo (qué cambió desde el inicio) y una foto de tu hoja de observaciones.')
-    },
-    {
-      clave: 'obs3', corto: 'Obs. 3', frac: 0.7, titulo: PREFIJO + '5. Observaciones 3 · Final',
-      sube: 'Fotos del proyecto terminado y de tu hoja de observaciones',
-      texto: textoObservacion('final del proyecto',
-        '• Día 6: el frijol de la ventana tiene tallo verde de 4 cm. El de la caja tiene tallo de 6 cm, pero es amarillo y delgado.',
-        'las fotos de tu proyecto ya terminado (cómo quedó al final) y una foto de tu hoja de observaciones.')
-    },
-    {
-      clave: 'resultados', corto: 'Result.', frac: 0.85, titulo: PREFIJO + '6. Resultados y conclusión',
-      sube: 'Foto final del proyecto y de la hoja con resultados y conclusión',
-      texto: [
-        '**Ahora organiza lo que encontraste.**',
-        'Escribe en tu hoja:',
-        '1. Resultados: una tabla o lista con tus medidas (y un dibujo o gráfico sencillo si puedes).',
-        '2. Análisis: ¿qué pasó? ¿Hubo diferencias? ¿Por qué crees que pasó?',
-        '3. Conclusión: ¿mi hipótesis era correcta, parcialmente correcta o incorrecta? (Equivocarse también es ciencia.)',
-        '4. ¿Qué mejoraría si lo repitiera?',
-        '5. Mis otras materias: haz el gráfico o la tabla (Matemática), explica con tus palabras (Español) o dibuja el resultado (Artes), según las materias que elegiste.',
-        '6. Lo que aprendí en la entrevista con el profesor.',
-        '',
-        '**Ejemplo (frijol):**',
-        '• Resultados: al día 6 el frijol con luz midió 4 cm y era verde. El frijol en la caja midió 6 cm pero era amarillo y débil.',
-        '• Conclusión: mi hipótesis fue parcialmente correcta. Sin luz el frijol creció más alto, pero estaba débil y sin color verde. Con luz creció más sano.',
-        '• Mejoraría: usar más semillas y medir por más días.',
-        '• Matemática: gráfico de barras con la altura de cada vaso y el promedio de las semillas.',
-        '',
-        '**Qué debes subir:** una foto final de tu proyecto y una foto de tu hoja con los resultados y la conclusión.'
-      ].join('\n')
-    },
-    {
-      clave: 'presentacion', corto: 'Present.', frac: 1, titulo: PREFIJO + '7. Presentación final: PowerPoint e informe',
-      sube: 'PDF del PowerPoint y PDF (o fotos) del informe',
-      texto: [
-        '**Entrega final de tu proyecto.** Debes subir dos documentos:',
-        '',
-        '**A) Presentación en PowerPoint (9 diapositivas):**',
-        '1. Portada: título, tu nombre y tu grupo.',
-        '2. Observación y pregunta.',
-        '3. Hipótesis.',
-        '4. Materiales y pasos (con foto).',
-        '5. Observaciones durante el proyecto (con 2 o 3 fotos).',
-        '6. Entrevista al profesor: con quién, qué preguntaron y qué aprendieron.',
-        '7. Resultados (tabla o gráfico).',
-        '8. Conexión con otras materias: qué materias usé (1 o 2) y cómo me ayudaron.',
-        '9. Conclusión: ¿mi hipótesis fue correcta?',
-        '',
-        '**B) Informe (1 o 2 páginas) explicando lo que hiciste con el método científico:**',
-        '• Introducción: qué quería saber y por qué.',
-        '• Pregunta e hipótesis.',
-        '• Materiales y procedimiento: qué hice, paso a paso.',
-        '• Observaciones y resultados.',
-        '• Entrevista: qué me dijo el profesor y cómo me ayudó.',
-        '• Conexión interdisciplinaria: qué materias usé además de Ciencias y cómo las apliqué.',
-        '• Conclusión: lo que aprendí.',
-        '',
-        '**Cómo subirlos:** en PowerPoint ve a Archivo > Guardar como > PDF y sube el PDF. El informe también lo puedes subir en PDF, o como fotos claras de tus hojas escritas a mano. Tu profesor te pedirá que expliques tu proyecto en clase.'
-      ].join('\n')
-    }
+    { clave: 'anteproyecto', corto: 'Anteproy.', titulo: PREFIJO + '1. Anteproyecto', desde: lunes(1), hasta: viernes(2),
+      sube: 'Foto de la hoja del anteproyecto y de los materiales', texto: T1 },
+    { clave: 'observaciones', corto: 'Observ.', titulo: PREFIJO + '2. Mis observaciones mientras trabajo', desde: lunes(3), hasta: viernes(7),
+      sube: 'Fotos del proyecto en sus distintos momentos y de tu hoja de observaciones', texto: T2 },
+    { clave: 'resultados', corto: 'Result.', titulo: PREFIJO + '3. Resultados y conclusión', desde: lunes(8), hasta: viernes(9),
+      sube: 'Foto final del proyecto y de la hoja con resultados y conclusión', texto: T3 },
+    { clave: 'presentacion', corto: 'Present.', titulo: PREFIJO + '4. Presentación final: PowerPoint e informe', desde: lunes(10), hasta: LIMITE,
+      sube: 'PDF del PowerPoint y PDF (o fotos) del informe', texto: T4 }
   ];
 
   var PASOS_METODO = ['Observación', 'Pregunta', 'Hipótesis', 'Experimento', 'Resultados', 'Conclusión'];
@@ -191,5 +249,9 @@
     return ETAPAS.map(function (e) { return e.titulo + '\n\n' + e.texto; }).join('\n\n------------------------------\n\n');
   }
 
-  P.proyectoFinal = { CONCEPTO: CONCEPTO, CARACTERISTICAS: CARACTERISTICAS, MATERIAS: MATERIAS, PREFIJO: PREFIJO, ETAPAS: ETAPAS, EJEMPLO: EJEMPLO, PASOS_METODO: PASOS_METODO, textoCompleto: crearPlantillaCopiable };
+  P.proyectoFinal = {
+    CONCEPTO: CONCEPTO, CARACTERISTICAS: CARACTERISTICAS, MATERIAS: MATERIAS, PREFIJO: PREFIJO, ETAPAS: ETAPAS,
+    EJEMPLO: EJEMPLO, PASOS_METODO: PASOS_METODO, textoCompleto: crearPlantillaCopiable,
+    TRIM_INICIO: TRIM_INICIO, TRIM_FIN: TRIM_FIN, LIMITE: LIMITE
+  };
 })();
