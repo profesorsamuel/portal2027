@@ -107,3 +107,14 @@ body.pagina-clases .rm27.vista-cuadros:not(.ordenando) select.rm-puesto{
 
 /* Que la insignia del número no tape el icono de las fichas sin miniatura */
 .rm27.vista-cuadros:not(.ordenando) .rm-portada .rm-tipo{padding-top:34px;box-sizing:border-box}
+
+/* Un botón por tipo de material (Imágenes, PDF, Enlaces, Otros) */
+.rm27 .rm-grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 14px}
+body.pagina-clases .rm27 button.rm-grupo{display:block;width:100%;min-height:58px;padding:10px 16px;font:800 18px/1.25 system-ui;color:#fff;border:0;border-radius:14px;box-shadow:0 2px 0 #0003;cursor:pointer;text-align:left;background:#1e6fb8}
+body.pagina-clases .rm27 button.rm-grupo-pdf{background:#c8372d}
+body.pagina-clases .rm27 button.rm-grupo-enlace{background:#7a49b8}
+body.pagina-clases .rm27 button.rm-grupo-otros{background:#12857a}
+body.pagina-clases .rm27 button.rm-grupo[aria-expanded=true]{outline:4px solid #ffc83d;outline-offset:2px}
+body.pagina-clases .rm27 button.rm-grupo:hover{filter:brightness(1.1)}
+body.pagina-clases .rm27 button.rm-grupo:disabled{opacity:.5;cursor:not-allowed}
+.rm27 button.rm-grupo[hidden]{display:none!important}
