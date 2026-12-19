@@ -1320,23 +1320,9 @@
         el('span', {clase:'pill pill-ok', texto:c.hechas+' realizadas'})];
     }
     function resumirPendientes(datos) {
-      var todas = datos.materias.reduce(function(a,m){return a.concat(m.tareas);}, []);
-      var c = contarTareas(todas);
-      var porcentaje = c.total ? Math.round(c.hechas/c.total*100) : 0;
-      resumen.hidden = false;
-      resumen.className = 'resumen-tareas resumen-progreso';
+      // El resumen general no se muestra en «Mis clases y tareas».
       resumen.textContent = '';
-      resumen.appendChild(el('div',{clase:'progreso-cifras'},[
-        el('span',{clase:'progreso-pendiente'},[el('strong',{texto:String(c.pendientes)}),' Pendientes']),
-        el('span',{clase:'progreso-hecho'},[el('strong',{texto:String(c.hechas)}),' Realizadas']),
-        el('span',{clase:'progreso-total'},[el('strong',{texto:String(c.total)}),' Total'])
-      ]));
-      resumen.appendChild(el('progress',{max:100,value:porcentaje,'aria-label':'Progreso de tareas'}));
-      resumen.appendChild(el('small',{texto:c.total ? porcentaje+'% completado' : 'Sin tareas obligatorias publicadas'}));
-      var pend = todas.filter(function(t){return !t.entrega && !/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '');});
-      var vencidas = pend.filter(function(t){return t.fecha_limite && new Date(t.fecha_limite).getTime() < P.instanteAcademico();}).length;
-      var proximas = pend.filter(function(t){return t.fecha_limite && new Date(t.fecha_limite).getTime() >= P.instanteAcademico();}).sort(function(a,b){return new Date(a.fecha_limite)-new Date(b.fecha_limite);});
-      if(vencidas || proximas.length) resumen.appendChild(el('small',{clase:'progreso-plazo',texto:(vencidas ? vencidas+' vencidas' : '')+(vencidas && proximas.length ? ' · ' : '')+(proximas.length ? 'Próxima vence '+cuandoVence(proximas[0].fecha_limite) : '')}));
+      resumen.hidden = true;
     }
 
 
@@ -1375,7 +1361,7 @@
       if(!actual)pantallaActual='inicio';
       sec.classList.toggle('p27-navegando',!!actual);
       resumirPendientes({materias});
-      resumen.hidden=!!actual;
+      resumen.hidden=true;
       const panel=el('div',{clase:'unidades27 unidades27-estudiante'});
       cont.append(panel);
       function cabecera(u,detalle){
