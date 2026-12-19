@@ -1134,6 +1134,22 @@
           texto.split(/\n\s*\n/).map(function (p) { return el('p', { texto: p }); })))] : []
       ));
     }
+    function parteProyecto(t) {
+      var m = /^Proyecto final · (\d+)\.\s*(.*)$/.exec(String((t && t.titulo) || ''));
+      return m ? { n: Number(m[1]), texto: m[2] } : null;
+    }
+    var WORD_PARTES = { 1: 'Parte1-Anteproyecto', 2: 'Parte2-Observaciones', 3: 'Parte3-Resultados', 4: 'Parte4-Presentacion-e-informe' };
+    function enlacesWordProyecto(t) {
+      var pp = parteProyecto(t);
+      if (!pp || !WORD_PARTES[pp.n]) { return null; }
+      var base = '../plantillas/proyecto-final/' + WORD_PARTES[pp.n];
+      return el('div', { clase: 'pf-descargas' }, [
+        el('p', { texto: '⬇ Descarga el Word de esta parte y complétalo (con el escudo de la escuela y el formato MEDUCA):' }),
+        el('a', { clase: 'boton boton-principal', href: base + '-VACIA.docx', download: '', texto: '📄 Plantilla vacía (Word)' }),
+        ' ',
+        el('a', { clase: 'boton boton-secundario', href: base + '-EJEMPLO.docx', download: '', texto: '📘 Ejemplo resuelto (Word)' })
+      ]);
+    }
     function tarjetaTarea(t, matriculaId) {
       var estado= /^LAB2027:/.test(t.instrucciones||'') && !laboratorioCompleto(t) ? estadoTarea(null) : estadoTarea(t.entrega);
       var esBono=C.esBono(t);
@@ -1154,8 +1170,10 @@
       }
       var contenido=contenidoTarea(t,matriculaId);
       var detalle=el('details',{clase:'tarea-desplegable tarea-compacta-detalle'},[
-        el('summary',null,[el('strong',{texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
+        el('summary',null,[el('strong',{texto:parteProyecto(t)?'Parte '+parteProyecto(t).n+' · '+parteProyecto(t).texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
       ]);
+      var wordProyecto=enlacesWordProyecto(t);
+      if(wordProyecto)detalle.append(wordProyecto);
       if(esBono)detalle.querySelector('summary').prepend(el('span',{clase:'bono-etiqueta27',texto:'⭐ BONO · OPCIONAL'}));
       if(/^LAB2027:/.test(t.instrucciones||''))detalle.querySelector('summary').prepend(el('span',{clase:'bono-etiqueta27',texto:'🔬 LABORATORIO VIRTUAL'}));
       var cuerpo=el('ul',{clase:'tarea-contenido'},[contenido]);
@@ -1337,7 +1355,7 @@
           panel.append(el('p',{texto:'Haz un proyecto sencillo aplicando el método científico y relaciónalo con 1 o 2 materias más. Sube las fotos de lo que vas haciendo en cada etapa. Abre cada etapa para leer las instrucciones y el ejemplo.'}));
           panel.append(el('section',{clase:'grupo-tareas27'},[
             el('h4',{texto:'🗓 Cronograma de trabajo'}),
-            el('ul',null,visibles.map(t=>el('li',{texto:String(t.titulo).replace('Proyecto final · ','')+' — '+(t.fecha_limite?new Date(t.fecha_limite).toLocaleDateString('es-PA',{timeZone:'America/Panama',day:'numeric',month:'long'}):'sin fecha')+(t.entrega?(t.entrega.estado==='revisada'?' ✓ revisada':' 📥 entregada'):' · pendiente')}))
+            el('ul',null,visibles.map(t=>{const pp=parteProyecto(t);const fmt=(iso)=>new Date(iso+'T12:00:00').toLocaleDateString('es-PA',{day:'numeric',month:'long'});const et=pp&&P.proyectoFinal&&P.proyectoFinal.ETAPAS?P.proyectoFinal.ETAPAS[pp.n-1]:null;const hasta=t.fecha_limite?new Date(t.fecha_limite).toLocaleDateString('es-PA',{timeZone:'America/Panama',day:'numeric',month:'long'}):(et?fmt(et.hasta):null);const rango=hasta?(et?'del '+fmt(et.desde)+' al '+hasta:'hasta el '+hasta):'sin fecha';return el('li',{texto:(pp?'Parte '+pp.n+' · '+pp.texto:String(t.titulo).replace('Proyecto final · ',''))+' — '+rango+(t.entrega?(t.entrega.estado==='revisada'?' ✓ revisada':' 📥 entregada'):' · pendiente')});})
             )]));
         }
         if(!visibles.length)panel.append(el('p',{texto:esProyecto?'Aún no hay etapas del proyecto publicadas.':'Sin tareas publicadas.'}));
