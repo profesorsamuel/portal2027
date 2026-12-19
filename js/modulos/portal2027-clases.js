@@ -3318,7 +3318,7 @@
   }
 
 
-  var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas'};
+  var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas',proyecto:'🔬 Proyecto final'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
     S.ventana = clave; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
@@ -3338,11 +3338,79 @@
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
       boton(materiales.length?'📁 Materiales ('+materiales.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
       boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
+      boton('🔬 Proyecto final ›',()=>abrirVentana('proyecto'),'accion27'),
       boton('📊 Revisar y calificar · '+(pendientes?pendientes+' por revisar':'nada pendiente'),()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
     ]);
   }
+
+  /* ---------- proyecto final científico ---------- */
+  function tareaProyecto(etapa) {
+    return S.tareas.filter(function (t) { return !t.eliminada_en && (t.clase_id || null) === S.claseId && t.titulo === etapa.titulo; })[0] || null;
+  }
+  function seccionProyectoFinal() {
+    var PF = P.proyectoFinal;
+    var c = S.plan.find(function (x) { return x.id === S.claseId; });
+    var faltan = PF.ETAPAS.filter(function (e) { return !tareaProyecto(e); });
+    var publicar = el('input', { type: 'checkbox', checked: true });
+    var crear = boton(faltan.length ? '➕ Crear ' + (faltan.length === PF.ETAPAS.length ? 'las 4 tareas del proyecto' : faltan.length + ' tarea(s) que faltan') + ' en esta clase' : '✓ Las 4 tareas ya están creadas', async function () {
+      if (!faltan.length || !S.claseId) { return; }
+      crear.disabled = true;
+      await accion('Creando las tareas del proyecto…', faltan.length + ' tarea(s) del proyecto creada(s). Puede cambiar fechas y notas con «Editar tarea».', async function () {
+        for (var i = 0; i < faltan.length; i++) {
+          await consultar(db.rpc('portal2027_nueva_actividad_visible', {
+            p_clase: S.claseId, p_titulo: faltan[i].titulo, p_instrucciones: faltan[i].texto,
+            p_fecha_limite: null, p_escrito: false, p_publicada: publicar.checked
+          }));
+        }
+      });
+      crear.disabled = false;
+    }, 'boton-relleno');
+    if (!faltan.length) { crear.disabled = true; }
+    var desactualizadas = PF.ETAPAS.map(function (e) { return { e: e, t: tareaProyecto(e) }; }).filter(function (x) { return x.t && (x.t.instrucciones || '') !== x.e.texto; });
+    var actualizar = desactualizadas.length ? boton('🔄 Actualizar el texto de ' + desactualizadas.length + ' tarea(s) ya creada(s)', async function () {
+      if (!window.confirm('Se reemplazará el texto de las instrucciones de ' + desactualizadas.length + ' tarea(s) del proyecto por la plantilla nueva. ¿Continuar?')) { return; }
+      actualizar.disabled = true;
+      await accion('Actualizando las tareas…', 'Tareas del proyecto actualizadas.', async function () {
+        for (var i = 0; i < desactualizadas.length; i++) {
+          var x = desactualizadas[i];
+          await consultar(db.rpc('portal2027_actualizar_tarea', { p_id: x.t.id, p_version: x.t.version, p_titulo: null, p_instrucciones: x.e.texto, p_fecha_limite: null, p_limpiar_plazo: false, p_evaluacion: null, p_limpiar_evaluacion: false, p_publicada: null, p_a_papelera: null }));
+        }
+      });
+      actualizar.disabled = false;
+    }) : null;
+    var copiar = boton('📋 Copiar plantilla completa', async function () {
+      var ok = await copiarTexto(PF.textoCompleto());
+      aviso(ok === false ? 'No se pudo copiar.' : 'Plantilla copiada.', ok === false ? 'error' : 'ok');
+    });
+    return el('section', { clase: 'bloque proyecto-final' }, [
+      el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
+      el('h2', { texto: '🔬 Proyecto final científico' }),
+      el('p', { texto: 'En cada clase (cada dos semanas) cada estudiante hace un proyecto sencillo aplicando el método científico, sube las fotos de lo que va haciendo y entrega al final una presentación y un informe.' }),
+      el('div', { clase: 'pf-pasos' }, PF.PASOS_METODO.map(function (p, i) { return el('span', { clase: 'pf-paso', texto: (i + 1) + '. ' + p }); })),
+      el('details', { clase: 'pf-etapa pf-concepto', open: true }, [
+        el('summary', { texto: '🔗 Es un proyecto interdisciplinario: el estudiante lo relaciona con 1 o 2 materias más' }),
+        el('p', { clase: 'pf-texto', texto: PF.CONCEPTO.replace(/\*\*/g, '').replace(/^Proyecto interdisciplinario\n/, '') }),
+        el('ul', null, PF.CARACTERISTICAS.map(function (x) { return el('li', null, [el('strong', { texto: x[0] + '. ' }), x[1]]); })),
+        el('p', { clase: 'pf-texto', texto: 'Materias que puede elegir (máximo 2):' }),
+        el('ul', null, PF.MATERIAS.map(function (m) { return el('li', null, [el('strong', { texto: m[0] + ': ' }), m[1] + '.']); }))
+      ]),
+      el('div', { clase: 'pf-acciones' }, [
+        crear,
+        actualizar,
+        el('label', { clase: 'etiqueta-check' }, [publicar, 'Publicar para los estudiantes al crear']),
+        copiar
+      ]),
+      el('h3', { texto: 'Las 4 etapas (cada una es una tarea con subida de fotos y PDF)' })
+    ].concat(PF.ETAPAS.map(function (e) {
+      var t = tareaProyecto(e);
+      return el('details', { clase: 'pf-etapa' }, [
+        el('summary', null, [e.titulo.replace(PF.PREFIJO, ''), el('span', { clase: 'pf-estado ' + (t ? 'pf-lista' : 'pf-falta'), texto: t ? (t.publicada ? '✓ creada y publicada' : '✓ creada (oculta)') : 'sin crear' })]),
+        el('p', { clase: 'pf-texto', texto: e.texto.replace(/\*\*/g, '') })
+      ]);
+    })));
+  }
   function ventanaClase() {
-    var cuerpo = S.ventana === 'material' ? seccionMateriales() : seccionTareas(false);
+    var cuerpo = S.ventana === 'material' ? seccionMateriales() : S.ventana === 'proyecto' ? seccionProyectoFinal() : seccionTareas(false);
     return el('div', { clase: 'ventana-clase' }, [
       el('div', { clase: 'ventana-clase-barra' }, [
         boton('← Volver a la clase', cerrarVentana, 'portal-regresar'),
