@@ -911,3 +911,5 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .semana-matriz-dialog .semana-matriz-panel:has(>p:only-child)::before{content:"📷";display:block;font-size:2rem;margin-bottom:6px}
 .semana-matriz-dialog .semana-matriz-panel h3{color:#153e65;padding-bottom:6px;border-bottom:2px solid #e1ebf3}
 .semana-matriz-dialog .semana-matriz-tarjeta{border-radius:12px;border-color:#d6e2ee;background:#f7fafd}
+
+.pagina-clases .explicacion-juego27::before { content: none; }
