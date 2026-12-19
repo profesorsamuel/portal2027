@@ -358,31 +358,6 @@
         archivo
       ]);
       var grupoActivo = 0, entradasLab = [];
-      if(esProyecto){
-        archivo.accept='.pdf,.doc,.docx,image/jpeg,image/png,image/webp';
-        var opciones=f.querySelector('.opciones-foto-tarea');
-        if(opciones){
-          opciones.replaceChildren(
-            el('div',{clase:'grupo-tareas27'},[
-              el('h5',{texto:'📄 Documentos PDF o Word'}),
-              el('p',{texto:'Sube tu resumen o informe en PDF, DOC o DOCX.'}),
-              el('button',{type:'button',clase:'boton boton-secundario',texto:'⬆ Subir PDF o Word',onclick:function(){documentoProyecto.click();}}),documentoProyecto
-            ]),
-            el('div',{clase:'grupo-tareas27'},[
-              el('h5',{texto:'🖼 Fotografías del proyecto'}),
-              el('p',{texto:'Selecciona las imágenes que muestran los avances del equipo.'}),
-              el('button',{type:'button',clase:'boton boton-secundario',texto:'⬆ Subir imágenes',onclick:function(){imagenesProyecto.click();}}),imagenesProyecto
-            ])
-          );
-        }
-        var labelEnlace=enlace.closest('label');
-        if(labelEnlace)labelEnlace.firstChild.textContent='🎬 Video de YouTube (solo enlace)';
-        enlace.placeholder='https://www.youtube.com/watch?v=...';
-        var ayudaVideo=f.querySelector('.ayuda-video');if(ayudaVideo)ayudaVideo.remove();
-        enviarEnlace.textContent='Guardar enlace de YouTube';
-        documentoProyecto.addEventListener('change',function(){prepararArchivos(documentoProyecto);});
-        imagenesProyecto.addEventListener('change',function(){prepararArchivos(imagenesProyecto);});
-      }
       var f = el('form', { clase: 'formulario-clases formulario-entrega' }, [
         el('h5', { clase: 'entrega-titulo-form', texto: en ? 'Cambiar mi entrega' : /^LAB2027:/.test(t.instrucciones||'') ? 'Entregar laboratorio' : 'Entrega tu tarea' }),
         esLab ? null : el('div', { clase: 'opciones-foto-tarea' }, [selector, tomarFoto, camara]),
@@ -391,6 +366,33 @@
         esLab ? null : el('p', { clase: 'bloque-ayuda ayuda-video', texto: '🎬 Graba en horizontal. Si el video supera 25 MB, intentaremos reducirlo en tu dispositivo antes de enviarlo. Puede tardar tanto como el video. Mantén la página abierta.' }),
         esLab ? null : lista, esLab ? null : el('label', { clase: 'campo-comentario' }, [esLab?'Respuestas por video (opcional si adjuntas fotos)':'Comentario (opcional)', coment]), enviar, progreso, estadoEntrega
       ]);
+      if(esProyecto){
+        archivo.accept='.pdf,.doc,.docx,.mp3,.mp4,.mov,.webm,.jpg,.jpeg,.png,.webp';
+        var opciones=f.querySelector('.opciones-foto-tarea');
+        if(opciones){
+          opciones.replaceChildren(
+            el('div',{clase:'grupo-tareas27'},[
+              el('h5',{texto:'📄 PDF o Word'}),
+              el('button',{type:'button',clase:'boton boton-secundario',texto:'⬆ Subir documento',onclick:function(){documentoProyecto.click();}}),documentoProyecto
+            ]),
+            el('div',{clase:'grupo-tareas27'},[
+              el('h5',{texto:'🎵 MP3 y 🎬 videos'}),
+              el('button',{type:'button',clase:'boton boton-secundario',texto:'⬆ Subir MP3 o video',onclick:function(){archivo.click();}}),archivo
+            ]),
+            el('div',{clase:'grupo-tareas27'},[
+              el('h5',{texto:'🖼 Fotografías'}),
+              el('button',{type:'button',clase:'boton boton-secundario',texto:'⬆ Subir imágenes',onclick:function(){imagenesProyecto.click();}}),imagenesProyecto
+            ])
+          );
+        }
+        var labelEnlace=enlace.closest('label');
+        if(labelEnlace)labelEnlace.firstChild.textContent='🔗 Enlace de YouTube (opcional)';
+        enlace.placeholder='https://www.youtube.com/watch?v=...';
+        var ayudaVideo=f.querySelector('.ayuda-video');if(ayudaVideo)ayudaVideo.remove();
+        enviarEnlace.textContent='Guardar enlace de YouTube';
+        documentoProyecto.addEventListener('change',function(){prepararArchivos(documentoProyecto);});
+        imagenesProyecto.addEventListener('change',function(){prepararArchivos(imagenesProyecto);});
+      }
       if (esLab) {
         videos.forEach(function(v,i){
           var inp=el('input',{type:'file',accept:'image/jpeg,image/png',multiple:true,clase:'archivo-oculto'});
@@ -1300,7 +1302,7 @@
         el('summary',null,[el('strong',{texto:parteProyecto(t)?'Parte '+parteProyecto(t).n+' · '+parteProyecto(t).texto:'Tarea '+String(t._n || 1).padStart(2,'0')+' · '+t.titulo.replace(/^tarea\s*\d+\s*[-·:.]\s*/i,'')}),el('span',{clase:'estado '+estado.clase,texto:estado.texto})])
       ]);
       var wordProyecto=enlacesWordProyecto(t);
-      if(wordProyecto)detalle.append(wordProyecto);
+      if(wordProyecto && /Anteproyecto/i.test(t.titulo||''))detalle.append(wordProyecto);
       if(esBono)detalle.querySelector('summary').prepend(el('span',{clase:'bono-etiqueta27',texto:'⭐ BONO · OPCIONAL'}));
       if(/^LAB2027:/.test(t.instrucciones||''))detalle.querySelector('summary').prepend(el('span',{clase:'bono-etiqueta27',texto:'🔬 LABORATORIO VIRTUAL'}));
       var cuerpo=el('ul',{clase:'tarea-contenido'},[contenido]);
@@ -1478,9 +1480,9 @@
       }else{
         const esProyecto=seccion==='proyecto';
         const visibles=esProyecto?proyectoFinal:tareasNormales;
-        panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?'🎬 Mi proyecto Ciencia en Escena':'✅ Mis tareas y retos'}));
+        panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?(Number(c.numero)===2?'🎬 Mi proyecto Ciencia en Escena':Number(c.numero)===13?'🎬 Entrega final · Ciencias en Escena':'📷 Seguimiento · Ciencias en Escena'):'✅ Mis tareas y retos'}));
         if(esProyecto){
-          panel.append(el('p',{texto:Number(c.numero)===13?'Entrega final: sube por separado el video, la canción, los chistes, el PowerPoint, el informe y las fotografías. El proyecto representa el 50 % del examen trimestral; el examen escrito representa el otro 50 %.':Number(c.numero)===2?'Aquí encontrarás el proyecto completo y el anteproyecto. Organiza tu equipo y revisa todas las instrucciones.':'En esta clase sube las fotografías de seguimiento y un resumen de lo que han realizado en el proyecto Ciencia en Escena.'}));
+          panel.append(el('p',{texto:Number(c.numero)===13?'Entrega final: sube por separado el video, la canción, los chistes, el PowerPoint, el informe y las fotografías. El proyecto representa el 50 % del examen trimestral; el examen escrito representa el otro 50 %.':Number(c.numero)===2?'Aquí encontrarás el proyecto completo y el anteproyecto. Organiza tu equipo y revisa todas las instrucciones.':'Seguimiento de Ciencias en Escena: sube fotografías, PDF, Word, MP3 o videos de tus avances y escribe un resumen de lo realizado.'}));
           if(Number(c.numero)===2)panel.append(seccionEquipo());
           const FEST=P.proyectoFinal&&P.proyectoFinal.FESTIVAL;
           if(FEST && Number(c.numero)===2){
@@ -1511,17 +1513,14 @@
               ]))
             ]));
           }
-          panel.append(el('section',{clase:'grupo-tareas27'},[
-            el('h4',{texto:'🗓 Cronograma de trabajo'}),
-            el('ul',null,visibles.map(t=>{const pp=parteProyecto(t);const fmt=(iso)=>new Date(iso+'T12:00:00').toLocaleDateString('es-PA',{day:'numeric',month:'long'});const et=pp&&P.proyectoFinal&&P.proyectoFinal.ETAPAS?P.proyectoFinal.ETAPAS[pp.n-1]:null;const hasta=t.fecha_limite?new Date(t.fecha_limite).toLocaleDateString('es-PA',{timeZone:'America/Panama',day:'numeric',month:'long'}):(et?fmt(et.hasta):null);const rango=hasta?(et?'del '+fmt(et.desde)+' al '+hasta:'hasta el '+hasta):'sin fecha';return el('li',{texto:(pp?'Parte '+pp.n+' · '+pp.texto:String(t.titulo).replace(/^(?:🎬 Ciencia en Escena|Proyecto final) · /,''))+' — '+rango+(t.entrega?(t.entrega.estado==='revisada'?' ✓ revisada':' 📥 entregada'):' · pendiente')});})
-            )]));
+
         }
-        if(!visibles.length)panel.append(el('p',{texto:esProyecto?'Aún no hay etapas del proyecto publicadas.':'Sin tareas publicadas.'}));
+        if(!visibles.length)panel.append(el('p',{texto:esProyecto?'Aún no hay entregas de seguimiento disponibles.':'Sin tareas publicadas.'}));
         const obligatorias=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const opcionales=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const normales=tareasNormales.filter(t=>!C.esBono(t));
         const bonos=tareasNormales.filter(t=>C.esBono(t));
-        panel.append(el('section',{clase:'grupo-tareas27'},[el('h4',{texto:esProyecto?'Partes del proyecto ('+visibles.length+')':'Obligatorias ('+normales.length+')'}),obligatorias]));
+        panel.append(el('section',{clase:'grupo-tareas27'},[el('h4',{texto:esProyecto?'📤 Archivos y avances ('+visibles.length+')':'Obligatorias ('+normales.length+')'}),obligatorias]));
         if(bonos.length && !esProyecto)panel.append(el('section',{clase:'grupo-tareas27 grupo-retos27'},[el('h4',{texto:'Retos opcionales ⭐ ('+bonos.length+')'}),opcionales]));
         for(const t of visibles){
           const fila=tarjetaTarea(t,datos.matricula_id);
