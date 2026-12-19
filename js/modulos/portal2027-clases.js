@@ -450,8 +450,8 @@
   }
 
   function filaMaterial(m,tipo,nombre,papelera){
-      const vista=esFoto(m)?C.miniatura(m):el('span',{clase:'rm-tipo',texto:tipo});
-      if(esFoto(m))vista.onerror=()=>vista.replaceWith(el('span',{clase:'rm-tipo',texto:'Imagen'}));
+      const vista=esFoto(m)?C.miniatura(m):el('span',{clase:'rm-tipo t-'+tipo.toLowerCase().replace(/[^a-z0-9]/g,''),texto:tipo});
+      if(esFoto(m))vista.onerror=()=>vista.replaceWith(el('span',{clase:'rm-tipo t-imagen',texto:'Imagen'}));
       const abrir=ev=>{if(esFoto(m))C.visorImagenes(fotosDeLaClase(m),m);
         else if(m.archivo_ruta)abrirMaterial(m);
         else if(C.urlSegura(m.enlace))window.open(C.urlSegura(m.enlace),'_blank','noopener,noreferrer');
@@ -627,6 +627,19 @@
     const buscar=el('input',{type:'search',placeholder:'Buscar por título o archivo','aria-label':'Buscar materiales'});
     const filtro=el('select',{'aria-label':'Filtrar por visibilidad'},['Todos','Visibles','Ocultos'].map((texto,i)=>el('option',{value:String(i),texto})));
     const listaUI=el('ol',{clase:'rm-filas'});
+    // Vista en cuadritos (por defecto) o en lista; se recuerda en este navegador.
+    let vista='cuadros';
+    try{vista=localStorage.getItem('portal2027_vista_materiales')==='lista'?'lista':'cuadros';}catch(e){/* almacenamiento opcional */}
+    const bCuadros=boton('▦ Cuadritos',()=>ponerVista('cuadros'),'rm-vista');
+    const bLista=boton('☰ Lista',()=>ponerVista('lista'),'rm-vista');
+    const grupoVista=el('div',{clase:'rm-vistas',role:'group','aria-label':'Forma de ver los materiales'},[bCuadros,bLista]);
+    function ponerVista(v){
+      vista=v;
+      try{localStorage.setItem('portal2027_vista_materiales',v);}catch(e){/* almacenamiento opcional */}
+      caja.classList.toggle('vista-cuadros',v==='cuadros');
+      bCuadros.setAttribute('aria-pressed',String(v==='cuadros'));
+      bLista.setAttribute('aria-pressed',String(v==='lista'));
+    }
     const avisoLista=el('p',{role:'status',clase:'rm-ayuda'});
     const ordenar=boton('↕ Ordenar',()=>{
       const modo=caja.classList.toggle('ordenando');
@@ -714,7 +727,7 @@
     }
     buscar.oninput=filtro.onchange=filtrar;
     const total=el('strong',{texto:activos.length+(activos.length===1?' material':' materiales')});
-    caja.append(el('div',{clase:'rm-total'},[total,el('span',{texto:visibles+' visibles · '+(activos.length-visibles)+' ocultos'}),ordenar]),
+    caja.append(el('div',{clase:'rm-total'},[total,el('span',{texto:visibles+' visibles · '+(activos.length-visibles)+' ocultos'}),grupoVista,ordenar]),
       el('div',{clase:'rm-filtro'},[buscar,filtro]),barra,avisoLista,listaUI);
     lista.forEach(m=>{
       const i=activos.indexOf(m), papelera=i<0;
@@ -752,7 +765,9 @@
       const acciones=el('div',{clase:'rm-acciones'},[guardar,boton('Cancelar',()=>{titulo.value=nombre;desc.value=m.descripcion||'';url.value=m.enlace||'';mostrar(false);})]);
       const panel=el('div',{clase:'rm-panel editor27',id:'editar-'+m.id,hidden:true},[campo('Título',titulo),campo('Descripción',desc),m.enlace?campo('Enlace',url):null,acciones,
         el('details',{clase:'rm-mas'},[el('summary',{texto:'Mover o quitar'}),campo('Mover a clase',selectorMover(m,'material')),botonQuitar(m,false)])]);
-      fila.append(visible,editar,panel);
+      const quitarRapido=el('button',{type:'button',clase:'rm-quitar-rapido',texto:'🗑 Quitar',title:'Enviar a la papelera','aria-label':'Quitar '+nombre,
+        onclick:()=>{if(window.confirm('¿Quitar este material? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}});
+      fila.append(visible,editar,quitarRapido,panel);
       const player=C.reproductorMaterial(m);
       if(player){player.className='rm-player';fila.append(player);}
       ordenarFila(fila,m,activos,'material');
@@ -761,6 +776,7 @@
       fila.prepend(el('label',{clase:'rm-check'},[check]));
       opciones.push({fila,check,m,nombre});
     });
+    ponerVista(vista);
     if(S.ordenandoMateriales===S.claseId && S.claseId&&!ordenar.hidden)ordenar.click();
     filtrar();
     return caja;
