@@ -54,13 +54,13 @@
   }
 
   var EJEMPLO = [
-    '**Ejemplo (básico): ¿Las semillas de frijol crecen mejor con luz o en la oscuridad?**',
-    '• Observación: vi que las plantas del patio están en el sol.',
-    '• Pregunta: ¿Una semilla de frijol crece mejor con luz o sin luz?',
-    '• Hipótesis: «Creo que el frijol con luz crece más porque las plantas necesitan luz».',
-    '• Qué cambio: la luz (un vaso junto a la ventana y otro dentro de una caja). Qué mido: la altura del tallo en cm. Lo que dejo igual: la misma cantidad de agua, algodón y el mismo tipo de semilla.',
-    '• Materiales: 2 vasos plásticos, algodón, 6 semillas de frijol, agua, una caja de cartón y una regla.',
-    '• Pasos: 1) Pongo algodón mojado y 3 semillas en cada vaso. 2) Un vaso junto a la ventana y otro dentro de la caja. 3) Cada día riego igual los dos vasos. 4) Anoto lo que veo y mido con la regla.'
+    '**Ejemplo (básico): ¿Cuánta agua necesita una planta para crecer mejor?**',
+    '• Observación: vi que las plantas del patio crecen más después de las lluvias.',
+    '• Pregunta: ¿Una planta crece más si recibe más agua?',
+    '• Hipótesis: «Creo que mientras más agua reciba la planta, más va a crecer, porque el agua es necesaria para vivir».',
+    '• Variables: Independiente (lo que yo cambio): la cantidad de agua (Planta 1: 1 gota, Planta 2: 2 gotas, Planta 3: 3 gotas). Dependiente (lo que yo mido): el crecimiento de la planta, en cm. Controladas (lo que dejo igual): la misma luz del sol, la misma tierra y el mismo tipo de planta.',
+    '• Materiales: 3 macetas pequeñas, tierra, 3 plantas pequeñas del mismo tipo, un gotero, agua y una regla.',
+    '• Pasos: 1) Siembro una planta del mismo tipo en cada maceta, con la misma tierra. 2) Pongo las tres macetas en el mismo lugar, con la misma luz. 3) Cada día riego con 1, 2 y 3 gotas. 4) Cada semana mido la altura con la regla y la anoto.'
   ].join('\n');
 
   var CONCEPTO = [
@@ -89,7 +89,7 @@
     'Materias y cómo puedes usarlas:',
     MATERIAS.map(function (m) { return '• ' + m[0] + ': ' + m[1] + '.'; }).join('\n'),
     '',
-    '**Ejemplo (frijol):** Ciencias + Matemática + Español. Matemática: mido la altura en cm, hago una tabla y un gráfico de barras. Español: escribo mi informe con oraciones claras y sin faltas de ortografía.'
+    '**Ejemplo (plantas y agua):** Ciencias + Matemática + Español. Matemática: mido la altura en cm, hago una tabla y un gráfico de barras. Español: escribo mi informe con oraciones claras y sin faltas de ortografía.'
   ].join('\n');
 
   /* ---------- etapa 1: semanas 1 y 2 ---------- */
@@ -108,7 +108,7 @@
     '3. Pregunta de investigación (¿…?): ______________________________',
     '4. Objetivo (empieza con un verbo: comparar, medir, descubrir…): Comparar ______ para saber ______.',
     '5. Hipótesis: «Creo que ______ porque ______».',
-    '6. Variables: qué voy a cambiar ______ · qué voy a medir ______ · qué dejo igual ______.',
+    '6. Variables: independiente (lo que yo cambio) ______ · dependiente (lo que yo mido) ______ · controladas (lo que dejo igual) ______. Mira el dibujo de variables en el Word de esta parte.',
     '7. Materiales (lista): ______________________________',
     '8. Procedimiento (pasos en orden): 1) ______ 2) ______ 3) ______ 4) ______',
     '9. Materias con las que se relaciona (1 o 2) y cómo las usaré: ______________________________',
@@ -147,10 +147,10 @@
     '5. Conexión con mis otras materias (qué usé de ellas): ______________________________',
     '6. Foto n.º ___ (pégala o dibújala).',
     '',
-    '**Ejemplo (frijol):**',
-    '• Registro 1, semana 3: puse las semillas en los dos vasos. No se ve nada todavía. Medida: 0 cm en los dos vasos.',
-    '• Registro 3, semana 5: el vaso de la ventana tiene una raíz blanca pequeña. El de la caja también. Medida: 1 cm / 1 cm.',
-    '• Registro 5, semana 7: el frijol de la ventana tiene tallo verde de 4 cm. El de la caja tiene tallo de 6 cm, pero es amarillo y delgado.',
+    '**Ejemplo (plantas y agua):**',
+    '• Registro 1, semana 3: puse una planta en cada maceta. Las tres se ven iguales. Medida: 0 cm en las tres.',
+    '• Registro 3, semana 5: la planta 3 tiene más hojas que la planta 1. Medida: 1 cm / 2 cm / 3 cm.',
+    '• Registro 5, semana 7: la planta 3 es la más alta y tiene las hojas más grandes. Medida: 3 cm / 6 cm / 9 cm.',
     '',
     rubrica([
       ['Registros', '5 o más, con fecha, medida y foto', '3 o 4 registros o les faltan datos', '1 o 2 registros'],
@@ -179,11 +179,11 @@
     '5. ¿Qué mejoraría si lo repitiera? ______________________________',
     '6. Mis otras materias: gráfico o promedio (Matemática), explicación con mis palabras (Español), dibujo del resultado (Artística), según las que elegí.',
     '',
-    '**Ejemplo (frijol):**',
-    '• Resultados: al final el frijol con luz midió 4 cm y era verde. El frijol en la caja midió 6 cm pero era amarillo y débil.',
-    '• Conclusión: mi hipótesis fue parcialmente correcta. Sin luz el frijol creció más alto, pero estaba débil y sin color verde. Con luz creció más sano.',
-    '• Mejoraría: usar más semillas y medir por más días.',
-    '• Matemática: gráfico de barras con la altura de cada vaso y el promedio de las semillas.',
+    '**Ejemplo (plantas y agua):**',
+    '• Resultados: en la semana 7 la planta 1 (1 gota) midió 3 cm, la planta 2 (2 gotas) midió 6 cm y la planta 3 (3 gotas) midió 9 cm.',
+    '• Conclusión: mi hipótesis fue correcta: mientras más agua recibió la planta, más creció. No sé si seguiría igual con mucha más agua.',
+    '• Mejoraría: usar más plantas por cada cantidad de agua y medir por más semanas.',
+    '• Matemática: gráfico de barras con la altura de cada planta y el promedio.',
     '',
     rubrica([
       ['Tabla y gráfico', 'correctos, con título, unidades y datos reales', 'con algún error o sin unidades', 'no hay tabla ni gráfico'],
