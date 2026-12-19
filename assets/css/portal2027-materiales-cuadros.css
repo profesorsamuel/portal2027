@@ -1,0 +1,109 @@
+/* Materiales del profesor: cuadritos, botones grandes y colores claros.
+   Se carga DESPUÉS de unidades27.css. */
+
+/* ---------- Barra para agregar (+ Imágenes, + PDF…) ---------- */
+body.pagina-clases .rm-clase .rm-subir{gap:10px;padding:14px;background:#eef6fc;border:2px solid #cfe3f2;border-radius:16px}
+body.pagina-clases .rm-clase .rm-subir button{min-height:54px;font-size:16px;font-weight:800;border-radius:12px;border:2px solid transparent;color:#fff;box-shadow:0 2px 0 #0003;cursor:pointer;flex:1 1 150px}
+body.pagina-clases .rm-clase .rm-subir button:nth-child(1){background:#1e6fb8}
+body.pagina-clases .rm-clase .rm-subir button:nth-child(2){background:#c8372d}
+body.pagina-clases .rm-clase .rm-subir button:nth-child(3){background:#12857a}
+body.pagina-clases .rm-clase .rm-subir button:nth-child(4){background:#7a49b8}
+body.pagina-clases .rm-clase .rm-subir button:hover{filter:brightness(1.12)}
+body.pagina-clases .rm-clase .rm-subir button.rm-elegido{outline:4px solid #ffc83d;outline-offset:2px}
+
+/* ---------- Barra de total, vistas y orden ---------- */
+.rm27 .rm-total{gap:10px;padding:12px 14px;background:#f3f8fc;border:1px solid #d3e3ef;border-radius:14px}
+.rm27 .rm-total strong{font-size:22px;color:#0f3d63}
+.rm27 .rm-total span{font-size:15px;font-weight:700;color:#3a5f7d;background:#e3eef7;border-radius:999px;padding:4px 12px}
+.rm27 .rm-vistas{display:flex;gap:6px;margin-left:auto}
+.rm27 .rm-total .rm-orden{margin-left:0}
+body.pagina-clases .rm27 button.boton{min-height:46px;font-size:16px;font-weight:700;border-radius:12px;border:2px solid #9fc1da;color:#0f4468;background:#fff;cursor:pointer}
+body.pagina-clases .rm27 button.boton:hover{background:#e6f2fb}
+body.pagina-clases .rm27 button.rm-vista[aria-pressed=true]{background:#1e6fb8;border-color:#1e6fb8;color:#fff}
+body.pagina-clases .rm27 button.rm-orden{background:#fff3cf;border-color:#e9b92d;color:#684a00}
+body.pagina-clases .rm27 button.rm-orden[aria-pressed=true]{background:#e9a800;color:#fff;border-color:#e9a800}
+.rm27.ordenando .rm-vistas{display:none!important}
+.rm27 .rm-filtro :is(input,select){font-size:17px;min-height:50px;border:2px solid #9fc1da;border-radius:12px}
+.rm27 .rm-filtro select{width:150px;font-weight:700}
+.rm27 .rm-seleccion button.boton{background:#e8f4ff}
+.rm27 .rm-ayuda{font-size:15px;background:#fffbe8;border-left:5px solid #f0c040;padding:8px 12px;border-radius:8px;color:#5a4a10}
+
+/* ---------- Botones de cada material (en las dos vistas) ---------- */
+.rm27 .rm-estado,.rm27 .rm-editar,.rm27 .rm-quitar-rapido{min-height:46px;font:800 15px/1.2 system-ui;border-radius:12px;border:2px solid transparent;cursor:pointer;padding:8px 10px}
+.rm27 .rm-estado[aria-checked=true]{background:#d9f5e6;border-color:#2fa56f;color:#0d5a3a}
+.rm27 .rm-estado[aria-checked=false]{background:#eceff3;border-color:#aab4c0;color:#4b5967}
+.rm27 .rm-editar{background:#e2effb;border-color:#6aa6d8;color:#0f4a78}
+.rm27 .rm-editar[aria-expanded=true]{background:#164c70;border-color:#164c70;color:#fff}
+.rm27 .rm-quitar-rapido{background:#fff;border-color:#e3a3a8;color:#a62332}
+.rm27 .rm-quitar-rapido:hover{background:#fdecee}
+.rm27 .rm-estado:hover,.rm27 .rm-editar:hover{filter:brightness(.96)}
+.rm27 .rm-texto strong{font-size:17px;color:#0f3555}
+.rm27 .rm-texto small{font-size:14px}
+.rm27 .rm-quitar-rapido{display:none}
+
+/* Fichas sin miniatura: icono y color por tipo */
+.rm27 .rm-tipo{flex-direction:column;gap:4px;font-size:15px;letter-spacing:.04em;color:#0f4468;background:#e2effb!important}
+.rm27 .rm-tipo::before{content:"📎";font-size:34px;line-height:1}
+.rm27 .rm-tipo.t-pdf{background:#fde4e1!important;color:#a02820}
+.rm27 .rm-tipo.t-pdf::before{content:"📕"}
+.rm27 .rm-tipo.t-enlace{background:#ece3f8!important;color:#5a2f99}
+.rm27 .rm-tipo.t-enlace::before{content:"🔗"}
+.rm27 .rm-tipo.t-imagen::before{content:"🖼️"}
+.rm27 :is(.rm-tipo.t-mp3,.rm-tipo.t-wav,.rm-tipo.t-m4a,.rm-tipo.t-ogg){background:#d9f2ee!important;color:#0b6a61}
+.rm27 :is(.rm-tipo.t-mp3,.rm-tipo.t-wav,.rm-tipo.t-m4a,.rm-tipo.t-ogg)::before{content:"🎧"}
+.rm27 :is(.rm-tipo.t-mp4,.rm-tipo.t-webm,.rm-tipo.t-mov){background:#ffe9d2!important;color:#9a4a05}
+.rm27 :is(.rm-tipo.t-mp4,.rm-tipo.t-webm,.rm-tipo.t-mov)::before{content:"🎬"}
+.rm27 :is(.rm-tipo.t-doc,.rm-tipo.t-docx,.rm-tipo.t-txt){background:#dfeafc!important;color:#1b4f9c}
+.rm27 :is(.rm-tipo.t-doc,.rm-tipo.t-docx,.rm-tipo.t-txt)::before{content:"📝"}
+.rm27 :is(.rm-tipo.t-ppt,.rm-tipo.t-pptx){background:#ffe9d2!important;color:#9a4a05}
+.rm27 :is(.rm-tipo.t-ppt,.rm-tipo.t-pptx)::before{content:"📊"}
+.rm27 :is(.rm-tipo.t-xls,.rm-tipo.t-xlsx,.rm-tipo.t-csv){background:#dff3df!important;color:#1d6a2a}
+.rm27 :is(.rm-tipo.t-xls,.rm-tipo.t-xlsx,.rm-tipo.t-csv)::before{content:"📈"}
+
+/* ---------- Vista en lista: miniaturas un poco más grandes ---------- */
+.rm27:not(.vista-cuadros) .rm-portada :is(img,.rm-tipo){width:120px!important;height:80px!important;max-width:40%!important}
+
+/* ---------- Vista en CUADRITOS (uno al lado del otro) ---------- */
+.rm27.vista-cuadros:not(.ordenando) .rm-filas{
+  grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;align-items:start}
+.rm27.vista-cuadros:not(.ordenando) .rm-fila{
+  position:relative;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:stretch;
+  gap:8px;padding:10px;border:2px solid #c9dcec;border-radius:18px;background:#fff;box-shadow:0 3px 10px #14507a1a}
+.rm27.vista-cuadros:not(.ordenando) .rm-fila:hover{border-color:#6aa6d8;box-shadow:0 5px 16px #14507a33}
+.rm27.vista-cuadros:not(.ordenando) .rm-fila>.rm-portada{grid-column:1/-1;flex-direction:column;align-items:stretch;gap:10px}
+.rm27.vista-cuadros:not(.ordenando) .rm-portada :is(img,.rm-tipo){
+  width:100%!important;max-width:none!important;height:150px!important;object-fit:contain;background:#f1f6fb;border-radius:12px;border:1px solid #d6e3ec}
+.rm27.vista-cuadros:not(.ordenando) .rm-texto{padding:0 2px}
+.rm27.vista-cuadros:not(.ordenando) .rm-texto strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px}
+.rm27.vista-cuadros:not(.ordenando) .rm-texto small{display:block}
+/* Número de puesto como insignia sobre la imagen */
+body.pagina-clases .rm27.vista-cuadros:not(.ordenando) select.rm-puesto{
+  position:absolute;top:16px;left:16px;z-index:2;width:66px;min-height:40px;padding:4px;font-size:17px;
+  background-color:#0f4468;color:#fff;border:2px solid #fff;box-shadow:0 2px 6px #0005}
+.rm27.vista-cuadros:not(.ordenando) .rm-fila>.rm-num{position:absolute;top:16px;left:16px;z-index:2;background:#0f4468;color:#fff;border-radius:10px;padding:8px 10px;font-size:16px}
+.rm27.vista-cuadros:not(.ordenando) .rm-quitar-rapido{display:block;grid-column:1/-1}
+.rm27.vista-cuadros:not(.ordenando) .rm-estado,.rm27.vista-cuadros:not(.ordenando) .rm-editar{grid-column:auto;width:100%}
+.rm27.vista-cuadros:not(.ordenando) .rm-player{grid-column:1/-1}
+/* Al editar, la ficha ocupa todo el ancho */
+.rm27.vista-cuadros:not(.ordenando) .rm-fila:has(.rm-editar[aria-expanded=true]){grid-column:1/-1;outline:3px solid #6aa6d8}
+.rm27.vista-cuadros:not(.ordenando) .rm-fila:has(.rm-editar[aria-expanded=true])>.rm-portada{flex-direction:row;align-items:center}
+.rm27.vista-cuadros:not(.ordenando) .rm-fila:has(.rm-editar[aria-expanded=true]) .rm-portada :is(img,.rm-tipo){width:160px!important;height:110px!important;max-width:40%!important}
+.rm27.vista-cuadros:not(.ordenando) .rm-fila:has(.rm-editar[aria-expanded=true])>.rm-quitar-rapido{display:none}
+
+/* Selección múltiple en cuadritos */
+.rm27.vista-cuadros.seleccion-material:not(.ordenando) .rm-check{position:absolute;top:14px;left:14px;z-index:3;width:46px;height:46px;background:#fff;border:3px solid #145689;border-radius:12px}
+.rm27.vista-cuadros.seleccion-material:not(.ordenando) .rm-check input[type=checkbox]{width:28px;height:28px}
+.rm27.vista-cuadros.seleccion-material:not(.ordenando) .rm-fila.marcado{outline:4px solid #2573ab;background:#eaf5ff}
+.rm27.seleccion-material .rm-quitar-rapido{display:none!important}
+
+/* Celulares: cuadritos de 2 en 2 */
+@media(max-width:520px){
+  .rm27.vista-cuadros:not(.ordenando) .rm-filas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .rm27.vista-cuadros:not(.ordenando) .rm-portada :is(img,.rm-tipo){height:110px!important}
+  .rm27 .rm-vistas{margin-left:0;width:100%}
+  .rm27 .rm-vistas button{flex:1}
+  .rm27 .rm-estado,.rm27 .rm-editar{font-size:14px}
+}
+
+/* Que la insignia del número no tape el icono de las fichas sin miniatura */
+.rm27.vista-cuadros:not(.ordenando) .rm-portada .rm-tipo{padding-top:34px;box-sizing:border-box}
