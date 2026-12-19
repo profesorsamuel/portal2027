@@ -1,0 +1,36 @@
+/* Tareas del profesor: tarjetas claras y barra de orden fácil de usar. Se carga después de unidades27.css */
+body.pagina-clases .bloque-tareas .tareas-cuadricula{gap:14px}
+body.pagina-clases .bloque-tareas .tareas-cuadricula>li{
+  background:#fff;border:1px solid #cfe0ee;border-left:7px solid #1e6fb8;border-radius:14px;
+  padding:12px;box-shadow:0 2px 8px #14507a1a;transition:box-shadow .15s}
+body.pagina-clases .bloque-tareas .tareas-cuadricula>li:hover{box-shadow:0 5px 16px #14507a2e}
+body.pagina-clases .bloque-tareas .tareas-cuadricula>li.tarea-lab27{border-left-color:#12857a;background:#f4fbf9}
+body.pagina-clases .bloque-tareas .tareas-cuadricula>li.tarea-bono27{border-left-color:#e2a527}
+
+/* Barra de orden */
+body.pagina-clases .bloque-tareas .tareas-cuadricula .orden27{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:8px;background:#eef5fb;border-radius:12px}
+body.pagina-clases .bloque-tareas .tareas-cuadricula .orden27 button.boton{
+  min-height:44px;padding:8px 10px;font:700 14px/1.1 system-ui;white-space:nowrap;border-radius:10px;border:2px solid #b8cfe0;background:#fff;color:#164a70;cursor:pointer}
+body.pagina-clases .bloque-tareas .tareas-cuadricula .orden27 button.asa27{cursor:grab;background:#e6ebf1;color:#42566a}
+body.pagina-clases .bloque-tareas .tareas-cuadricula .orden27 button.ord-subir,
+body.pagina-clases .bloque-tareas .tareas-cuadricula .orden27 button.ord-bajar{background:#1e6fb8;border-color:#1e6fb8;color:#fff}
+body.pagina-clases .bloque-tareas .tareas-cuadricula .orden27 button:is(.ord-subir,.ord-bajar):hover{filter:brightness(1.12)}
+body.pagina-clases .bloque-tareas .tareas-cuadricula .puesto27{display:flex;align-items:center;gap:5px;margin-left:auto;font:700 13px system-ui;color:#164a70}
+body.pagina-clases .bloque-tareas .tareas-cuadricula .puesto27 select.rm-puesto{
+  width:auto;min-width:60px;min-height:44px;padding:6px 8px;font:800 17px system-ui;text-align:center;
+  background:#0f4468;color:#fff;border:2px solid #0f4468;border-radius:10px;cursor:pointer}
+
+/* Título de cada tarea */
+body.pagina-clases .bloque-tareas .tareas-cuadricula .editor27>summary{
+  font-size:16px;font-weight:700;padding:12px;background:#f1f7fc;border:1px solid #d6e5f1;color:#0f3555;border-radius:10px;cursor:pointer}
+body.pagina-clases .bloque-tareas .tareas-cuadricula>li.tarea-lab27 .editor27>summary{background:#e3f5f1;border-color:#b9e0d9;color:#0b5a52}
+body.pagina-clases .bloque-tareas .tareas-cuadricula>li.tarea-bono27 .editor27>summary{background:#fff0bf;border-color:#f0d78a;color:#734b00}
+
+/* Destello suave (azul, no verde) en la tarea que acaba de moverse */
+@keyframes tareaMovida27{0%{box-shadow:0 0 0 6px #1e6fb866}100%{box-shadow:0 2px 8px #14507a1a}}
+body.pagina-clases .bloque-tareas .tareas-cuadricula>li.tarea-movida{animation:tareaMovida27 2.2s ease-out}
+
+@media(max-width:700px){
+  body.pagina-clases .bloque-tareas .tareas-cuadricula{grid-template-columns:minmax(0,1fr)}
+}
