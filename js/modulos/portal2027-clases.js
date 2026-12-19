@@ -63,13 +63,13 @@
   // Separa «no se guardó» de «se guardó pero no se pudo recargar»: si la escritura ya ocurrió,
   // no se debe decir que falló, porque el usuario volvería a crear el mismo registro.
   async function accion(textoOcupado, textoOk, fn) {
-    aviso(textoOcupado, 'info');
+    if (textoOcupado) { aviso(textoOcupado, 'info'); }
     try { await fn(); }
     catch (e) { aviso('No se guardó. ' + C.textoError(e), 'error'); return false; }
     try {
       await cargar();
       dibujar();
-      aviso(textoOk, 'ok');
+      if (textoOk) { aviso(textoOk, 'ok'); } else { aviso(''); }
     } catch (e) {
       console.error('Recargar clases después de guardar', e);
       aviso('Se guardó, pero no se pudo actualizar la pantalla. Pulse «Recargar» antes de seguir.', 'info');
@@ -566,7 +566,11 @@
         S.guardandoOrden=true;
         const selector=fila.querySelector('.rm-puesto');
         try{
-          await accion('Ordenando…','Orden actualizado para el profesor y los estudiantes.',guardar);
+          const ok=await accion(null,null,guardar);
+          if(ok&&S.claseId===clase){
+            const nueva=document.querySelector('.bloque-tareas .tareas-cuadricula>li[data-pos="'+j+'"]');
+            if(nueva){nueva.classList.add('tarea-movida');nueva.scrollIntoView({block:'center',behavior:'smooth'});}
+          }
         }finally{
           S.guardandoOrden=false;
           if(selector?.isConnected)selector.value=String(i+1);
@@ -580,7 +584,7 @@
       const selector=fila.querySelector('.rm-puesto');
       selector.value=String(i+1);
       try{
-        const ok=await accion('Ordenando…','Material movido al puesto '+(j+1)+'.',guardar);
+        const ok=await accion(null,null,guardar);
         if(ok&&S.claseId===clase&&S.ventana==='material'){
           const nueva=zona.querySelector('.rm-fila[data-pos="'+j+'"]');
           if(nueva){
@@ -591,6 +595,7 @@
         }
       }finally{S.guardandoOrden=false;caja.inert=false;}
     }
+    let puestoTarea=null;
     const asa=boton(tipo==='material'?'⠿':'⠿ Arrastrar',()=>{},'asa27');
     asa.setAttribute('aria-label','Arrastrar '+x.titulo);
     if(tipo==='material'||tipo==='tarea'){
@@ -598,7 +603,7 @@
         lista.map((_,n)=>el('option',{value:String(n+1),texto:String(n+1).padStart(2,'0'),selected:n===i})));
       puesto.onchange=()=>mover(Number(puesto.value)-1);
       if(fila.querySelector('.rm-num'))fila.querySelector('.rm-num').replaceWith(puesto);
-      else asa.after(puesto);
+      else puestoTarea=puesto;
       fila.classList.add('rm-movible');
       if(tipo==='material')arrastreMaterial(fila,asa,i,mover);
       else asa.onpointerdown=e=>{
@@ -616,7 +621,11 @@
         asa.onpointerup=ev=>{if(ev.pointerId!==e.pointerId)return;const posicion=Number(destino.dataset.pos);limpiar();mover(posicion);};
       };
     }
-    fila.prepend(el('div',{clase:'orden27'},[asa,i?boton('↑',()=>mover(i-1)):null,i<lista.length-1?boton('↓',()=>mover(i+1)):null]));
+    const txtSubir=tipo==='tarea'?'↑ Subir':'↑', txtBajar=tipo==='tarea'?'↓ Bajar':'↓';
+    fila.prepend(el('div',{clase:'orden27'},[asa,
+      puestoTarea?el('label',{clase:'puesto27'},[el('span',{texto:'Puesto'}),puestoTarea]):null,
+      i?boton(txtSubir,()=>mover(i-1),'ord-subir'):null,
+      i<lista.length-1?boton(txtBajar,()=>mover(i+1),'ord-bajar'):null]));
     return fila;
   }
   function listaMateriales(lista){
@@ -832,7 +841,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261302', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261301', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -2874,11 +2883,7 @@
   }
 
   function seccionTareas(soloLaboratorios){
-    function ordenConLaboratorio(tareas) {
-      return tareas.filter(t=>!C.esBono(t)&&!/^LAB2027:/.test(t.instrucciones||''))
-        .concat(tareas.filter(t=>!C.esBono(t)&&/^LAB2027:/.test(t.instrucciones||'')))
-        .concat(tareas.filter(t=>C.esBono(t)));
-    }
+    function ordenConLaboratorio(tareas) { return tareas; } // el orden lo define tareasUnidad (posiciones guardadas)
     const listaCompleta=ordenConLaboratorio(tareasUnidad(S.claseId,S.verPapelera));
     const lista=soloLaboratorios?listaCompleta.filter(t=>/^LAB2027:/.test(t.instrucciones||'')):listaCompleta;
     const activas=lista.filter(t=>!t.eliminada_en);
@@ -2999,6 +3004,7 @@
             detalle.append(...Array.from(fila.childNodes));fila.append(detalle);
           if(/^LAB2027:/.test(t.instrucciones||'')){const url=(t.instrucciones||'').match(/^LAB2027:\s*(https?:\/\/\S+)/);if(url)detalle.append(el('a',{texto:'🔬 Abrir laboratorio',href:url[1],target:'_blank',rel:'noopener noreferrer'}));}
             if(C.esBono(t))fila.classList.add('tarea-bono27');
+            else if(/^LAB2027:/.test(t.instrucciones||''))fila.classList.add('tarea-lab27');
             return ordenarFila(fila,t,activas,'tarea');
           })));
           actualizarSeleccion();

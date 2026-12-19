@@ -499,7 +499,12 @@ PDF adjunto: [adjunta aquí el PDF].`;
     (a.orden_presentacion??Infinity)-(b.orden_presentacion??Infinity) ||
     String(a.creado_en||'').localeCompare(b.creado_en||'') || a.titulo.localeCompare(b.titulo,'es',{numeric:true}) || a.id.localeCompare(b.id);
   C.ordenTareasUnidad=(a,b)=>{
+    // Si el profesor ya fijó posiciones, se respeta ese orden tal cual (incluso mezclando
+    // tareas, laboratorios y BONO). Lo que aún no tiene posición va después, en su grupo habitual.
     const grupo=t=>C.esBono(t)?2:/^LAB2027:/.test(t.instrucciones||'')?1:0;
+    const fa=a.orden_presentacion!=null, fb=b.orden_presentacion!=null;
+    if(fa&&fb)return (a.orden_presentacion-b.orden_presentacion) || C.ordenUnidad(a,b);
+    if(fa!==fb)return fa?-1:1;
     return grupo(a)-grupo(b) || C.ordenUnidad(a,b);
   };
   C.reproductorMaterial=function(m){
