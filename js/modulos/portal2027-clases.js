@@ -623,7 +623,7 @@
     }
     const txtSubir=tipo==='tarea'?'↑ Subir':'↑', txtBajar=tipo==='tarea'?'↓ Bajar':'↓';
     fila.prepend(el('div',{clase:'orden27'},[asa,
-      puestoTarea?el('label',{clase:'puesto27'},[el('span',{texto:'Puesto'}),puestoTarea]):null,
+      puestoTarea&&!(tipo==='tarea'&&i>=12)?el('label',{clase:'puesto27'},[el('span',{texto:tipo==='tarea'?'Tarea':'Puesto'}),puestoTarea]):null,
       i?boton(txtSubir,()=>mover(i-1),'ord-subir'):null,
       i<lista.length-1?boton(txtBajar,()=>mover(i+1),'ord-bajar'):null]));
     return fila;
