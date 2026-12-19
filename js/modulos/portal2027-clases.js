@@ -841,7 +841,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261302', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261301', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -1108,7 +1108,7 @@
   // Bloque de adjuntos del formulario. Permite elegir varios PDF o imágenes a la vez y agregar
   // varios enlaces seguidos (el panel queda abierto). Con tarea existente cada adjunto se guarda
   // al agregarlo; con tarea nueva se guardan al crear la tarea.
-  function bloqueAdjuntos(t, pendientes, soloImagenes) {
+  function bloqueAdjuntos(t, pendientes, soloImagenes, textos) {
     var tipo = null;
     var titulo = el('input', { type: 'text', maxlength: '120', 'aria-label': 'Título del adjunto' });
     var archivo = el('input', { type: 'file', multiple: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' });
@@ -1324,8 +1324,8 @@
     zonaSoltar.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zonaSoltar.click(); } });
     dibujarLista();
     var bloque = el('fieldset', { clase: 'adjuntos-tarea' }, [
-      el('legend', { texto: soloImagenes ? 'Imágenes de la lectura' : 'Archivos y enlaces de la tarea' }),
-      el('p', { clase: 'bloque-ayuda', texto: soloImagenes ? 'Agregue fotos o imágenes que aparecerán también en el PDF de todas las tareas.' : 'Agregue PDF, imágenes o enlaces. Puede elegir varias imágenes a la vez. Arrastre ☰ o use ↑ ↓ para cambiar el orden.' }),
+      el('legend', { texto: textos && textos.leyenda ? textos.leyenda : soloImagenes ? 'Imágenes de la lectura' : 'Archivos y enlaces de la tarea' }),
+      el('p', { clase: 'bloque-ayuda', texto: textos && textos.ayuda ? textos.ayuda : soloImagenes ? 'Agregue fotos o imágenes que aparecerán también en el PDF de todas las tareas.' : 'Agregue PDF, imágenes o enlaces. Puede elegir varias imágenes a la vez. Arrastre ☰ o use ↑ ↓ para cambiar el orden.' }),
       el('div', { clase: 'cabecera-acciones' }, soloImagenes ? [botones.imagen] : [botones.pdf, botones.imagen, botones.enlace, botones.audio]),
       zonaSoltar, panel, lista, contador, resumen
     ]);
@@ -1744,7 +1744,8 @@
     var partes = !ficha && /^(.* · \d+\. )(.+)$/.exec(t.titulo);
     var prefijo = ficha ? 'FICHA2027:' : (/^DUELO2027:\s*PRACTICA/i.test(t.instrucciones || '') ? 'DUELO2027: PRACTICA' : 'DUELO2027:');
     var titulo = el('input',{type:'text',required:true,maxlength:String(120-(partes ? partes[1].length : 0)),value:partes ? partes[2] : t.titulo,disabled:ficha});
-    var texto = el('textarea',{rows:'4',maxlength:String(4000-prefijo.length-1),value:(t.instrucciones || '').slice(prefijo.length).trim()});
+    var sepExp = C.separarExplicacion(t.instrucciones);
+    var texto = el('textarea',{rows:'4',maxlength:String(3000-prefijo.length-1),value:sepExp.base.slice(prefijo.length).trim()});
     var guardar = el('button',{type:'submit',clase:'boton boton-principal-chico',texto:'Guardar cambios'});
     var f = el('form',{clase:'formulario-clases formulario-edicion'},[
       el('h3',{texto:ficha ? 'Editar ficha automática' : 'Editar actividad: '+t.titulo}),
@@ -1753,9 +1754,37 @@
       el('div',{clase:'cabecera-acciones'},[guardar,boton('Cancelar',function(){S.editando=null;dibujar();})])]);
     f.addEventListener('submit',async function(e){e.preventDefault(); if(!titulo.value.trim())return; guardar.disabled=true;
       await accion('Guardando cambios…','Actividad actualizada.',async function(){
-        await consultar(db.rpc('portal2027_actualizar_tarea',{p_id:t.id,p_version:t.version,p_titulo:ficha ? null : (partes ? partes[1] : '')+titulo.value.trim(),p_instrucciones:prefijo+' '+texto.value.trim(),p_fecha_limite:null,p_limpiar_plazo:false,p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:null})); S.editando=null;
+        await consultar(db.rpc('portal2027_actualizar_tarea',{p_id:t.id,p_version:t.version,p_titulo:ficha ? null : (partes ? partes[1] : '')+titulo.value.trim(),p_instrucciones:prefijo+' '+texto.value.trim()+(sepExp.explicacion?C.MARCA_EXPLICACION+sepExp.explicacion:''),p_fecha_limite:null,p_limpiar_plazo:false,p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:null})); S.editando=null;
       }); guardar.disabled=false;
     }); return f;
+  }
+  // Explicación para los estudiantes: instrucciones + imagen. Se guarda en la primera etapa,
+  // que es la que muestra la tarjeta del circuito.
+  function editorExplicacionJuego(t) {
+    var sep = C.separarExplicacion(t.instrucciones);
+    var texto = el('textarea',{rows:'7',maxlength:'900',value:sep.explicacion,
+      placeholder:'Ej.: En este ejercicio vas a practicar... Lee cada pregunta, elige la respuesta y avanza por las etapas. Puedes repetirlo las veces que quieras.'});
+    var guardar = el('button',{type:'submit',clase:'boton boton-principal-chico',texto:'💾 Guardar instrucciones'});
+    var f = el('form',{clase:'formulario-clases formulario-edicion explicacion-juego27'},[
+      el('h3',{texto:'📝 Explicación de la tarea para los estudiantes'}),
+      el('p',{clase:'bloque-ayuda',texto:'La imagen y las instrucciones aparecerán dentro de esta tarea, antes de los botones del ejercicio.'}),
+      bloqueAdjuntos(t,null,true,{leyenda:'🖼️ Imagen explicativa de la tarea',ayuda:'Suba una imagen (JPG, PNG o WEBP) que muestre de qué trata el ejercicio. Se guarda en cuanto la elige; no hay que pulsar nada más.'}),
+      campo('Instrucciones explicativas del ejercicio',texto),
+      el('div',{clase:'cabecera-acciones'},[guardar])
+    ]);
+    f.addEventListener('submit',async function(e){
+      e.preventDefault();
+      var nuevo = texto.value.trim();
+      var instr = sep.base + (nuevo ? C.MARCA_EXPLICACION + nuevo : '');
+      if (instr.length > 4000) { aviso('El texto es demasiado largo. Acórtelo un poco.','error'); return; }
+      guardar.disabled = true;
+      await accion('Guardando…','Instrucciones guardadas. Ya las ven los estudiantes.',async function(){
+        var vigente=S.tareas.find(function(x){return x.id===t.id;})||t;
+        await consultar(db.rpc('portal2027_actualizar_tarea',{p_id:t.id,p_version:vigente.version,p_titulo:null,p_instrucciones:instr,p_fecha_limite:null,p_limpiar_plazo:false,p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:null}));
+      });
+      guardar.disabled = false;
+    });
+    return f;
   }
   function editorNombreCircuito(t) {
     const etapas=t.etapas;
@@ -1793,6 +1822,7 @@
       function cambiarGrupo(cambios, mensaje){ accion('Guardando…',mensaje,async()=>{for(const x of etapas){await consultar(db.rpc('portal2027_actualizar_tarea',Object.assign({p_id:x.id,p_version:x.version,p_titulo:null,p_instrucciones:null,p_fecha_limite:null,p_limpiar_plazo:false,p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:null},cambios)));}}); }
       var opcionesJuego = [];
       if (!eliminado) {
+        opcionesJuego.push(boton('🖼️ Imagen e instrucciones', function(){S.editando=t.id;dibujar();enfocarEdicion();}, 'boton-relleno'));
         opcionesJuego.push(boton(S.editando === t.id ? 'Cerrar edición' : '✏️ Editar tarea', function(){S.editando=S.editando===t.id?null:t.id;dibujar();enfocarEdicion();},'boton-relleno editar-tarea-visible'));
         opcionesJuego.push(el('a', {texto:'🎮 Abrir juego', href:P.raiz+'duelo-cientifico.html?tarea='+encodeURIComponent(t.id), target:'_blank', rel:'noopener'}));
         opcionesJuego.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
@@ -1810,6 +1840,7 @@
         chip(eliminado ? 'En papelera' : (t.publicada ? 'Visible' : 'Oculto'), eliminado ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
         el('div', {clase:'cabecera-acciones tarea-acciones'}, opcionesJuego),
         !eliminado && S.editando === t.id ? el('div',null,[
+          editorExplicacionJuego(t),
           t.etapas ? editorNombreCircuito(t) : null,
           ...etapas.map(function(x){return editorEspecial(x,false);})
         ]) : null

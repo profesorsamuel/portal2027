@@ -498,6 +498,12 @@ PDF adjunto: [adjunta aquí el PDF].`;
   C.ordenUnidad=(a,b)=>Number(C.lectura(b))-Number(C.lectura(a)) ||
     (a.orden_presentacion??Infinity)-(b.orden_presentacion??Infinity) ||
     String(a.creado_en||'').localeCompare(b.creado_en||'') || a.titulo.localeCompare(b.titulo,'es',{numeric:true}) || a.id.localeCompare(b.id);
+  // La explicación para estudiantes (juegos) va al final de las instrucciones, tras esta marca.
+  C.MARCA_EXPLICACION='\n[EXPLICACION2027]\n';
+  C.separarExplicacion=function(instr){
+    const s=String(instr||''), i=s.indexOf(C.MARCA_EXPLICACION);
+    return i<0?{base:s,explicacion:''}:{base:s.slice(0,i),explicacion:s.slice(i+C.MARCA_EXPLICACION.length).trim()};
+  };
   C.ordenTareasUnidad=(a,b)=>{
     // Si el profesor ya fijó posiciones, se respeta ese orden tal cual (incluso mezclando
     // tareas, laboratorios y BONO). Lo que aún no tiene posición va después, en su grupo habitual.

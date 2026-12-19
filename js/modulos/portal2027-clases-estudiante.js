@@ -1123,6 +1123,17 @@
       });
     }
 
+    // Imagen e instrucciones que el profesor escribió para un ejercicio/circuito.
+    function explicacionJuego(t) {
+      var texto = C.separarExplicacion(t.instrucciones).explicacion;
+      var fotos = (Array.isArray(t.adjuntos) ? t.adjuntos : []).filter(esFoto);
+      if (!texto && !fotos.length) return null;
+      return el('div', { clase: 'duelo-explicacion' }, [].concat(
+        fotos.length ? recursos(fotos, aviso, true) : [],
+        texto ? [el('div', { clase: 'duelo-instrucciones' }, [el('strong', { texto: '📝 Instrucciones' })].concat(
+          texto.split(/\n\s*\n/).map(function (p) { return el('p', { texto: p }); })))] : []
+      ));
+    }
     function tarjetaTarea(t, matriculaId) {
       var estado= /^LAB2027:/.test(t.instrucciones||'') && !laboratorioCompleto(t) ? estadoTarea(null) : estadoTarea(t.entrega);
       var esBono=C.esBono(t);
@@ -1135,6 +1146,7 @@
           el('details',{clase:'tarea-tarjeta duelo-tarjeta'+(revisada?' duelo-revisada':'')},[
             el('summary',{clase:'tarea-cabecera'},[el('strong',{clase:'tarea-titulo',texto:(revisada?'✓ ':'')+titulo}),el('span',{clase:'estado '+estado.clase,texto:revisada?'Revisada ✓':soloPractica?'Práctica':t.entrega?estado.texto:'Por realizar'})]),
             revisada ? el('p',{clase:'duelo-nota',texto:'Ejercicio completado'+(t.notaCircuito!=null?' · Nota: '+t.notaCircuito.toFixed(1)+' / 5.0':'')}) : el('p',{texto:t.circuitoIds ? t.circuitoEtapas+' etapas de aprendizaje' : 'Ejercicio interactivo'}),
+            explicacionJuego(t),
             el('div',{clase:'duelo-accion'},[practica,el('small',{texto:'Intentos ilimitados · No requiere código'})]),
             soloPractica || revisada ? null : el('div',{clase:'duelo-accion'},[el('a',{clase:'boton boton-principal',texto:'Realizar ejercicio evaluado',href:'../duelo-cientifico.html?tarea='+encodeURIComponent(t.id)+(t.circuitoIds?'&etapas='+encodeURIComponent(t.circuitoIds.join(',')):''),target:'_blank',rel:'noopener'}),el('small',{texto:'Requiere código del docente'})])
           ])
@@ -1266,7 +1278,7 @@
           const enlace=(href,txt)=>el('a',{clase:'paso-s1-boton',href:href,onclick:guardar,texto:txt});
           panel.append(el('section',{clase:'ruta-s1'},[
             (function(){
-              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261302'+(grado?'&g=8':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
+              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261301'+(grado?'&g=8':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
               const ajustar=()=>{try{const d=marco.contentDocument;if(!d||!d.documentElement)return;marco.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';}catch(e){}};
               marco.addEventListener('load',()=>{
                 ajustar();
