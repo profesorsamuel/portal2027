@@ -1135,7 +1135,7 @@
       ));
     }
     function parteProyecto(t) {
-      var m = /^🎬 Ciencia en Escena · (\d+)\.\s*(.*)$/.exec(String((t && t.titulo) || ''));
+      var m = /^(?:🎬 Ciencia en Escena|Proyecto final) · (\d+)\.\s*(.*)$/.exec(String((t && t.titulo) || ''));
       return m ? { n: Number(m[1]), texto: m[2] } : null;
     }
     var WORD_PARTES = { 1: 'Parte1-Anteproyecto', 2: 'Parte2-Observaciones', 3: 'Parte3-Resultados', 4: 'Parte4-Presentacion-e-informe' };
@@ -1238,7 +1238,7 @@
           .concat(ordenadas.filter(t=>!C.esBono(t)&&/^LAB2027:/.test(t.instrucciones||'')))
           .concat(ordenadas.filter(t=>C.esBono(t)));
         /* Las partes del proyecto final no cuentan en la numeración de las tareas de la clase. */
-        tareas.filter(t=>String(t.titulo||'').indexOf('🎬 Ciencia en Escena · ')!==0).forEach((t,i)=>t._n=i+1);
+        tareas.filter(t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)!==0).forEach((t,i)=>t._n=i+1);
         return {m,c,tareas,archivos:m.materiales.filter(incluye).sort(C.ordenUnidad)};
       }));
       const [id,seccion]=pantallaActual.split('/');
@@ -1266,7 +1266,7 @@
         return;
       }
       const {c,tareas,archivos}=actual;
-      const esProyectoFinal=t=>String(t.titulo||'').indexOf('🎬 Ciencia en Escena · ')===0;
+      const esProyectoFinal=t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)===0;
       const proyectoFinal=tareas.filter(esProyectoFinal).sort((x,y)=>String(x.titulo).localeCompare(String(y.titulo),'es',{numeric:true}));
       const tareasNormales=tareas.filter(t=>!esProyectoFinal(t));
       panel.append(el('div',{clase:'unidad27'},cabecera(actual,true)));
@@ -1368,7 +1368,7 @@
           }
           panel.append(el('section',{clase:'grupo-tareas27'},[
             el('h4',{texto:'🗓 Cronograma de trabajo'}),
-            el('ul',null,visibles.map(t=>{const pp=parteProyecto(t);const fmt=(iso)=>new Date(iso+'T12:00:00').toLocaleDateString('es-PA',{day:'numeric',month:'long'});const et=pp&&P.proyectoFinal&&P.proyectoFinal.ETAPAS?P.proyectoFinal.ETAPAS[pp.n-1]:null;const hasta=t.fecha_limite?new Date(t.fecha_limite).toLocaleDateString('es-PA',{timeZone:'America/Panama',day:'numeric',month:'long'}):(et?fmt(et.hasta):null);const rango=hasta?(et?'del '+fmt(et.desde)+' al '+hasta:'hasta el '+hasta):'sin fecha';return el('li',{texto:(pp?'Parte '+pp.n+' · '+pp.texto:String(t.titulo).replace('🎬 Ciencia en Escena · ',''))+' — '+rango+(t.entrega?(t.entrega.estado==='revisada'?' ✓ revisada':' 📥 entregada'):' · pendiente')});})
+            el('ul',null,visibles.map(t=>{const pp=parteProyecto(t);const fmt=(iso)=>new Date(iso+'T12:00:00').toLocaleDateString('es-PA',{day:'numeric',month:'long'});const et=pp&&P.proyectoFinal&&P.proyectoFinal.ETAPAS?P.proyectoFinal.ETAPAS[pp.n-1]:null;const hasta=t.fecha_limite?new Date(t.fecha_limite).toLocaleDateString('es-PA',{timeZone:'America/Panama',day:'numeric',month:'long'}):(et?fmt(et.hasta):null);const rango=hasta?(et?'del '+fmt(et.desde)+' al '+hasta:'hasta el '+hasta):'sin fecha';return el('li',{texto:(pp?'Parte '+pp.n+' · '+pp.texto:String(t.titulo).replace(/^(?:🎬 Ciencia en Escena|Proyecto final) · /,''))+' — '+rango+(t.entrega?(t.entrega.estado==='revisada'?' ✓ revisada':' 📥 entregada'):' · pendiente')});})
             )]));
         }
         if(!visibles.length)panel.append(el('p',{texto:esProyecto?'Aún no hay etapas del proyecto publicadas.':'Sin tareas publicadas.'}));

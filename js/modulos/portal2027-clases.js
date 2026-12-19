@@ -3345,7 +3345,12 @@
 
   /* ---------- proyecto final científico ---------- */
   function tareaProyecto(etapa) {
-    return S.tareas.filter(function (t) { return !t.eliminada_en && (t.clase_id || null) === S.claseId && t.titulo === etapa.titulo; })[0] || null;
+    var ant = P.proyectoFinal.PREFIJO_ANTERIOR, num = etapa.titulo.slice(P.proyectoFinal.PREFIJO.length).split('.')[0];
+    return S.tareas.filter(function (t) {
+      if (t.eliminada_en || (t.clase_id || null) !== S.claseId) { return false; }
+      var ti = String(t.titulo || '');
+      return ti === etapa.titulo || (ti.indexOf(ant) === 0 && ti.slice(ant.length).split('.')[0] === num);
+    })[0] || null;
   }
   function fechaSugeridaProyecto(c, e) {
     if (e && e.hasta) { return e.hasta; }
@@ -3444,14 +3449,14 @@
       crear.disabled = false;
     }, 'boton-relleno');
     if (!faltan.length) { crear.disabled = true; }
-    var desactualizadas = pares.filter(function (x) { return x.t && (x.t.instrucciones || '') !== x.e.texto; });
-    var actualizar = desactualizadas.length ? boton('🔄 Actualizar el texto de ' + desactualizadas.length + ' tarea(s) ya creada(s)', async function () {
-      if (!window.confirm('Se reemplazará el texto de las instrucciones de ' + desactualizadas.length + ' tarea(s) del proyecto por la plantilla nueva. ¿Continuar?')) { return; }
+    var desactualizadas = pares.filter(function (x) { return x.t && ((x.t.instrucciones || '') !== x.e.texto || x.t.titulo !== x.e.titulo); });
+    var actualizar = desactualizadas.length ? boton('🔄 Actualizar a Ciencia en Escena ' + desactualizadas.length + ' tarea(s) ya creada(s)', async function () {
+      if (!window.confirm('Se cambiará el título y el texto de ' + desactualizadas.length + ' tarea(s) del proyecto por los de Ciencia en Escena (las entregas y notas se conservan). ¿Continuar?')) { return; }
       actualizar.disabled = true;
       await accion('Actualizando las tareas…', 'Tareas del proyecto actualizadas.', async function () {
         for (var i = 0; i < desactualizadas.length; i++) {
           var x = desactualizadas[i];
-          await consultar(db.rpc('portal2027_actualizar_tarea', { p_id: x.t.id, p_version: x.t.version, p_titulo: null, p_instrucciones: x.e.texto, p_fecha_limite: null, p_limpiar_plazo: false, p_evaluacion: null, p_limpiar_evaluacion: false, p_publicada: null, p_a_papelera: null }));
+          await consultar(db.rpc('portal2027_actualizar_tarea', { p_id: x.t.id, p_version: x.t.version, p_titulo: x.e.titulo, p_instrucciones: x.e.texto, p_fecha_limite: null, p_limpiar_plazo: false, p_evaluacion: null, p_limpiar_evaluacion: false, p_publicada: null, p_a_papelera: null }));
         }
       });
       actualizar.disabled = false;
