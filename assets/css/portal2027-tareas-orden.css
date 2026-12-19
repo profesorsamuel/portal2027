@@ -34,3 +34,9 @@ body.pagina-clases .bloque-tareas .tareas-cuadricula>li.tarea-movida{animation:t
 @media(max-width:700px){
   body.pagina-clases .bloque-tareas .tareas-cuadricula{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Explicación de la tarea (juegos): imagen + instrucciones */
+body.pagina-clases .explicacion-juego27{background:#f2f8fd;border:2px solid #cfe2f1;border-radius:14px;padding:14px;margin-bottom:14px}
+body.pagina-clases .explicacion-juego27 h3{margin:0 0 4px;color:#0f4468;font-size:18px}
+body.pagina-clases .explicacion-juego27 textarea{width:100%;box-sizing:border-box;min-height:150px;font:400 16px/1.5 system-ui;padding:10px 12px;border:2px solid #9fc1da;border-radius:10px}
+body.pagina-clases .explicacion-juego27 .adjunto-vista-grande{max-width:100%;max-height:320px;object-fit:contain}
