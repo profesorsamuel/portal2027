@@ -627,6 +627,21 @@
     const buscar=el('input',{type:'search',placeholder:'Buscar por título o archivo','aria-label':'Buscar materiales'});
     const filtro=el('select',{'aria-label':'Filtrar por visibilidad'},['Todos','Visibles','Ocultos'].map((texto,i)=>el('option',{value:String(i),texto})));
     const listaUI=el('ol',{clase:'rm-filas'});
+    // Un botón por tipo (Imágenes, PDF, Enlaces, Otros) que abre o cierra su grupo.
+    const GRUPOS=[['imagen','🖼️','Imágenes'],['pdf','📕','PDF'],['enlace','🔗','Enlaces'],['otros','🎧','Audio, video y documentos']];
+    const grupoDe=m=>esFoto(m)?'imagen':/\.pdf$/i.test(m.archivo_nombre||'')?'pdf':(!m.archivo_ruta&&m.enlace)?'enlace':'otros';
+    S.gruposAbiertos=S.gruposAbiertos||{};
+    const abierto=g=>!!S.gruposAbiertos[S.claseId+':'+g];
+    const botonesGrupo=GRUPOS.map(([g,icono,nombreG])=>{
+      const cantidad=lista.filter(m=>!m.eliminado_en&&grupoDe(m)===g).length;
+      const bt=el('button',{type:'button',clase:'rm-grupo rm-grupo-'+g});
+      const pintar=()=>{bt.textContent=icono+' '+nombreG+' ('+cantidad+')  '+(abierto(g)?'▲ Cerrar':'▼ Abrir');bt.setAttribute('aria-expanded',String(abierto(g)));};
+      bt.onclick=()=>{S.gruposAbiertos[S.claseId+':'+g]=!abierto(g);pintar();filtrar();};
+      bt.hidden=!cantidad;
+      pintar();
+      return bt;
+    });
+    const barraGrupos=el('div',{clase:'rm-grupos'},botonesGrupo);
     // Vista en cuadritos (por defecto) o en lista; se recuerda en este navegador.
     let vista='cuadros';
     try{vista=localStorage.getItem('portal2027_vista_materiales')==='lista'?'lista':'cuadros';}catch(e){/* almacenamiento opcional */}
@@ -646,7 +661,7 @@
       S.ordenandoMateriales=modo?S.claseId:null;
       ordenar.textContent=modo?'✓ Terminar':'↕ Ordenar';
       ordenar.setAttribute('aria-pressed',String(modo));
-      buscar.disabled=filtro.disabled=modo;
+      buscar.disabled=filtro.disabled=modo;barraGrupos.querySelectorAll('button').forEach(x=>x.disabled=modo);
       listaUI.querySelectorAll('.rm-editar[aria-expanded=true]').forEach(b=>b.click());
       listaUI.querySelectorAll('details').forEach(d=>d.open=false);
       filtrar();
@@ -713,21 +728,23 @@
     const limpiar=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     function filtrar(){
       const modo=caja.classList.contains('ordenando');
-      let n=0;
+      let n=0,agrupadas=0;
       lista.forEach((m,i)=>{
         const mostrar=modo?!m.eliminado_en:
           limpiar([m.titulo,m.archivo_nombre,m.descripcion].join(' ')).includes(limpiar(buscar.value.trim())) &&
           (filtro.value==='0'||(!m.eliminado_en&&m.publicado===(filtro.value==='1')));
-        listaUI.children[i].hidden=!mostrar;
-        if(mostrar)n++;
+        const enGrupo=mostrar&&!modo&&!seleccionando&&!m.eliminado_en&&!abierto(grupoDe(m))&&!buscar.value.trim()&&filtro.value==='0';
+        listaUI.children[i].hidden=!mostrar||enGrupo;
+        if(enGrupo)agrupadas++;
+        else if(mostrar)n++;
       });
-      avisoLista.textContent=modo?'Arrastra la foto o el título. Acércate al borde para desplazarte. También puedes elegir el puesto en el número.':!n?'Sin coincidencias. Cambia la búsqueda o el filtro.':n!==lista.length?n+' de '+lista.length+' recursos':activos.length>1&&S.claseId?'Toca el número para cambiar de puesto o pulsa Ordenar para arrastrar.':'';
+      avisoLista.textContent=modo?'Arrastra la foto o el título. Acércate al borde para desplazarte. También puedes elegir el puesto en el número.':!(n+agrupadas)?'Sin coincidencias. Cambia la búsqueda o el filtro.':n+agrupadas!==lista.length?(n+agrupadas)+' de '+lista.length+' recursos':activos.length>1&&S.claseId?'Toca el número para cambiar de puesto o pulsa Ordenar para arrastrar.':'';
       actualizarSeleccion();
       avisoLista.hidden=!avisoLista.textContent;
     }
     buscar.oninput=filtro.onchange=filtrar;
     const total=el('strong',{texto:activos.length+(activos.length===1?' material':' materiales')});
-    caja.append(el('div',{clase:'rm-total'},[total,el('span',{texto:visibles+' visibles · '+(activos.length-visibles)+' ocultos'}),grupoVista,ordenar]),
+    caja.append(el('div',{clase:'rm-total'},[total,el('span',{texto:visibles+' visibles · '+(activos.length-visibles)+' ocultos'}),grupoVista,ordenar]),barraGrupos,
       el('div',{clase:'rm-filtro'},[buscar,filtro]),barra,avisoLista,listaUI);
     lista.forEach(m=>{
       const i=activos.indexOf(m), papelera=i<0;
