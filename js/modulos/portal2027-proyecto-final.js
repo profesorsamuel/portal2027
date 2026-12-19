@@ -1,11 +1,12 @@
-/* Proyecto final científico: 4 etapas que el profesor crea como tareas de la clase.
+/* 🎬 Ciencia en Escena: 4 partes que el profesor crea como tareas de la clase.
    Cada etapa trae una plantilla modelo (formato escolar MEDUCA) y sus fechas de «desde» y «hasta».
    Los estudiantes suben sus fotos con el sistema de entregas que ya existe (no usa tablas nuevas).
    Para cambiar el trimestre, edite solo TRIM_INICIO y TRIM_FIN. */
 (function () {
   'use strict';
   var P = window.portal2027;
-  var PREFIJO = 'Proyecto final · ';
+  var PREFIJO = '🎬 Ciencia en Escena · ';
+  var PREFIJO_ANTERIOR = 'Proyecto final · ';
 
   /* ---------- fechas del trimestre ---------- */
   var TRIM_INICIO = '2027-03-01';   /* lunes de la semana 1 (primera clase) */
@@ -92,154 +93,172 @@
     '**Ejemplo (plantas y agua):** Ciencias + Matemática + Español. Matemática: mido la altura en cm, hago una tabla y un gráfico de barras. Español: escribo mi informe con oraciones claras y sin faltas de ortografía.'
   ].join('\n');
 
-  /* ---------- etapa 1: semanas 1 y 2 ---------- */
+  /* ---------- parte 1: semanas 1 y 2 ---------- */
   var T1 = [
     bloqueFechas(1, 2),
     '',
-    '**Tu proyecto científico del trimestre**',
-    'Harás un proyecto sencillo usando el método científico y lo relacionarás con 1 o 2 materias más. Lo trabajas desde la primera clase hasta la fecha límite de la etapa 4. Primero haces el plan: el anteproyecto.',
+    '**🎬 Ciencia en Escena: tu equipo hará un experimento y lo mostrará en un show**',
+    'Con tu equipo harás un experimento sencillo usando el método científico, lo relacionarás con 1 o 2 materias más y lo presentarás en el show con un número artístico (canción, baile o dramatización) y 3 chistes de ciencia. Primero haces el plan: el anteproyecto. Cada integrante sube su entrega.',
     '',
     '**📝 PLANTILLA MODELO (cópiala en una hoja o en tu cuaderno y complétala)**',
     ENCABEZADO,
     '',
-    'ANTEPROYECTO DE INVESTIGACIÓN',
-    '1. Título del proyecto: ______________________________',
-    '2. Observación (¿qué vi que me dio curiosidad?): ______________________________',
-    '3. Pregunta de investigación (¿…?): ______________________________',
-    '4. Objetivo (empieza con un verbo: comparar, medir, descubrir…): Comparar ______ para saber ______.',
-    '5. Hipótesis: «Creo que ______ porque ______».',
-    '6. Variables: independiente (lo que yo cambio) ______ · dependiente (lo que yo mido) ______ · controladas (lo que dejo igual) ______. Mira el dibujo de variables en el Word de esta parte.',
-    '7. Materiales (lista): ______________________________',
-    '8. Procedimiento (pasos en orden): 1) ______ 2) ______ 3) ______ 4) ______',
-    '9. Materias con las que se relaciona (1 o 2) y cómo las usaré: ______________________________',
-    '10. Mi cronograma: observaciones del ' + corto(lunes(3)) + ' al ' + corto(viernes(7)) + ' · resultados del ' + corto(lunes(8)) + ' al ' + corto(viernes(9)) + ' · entrega final el ' + corto(LIMITE) + '.',
+    'MI EQUIPO Y ANTEPROYECTO',
+    '1. Nombre del equipo: ______________________________',
+    '2. Grito del equipo (una frase corta y alegre que lo represente): ______________________________',
+    '3. Integrantes y roles: Líder (organiza al equipo): ______ · Secretario/a (anota todo): ______ · Encargado/a de materiales: ______ · Fotógrafo/a o vocero/a: ______',
+    '4. Título del experimento: ______________________________',
+    '5. Observación (¿qué vimos que nos dio curiosidad?): ______________________________',
+    '6. Pregunta de investigación (¿…?): ______________________________',
+    '7. Objetivo (empieza con un verbo: comparar, medir, descubrir…): Comparar ______ para saber ______.',
+    '8. Hipótesis: «Creemos que ______ porque ______».',
+    '9. Variables: independiente (lo que cambiamos) ______ · dependiente (lo que medimos) ______ · controladas (lo que dejamos igual) ______.',
+    '10. Materiales (lista): ______________________________',
+    '11. Procedimiento (pasos en orden): 1) ______ 2) ______ 3) ______ 4) ______',
+    '12. Materias con las que se relaciona (1 o 2) y cómo las usaremos: ______________________________',
+    '13. Nuestro cronograma: observaciones del ' + corto(lunes(3)) + ' al ' + corto(viernes(7)) + ' · número artístico del ' + corto(lunes(8)) + ' al ' + corto(viernes(9)) + ' · presentación en el show el ' + corto(LIMITE) + '.',
     '',
     BLOQUE_INTER,
+    '',
+    '**Ejemplo de equipo:**',
+    '• Nombre del equipo: Los Científicos Locos.',
+    '• Grito: «¡Con ciencia y alegría, el saber se multiplica!».',
+    '• Roles: Ana (líder), Luis (secretario), María (materiales), Carlos (fotógrafo y vocero).',
     '',
     EJEMPLO,
     '',
     rubrica([
+      ['Equipo (nombre, grito y roles)', 'tiene nombre, grito y todos los roles claros', 'falta el grito o algún rol', 'no hay equipo organizado'],
       ['Pregunta e hipótesis', 'clara, se puede probar y explica el porqué', 'se entiende pero falta el porqué', 'no hay pregunta o hipótesis'],
-      ['Plan (variables, materiales, pasos)', 'completo y en orden', 'le faltan 1 o 2 partes', 'casi no se entiende cómo lo hará'],
-      ['Conexión con otras materias', 'explica cómo usará 1 o 2 materias', 'nombra la materia sin explicar', 'no la menciona']
+      ['Plan (variables, materiales, pasos)', 'completo y en orden', 'le faltan 1 o 2 partes', 'casi no se entiende cómo lo harán']
     ]),
     '',
-    '**Qué debes subir:** una foto clara de tu hoja con el anteproyecto (puedes subir más de una foto). Si es posible, agrega una foto de tus materiales.',
-    'Elige un tema fácil que puedas hacer en casa con cosas baratas. Espera la revisión de tu profesor antes de empezar.'
+    '**Qué debes subir:** una foto clara de la hoja con el nombre del equipo, el grito, los roles y la hipótesis (puedes subir más de una foto). Si es posible, agrega una foto de los materiales.',
+    'Elijan un tema fácil que puedan hacer en casa con cosas baratas. Esperen la revisión de su profesor antes de empezar.'
   ].join('\n');
 
-  /* ---------- etapa 2: semanas 3 a 7 ---------- */
+  /* ---------- parte 2: semanas 3 a 7 ---------- */
   var T2 = [
     bloqueFechas(3, 7),
     '',
-    '**Mientras haces tu proyecto, observa y anota.**',
-    'Durante estas 5 semanas haz un registro por semana (mínimo 5 registros). Toma fotos y llena la tabla en tu hoja de observaciones.',
+    '**Mientras hacen su experimento, observen y anoten.**',
+    'Durante estas 5 semanas hagan un registro por semana (mínimo 5 registros). Tomen fotos y llenen la tabla en su hoja de observaciones.',
     '',
     '**📝 PLANTILLA MODELO (úsala en tu hoja y repítela por cada registro)**',
     ENCABEZADO,
     '',
-    'REGISTRO DE OBSERVACIONES · Proyecto: ______________________________',
-    'Registro n.º ___ · Fecha y hora: ________ · Semana ___',
-    '1. Qué observo (con mis sentidos: color, tamaño, olor, forma, cambios): ______________________________',
-    '2. Qué medí (número y unidad, por ejemplo 3 cm): ______________________________',
+    'EXPERIMENTO Y OBSERVACIONES · Equipo: ____________________ · Experimento: ______________________________',
+    'Registro n.º ___ · Fecha y hora: ________ · Semana ___ · Quién lo anotó: ________',
+    '1. Qué observamos (con los sentidos: color, tamaño, olor, forma, cambios): ______________________________',
+    '2. Qué medimos (número y unidad, por ejemplo 3 cm): ______________________________',
     '3. Qué cambió desde el registro anterior: ______________________________',
-    '4. Problema que tuve y cómo lo resolví: ______________________________',
-    '5. Conexión con mis otras materias (qué usé de ellas): ______________________________',
+    '4. Problema que tuvimos y cómo lo resolvimos: ______________________________',
+    '5. Conexión con nuestras otras materias (qué usamos de ellas): ______________________________',
     '6. Foto n.º ___ (pégala o dibújala).',
     '',
     '**Ejemplo (plantas y agua):**',
-    '• Registro 1, semana 3: puse una planta en cada maceta. Las tres se ven iguales. Medida: 0 cm en las tres.',
+    '• Registro 1, semana 3: pusimos una planta en cada maceta. Las tres se ven iguales. Medida: 0 cm en las tres.',
     '• Registro 3, semana 5: la planta 3 tiene más hojas que la planta 1. Medida: 1 cm / 2 cm / 3 cm.',
     '• Registro 5, semana 7: la planta 3 es la más alta y tiene las hojas más grandes. Medida: 3 cm / 6 cm / 9 cm.',
     '',
     rubrica([
       ['Registros', '5 o más, con fecha, medida y foto', '3 o 4 registros o les faltan datos', '1 o 2 registros'],
       ['Observación y medidas', 'detalladas, con número y unidad', 'generales, con pocas medidas', 'sin medidas'],
-      ['Constancia', 'registros repartidos en las 5 semanas', 'registros juntos en pocos días', 'todo hecho el último día']
+      ['Constancia y trabajo en equipo', 'registros repartidos en las 5 semanas y todos participan', 'registros juntos en pocos días', 'todo hecho el último día']
     ]),
     '',
-    '**Qué debes subir:** las fotos de tu proyecto en sus distintos momentos y las fotos de tu hoja de observaciones.',
-    'IMPORTANTE: cuando subes de nuevo en una misma tarea, las fotos nuevas reemplazan a las anteriores. Por eso sube todas las fotos de esta etapa juntas, en una sola entrega, antes de la fecha límite.'
+    '**Qué debes subir:** las fotos del experimento en sus distintos momentos y las fotos de la hoja de observaciones.',
+    'IMPORTANTE: cuando subes de nuevo en una misma tarea, las fotos nuevas reemplazan a las anteriores. Por eso sube todas las fotos de esta parte juntas, en una sola entrega, antes de la fecha límite.'
   ].join('\n');
 
-  /* ---------- etapa 3: semanas 8 y 9 ---------- */
+  /* ---------- parte 3: semanas 8 y 9 ---------- */
   var T3 = [
     bloqueFechas(8, 9),
     '',
-    '**Ahora organiza lo que encontraste.**',
+    '**Ahora preparen el número artístico del show.**',
+    'Expliquen su experimento y lo que descubrieron con una canción, un baile o una dramatización de 2 a 3 minutos. Deben incluir 3 chistes de ciencia limpios y respetuosos (nada que ofenda a nadie).',
     '',
     '**📝 PLANTILLA MODELO (cópiala en una hoja y complétala)**',
     ENCABEZADO,
     '',
-    'RESULTADOS Y CONCLUSIÓN · Proyecto: ______________________________',
-    '1. Resultados: tabla con mis medidas (fecha | muestra A | muestra B | observación).',
-    '2. Gráfico: de barras o de líneas con los datos de la tabla (a mano, en el celular o en la computadora).',
-    '3. Análisis: ¿qué pasó? ¿Hubo diferencias? ¿Por qué crees que pasó?',
-    '4. Conclusión: mi hipótesis fue correcta / parcialmente correcta / incorrecta, porque ______. (Equivocarse también es ciencia.)',
-    '5. ¿Qué mejoraría si lo repitiera? ______________________________',
-    '6. Mis otras materias: gráfico o promedio (Matemática), explicación con mis palabras (Español), dibujo del resultado (Artística), según las que elegí.',
+    'NÚMERO ARTÍSTICO Y 3 CHISTES · Equipo: ____________________',
+    '1. Tipo de número (marca uno): canción / baile / dramatización.',
+    '2. Título del número: ______________________________',
+    '3. Qué explica del experimento (pregunta, procedimiento, resultado y conclusión): ______________________________',
+    '4. Guion, letra o pasos del baile (escríbelo o dibújalo): ______________________________',
+    '5. Chiste 1: ______________________________',
+    '6. Chiste 2: ______________________________',
+    '7. Chiste 3: ______________________________',
+    '8. Quién hace qué (cada integrante con su parte): ______________________________',
+    '9. Materiales, música o vestuario que usaremos: ______________________________',
+    '10. Ensayos: fechas en que ensayamos: ______________________________',
     '',
     '**Ejemplo (plantas y agua):**',
-    '• Resultados: en la semana 7 la planta 1 (1 gota) midió 3 cm, la planta 2 (2 gotas) midió 6 cm y la planta 3 (3 gotas) midió 9 cm.',
-    '• Conclusión: mi hipótesis fue correcta: mientras más agua recibió la planta, más creció. No sé si seguiría igual con mucha más agua.',
-    '• Mejoraría: usar más plantas por cada cantidad de agua y medir por más semanas.',
-    '• Matemática: gráfico de barras con la altura de cada planta y el promedio.',
+    '• Tipo: canción con ritmo de merengue, inventada por el equipo.',
+    '• Título: «El agua y la plantita».',
+    '• Explica: con 1, 2 y 3 gotas de agua, la planta con más agua creció más (3 cm, 6 cm y 9 cm).',
+    '• Verso de ejemplo: «Una gota, dos gotas, tres; mi planta crece a cada vez».',
+    '• Chiste 1: ¿Por qué la planta no fue a la fiesta? Porque no tenía con quién «echar raíces».',
+    '• Chiste 2: ¿Qué le dijo un átomo a otro? «¡Creo que perdí un electrón!» «¿Estás seguro?» «¡Sí, estoy positivo!».',
+    '• Chiste 3: ¿Por qué el científico se llevó una regla a la cama? Para ver cuánto medía su sueño.',
     '',
     rubrica([
-      ['Tabla y gráfico', 'correctos, con título, unidades y datos reales', 'con algún error o sin unidades', 'no hay tabla ni gráfico'],
-      ['Análisis y conclusión', 'explica el porqué y dice si la hipótesis se cumplió', 'conclusión sin explicar el porqué', 'no responde a la pregunta'],
-      ['Mejoras y otras materias', 'propone mejoras y usa 1 o 2 materias', 'cumple solo una de las dos', 'ninguna']
+      ['Número artístico', 'explica bien el experimento, es creativo y participan todos', 'explica solo una parte o participan pocos', 'no se relaciona con el experimento'],
+      ['Los 3 chistes', 'los 3 son de ciencia, limpios y se entienden', 'solo 1 o 2 cumplen', 'no hay chistes o ofenden'],
+      ['Preparación', 'guion o letra completo y ensayado', 'guion incompleto o sin ensayar', 'sin guion']
     ]),
     '',
-    '**Qué debes subir:** una foto final de tu proyecto y una foto de tu hoja con los resultados, el gráfico y la conclusión.'
+    '**Qué debes subir:** una foto del guion o la letra con los 3 chistes y una foto del ensayo del equipo.'
   ].join('\n');
 
-  /* ---------- etapa 4: semanas 10 y 11 (fecha límite del proyecto) ---------- */
+  /* ---------- parte 4: semanas 10 y 11 (fecha límite del proyecto) ---------- */
   var T4 = [
     bloqueFechas(10, 11, LIMITE),
     'Esta es la fecha límite de todo el proyecto. Queda 2 semanas antes de que termine el trimestre (semana 12: repaso general · semana 13: examen).',
     '',
-    '**Entrega final de tu proyecto.** Debes subir dos documentos:',
+    '**🎬 ¡Llegó el show!** Presentarán su experimento y su número artístico. Además, cada integrante debe subir dos documentos:',
     '',
     '**A) Presentación en PowerPoint (9 diapositivas). Modelo:**',
-    '1. Portada: República de Panamá, Ministerio de Educación, C.E.B.G. El Jiral, título del proyecto, tu nombre, grado y grupo, docente y fecha.',
+    '1. Portada: República de Panamá, Ministerio de Educación, C.E.B.G. El Jiral, nombre del equipo y su grito, título del experimento, integrantes con sus roles, grado y grupo, docente y fecha.',
     '2. Observación y pregunta.',
     '3. Hipótesis y objetivo.',
     '4. Materiales y pasos (con foto).',
-    '5. Observaciones durante el proyecto (2 o 3 fotos).',
+    '5. Observaciones durante el experimento (2 o 3 fotos).',
     '6. Resultados (tabla o gráfico).',
-    '7. Conexión con otras materias: cuáles usé (1 o 2) y cómo me ayudaron.',
-    '8. Conclusión: ¿mi hipótesis fue correcta?',
-    '9. Lo que aprendí y bibliografía (si consultaste libros o páginas).',
+    '7. Conexión con otras materias: cuáles usamos (1 o 2) y cómo nos ayudaron.',
+    '8. Conclusión: ¿nuestra hipótesis fue correcta?',
+    '9. Lo que aprendimos, foto de nuestro número artístico y bibliografía (si consultaron libros o páginas).',
     '',
     '**B) Informe escrito (1 o 2 páginas). Modelo:**',
     ENCABEZADO,
-    'TÍTULO DEL PROYECTO: ______________________________',
-    '1. Introducción: qué quería saber y por qué me interesó.',
+    'TÍTULO DEL EXPERIMENTO: ______________________________ · Equipo: ____________________',
+    '1. Introducción: qué queríamos saber y por qué nos interesó.',
     '2. Objetivo, pregunta e hipótesis.',
-    '3. Materiales y procedimiento: qué hice, paso a paso.',
+    '3. Materiales y procedimiento: qué hicimos, paso a paso.',
     '4. Observaciones y resultados (con tabla o gráfico).',
-    '5. Conexión interdisciplinaria: qué materias usé además de Ciencias y cómo las apliqué.',
-    '6. Conclusión: lo que aprendí y qué mejoraría.',
+    '5. Conexión interdisciplinaria: qué materias usamos además de Ciencias y cómo las aplicamos.',
+    '6. Conclusión: lo que aprendimos y qué mejoraríamos.',
     '7. Bibliografía (autor, título, año o página web) y anexos (fotos).',
+    '',
+    '**Ejemplo de la portada:** «Los Científicos Locos · ¡Con ciencia y alegría, el saber se multiplica! · ¿Cuánta agua necesita una planta para crecer mejor? · Ana, Luis, María y Carlos · 8.º A · Fecha».',
     '',
     rubrica([
       ['Informe', 'tiene las 7 partes, ordenado y sin faltas de ortografía', 'le faltan 1 o 2 partes', 'incompleto o desordenado'],
       ['PowerPoint', '9 diapositivas claras, con fotos y gráfico', 'faltan diapositivas o es difícil de leer', 'solo texto copiado'],
-      ['Explicación del proyecto', 'explica con sus palabras y responde preguntas', 'explica leyendo, con ayuda', 'no logra explicar su proyecto']
+      ['Presentación en el show', 'explica con sus palabras, hace su parte y responde preguntas', 'explica leyendo, con ayuda', 'no logra explicar su experimento']
     ]),
     '',
-    '**Cómo subirlos:** en PowerPoint ve a Archivo > Guardar como > PDF y sube el PDF. El informe también lo puedes subir en PDF, o como fotos claras de tus hojas escritas a mano. Tu profesor te pedirá que expliques tu proyecto en clase.'
+    '**Cómo subirlos:** en PowerPoint ve a Archivo > Guardar como > PDF y sube el PDF. El informe también lo puedes subir en PDF, o como fotos claras de tus hojas escritas a mano. Tu profesor te pedirá que expliques el experimento en el show.'
   ].join('\n');
 
   var ETAPAS = [
-    { clave: 'anteproyecto', corto: 'Anteproy.', titulo: PREFIJO + '1. Anteproyecto', desde: lunes(1), hasta: viernes(2),
-      sube: 'Foto de la hoja del anteproyecto y de los materiales', texto: T1 },
-    { clave: 'observaciones', corto: 'Observ.', titulo: PREFIJO + '2. Mis observaciones mientras trabajo', desde: lunes(3), hasta: viernes(7),
-      sube: 'Fotos del proyecto en sus distintos momentos y de tu hoja de observaciones', texto: T2 },
-    { clave: 'resultados', corto: 'Result.', titulo: PREFIJO + '3. Resultados y conclusión', desde: lunes(8), hasta: viernes(9),
-      sube: 'Foto final del proyecto y de la hoja con resultados y conclusión', texto: T3 },
-    { clave: 'presentacion', corto: 'Present.', titulo: PREFIJO + '4. Presentación final: PowerPoint e informe', desde: lunes(10), hasta: LIMITE,
+    { clave: 'equipo', corto: 'Equipo', titulo: PREFIJO + '1. Mi equipo y anteproyecto', desde: lunes(1), hasta: viernes(2),
+      sube: 'Foto de la hoja con nombre del equipo, grito, roles e hipótesis', texto: T1 },
+    { clave: 'experimento', corto: 'Experim.', titulo: PREFIJO + '2. Experimento y observaciones', desde: lunes(3), hasta: viernes(7),
+      sube: 'Fotos del experimento en sus distintos momentos y de la hoja de observaciones', texto: T2 },
+    { clave: 'numero', corto: 'Número', titulo: PREFIJO + '3. Número artístico y 3 chistes', desde: lunes(8), hasta: viernes(9),
+      sube: 'Foto del guion o la letra (canción, baile o dramatización) con los 3 chistes, y del ensayo', texto: T3 },
+    { clave: 'show', corto: 'Show', titulo: PREFIJO + '4. Presentación en el show: PowerPoint e informe', desde: lunes(10), hasta: LIMITE,
       sube: 'PDF del PowerPoint y PDF (o fotos) del informe', texto: T4 }
   ];
 
@@ -289,7 +308,7 @@
   }
 
   P.proyectoFinal = {
-    CONCEPTO: CONCEPTO, CARACTERISTICAS: CARACTERISTICAS, MATERIAS: MATERIAS, PREFIJO: PREFIJO, ETAPAS: ETAPAS,
+    CONCEPTO: CONCEPTO, CARACTERISTICAS: CARACTERISTICAS, MATERIAS: MATERIAS, PREFIJO: PREFIJO, PREFIJO_ANTERIOR: PREFIJO_ANTERIOR, ETAPAS: ETAPAS,
     EJEMPLO: EJEMPLO, PASOS_METODO: PASOS_METODO, textoCompleto: crearPlantillaCopiable,
     TRIM_INICIO: TRIM_INICIO, TRIM_FIN: TRIM_FIN, LIMITE: LIMITE, IDEAS: IDEAS
   };

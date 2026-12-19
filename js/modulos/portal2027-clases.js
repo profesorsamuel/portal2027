@@ -3318,7 +3318,7 @@
   }
 
 
-  var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas',proyecto:'🔬 Proyecto final'};
+  var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
     S.ventana = clave; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
@@ -3338,7 +3338,7 @@
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
       boton(materiales.length?'📁 Materiales ('+materiales.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
       boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
-      boton('🔬 Proyecto final ›',()=>abrirVentana('proyecto'),'accion27'),
+      boton('🎬 Ciencia en Escena ›',()=>abrirVentana('proyecto'),'accion27'),
       boton('📊 Revisar y calificar · '+(pendientes?pendientes+' por revisar':'nada pendiente'),()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
     ]);
   }
@@ -3457,10 +3457,10 @@
       actualizar.disabled = false;
     }) : null;
     var viejas = S.tareas.filter(function (t) {
-      return !t.eliminada_en && (t.clase_id || null) === S.claseId && String(t.titulo || '').indexOf(PF.PREFIJO) === 0 && !PF.ETAPAS.some(function (e) { return e.titulo === t.titulo; });
+      return !t.eliminada_en && (t.clase_id || null) === S.claseId && (String(t.titulo || '').indexOf(PF.PREFIJO) === 0 || String(t.titulo || '').indexOf(PF.PREFIJO_ANTERIOR) === 0) && !PF.ETAPAS.some(function (e) { return e.titulo === t.titulo; });
     });
     var quitarViejas = viejas.length ? boton('🗑 Quitar ' + viejas.length + ' tarea(s) de la versión anterior', async function () {
-      if (!window.confirm('Se enviarán a la papelera ' + viejas.length + ' tarea(s) del Proyecto final de la versión anterior. Solo se pueden quitar las que no tienen notas. ¿Continuar?')) { return; }
+      if (!window.confirm('Se enviarán a la papelera ' + viejas.length + ' tarea(s) de Ciencia en Escena de la versión anterior. Solo se pueden quitar las que no tienen notas. ¿Continuar?')) { return; }
       quitarViejas.disabled = true;
       await accion('Enviando a la papelera…', 'Tareas anteriores enviadas a la papelera. Ahora puede crear las nuevas.', async function () {
         for (var i = 0; i < viejas.length; i++) {
@@ -3488,8 +3488,8 @@
     });
     return el('section', { clase: 'bloque proyecto-final' }, [
       el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
-      el('h2', { texto: '🔬 Proyecto final científico' }),
-      el('p', { texto: 'En cada clase (cada dos semanas) cada estudiante hace un proyecto sencillo aplicando el método científico, sube las fotos de lo que va haciendo y entrega al final una presentación y un informe.' }),
+      el('h2', { texto: '🎬 Ciencia en Escena' }),
+      el('p', { texto: 'En cada clase (cada dos semanas) cada equipo hace un experimento sencillo aplicando el método científico, prepara un número artístico con 3 chistes, sube las fotos de lo que va haciendo y entrega al final una presentación y un informe para el show.' }),
       el('div', { clase: 'pf-pasos' }, PF.PASOS_METODO.map(function (p, i) { return el('span', { clase: 'pf-paso', texto: (i + 1) + '. ' + p }); })),
       el('details', { clase: 'pf-etapa pf-concepto' }, [
         el('summary', { texto: '🔗 Es un proyecto interdisciplinario: el estudiante lo relaciona con 1 o 2 materias más' }),
