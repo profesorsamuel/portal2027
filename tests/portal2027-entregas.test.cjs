@@ -44,6 +44,7 @@ async function entorno(entrega = null) {
         return { data: { matricula_id: 'mat', materias: [{ materia: 'Ciencias',plan:[{id:'c',numero:2,tema:'Célula'}], materiales: [], tareas: [{ ...tarea, entrega: guardada }] }] } };
       }
       if (nombre === 'portal2027_mis_rubricas' || nombre === 'portal2027_mis_rubricas_clase' || nombre === 'portal2027_mis_ejercicios_escritos') { return { data: [] }; }
+      if (nombre === 'portal2027_ce_mi_equipo') { return { error: { code: 'PGRST202' } }; }   // equipos de Ciencia en Escena: migración 0170 sin instalar
       registro.rpc.push({ nombre, args });
       guardada = { id: 'en', archivos: args.p_archivos, version: (args.p_version || 0) + 1, estado: 'entregada' };
       return { data: { version: guardada.version, tardia: false } };
