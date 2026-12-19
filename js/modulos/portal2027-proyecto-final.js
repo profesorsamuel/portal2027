@@ -55,16 +55,26 @@
     ['3. Número artístico', 'canción, baile o dramatización sobre su experimento'],
     ['4. Tres chistes de ciencia', 'originales, limpios y respetuosos']
   ];
-  var JURADO_FESTIVAL = ['Conocimiento científico y dominio del tema', 'Calidad del experimento', 'Creatividad e innovación', 'Trabajo en equipo', 'Presentación artística y humor'];
+  /* Tabla de evaluación del festival: cada criterio vale de 1 a 5 (escala MEDUCA). */
+  var JURADO_FESTIVAL = [
+    ['Conocimiento científico y dominio del tema', 'explica con sus palabras la pregunta, la hipótesis y la conclusión, y responde preguntas'],
+    ['Calidad del experimento', 'se hizo de verdad, con materiales, pasos, medidas y resultados claros'],
+    ['Creatividad e innovación', 'ideas originales en el experimento y en la forma de presentarlo'],
+    ['Trabajo en equipo', 'todos participan y cumplen su rol'],
+    ['Número artístico', 'la canción, el baile o la dramatización explica bien el experimento'],
+    ['Chistes de ciencia', 'los 3 chistes son originales, limpios, se entienden y hacen reír'],
+    ['😄 Alegría y entusiasmo', 'energía, sonrisas, el grito del equipo y la forma en que contagian de alegría al público']
+  ];
+  var PUNTAJE_FESTIVAL = 'Cada criterio se califica de 1 a 5 (5 Excelente · 4 Bueno · 3 Satisfactorio · 2 Por mejorar · 1 Insuficiente). Total: ' + JURADO_FESTIVAL.length + ' criterios × 5 = ' + (JURADO_FESTIVAL.length * 5) + ' puntos. Gana el equipo con más puntos; si hay empate, decide el jurado.';
   var INTRO_FESTIVAL = 'Ciencia en Escena es un festival: serán 4 días de presentaciones y el viernes la gran final. Cada día presenta un salón (7.º A, 7.º B, 7.º C y 9.º B) y cada equipo muestra 4 actividades. El jurado elige el proyecto ganador y el viernes ese equipo lo presenta otra vez.';
-  var FESTIVAL = { semana: SEMANA_FESTIVAL, intro: INTRO_FESTIVAL, dias: DIAS_FESTIVAL, actividades: ACTIVIDADES_FESTIVAL, jurado: JURADO_FESTIVAL };
+  var FESTIVAL = { semana: SEMANA_FESTIVAL, intro: INTRO_FESTIVAL, dias: DIAS_FESTIVAL, actividades: ACTIVIDADES_FESTIVAL, jurado: JURADO_FESTIVAL, puntaje: PUNTAJE_FESTIVAL };
   function bloqueFestival() {
     return [
       '**🎪 Festival Ciencia en Escena (semana ' + SEMANA_FESTIVAL + ')**',
       INTRO_FESTIVAL,
       DIAS_FESTIVAL.map(function (d) { return '• ' + corto(d.fecha) + ': ' + (d.salon ? 'salón ' + d.salon : 'gran final') + '.'; }).join('\n'),
       'Las 4 actividades que presenta cada equipo: ' + ACTIVIDADES_FESTIVAL.map(function (a) { return a[0] + ' (' + a[1] + ')'; }).join('; ') + '.',
-      'El jurado evalúa: ' + JURADO_FESTIVAL.join(', ').toLowerCase() + '.'
+      'El jurado evalúa (de 1 a 5 cada uno): ' + JURADO_FESTIVAL.map(function (j) { return j[0]; }).join(', ') + '. La alegría también cuenta: ¡disfruten y contagien al público!'
     ].join('\n');
   }
 

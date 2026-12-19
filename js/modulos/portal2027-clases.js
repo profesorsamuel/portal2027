@@ -3499,7 +3499,13 @@
         el('summary', { texto: '🎪 Festival Ciencia en Escena: ' + PF.FESTIVAL.dias.map(function (d) { return d.dia + ' ' + (d.salon || 'final'); }).join(' · ') }),
         el('p', { clase: 'pf-texto', texto: PF.FESTIVAL.intro }),
         el('ul', null, PF.FESTIVAL.dias.map(function (d) { return el('li', null, [el('strong', { texto: d.dia + ' ' + d.fecha + ': ' }), d.texto]); })),
-        el('p', { clase: 'pf-texto', texto: 'Las 4 actividades de cada equipo: ' + PF.FESTIVAL.actividades.map(function (a) { return a[0]; }).join(' · ') + '.' })
+        el('p', { clase: 'pf-texto', texto: 'Las 4 actividades de cada equipo: ' + PF.FESTIVAL.actividades.map(function (a) { return a[0]; }).join(' · ') + '.' }),
+        el('p', { clase: 'pf-texto', texto: '📊 Tabla de evaluación del festival' }),
+        el('div', { clase: 'pf-tabla' }, [el('table', null, [
+          el('thead', null, [el('tr', null, ['Criterio', 'Qué se evalúa', 'Puntos'].map(function (h) { return el('th', { texto: h }); }))]),
+          el('tbody', null, PF.FESTIVAL.jurado.map(function (j) { return el('tr', null, [el('td', { texto: j[0] }), el('td', { texto: j[1] }), el('td', { texto: '1 a 5' })]); }))
+        ])]),
+        el('p', { clase: 'pf-texto', texto: PF.FESTIVAL.puntaje })
       ]),
       el('div', { clase: 'pf-pasos' }, PF.PASOS_METODO.map(function (p, i) { return el('span', { clase: 'pf-paso', texto: (i + 1) + '. ' + p }); })),
       el('details', { clase: 'pf-etapa pf-concepto' }, [

@@ -1363,7 +1363,12 @@
               el('ul',null,FEST.dias.map(d=>el('li',null,[el('strong',{texto:fechaF(d.fecha)+' · '+(d.salon?'Salón '+d.salon:'GRAN FINAL')+': '}),d.texto]))),
               el('p',null,[el('strong',{texto:'Las 4 actividades de cada equipo:'})]),
               el('ul',null,FEST.actividades.map(a=>el('li',null,[el('strong',{texto:a[0]+': '}),a[1]+'.']))),
-              el('p',{texto:'El jurado evalúa: '+FEST.jurado.join(', ').toLowerCase()+'.'})
+              el('p',null,[el('strong',{texto:'📊 Tabla de evaluación del festival'})]),
+              el('div',{clase:'tabla-contenedor'},[el('table',{clase:'tabla-datos'},[
+                el('thead',null,[el('tr',null,['Criterio','Qué se evalúa','Puntos'].map(h=>el('th',{scope:'col',texto:h})))]),
+                el('tbody',null,FEST.jurado.map(j=>el('tr',null,[el('td',{'data-label':'Criterio',texto:j[0]}),el('td',{'data-label':'Qué se evalúa',texto:j[1]}),el('td',{'data-label':'Puntos',texto:'1 a 5'})])))
+              ])]),
+              el('p',{texto:FEST.puntaje})
             ]));
           }
           const ideasPF=(P.proyectoFinal&&P.proyectoFinal.IDEAS)||[];
