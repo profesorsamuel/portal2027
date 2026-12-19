@@ -1149,6 +1149,7 @@
     }
     function seccionEquipo() {
       var caja = el('section', { clase: 'grupo-tareas27 equipo-ce' });
+      var equipoAbierto = true; /* Mantener la elección al actualizar los datos */
       function error(e) { aviso('No se pudo guardar: ' + (C.textoError ? C.textoError(e) : (e && e.message) || e), 'error'); }
       async function refrescar() {
         var antes = !!(equipoEstado && equipoEstado.puede_entregar);
@@ -1167,11 +1168,17 @@
         caja.textContent = '';
         if (!E) { caja.hidden = true; return; }
         caja.hidden = false;
-        caja.append(el('h4', { texto: '👥 Mi equipo' }));
+        var detalleEquipo = el('details', { clase: 'equipo-ce-desplegable' });
+        detalleEquipo.open = equipoAbierto;
+        detalleEquipo.addEventListener('toggle', function () { equipoAbierto = detalleEquipo.open; });
+        detalleEquipo.append(el('summary', { texto: '👥 Mi equipo', style: 'font-weight:700;cursor:pointer;padding:8px 0;' }));
+        var contenidoEquipo = el('div', { clase: 'equipo-ce-contenido' });
+        detalleEquipo.append(contenidoEquipo);
+        caja.append(detalleEquipo);
         if (!E.tiene_equipo) {
           var nombre = el('input', { type: 'text', maxlength: '60', placeholder: 'Nombre del equipo', 'aria-label': 'Nombre del equipo' });
           var grito = el('input', { type: 'text', maxlength: '200', placeholder: 'Grito del equipo (una frase corta)', 'aria-label': 'Grito del equipo' });
-          caja.append(
+          contenidoEquipo.append(
             el('p', { texto: 'Cada equipo tiene de 4 a 6 compañeros de tu salón. Quien arma el equipo es el líder: elige a sus compañeros, reparte los roles, sube los archivos y evalúa el trabajo de cada uno. Los demás integrantes solo pueden leer y navegar.' }),
             el('label', null, ['Nombre del equipo ', nombre]), el('label', null, ['Grito ', grito]),
             boton('👑 Crear mi equipo (seré el líder)', function () {
@@ -1180,14 +1187,14 @@
           return;
         }
         var Q = E.equipo, ints = E.integrantes || [];
-        caja.append(el('p', null, [el('strong', { texto: Q.nombre }), Q.grito ? ' · «' + Q.grito + '»' : '', ' · ' + E.total + ' de ' + E.maximo + ' integrantes (mínimo ' + E.minimo + ')']));
+        contenidoEquipo.append(el('p', null, [el('strong', { texto: Q.nombre }), Q.grito ? ' · «' + Q.grito + '»' : '', ' · ' + E.total + ' de ' + E.maximo + ' integrantes (mínimo ' + E.minimo + ')']));
         if (!E.es_lider) {
-          caja.append(el('p', { texto: 'Estás en modo lectura: tu líder sube los archivos y evalúa. Puedes navegar y leer todo.' }));
-          caja.append(el('ul', null, ints.map(function (x) { return el('li', null, [el('strong', { texto: nombreCorto(x.nombre) + ': ' }), x.rol]); })));
+          contenidoEquipo.append(el('p', { texto: 'Estás en modo lectura: tu líder sube los archivos y evalúa. Puedes navegar y leer todo.' }));
+          contenidoEquipo.append(el('ul', null, ints.map(function (x) { return el('li', null, [el('strong', { texto: nombreCorto(x.nombre) + ': ' }), x.rol]); })));
           return;
         }
-        if (E.total < E.minimo) { caja.append(el('p', { clase: 'vacio-texto', texto: 'Aún no puedes subir archivos: faltan ' + (E.minimo - E.total) + ' integrante(s) para llegar a 4.' })); }
-        else { caja.append(el('p', { texto: '✅ Tu equipo ya puede subir archivos. Solo tú, como líder, puedes hacerlo.' })); }
+        if (E.total < E.minimo) { contenidoEquipo.append(el('p', { clase: 'vacio-texto', texto: 'Aún no puedes subir archivos: faltan ' + (E.minimo - E.total) + ' integrante(s) para llegar a 4.' })); }
+        else { contenidoEquipo.append(el('p', { texto: '✅ Tu equipo ya puede subir archivos. Solo tú, como líder, puedes hacerlo.' })); }
         var filas = ints.map(function (x) {
           if (x.es_lider) { return el('tr', null, [el('td', { 'data-label': 'Integrante', texto: nombreCorto(x.nombre) + ' 👑 (tú)' }), el('td', { 'data-label': 'Rol', texto: 'Líder' }), el('td', { 'data-label': 'Nota', texto: '—' }), el('td')]); }
           var rol = el('select', { 'aria-label': 'Rol de ' + nombreCorto(x.nombre) }, ROLES_EQUIPO.concat(['Integrante']).map(function (r) { return el('option', { value: r, texto: r, selected: r === x.rol }); }));
@@ -1202,22 +1209,22 @@
               hacer(function () { return consultar(db.rpc('portal2027_ce_quitar', { p_estudiante: x.estudiante_id })); }, 'Integrante quitado.');
             }, 'boton-peligro')])]);
         });
-        caja.append(
+        contenidoEquipo.append(
           el('p', null, [el('strong', { texto: '⭐ Roles y evaluación del trabajo de cada integrante' }), ' (la nota de 1 a 5 solo la ves tú y el profesor; evalúa cómo trabajó cada uno)']),
           el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-datos' }, [
             el('thead', null, [el('tr', null, ['Integrante', 'Rol', 'Nota', ''].map(function (h) { return el('th', { scope: 'col', texto: h }); }))]),
             el('tbody', null, filas)])]));
         var disp = E.disponibles || [];
-        caja.append(el('p', null, [el('strong', { texto: 'Compañeros disponibles (' + disp.length + ')' }), E.total >= E.maximo ? ' · el equipo está completo (6)' : ' · elige hasta completar ' + E.maximo]));
-        if (!disp.length) { caja.append(el('p', { clase: 'vacio-texto', texto: 'No quedan compañeros sin equipo.' })); }
+        contenidoEquipo.append(el('p', null, [el('strong', { texto: 'Compañeros disponibles (' + disp.length + ')' }), E.total >= E.maximo ? ' · el equipo está completo (6)' : ' · elige hasta completar ' + E.maximo]));
+        if (!disp.length) { contenidoEquipo.append(el('p', { clase: 'vacio-texto', texto: 'No quedan compañeros sin equipo.' })); }
         else {
-          caja.append(el('ul', { clase: 'lista-tareas' }, disp.map(function (x) {
+          contenidoEquipo.append(el('ul', { clase: 'lista-tareas' }, disp.map(function (x) {
             var agregar = boton('➕ Agregar', function () { hacer(function () { return consultar(db.rpc('portal2027_ce_agregar', { p_estudiante: x.estudiante_id })); }, nombreCorto(x.nombre) + ' se unió al equipo.'); });
             if (E.total >= E.maximo) { agregar.disabled = true; }
             return el('li', null, [nombreCorto(x.nombre) + ' ', agregar]);
           })));
         }
-        caja.append(boton('Disolver el equipo', function () {
+        contenidoEquipo.append(boton('Disolver el equipo', function () {
           if (!window.confirm('¿Disolver el equipo? Todos los integrantes quedarán sin equipo.')) { return; }
           hacer(function () { return consultar(db.rpc('portal2027_ce_disolver')); }, 'Equipo disuelto.');
         }, 'boton-peligro'));
