@@ -1247,7 +1247,9 @@
         return;
       }
       const {c,tareas,archivos}=actual;
-      const tareasNormales=tareas;
+      const esProyectoFinal=t=>String(t.titulo||'').indexOf('Proyecto final · ')===0;
+      const proyectoFinal=tareas.filter(esProyectoFinal).sort((x,y)=>String(x.titulo).localeCompare(String(y.titulo),'es',{numeric:true}));
+      const tareasNormales=tareas.filter(t=>!esProyectoFinal(t));
       panel.append(el('div',{clase:'unidad27'},cabecera(actual,true)));
       if(Number(c.numero)>=2 && Number(c.numero)<=10){
         const numero=Math.floor(Number(c.numero)/2);
@@ -1289,7 +1291,8 @@
         }
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
-          boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27')
+          boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
+          proyectoFinal.length?boton('🔬 Proyecto final ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
         ]));
       }else if(seccion==='materiales'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
@@ -1327,9 +1330,17 @@
           panel.append(barra,contenidoMateriales);
         }
       }else{
-        const visibles=tareasNormales;
-        panel.append(el('h3',{clase:'vista27-titulo',texto:'✅ Mis tareas y retos'}));
-        if(!visibles.length)panel.append(el('p',{texto:'Sin tareas publicadas.'}));
+        const esProyecto=seccion==='proyecto';
+        const visibles=esProyecto?proyectoFinal:tareasNormales;
+        panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?'🔬 Mi proyecto final científico':'✅ Mis tareas y retos'}));
+        if(esProyecto){
+          panel.append(el('p',{texto:'Haz un proyecto sencillo aplicando el método científico y relaciónalo con 1 o 2 materias más. Sube las fotos de lo que vas haciendo en cada etapa. Abre cada etapa para leer las instrucciones y el ejemplo.'}));
+          panel.append(el('section',{clase:'grupo-tareas27'},[
+            el('h4',{texto:'🗓 Cronograma de trabajo'}),
+            el('ul',null,visibles.map(t=>el('li',{texto:String(t.titulo).replace('Proyecto final · ','')+' — '+(t.fecha_limite?new Date(t.fecha_limite).toLocaleDateString('es-PA',{timeZone:'America/Panama',day:'numeric',month:'long'}):'sin fecha')+(t.entrega?(t.entrega.estado==='revisada'?' ✓ revisada':' 📥 entregada'):' · pendiente')}))
+            )]));
+        }
+        if(!visibles.length)panel.append(el('p',{texto:esProyecto?'Aún no hay etapas del proyecto publicadas.':'Sin tareas publicadas.'}));
         const obligatorias=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const opcionales=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const normales=tareasNormales.filter(t=>!C.esBono(t));

@@ -3455,6 +3455,20 @@
       });
       actualizar.disabled = false;
     }) : null;
+    var viejas = S.tareas.filter(function (t) {
+      return !t.eliminada_en && (t.clase_id || null) === S.claseId && String(t.titulo || '').indexOf(PF.PREFIJO) === 0 && !PF.ETAPAS.some(function (e) { return e.titulo === t.titulo; });
+    });
+    var quitarViejas = viejas.length ? boton('🗑 Quitar ' + viejas.length + ' tarea(s) de la versión anterior', async function () {
+      if (!window.confirm('Se enviarán a la papelera ' + viejas.length + ' tarea(s) del Proyecto final de la versión anterior. Solo se pueden quitar las que no tienen notas. ¿Continuar?')) { return; }
+      quitarViejas.disabled = true;
+      await accion('Enviando a la papelera…', 'Tareas anteriores enviadas a la papelera. Ahora puede crear las nuevas.', async function () {
+        for (var i = 0; i < viejas.length; i++) {
+          if (await consultar(db.rpc('portal2027_tarea_tiene_notas', { p_tarea: viejas[i].id }))) { throw new Error('«' + viejas[i].titulo + '» ya tiene notas y no se puede quitar.'); }
+          await consultar(db.rpc('portal2027_actualizar_tarea', { p_id: viejas[i].id, p_version: viejas[i].version, p_titulo: null, p_instrucciones: null, p_fecha_limite: null, p_limpiar_plazo: false, p_evaluacion: null, p_limpiar_evaluacion: false, p_publicada: null, p_a_papelera: true }));
+        }
+      });
+      quitarViejas.disabled = false;
+    }, 'boton-peligro') : null;
     var copiar = boton('📋 Copiar plantilla completa', async function () {
       var ok = await copiarTexto(PF.textoCompleto());
       aviso(ok === false ? 'No se pudo copiar.' : 'Plantilla copiada.', ok === false ? 'error' : 'ok');
@@ -3473,6 +3487,7 @@
       ]),
       el('p', { clase: 'pf-aviso', texto: '📷 Dónde suben las fotos los estudiantes: cada etapa es una tarea. El estudiante abre su clase, entra a Tareas, elige la tarea del proyecto y usa «Elegir fotos» (o toma la foto con el celular). Mientras no pulse «Crear las tareas», no existe ese lugar para subir.' }),
       el('div', { clase: 'pf-acciones' }, [
+        quitarViejas,
         crear,
         actualizar,
         el('label', { clase: 'etiqueta-check' }, [publicar, 'Publicar para los estudiantes al crear']),
