@@ -7,3 +7,12 @@
 .proyecto-final .pf-estado.pf-lista{color:#1e7a3c}
 .proyecto-final .pf-estado.pf-falta{color:#9a5b00}
 .proyecto-final .pf-acciones{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.proyecto-final .pf-aviso{margin:12px 0;padding:10px 14px;border-radius:12px;background:#fff6dd;border:1px solid #f0d48a;color:#5b4300;line-height:1.45}
+.proyecto-final .pf-tabla{overflow-x:auto;margin:8px 0 14px}
+.proyecto-final .pf-tabla table{border-collapse:collapse;width:100%;min-width:560px;font-size:.92rem}
+.proyecto-final .pf-tabla th,.proyecto-final .pf-tabla td{border:1px solid #cadfed;padding:6px 8px;text-align:left;vertical-align:middle}
+.proyecto-final .pf-tabla th{background:#e8f3ff;color:#154469;position:sticky;top:0}
+.proyecto-final .pf-tabla td.pf-falta-celda{color:#9a5b00;text-align:center}
+.proyecto-final .pf-tabla td.pf-entregada{background:#eaf4fc;text-align:center;font-weight:700}
+.proyecto-final .pf-tabla td.pf-revisada{background:#e6f4ea;color:#1e5b34;text-align:center;font-weight:700}
+.proyecto-final .pf-tabla tr.pf-totales td{background:#f1f5f9;font-weight:700;text-align:center}
