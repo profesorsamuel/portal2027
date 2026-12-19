@@ -40,6 +40,34 @@
     ].join('\n');
   }
 
+  /* ---------- festival: semana 11 (lunes a jueves presenta un salón; viernes, gran final) ---------- */
+  var SEMANA_FESTIVAL = 11;
+  var SALONES_FESTIVAL = ['7.º A', '7.º B', '7.º C', '9.º B'];   /* uno por día, de lunes a jueves */
+  var NOMBRES_DIA = ['Lunes', 'Martes', 'Miércoles', 'Jueves'];
+  var DIAS_FESTIVAL = SALONES_FESTIVAL.map(function (salon, i) {
+    return { dia: NOMBRES_DIA[i], fecha: sumarDias(lunes(SEMANA_FESTIVAL), i), salon: salon,
+      texto: 'Presenta el salón ' + salon + '. Todos sus equipos muestran las 4 actividades.' + (i === SALONES_FESTIVAL.length - 1 ? ' Al terminar, el jurado elige el proyecto ganador.' : '') };
+  }).concat([{ dia: 'Viernes', fecha: viernes(SEMANA_FESTIVAL), salon: null,
+    texto: 'GRAN FINAL: el equipo ganador presenta de nuevo su proyecto y se corona al campeón del festival.' }]);
+  var ACTIVIDADES_FESTIVAL = [
+    ['1. Nuestro equipo', 'nombre, grito y roles'],
+    ['2. El experimento', 'lo demuestran y explican lo que descubrieron'],
+    ['3. Número artístico', 'canción, baile o dramatización sobre su experimento'],
+    ['4. Tres chistes de ciencia', 'originales, limpios y respetuosos']
+  ];
+  var JURADO_FESTIVAL = ['Conocimiento científico y dominio del tema', 'Calidad del experimento', 'Creatividad e innovación', 'Trabajo en equipo', 'Presentación artística y humor'];
+  var INTRO_FESTIVAL = 'Ciencia en Escena es un festival: serán 4 días de presentaciones y el viernes la gran final. Cada día presenta un salón (7.º A, 7.º B, 7.º C y 9.º B) y cada equipo muestra 4 actividades. El jurado elige el proyecto ganador y el viernes ese equipo lo presenta otra vez.';
+  var FESTIVAL = { semana: SEMANA_FESTIVAL, intro: INTRO_FESTIVAL, dias: DIAS_FESTIVAL, actividades: ACTIVIDADES_FESTIVAL, jurado: JURADO_FESTIVAL };
+  function bloqueFestival() {
+    return [
+      '**🎪 Festival Ciencia en Escena (semana ' + SEMANA_FESTIVAL + ')**',
+      INTRO_FESTIVAL,
+      DIAS_FESTIVAL.map(function (d) { return '• ' + corto(d.fecha) + ': ' + (d.salon ? 'salón ' + d.salon : 'gran final') + '.'; }).join('\n'),
+      'Las 4 actividades que presenta cada equipo: ' + ACTIVIDADES_FESTIVAL.map(function (a) { return a[0] + ' (' + a[1] + ')'; }).join('; ') + '.',
+      'El jurado evalúa: ' + JURADO_FESTIVAL.join(', ').toLowerCase() + '.'
+    ].join('\n');
+  }
+
   var ENCABEZADO = [
     'REPÚBLICA DE PANAMÁ · MINISTERIO DE EDUCACIÓN',
     'C.E.B.G. EL JIRAL',
@@ -99,6 +127,8 @@
     '',
     '**🎬 Ciencia en Escena: tu equipo hará un experimento y lo mostrará en un show**',
     'Con tu equipo harás un experimento sencillo usando el método científico, lo relacionarás con 1 o 2 materias más y lo presentarás en el show con un número artístico (canción, baile o dramatización) y 3 chistes de ciencia. Primero haces el plan: el anteproyecto. Cada integrante sube su entrega.',
+    '',
+    bloqueFestival(),
     '',
     '**📝 PLANTILLA MODELO (cópiala en una hoja o en tu cuaderno y complétala)**',
     ENCABEZADO,
@@ -218,6 +248,8 @@
     '',
     '**🎬 ¡Llegó el show!** Presentarán su experimento y su número artístico. Además, cada integrante debe subir dos documentos:',
     '',
+    bloqueFestival(),
+    '',
     '**A) Presentación en PowerPoint (9 diapositivas). Modelo:**',
     '1. Portada: República de Panamá, Ministerio de Educación, C.E.B.G. El Jiral, nombre del equipo y su grito, título del experimento, integrantes con sus roles, grado y grupo, docente y fecha.',
     '2. Observación y pregunta.',
@@ -310,6 +342,6 @@
   P.proyectoFinal = {
     CONCEPTO: CONCEPTO, CARACTERISTICAS: CARACTERISTICAS, MATERIAS: MATERIAS, PREFIJO: PREFIJO, PREFIJO_ANTERIOR: PREFIJO_ANTERIOR, ETAPAS: ETAPAS,
     EJEMPLO: EJEMPLO, PASOS_METODO: PASOS_METODO, textoCompleto: crearPlantillaCopiable,
-    TRIM_INICIO: TRIM_INICIO, TRIM_FIN: TRIM_FIN, LIMITE: LIMITE, IDEAS: IDEAS
+    TRIM_INICIO: TRIM_INICIO, TRIM_FIN: TRIM_FIN, LIMITE: LIMITE, IDEAS: IDEAS, FESTIVAL: FESTIVAL
   };
 })();

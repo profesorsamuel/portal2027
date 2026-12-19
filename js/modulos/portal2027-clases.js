@@ -3495,6 +3495,12 @@
       el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
       el('h2', { texto: '🎬 Ciencia en Escena' }),
       el('p', { texto: 'En cada clase (cada dos semanas) cada equipo hace un experimento sencillo aplicando el método científico, prepara un número artístico con 3 chistes, sube las fotos de lo que va haciendo y entrega al final una presentación y un informe para el show.' }),
+      el('details', { clase: 'pf-etapa' }, [
+        el('summary', { texto: '🎪 Festival Ciencia en Escena: ' + PF.FESTIVAL.dias.map(function (d) { return d.dia + ' ' + (d.salon || 'final'); }).join(' · ') }),
+        el('p', { clase: 'pf-texto', texto: PF.FESTIVAL.intro }),
+        el('ul', null, PF.FESTIVAL.dias.map(function (d) { return el('li', null, [el('strong', { texto: d.dia + ' ' + d.fecha + ': ' }), d.texto]); })),
+        el('p', { clase: 'pf-texto', texto: 'Las 4 actividades de cada equipo: ' + PF.FESTIVAL.actividades.map(function (a) { return a[0]; }).join(' · ') + '.' })
+      ]),
       el('div', { clase: 'pf-pasos' }, PF.PASOS_METODO.map(function (p, i) { return el('span', { clase: 'pf-paso', texto: (i + 1) + '. ' + p }); })),
       el('details', { clase: 'pf-etapa pf-concepto' }, [
         el('summary', { texto: '🔗 Es un proyecto interdisciplinario: el estudiante lo relaciona con 1 o 2 materias más' }),

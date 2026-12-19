@@ -1354,6 +1354,18 @@
         panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?'🎬 Mi proyecto Ciencia en Escena':'✅ Mis tareas y retos'}));
         if(esProyecto){
           panel.append(el('p',{texto:'Con tu equipo, haz un experimento sencillo aplicando el método científico, relaciónalo con 1 o 2 materias más y preséntalo en el show. Sube las fotos de lo que van haciendo en cada parte. Abre cada parte para leer las instrucciones y el ejemplo.'}));
+          const FEST=P.proyectoFinal&&P.proyectoFinal.FESTIVAL;
+          if(FEST){
+            const fechaF=(iso)=>new Date(iso+'T12:00:00').toLocaleDateString('es-PA',{weekday:'long',day:'numeric',month:'long'});
+            panel.append(el('section',{clase:'grupo-tareas27'},[
+              el('h4',{texto:'🎪 Festival Ciencia en Escena'}),
+              el('p',{texto:FEST.intro}),
+              el('ul',null,FEST.dias.map(d=>el('li',null,[el('strong',{texto:fechaF(d.fecha)+' · '+(d.salon?'Salón '+d.salon:'GRAN FINAL')+': '}),d.texto]))),
+              el('p',null,[el('strong',{texto:'Las 4 actividades de cada equipo:'})]),
+              el('ul',null,FEST.actividades.map(a=>el('li',null,[el('strong',{texto:a[0]+': '}),a[1]+'.']))),
+              el('p',{texto:'El jurado evalúa: '+FEST.jurado.join(', ').toLowerCase()+'.'})
+            ]));
+          }
           const ideasPF=(P.proyectoFinal&&P.proyectoFinal.IDEAS)||[];
           if(ideasPF.length){
             let numeroIdea=0;
