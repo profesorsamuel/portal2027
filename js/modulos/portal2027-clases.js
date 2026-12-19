@@ -3347,26 +3347,103 @@
   function tareaProyecto(etapa) {
     return S.tareas.filter(function (t) { return !t.eliminada_en && (t.clase_id || null) === S.claseId && t.titulo === etapa.titulo; })[0] || null;
   }
+  function fechaSugeridaProyecto(c, e) {
+    if (!c || !c.inicio || !c.fin) { return ''; }
+    var a = new Date(c.inicio + 'T12:00:00'), b = new Date(c.fin + 'T12:00:00');
+    var dias = Math.max(0, Math.round((b - a) / 86400000));
+    var d = new Date(a.getTime() + Math.round(dias * e.frac) * 86400000);
+    if (d.getDay() === 6) { d = new Date(d.getTime() - 86400000); }
+    if (d.getDay() === 0) { d = new Date(d.getTime() - 2 * 86400000); }
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function fechaProyecto(c, e, t) {
+    if (t) { return t.fecha_limite ? C.aInputFecha(t.fecha_limite).slice(0, 10) : ''; }
+    S.pfFechas = S.pfFechas || {};
+    var k = S.claseId + '|' + e.clave;
+    return Object.prototype.hasOwnProperty.call(S.pfFechas, k) ? S.pfFechas[k] : fechaSugeridaProyecto(c, e);
+  }
+  function isoFinDelDia(valor) { return valor ? C.deInputFecha(valor + 'T23:59') : null; }
+  function cronogramaProyecto(c, pares) {
+    var cuerpo = pares.map(function (x) {
+      var entrada = el('input', { type: 'date', value: fechaProyecto(c, x.e, x.t), 'aria-label': 'Fecha límite: ' + x.e.titulo.replace(P.proyectoFinal.PREFIJO, '') });
+      entrada.addEventListener('change', async function () {
+        if (!x.t) { S.pfFechas = S.pfFechas || {}; S.pfFechas[S.claseId + '|' + x.e.clave] = entrada.value; return; }
+        var iso = isoFinDelDia(entrada.value);
+        entrada.disabled = true;
+        var ok = await accion('Guardando fecha…', 'Fecha de «' + x.e.titulo.replace(P.proyectoFinal.PREFIJO, '') + '» actualizada. El estudiante la verá.', async function () {
+          await consultar(db.rpc('portal2027_actualizar_tarea', { p_id: x.t.id, p_version: x.t.version, p_titulo: null, p_instrucciones: null, p_fecha_limite: iso, p_limpiar_plazo: !iso, p_evaluacion: null, p_limpiar_evaluacion: false, p_publicada: null, p_a_papelera: null }));
+        });
+        if (!ok) { entrada.value = fechaProyecto(c, x.e, x.t); entrada.disabled = false; }
+      });
+      return el('tr', null, [
+        el('td', { texto: x.e.titulo.replace(P.proyectoFinal.PREFIJO, '') }),
+        el('td', { texto: x.e.sube }),
+        el('td', null, [entrada]),
+        el('td', { texto: x.t ? (x.t.publicada ? 'Publicada' : 'Oculta') : 'Sin crear' })
+      ]);
+    });
+    return el('div', { clase: 'pf-tabla' }, [el('table', null, [
+      el('thead', null, [el('tr', null, ['Etapa', 'Qué suben', 'Fecha límite', 'Estado'].map(function (h) { return el('th', { texto: h }); }))]),
+      el('tbody', null, cuerpo)
+    ])]);
+  }
+  function controlProyecto(pares) {
+    var existentes = pares.filter(function (x) { return x.t; });
+    if (!existentes.length) { return el('p', { clase: 'vacio-texto', texto: 'Cuando cree las tareas, aquí verá quién entregó cada etapa.' }); }
+    var filas = S.mats.map(function (m) {
+      var hechas = 0;
+      var celdas = pares.map(function (x) {
+        if (!x.t) { return el('td', { texto: '·' }); }
+        var en = entregaDe(x.t.id, m.id);
+        if (!en) { return el('td', { clase: 'pf-falta-celda', texto: '—' }); }
+        hechas++;
+        var n = archivosEntrega(en).filter(function (a) { return a && a.ruta; }).length;
+        var celda = el('td', { clase: en.estado === 'revisada' ? 'pf-revisada' : 'pf-entregada', texto: (en.estado === 'revisada' ? '✓' : '📥') + (n ? ' ' + n : '') + (en.tardia ? ' ⏰' : '') });
+        if (en.entregada_en) { celda.title = 'Entregado el ' + new Date(en.entregada_en).toLocaleDateString('es-PA', { day: 'numeric', month: 'short', year: 'numeric' }); }
+        return celda;
+      });
+      return el('tr', null, [el('td', { texto: nombreEst(m) })].concat(celdas, [el('td', { texto: hechas + '/' + existentes.length })]));
+    });
+    var totales = el('tr', { clase: 'pf-totales' }, [el('td', { texto: 'Entregas' })].concat(pares.map(function (x) {
+      if (!x.t) { return el('td', { texto: '·' }); }
+      return el('td', { texto: S.entregas.filter(function (e) { return e.tarea_id === x.t.id; }).length + '/' + S.mats.length });
+    }), [el('td', { texto: '' })]));
+    var verEntregas = el('div', { clase: 'pf-acciones' }, existentes.map(function (x) {
+      return boton('📥 ' + x.e.corto, function () { abrirVentana('tareas'); S.abierta = x.t.id; S.revisando = null; dibujar(); window.scrollTo(0, 0); });
+    }));
+    return el('div', null, [
+      el('p', { clase: 'bloque-ayuda', texto: '— sin entregar · 📥 entregada (con el número de archivos) · ✓ revisada · ⏰ tardía. Toque un botón de abajo para ver las fotos de esa etapa y revisarlas.' }),
+      el('div', { clase: 'pf-tabla' }, [el('table', null, [
+        el('thead', null, [el('tr', null, [el('th', { texto: 'Estudiante' })].concat(pares.map(function (x) { return el('th', { texto: x.e.corto }); }), [el('th', { texto: 'Avance' })]))]),
+        el('tbody', null, filas.concat([totales]))
+      ])]),
+      el('p', { clase: 'pf-texto', texto: 'Ver entregas y fotos de:' }),
+      verEntregas
+    ]);
+  }
   function seccionProyectoFinal() {
     var PF = P.proyectoFinal;
+    var N = PF.ETAPAS.length;
     var c = S.plan.find(function (x) { return x.id === S.claseId; });
-    var faltan = PF.ETAPAS.filter(function (e) { return !tareaProyecto(e); });
+    var pares = PF.ETAPAS.map(function (e) { return { e: e, t: tareaProyecto(e) }; });
+    var faltan = pares.filter(function (x) { return !x.t; });
     var publicar = el('input', { type: 'checkbox', checked: true });
-    var crear = boton(faltan.length ? '➕ Crear ' + (faltan.length === PF.ETAPAS.length ? 'las 4 tareas del proyecto' : faltan.length + ' tarea(s) que faltan') + ' en esta clase' : '✓ Las 4 tareas ya están creadas', async function () {
+    var crear = boton(faltan.length ? '➕ Crear ' + (faltan.length === N ? 'las ' + N + ' tareas del proyecto' : faltan.length + ' tarea(s) que faltan') + ' en esta clase' : '✓ Las ' + N + ' tareas ya están creadas', async function () {
       if (!faltan.length || !S.claseId) { return; }
       crear.disabled = true;
-      await accion('Creando las tareas del proyecto…', faltan.length + ' tarea(s) del proyecto creada(s). Puede cambiar fechas y notas con «Editar tarea».', async function () {
+      await accion('Creando las tareas del proyecto…', faltan.length + ' tarea(s) del proyecto creada(s) con las fechas del cronograma.', async function () {
         for (var i = 0; i < faltan.length; i++) {
           await consultar(db.rpc('portal2027_nueva_actividad_visible', {
-            p_clase: S.claseId, p_titulo: faltan[i].titulo, p_instrucciones: faltan[i].texto,
-            p_fecha_limite: null, p_escrito: false, p_publicada: publicar.checked
+            p_clase: S.claseId, p_titulo: faltan[i].e.titulo, p_instrucciones: faltan[i].e.texto,
+            p_fecha_limite: isoFinDelDia(fechaProyecto(c, faltan[i].e, null)), p_escrito: false, p_publicada: publicar.checked
           }));
         }
       });
       crear.disabled = false;
     }, 'boton-relleno');
     if (!faltan.length) { crear.disabled = true; }
-    var desactualizadas = PF.ETAPAS.map(function (e) { return { e: e, t: tareaProyecto(e) }; }).filter(function (x) { return x.t && (x.t.instrucciones || '') !== x.e.texto; });
+    var desactualizadas = pares.filter(function (x) { return x.t && (x.t.instrucciones || '') !== x.e.texto; });
     var actualizar = desactualizadas.length ? boton('🔄 Actualizar el texto de ' + desactualizadas.length + ' tarea(s) ya creada(s)', async function () {
       if (!window.confirm('Se reemplazará el texto de las instrucciones de ' + desactualizadas.length + ' tarea(s) del proyecto por la plantilla nueva. ¿Continuar?')) { return; }
       actualizar.disabled = true;
@@ -3387,25 +3464,30 @@
       el('h2', { texto: '🔬 Proyecto final científico' }),
       el('p', { texto: 'En cada clase (cada dos semanas) cada estudiante hace un proyecto sencillo aplicando el método científico, sube las fotos de lo que va haciendo y entrega al final una presentación y un informe.' }),
       el('div', { clase: 'pf-pasos' }, PF.PASOS_METODO.map(function (p, i) { return el('span', { clase: 'pf-paso', texto: (i + 1) + '. ' + p }); })),
-      el('details', { clase: 'pf-etapa pf-concepto', open: true }, [
+      el('details', { clase: 'pf-etapa pf-concepto' }, [
         el('summary', { texto: '🔗 Es un proyecto interdisciplinario: el estudiante lo relaciona con 1 o 2 materias más' }),
         el('p', { clase: 'pf-texto', texto: PF.CONCEPTO.replace(/\*\*/g, '').replace(/^Proyecto interdisciplinario\n/, '') }),
         el('ul', null, PF.CARACTERISTICAS.map(function (x) { return el('li', null, [el('strong', { texto: x[0] + '. ' }), x[1]]); })),
         el('p', { clase: 'pf-texto', texto: 'Materias que puede elegir (máximo 2):' }),
         el('ul', null, PF.MATERIAS.map(function (m) { return el('li', null, [el('strong', { texto: m[0] + ': ' }), m[1] + '.']); }))
       ]),
+      el('p', { clase: 'pf-aviso', texto: '📷 Dónde suben las fotos los estudiantes: cada etapa es una tarea. El estudiante abre su clase, entra a Tareas, elige la tarea del proyecto y usa «Elegir fotos» (o toma la foto con el celular). Mientras no pulse «Crear las tareas», no existe ese lugar para subir.' }),
       el('div', { clase: 'pf-acciones' }, [
         crear,
         actualizar,
         el('label', { clase: 'etiqueta-check' }, [publicar, 'Publicar para los estudiantes al crear']),
         copiar
       ]),
-      el('h3', { texto: 'Las 4 etapas (cada una es una tarea con subida de fotos y PDF)' })
-    ].concat(PF.ETAPAS.map(function (e) {
-      var t = tareaProyecto(e);
+      el('h3', { texto: '🗓 Cronograma de trabajo' }),
+      el('p', { clase: 'bloque-ayuda', texto: 'Las fechas se proponen dentro de ' + (c ? C.periodo(c) : 'la clase') + '. Cámbielas si quiere: son la fecha límite que ve el estudiante. La entrevista puede hacerse en fechas distintas por equipo, siempre antes de su fecha límite.' }),
+      cronogramaProyecto(c, pares),
+      el('h3', { texto: '📋 Control del proyecto por estudiante' }),
+      controlProyecto(pares),
+      el('h3', { texto: 'Las ' + N + ' etapas (cada una es una tarea con subida de fotos y PDF)' })
+    ].concat(pares.map(function (x) {
       return el('details', { clase: 'pf-etapa' }, [
-        el('summary', null, [e.titulo.replace(PF.PREFIJO, ''), el('span', { clase: 'pf-estado ' + (t ? 'pf-lista' : 'pf-falta'), texto: t ? (t.publicada ? '✓ creada y publicada' : '✓ creada (oculta)') : 'sin crear' })]),
-        el('p', { clase: 'pf-texto', texto: e.texto.replace(/\*\*/g, '') })
+        el('summary', null, [x.e.titulo.replace(PF.PREFIJO, ''), el('span', { clase: 'pf-estado ' + (x.t ? 'pf-lista' : 'pf-falta'), texto: x.t ? (x.t.publicada ? '✓ creada y publicada' : '✓ creada (oculta)') : 'sin crear' })]),
+        el('p', { clase: 'pf-texto', texto: x.e.texto.replace(/\*\*/g, '') })
       ]);
     })));
   }

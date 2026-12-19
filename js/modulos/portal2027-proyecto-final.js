@@ -44,9 +44,29 @@
     '**Ejemplo (frijol):** Ciencias + Matemática + Español. Matemática: mido la altura en cm, hago una tabla y un gráfico de barras. Español: escribo mi informe con oraciones claras y sin faltas de ortografía.'
   ].join('\n');
 
+  function textoObservacion(momento, ejemplo, pedido) {
+    return [
+      '**Mientras haces tu proyecto, observa y anota. Este es el registro: ' + momento + '.**',
+      'Toma fotos de tu proyecto y escribe en tu hoja de observaciones:',
+      '1. Fecha y hora.',
+      '2. Qué observo (con mis sentidos: color, tamaño, olor, forma, cambios).',
+      '3. Qué medí (número y unidad, por ejemplo 3 cm).',
+      '4. Qué cambió desde el registro anterior.',
+      '5. Algún problema que tuve y cómo lo resolví.',
+      '6. Conexión con mis otras materias: qué usé de ellas (por ejemplo, Matemática para medir o Artes para dibujar lo que vi).',
+      '',
+      '**Ejemplo (frijol):**',
+      ejemplo,
+      '',
+      '**Qué debes subir:** ' + pedido,
+      'IMPORTANTE: cuando subes de nuevo en una misma tarea, las fotos nuevas reemplazan a las anteriores. Por eso sube todas las fotos de este registro juntas, en una sola entrega.'
+    ].join('\n');
+  }
+
   var ETAPAS = [
     {
-      clave: 'anteproyecto', titulo: PREFIJO + '1. Anteproyecto',
+      clave: 'anteproyecto', corto: 'Anteproy.', frac: 0.12, titulo: PREFIJO + '1. Anteproyecto',
+      sube: 'Foto de la hoja del anteproyecto y de los materiales',
       texto: [
         '**Tu proyecto científico de esta clase**',
         'En cada clase harás un proyecto pequeño y sencillo usando el método científico. Primero haces el plan: el anteproyecto.',
@@ -70,28 +90,51 @@
       ].join('\n')
     },
     {
-      clave: 'observaciones', titulo: PREFIJO + '2. Mis observaciones mientras trabajo',
+      clave: 'obs1', corto: 'Obs. 1', frac: 0.25, titulo: PREFIJO + '2. Observaciones 1 · Inicio',
+      sube: 'Fotos del montaje inicial y de tu hoja de observaciones',
+      texto: textoObservacion('inicio del proyecto',
+        '• Día 1: puse las semillas en los dos vasos. No se ve nada todavía. Medida: 0 cm en los dos vasos.',
+        'las fotos de cómo quedó armado tu proyecto al empezar (todos los materiales y el montaje) y una foto de tu hoja de observaciones.')
+    },
+    {
+      clave: 'entrevista', corto: 'Entrevista', frac: 0.4, titulo: PREFIJO + '3. Entrevista a un profesor',
+      sube: 'Foto del equipo con el profesor y foto de la hoja de preguntas y respuestas',
       texto: [
-        '**Mientras haces tu proyecto, observa y anota.**',
-        'Cada vez que trabajes en tu proyecto toma una foto y escribe en tu hoja de observaciones:',
-        '1. Fecha y hora.',
-        '2. Qué observo (con mis sentidos: color, tamaño, olor, forma, cambios).',
-        '3. Qué medí (número y unidad, por ejemplo 3 cm).',
-        '4. Qué cambió desde la última vez.',
-        '5. Algún problema que tuve y cómo lo resolví.',
-        '6. Conexión con mis otras materias: qué usé de ellas hoy (por ejemplo, Matemática para medir o Artes para dibujar lo que vi).',
+        '**Entrevista a un profesor (en equipo)**',
+        'Vas a entrevistar a un profesor de una de las materias con las que relacionaste tu proyecto (o a un profesor de Ciencias) para saber cómo esa materia ayuda a tu proyecto.',
         '',
-        '**Ejemplo de mi hoja de observaciones (frijol):**',
-        '• Día 1: puse las semillas. No se ve nada todavía. Medida: 0 cm en los dos vasos.',
-        '• Día 3: el vaso de la ventana tiene una raíz blanca pequeña. El de la caja también. Medida: 1 cm / 1 cm.',
-        '• Día 6: el frijol de la ventana tiene tallo verde de 4 cm. El de la caja tiene tallo de 6 cm, pero es amarillo y delgado.',
+        '**Cómo hacerlo:**',
+        '1. Forma un equipo de 2 o 3 compañeros. Cada equipo acuerda su propia fecha con el profesor (puede ser un día distinto al de otros equipos, pero antes de la fecha límite).',
+        '2. Pidan permiso al profesor y acuerden día y hora.',
+        '3. Escriban 5 preguntas sobre su proyecto. Repartan roles: entrevistador, anotador y fotógrafo (pueden rotarlos).',
+        '4. Hagan la entrevista y anoten las respuestas. Sean puntuales y respetuosos.',
+        '5. Cada estudiante escribe en su hoja: fecha de la entrevista, nombre del profesor, materia, integrantes del equipo, las preguntas y las respuestas.',
         '',
-        '**Qué debes subir:** las fotos de tu proyecto mientras lo haces (cada día o cada vez que trabajes) y una foto de tu hoja de observaciones. Puedes volver a subir más fotos durante la clase.',
-        'Las fotos deben mostrar tu proyecto. No olvides tomar una foto del inicio, una del medio y una del final.'
+        '**Ejemplo de preguntas (frijol + Matemática):**',
+        '• ¿Qué gráfico sirve mejor para comparar la altura de dos plantas?',
+        '• ¿Cómo se calcula el promedio de 3 semillas?',
+        '• ¿Qué hago si mis medidas salen distintas cada día?',
+        '',
+        '**Qué debes subir:** una foto del equipo con el profesor (solo si él lo permite) y una foto de tu hoja con las preguntas y respuestas. Cada integrante sube su propia entrega.'
       ].join('\n')
     },
     {
-      clave: 'resultados', titulo: PREFIJO + '3. Resultados y conclusión',
+      clave: 'obs2', corto: 'Obs. 2', frac: 0.55, titulo: PREFIJO + '4. Observaciones 2 · Mitad',
+      sube: 'Fotos del proyecto a la mitad y de tu hoja de observaciones',
+      texto: textoObservacion('mitad del proyecto',
+        '• Día 3: el vaso de la ventana tiene una raíz blanca pequeña. El de la caja también. Medida: 1 cm / 1 cm.',
+        'las fotos de tu proyecto a la mitad del trabajo (qué cambió desde el inicio) y una foto de tu hoja de observaciones.')
+    },
+    {
+      clave: 'obs3', corto: 'Obs. 3', frac: 0.7, titulo: PREFIJO + '5. Observaciones 3 · Final',
+      sube: 'Fotos del proyecto terminado y de tu hoja de observaciones',
+      texto: textoObservacion('final del proyecto',
+        '• Día 6: el frijol de la ventana tiene tallo verde de 4 cm. El de la caja tiene tallo de 6 cm, pero es amarillo y delgado.',
+        'las fotos de tu proyecto ya terminado (cómo quedó al final) y una foto de tu hoja de observaciones.')
+    },
+    {
+      clave: 'resultados', corto: 'Result.', frac: 0.85, titulo: PREFIJO + '6. Resultados y conclusión',
+      sube: 'Foto final del proyecto y de la hoja con resultados y conclusión',
       texto: [
         '**Ahora organiza lo que encontraste.**',
         'Escribe en tu hoja:',
@@ -100,6 +143,7 @@
         '3. Conclusión: ¿mi hipótesis era correcta, parcialmente correcta o incorrecta? (Equivocarse también es ciencia.)',
         '4. ¿Qué mejoraría si lo repitiera?',
         '5. Mis otras materias: haz el gráfico o la tabla (Matemática), explica con tus palabras (Español) o dibuja el resultado (Artes), según las materias que elegiste.',
+        '6. Lo que aprendí en la entrevista con el profesor.',
         '',
         '**Ejemplo (frijol):**',
         '• Resultados: al día 6 el frijol con luz midió 4 cm y era verde. El frijol en la caja midió 6 cm pero era amarillo y débil.',
@@ -111,25 +155,28 @@
       ].join('\n')
     },
     {
-      clave: 'presentacion', titulo: PREFIJO + '4. Presentación final: PowerPoint e informe',
+      clave: 'presentacion', corto: 'Present.', frac: 1, titulo: PREFIJO + '7. Presentación final: PowerPoint e informe',
+      sube: 'PDF del PowerPoint y PDF (o fotos) del informe',
       texto: [
         '**Entrega final de tu proyecto.** Debes subir dos documentos:',
         '',
-        '**A) Presentación en PowerPoint (8 diapositivas):**',
+        '**A) Presentación en PowerPoint (9 diapositivas):**',
         '1. Portada: título, tu nombre y tu grupo.',
         '2. Observación y pregunta.',
         '3. Hipótesis.',
         '4. Materiales y pasos (con foto).',
         '5. Observaciones durante el proyecto (con 2 o 3 fotos).',
-        '6. Resultados (tabla o gráfico).',
-        '7. Conclusión: ¿mi hipótesis fue correcta?',
-        '8. Conexión con otras materias: qué materias usé (1 o 2) y cómo me ayudaron en el proyecto.',
+        '6. Entrevista al profesor: con quién, qué preguntaron y qué aprendieron.',
+        '7. Resultados (tabla o gráfico).',
+        '8. Conexión con otras materias: qué materias usé (1 o 2) y cómo me ayudaron.',
+        '9. Conclusión: ¿mi hipótesis fue correcta?',
         '',
         '**B) Informe (1 o 2 páginas) explicando lo que hiciste con el método científico:**',
         '• Introducción: qué quería saber y por qué.',
         '• Pregunta e hipótesis.',
         '• Materiales y procedimiento: qué hice, paso a paso.',
         '• Observaciones y resultados.',
+        '• Entrevista: qué me dijo el profesor y cómo me ayudó.',
         '• Conexión interdisciplinaria: qué materias usé además de Ciencias y cómo las apliqué.',
         '• Conclusión: lo que aprendí.',
         '',
