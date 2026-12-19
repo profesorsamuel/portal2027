@@ -335,8 +335,11 @@
     var entregaOcupada = false;
     function formEntrega(t, matriculaId, videos, paneles) {
       var esLab=/^LAB2027:/.test(t.instrucciones||'');
+      var esProyecto=!!parteProyecto(t);
       var en = t.entrega, items = [], preparando = false, bloqueada = false, comentarioEnviado = null;
       var archivo = el('input', { type: 'file', accept: esLab ? 'image/jpeg,image/png' : C.ACEPTAR, multiple: true, clase: 'archivo-oculto' });
+      var documentoProyecto = el('input', { type: 'file', accept: '.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document', clase: 'archivo-oculto' });
+      var imagenesProyecto = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple: true, clase: 'archivo-oculto' });
       var camara = el('input', { type: 'file', accept: 'image/jpeg,image/png', capture: 'environment', clase: 'archivo-oculto', 'aria-label': 'Tomar foto con la cámara' });
       var tomarFoto = el('button', { type: 'button', clase: 'boton boton-secundario boton-camara-tarea', texto: '📷 Tomar foto' });
       var coment = esLab ? el('textarea',{rows:'8',maxlength:'1000',placeholder:'Identifica cada video y escribe tus respuestas (máximo 1000 caracteres).',value:en?.comentario||''}) : el('input', { type: 'text', maxlength: '1000', placeholder: 'Ej.: me costó el ejercicio 3' });
@@ -355,6 +358,31 @@
         archivo
       ]);
       var grupoActivo = 0, entradasLab = [];
+      if(esProyecto){
+        archivo.accept='.pdf,.doc,.docx,image/jpeg,image/png,image/webp';
+        var opciones=f.querySelector('.opciones-foto-tarea');
+        if(opciones){
+          opciones.replaceChildren(
+            el('div',{clase:'grupo-tareas27'},[
+              el('h5',{texto:'📄 Documentos PDF o Word'}),
+              el('p',{texto:'Sube tu resumen o informe en PDF, DOC o DOCX.'}),
+              el('button',{type:'button',clase:'boton boton-secundario',texto:'⬆ Subir PDF o Word',onclick:function(){documentoProyecto.click();}}),documentoProyecto
+            ]),
+            el('div',{clase:'grupo-tareas27'},[
+              el('h5',{texto:'🖼 Fotografías del proyecto'}),
+              el('p',{texto:'Selecciona las imágenes que muestran los avances del equipo.'}),
+              el('button',{type:'button',clase:'boton boton-secundario',texto:'⬆ Subir imágenes',onclick:function(){imagenesProyecto.click();}}),imagenesProyecto
+            ])
+          );
+        }
+        var labelEnlace=enlace.closest('label');
+        if(labelEnlace)labelEnlace.firstChild.textContent='🎬 Video de YouTube (solo enlace)';
+        enlace.placeholder='https://www.youtube.com/watch?v=...';
+        var ayudaVideo=f.querySelector('.ayuda-video');if(ayudaVideo)ayudaVideo.remove();
+        enviarEnlace.textContent='Guardar enlace de YouTube';
+        documentoProyecto.addEventListener('change',function(){prepararArchivos(documentoProyecto);});
+        imagenesProyecto.addEventListener('change',function(){prepararArchivos(imagenesProyecto);});
+      }
       var f = el('form', { clase: 'formulario-clases formulario-entrega' }, [
         el('h5', { clase: 'entrega-titulo-form', texto: en ? 'Cambiar mi entrega' : /^LAB2027:/.test(t.instrucciones||'') ? 'Entregar laboratorio' : 'Entrega tu tarea' }),
         esLab ? null : el('div', { clase: 'opciones-foto-tarea' }, [selector, tomarFoto, camara]),
@@ -388,6 +416,7 @@
       }
       enviarEnlace.addEventListener('click', async function () {
         var url = enlace.value.trim();
+        if (esProyecto && !/^https:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)[^\s]+$/i.test(url)) { estadoEntrega.textContent='Solo se admiten enlaces de YouTube.'; return; }
         if (!/^https:\/\/[^\s]+$/i.test(url)) { estadoEntrega.textContent = 'Pega un enlace válido que comience con https://'; return; }
         if (entregaOcupada || preparando || items.length) { estadoEntrega.textContent = 'Para entregar solo un enlace, quita primero los archivos seleccionados.'; return; }
         entregaOcupada = true; enviarEnlace.disabled = true; enlace.disabled = true;
@@ -1063,13 +1092,13 @@
       var evaluacion = hijos.find(function (n) { return n && n.matches && n.matches('.evaluacion-tarea'); });
       if (evaluacion) {
         var rubrica = evaluacion.querySelector('details.que-se-evaluara');
-        if (rubrica) { rubrica.remove(); rubrica.querySelector('summary').textContent = '📋 Rúbrica'; accesos.push(rubrica); }
+        if (rubrica) { rubrica.remove(); if(!parteProyecto(t)){rubrica.querySelector('summary').textContent = '📋 Rúbrica'; accesos.push(rubrica);} }
         hijos.splice(hijos.indexOf(evaluacion), 1);
         accesos.push(el('details', { clase: 'acceso-nota' },
           [el('summary', { texto: '⭐ Nota' }), evaluacion]));
       }
       var contenidoEntrega = [];
-      accesos.push(el('a',{href:'portal2027-rubrica-universal.html?modo=estudiante',target:'_blank',rel:'noopener',clase:'boton boton-secundario',texto:'📋 Rúbrica: cómo se evalúan las tareas'}));
+      if(!parteProyecto(t))accesos.push(el('a',{href:'portal2027-rubrica-universal.html?modo=estudiante',target:'_blank',rel:'noopener',clase:'boton boton-secundario',texto:'📋 Rúbrica: cómo se evalúan las tareas'}));
       if (en && !en.soloNota && (!/^LAB2027:/.test(t.instrucciones||'') || fotosGuardadasLaboratorio(t).length)) contenidoEntrega.push(vistaEntrega(en, t));
       if (!en || en.estado === 'entregada') contenidoEntrega.push(bloqueEquipoEntrega(t) || formEntrega(t, matriculaId, datosLab.videos, panelesLab));
       if (contenidoEntrega.length) accesos.push(el('details', { clase: 'acceso-entrega' },
