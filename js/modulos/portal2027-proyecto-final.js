@@ -293,16 +293,21 @@
     '**Cómo subirlos:** en PowerPoint ve a Archivo > Guardar como > PDF y sube el PDF. El informe también lo puedes subir en PDF, o como fotos claras de tus hojas escritas a mano. Tu profesor te pedirá que expliques el experimento en el show.'
   ].join('\n');
 
+  /* Etapas repartidas por unidad: primera clase completa, cuatro seguimientos y seis entregas del examen. */
   var ETAPAS = [
-    { clave: 'equipo', corto: 'Equipo', titulo: PREFIJO + '1. Mi equipo y anteproyecto', desde: lunes(1), hasta: viernes(2),
-      sube: 'Foto de la hoja con nombre del equipo, grito, roles e hipótesis', texto: T1 },
-    { clave: 'experimento', corto: 'Experim.', titulo: PREFIJO + '2. Experimento y observaciones', desde: lunes(3), hasta: viernes(7),
-      sube: 'Fotos del experimento en sus distintos momentos y de la hoja de observaciones', texto: T2 },
-    { clave: 'numero', corto: 'Número', titulo: PREFIJO + '3. Número artístico y 3 chistes', desde: lunes(8), hasta: viernes(9),
-      sube: 'Foto del guion o la letra (canción, baile o dramatización) con los 3 chistes, y del ensayo', texto: T3 },
-    { clave: 'show', corto: 'Show', titulo: PREFIJO + '4. Presentación en el show: PowerPoint e informe', desde: lunes(10), hasta: LIMITE,
-      sube: 'PDF del PowerPoint y PDF (o fotos) del informe', texto: T4 }
+    { clave:'inicio', corto:'Proyecto', clase:2, titulo:PREFIJO+'1. Proyecto completo y anteproyecto', desde:lunes(2), hasta:viernes(3), texto:[T1,T2,T3,T4].join('\n\n────────────\n\n') },
+    { clave:'avance2', corto:'Clase 2', clase:4, titulo:PREFIJO+'2. Seguimiento de la clase 2', desde:lunes(4), hasta:viernes(5), texto:'**Ciencia en Escena — seguimiento 2**\nSube fotografías claras de lo que hizo el equipo durante estas semanas y escribe un resumen de 5 a 10 líneas: actividades, resultados parciales, dificultades y próximos pasos. No repitas el proyecto completo.' },
+    { clave:'avance3', corto:'Clase 3', clase:6, titulo:PREFIJO+'3. Seguimiento de la clase 3', desde:lunes(6), hasta:viernes(7), texto:'**Ciencia en Escena — seguimiento 3**\nSube fotografías de los avances y un resumen de 5 a 10 líneas de lo realizado, observaciones científicas y lo que falta por hacer.' },
+    { clave:'avance4', corto:'Clase 4', clase:8, titulo:PREFIJO+'4. Seguimiento de la clase 4', desde:lunes(8), hasta:viernes(9), texto:'**Ciencia en Escena — seguimiento 4**\nSube fotos del experimento y de los ensayos; resume en 5 a 10 líneas los resultados y los preparativos para la presentación.' },
+    { clave:'avance5', corto:'Clase 5', clase:10, titulo:PREFIJO+'5. Seguimiento de la clase 5', desde:lunes(10), hasta:viernes(11), texto:'**Ciencia en Escena — seguimiento 5**\nSube fotografías de los últimos preparativos y escribe un resumen de 5 a 10 líneas con resultados, conclusión provisional y pendientes.' },
+    { clave:'video', corto:'Video', clase:13, titulo:PREFIJO+'6. Entrega final · Video', desde:lunes(13), hasta:viernes(13), texto:'**Examen trimestral — video final**\nSube el video final del proyecto. Debe mostrar el experimento, la explicación científica y la participación del equipo. Si el archivo es demasiado grande, utiliza un enlace público permitido por el profesor.' },
+    { clave:'cancion', corto:'Canción', clase:13, titulo:PREFIJO+'7. Entrega final · Canción', desde:lunes(13), hasta:viernes(13), texto:'**Examen trimestral — canción final**\nSube la canción final (audio o video) o su letra en un archivo admitido. Debe estar relacionada con el experimento.' },
+    { clave:'chistes', corto:'Chistes', clase:13, titulo:PREFIJO+'8. Entrega final · Chistes', desde:lunes(13), hasta:viernes(13), texto:'**Examen trimestral — chistes finales**\nEntrega los chistes científicos finales, en un documento o una grabación, con lenguaje respetuoso.' },
+    { clave:'ppt', corto:'PPT', clase:13, titulo:PREFIJO+'9. Entrega final · PowerPoint', desde:lunes(13), hasta:viernes(13), texto:'**Examen trimestral — presentación final**\nSube la presentación PowerPoint final o su versión PDF, con introducción, hipótesis, materiales, procedimiento, resultados y conclusiones.' },
+    { clave:'informe', corto:'Informe', clase:13, titulo:PREFIJO+'10. Entrega final · Informe', desde:lunes(13), hasta:viernes(13), texto:'**Examen trimestral — informe final**\nSube el informe escrito final con portada, pregunta, hipótesis, procedimiento, resultados, conclusión y fuentes.' },
+    { clave:'fotos', corto:'Fotos', clase:13, titulo:PREFIJO+'11. Entrega final · Fotografías', desde:lunes(13), hasta:viernes(13), texto:'**Examen trimestral — fotografías finales**\nSube fotografías claras de las distintas fases del proyecto y de la presentación final.' }
   ];
+  var PESO_EXAMEN = { escrito: 50, proyecto: 50 };
 
   /* ---------- ideas de proyectos (el estudiante elige una o propone la suya) ---------- */
   var IDEAS = [
@@ -352,6 +357,6 @@
   P.proyectoFinal = {
     CONCEPTO: CONCEPTO, CARACTERISTICAS: CARACTERISTICAS, MATERIAS: MATERIAS, PREFIJO: PREFIJO, PREFIJO_ANTERIOR: PREFIJO_ANTERIOR, ETAPAS: ETAPAS,
     EJEMPLO: EJEMPLO, PASOS_METODO: PASOS_METODO, textoCompleto: crearPlantillaCopiable,
-    TRIM_INICIO: TRIM_INICIO, TRIM_FIN: TRIM_FIN, LIMITE: LIMITE, IDEAS: IDEAS, FESTIVAL: FESTIVAL
+    TRIM_INICIO: TRIM_INICIO, TRIM_FIN: TRIM_FIN, LIMITE: LIMITE, IDEAS: IDEAS, FESTIVAL: FESTIVAL, PESO_EXAMEN: PESO_EXAMEN
   };
 })();

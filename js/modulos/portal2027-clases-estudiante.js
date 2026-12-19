@@ -1451,10 +1451,10 @@
         const visibles=esProyecto?proyectoFinal:tareasNormales;
         panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?'🎬 Mi proyecto Ciencia en Escena':'✅ Mis tareas y retos'}));
         if(esProyecto){
-          panel.append(el('p',{texto:'Con tu equipo, haz un experimento sencillo aplicando el método científico, relaciónalo con 1 o 2 materias más y preséntalo en el show. Sube las fotos de lo que van haciendo en cada parte. Abre cada parte para leer las instrucciones y el ejemplo.'}));
-          panel.append(seccionEquipo());
+          panel.append(el('p',{texto:Number(c.numero)===13?'Entrega final: sube por separado el video, la canción, los chistes, el PowerPoint, el informe y las fotografías. El proyecto representa el 50 % del examen trimestral; el examen escrito representa el otro 50 %.':Number(c.numero)===2?'Aquí encontrarás el proyecto completo y el anteproyecto. Organiza tu equipo y revisa todas las instrucciones.':'En esta clase sube las fotografías de seguimiento y un resumen de lo que han realizado en el proyecto Ciencia en Escena.'}));
+          if(Number(c.numero)===2)panel.append(seccionEquipo());
           const FEST=P.proyectoFinal&&P.proyectoFinal.FESTIVAL;
-          if(FEST){
+          if(FEST && Number(c.numero)===2){
             const fechaF=(iso)=>new Date(iso+'T12:00:00').toLocaleDateString('es-PA',{weekday:'long',day:'numeric',month:'long'});
             panel.append(el('section',{clase:'grupo-tareas27'},[
               el('h4',{texto:'🎪 Festival Ciencia en Escena'}),
@@ -1471,7 +1471,7 @@
             ]));
           }
           const ideasPF=(P.proyectoFinal&&P.proyectoFinal.IDEAS)||[];
-          if(ideasPF.length){
+          if(ideasPF.length && Number(c.numero)===2){
             let numeroIdea=0;
             panel.append(el('details',{clase:'grupo-tareas27'},[
               el('summary',null,[el('strong',{texto:'💡 Ideas de proyectos científicos ('+ideasPF.reduce((a,g)=>a+g[1].length,0)+' títulos)'})]),

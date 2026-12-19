@@ -3430,9 +3430,9 @@
   }
   function seccionProyectoFinal() {
     var PF = P.proyectoFinal;
-    var N = PF.ETAPAS.length;
+    var N = PF.ETAPAS.filter(function (e) { return e.clase === Number((S.plan.find(function (x) { return x.id === S.claseId; }) || {}).numero); }).length;
     var c = S.plan.find(function (x) { return x.id === S.claseId; });
-    var pares = PF.ETAPAS.map(function (e) { return { e: e, t: tareaProyecto(e) }; });
+    var pares = PF.ETAPAS.filter(function (e) { return e.clase === Number(c && c.numero); }).map(function (e) { return { e: e, t: tareaProyecto(e) }; });
     var faltan = pares.filter(function (x) { return !x.t; });
     var publicar = el('input', { type: 'checkbox', checked: true });
     var crear = boton(faltan.length ? '➕ Crear ' + (faltan.length === N ? 'las ' + N + ' tareas del proyecto' : faltan.length + ' tarea(s) que faltan') + ' en esta clase' : '✓ Las ' + N + ' tareas ya están creadas', async function () {
@@ -3513,7 +3513,7 @@
     return el('section', { clase: 'bloque proyecto-final' }, [
       el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
       el('h2', { texto: '🎬 Ciencia en Escena' }),
-      el('p', { texto: 'En cada clase (cada dos semanas) cada equipo hace un experimento sencillo aplicando el método científico, prepara un número artístico con 3 chistes, sube las fotos de lo que va haciendo y entrega al final una presentación y un informe para el show.' }),
+      el('p', { texto: 'Clase 1: proyecto completo. Clases 2 a 5: fotografías y resumen del avance. Examen trimestral: seis entregas finales independientes (video, canción, chistes, PowerPoint, informe y fotografías). El proyecto representa el 50 % del examen trimestral; el examen escrito, el otro 50 %.' }),
       el('details', { clase: 'pf-etapa' }, [
         el('summary', { texto: '🎪 Festival Ciencia en Escena: ' + PF.FESTIVAL.dias.map(function (d) { return d.dia + ' ' + (d.salon || 'final'); }).join(' · ') }),
         el('p', { clase: 'pf-texto', texto: PF.FESTIVAL.intro }),
@@ -3535,7 +3535,7 @@
         el('p', { clase: 'pf-texto', texto: 'Materias que puede elegir (máximo 2):' }),
         el('ul', null, PF.MATERIAS.map(function (m) { return el('li', null, [el('strong', { texto: m[0] + ': ' }), m[1] + '.']); }))
       ]),
-      el('p', { clase: 'pf-aviso', texto: '📷 Dónde suben las fotos los estudiantes: cada etapa es una tarea. El estudiante abre su clase, entra a Tareas, elige la tarea del proyecto y usa «Elegir fotos» (o toma la foto con el celular). Mientras no pulse «Crear las tareas», no existe ese lugar para subir.' }),
+      el('p', { clase: 'pf-aviso', texto: '📷 Cada entrega usa las tareas y archivos existentes. Cree las tareas de esta clase con el botón de abajo; en la semana 13 se crean las seis entregas finales. El proyecto vale el 50 % del examen y el examen escrito el otro 50 %.' }),
       el('div', { clase: 'pf-acciones' }, [
         quitarViejas,
         crear,
@@ -3545,7 +3545,7 @@
         copiar
       ]),
       el('h3', { texto: '🗓 Cronograma de trabajo' }),
-      el('p', { clase: 'bloque-ayuda', texto: 'El proyecto empieza con la primera clase (' + PF.TRIM_INICIO + ') y termina 2 semanas antes del fin del trimestre (' + PF.LIMITE + '). Cada etapa va «desde» un lunes «hasta» un viernes; la fecha de abajo es la fecha límite que ve el estudiante. Puede cambiarla si lo necesita.' }),
+      el('p', { clase: 'bloque-ayuda', texto: 'Crea las tareas solo en su clase correspondiente. Las seis entregas finales corresponden al examen trimestral (semana 13). Las notas de estas entregas deben consolidarse en la calificación del proyecto (50 % del examen); no se modificará automáticamente una nota de examen ya registrada.' }),
       cronogramaProyecto(c, pares),
       el('h3', { texto: '📋 Control del proyecto por estudiante' }),
       controlProyecto(pares),
