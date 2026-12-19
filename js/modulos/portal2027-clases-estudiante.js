@@ -1278,7 +1278,7 @@
           const enlace=(href,txt)=>el('a',{clase:'paso-s1-boton',href:href,onclick:guardar,texto:txt});
           panel.append(el('section',{clase:'ruta-s1'},[
             (function(){
-              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261301'+(grado?'&g=8':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
+              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261302'+(grado?'&g=8':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
               const ajustar=()=>{try{const d=marco.contentDocument;if(!d||!d.documentElement)return;marco.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';}catch(e){}};
               marco.addEventListener('load',()=>{
                 ajustar();
