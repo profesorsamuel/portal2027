@@ -1,0 +1,14 @@
+HORARIO JIRAL 2027 — INSTALACIÓN DEL GUARDADO EN TODOS TUS DISPOSITIVOS
+
+1. Abre el proyecto Supabase «meduca2027» del Portal 2027.
+2. En SQL Editor, crea una consulta nueva, pega el contenido completo de horario_jiral_supabase.sql y ejecuta Run. Esta consulta crea únicamente la tabla y la función del horario; no modifica las tablas del Portal.
+3. En Authentication > URL Configuration, añade esta URL a Redirect URLs:
+   https://profesorsamuel.github.io/horariojiral/
+   En el mismo apartado confirma que el correo electrónico está habilitado como método de acceso.
+4. En GitHub, abre profesorsamuel/horariojiral. Sustituye el archivo index.html de la raíz por el index.html incluido en este paquete y confirma el cambio en la rama main. Conserva el nombre index.html porque GitHub Pages lo necesita.
+5. Abre https://profesorsamuel.github.io/horariojiral/ y en «Guardar en todos mis dispositivos» escribe tu correo. Abre el enlace recibido. Si ya organizaste horarios en ese navegador, pulsa «Guardar esta versión» para subirlos por primera vez.
+6. En otro dispositivo, entra al mismo enlace, inicia sesión con el mismo correo y espera a que aparezca «Horario recuperado y sincronizado». Los cambios siguientes se guardan automáticamente.
+
+Cuando dos dispositivos tengan cambios diferentes, primero pulsa «Guardar copia JSON». Luego elige «Ver versión guardada» para traer la copia de Supabase o «Guardar esta versión» para enviar el horario de este dispositivo. El archivo JSON se llama horario_jiral_2027_respaldo.json y puede reabrirse desde la aplicación.
+
+El horario se guarda localmente de inmediato. Hasta completar los pasos 1–5, no se sincroniza entre dispositivos. La cuenta autenticada solo puede acceder a su propio horario; el acceso requiere el mismo correo en todos los dispositivos.
