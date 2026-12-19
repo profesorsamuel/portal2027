@@ -243,6 +243,45 @@
       sube: 'PDF del PowerPoint y PDF (o fotos) del informe', texto: T4 }
   ];
 
+  /* ---------- ideas de proyectos (el estudiante elige una o propone la suya) ---------- */
+  var IDEAS = [
+    ['1. Medio ambiente y reciclaje', [
+      ['EcoPlástico', 'Fabricación de plástico biodegradable a partir de almidón de yuca.'],
+      ['Agua Limpia', 'Construcción de un filtro de agua con materiales naturales.'],
+      ['Basura Inteligente', 'Diseño de un sistema de clasificación automática de residuos.'],
+      ['Del Desperdicio al Abono', 'Elaboración de fertilizantes orgánicos.'],
+      ['Ladrillos Ecológicos', 'Construcción de bloques utilizando materiales reciclados.'],
+      ['El Poder de las Plantas', 'Evaluación de plantas que ayudan a mejorar la calidad del aire.']]],
+    ['2. Energía y tecnología', [
+      ['Soluciones Solares', 'Construcción de una casa alimentada con energía solar.'],
+      ['Energía del Viento', 'Construcción de un pequeño generador eólico.'],
+      ['Cocina Solar', 'Preparación de alimentos utilizando energía del sol.'],
+      ['Ciudad Inteligente', 'Diseño de un sistema de iluminación automática.'],
+      ['Electricidad con Frutas', 'Producción de electricidad mediante reacciones electroquímicas.'],
+      ['Alarma Inteligente', 'Creación de un sistema de alerta para detectar movimientos.']]],
+    ['3. Biología y salud', [
+      ['Semillas del Futuro', 'Investigación sobre la germinación de diferentes semillas.'],
+      ['El Poder de la Luz', 'Cómo influye la iluminación en el crecimiento de las plantas.'],
+      ['Antibacterianos Naturales', 'Investigación experimental sobre sustancias naturales y microorganismos, con supervisión adecuada.'],
+      ['Alimentos que se Conservan', 'Comparación de métodos naturales de conservación de alimentos.'],
+      ['Agua para la Vida', 'Efectos de la calidad del agua en el crecimiento vegetal.'],
+      ['Huerto Inteligente', 'Diseño de un sistema automatizado de riego.']]],
+    ['4. Física e ingeniería', [
+      ['Puentes del Futuro', 'Construcción de puentes resistentes con materiales económicos.'],
+      ['Resistentes a los Terremotos', 'Diseño de edificios antisísmicos a escala.'],
+      ['La Fuerza del Agua', 'Construcción de una turbina hidráulica.'],
+      ['El Vuelo Perfecto', 'Investigación sobre la aerodinámica de los aviones de papel.'],
+      ['Cohete de Agua', 'Estudio de los principios de acción y reacción.'],
+      ['Grúa Hidráulica', 'Construcción de una grúa utilizando jeringas y agua.']]],
+    ['5. Innovación y soluciones para la comunidad', [
+      ['Escuela sin Desperdicios', 'Sistema para reducir el desperdicio de agua y energía.'],
+      ['Detector de Inundaciones', 'Diseño de un dispositivo de alerta temprana.'],
+      ['Lluvia Aprovechada', 'Sistema de recolección y almacenamiento de agua pluvial.'],
+      ['Basurero Inteligente', 'Diseño de un recipiente que detecta cuándo está lleno.'],
+      ['Cultivos sin Tierra', 'Investigación sobre el crecimiento de plantas mediante hidroponía.'],
+      ['El Futuro en Nuestras Manos', 'Creación de un prototipo tecnológico para resolver un problema de la comunidad.']]]
+  ];
+
   var PASOS_METODO = ['Observación', 'Pregunta', 'Hipótesis', 'Experimento', 'Resultados', 'Conclusión'];
 
   function crearPlantillaCopiable() {
@@ -252,6 +291,6 @@
   P.proyectoFinal = {
     CONCEPTO: CONCEPTO, CARACTERISTICAS: CARACTERISTICAS, MATERIAS: MATERIAS, PREFIJO: PREFIJO, ETAPAS: ETAPAS,
     EJEMPLO: EJEMPLO, PASOS_METODO: PASOS_METODO, textoCompleto: crearPlantillaCopiable,
-    TRIM_INICIO: TRIM_INICIO, TRIM_FIN: TRIM_FIN, LIMITE: LIMITE
+    TRIM_INICIO: TRIM_INICIO, TRIM_FIN: TRIM_FIN, LIMITE: LIMITE, IDEAS: IDEAS
   };
 })();

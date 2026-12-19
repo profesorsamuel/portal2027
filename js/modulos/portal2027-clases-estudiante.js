@@ -1270,7 +1270,7 @@
       const proyectoFinal=tareas.filter(esProyectoFinal).sort((x,y)=>String(x.titulo).localeCompare(String(y.titulo),'es',{numeric:true}));
       const tareasNormales=tareas.filter(t=>!esProyectoFinal(t));
       panel.append(el('div',{clase:'unidad27'},cabecera(actual,true)));
-      if(Number(c.numero)>=2 && Number(c.numero)<=10){
+      if(seccion!=='proyecto' && Number(c.numero)>=2 && Number(c.numero)<=10){
         const numero=Math.floor(Number(c.numero)/2);
         const ejercicio=(actual.m.ejerciciosEscritos||[]).find(function(x){return new RegExp('^Ejercicio escrito\\s+'+numero+'\\b','i').test(x.titulo||'');});
         if(ejercicio && ejercicio.fecha_limite){
@@ -1354,6 +1354,18 @@
         panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?'🔬 Mi proyecto final científico':'✅ Mis tareas y retos'}));
         if(esProyecto){
           panel.append(el('p',{texto:'Haz un proyecto sencillo aplicando el método científico y relaciónalo con 1 o 2 materias más. Sube las fotos de lo que vas haciendo en cada etapa. Abre cada etapa para leer las instrucciones y el ejemplo.'}));
+          const ideasPF=(P.proyectoFinal&&P.proyectoFinal.IDEAS)||[];
+          if(ideasPF.length){
+            let numeroIdea=0;
+            panel.append(el('details',{clase:'grupo-tareas27'},[
+              el('summary',null,[el('strong',{texto:'💡 Ideas de proyectos científicos ('+ideasPF.reduce((a,g)=>a+g[1].length,0)+' títulos)'})]),
+              el('p',{texto:'Elige una idea o propón la tuya. Antes de empezar, pide la aprobación de tu profesor y revisa que sea segura y barata.'}),
+              ...ideasPF.map(g=>el('details',null,[
+                el('summary',null,[el('strong',{texto:g[0]})]),
+                el('ul',null,g[1].map(x=>{numeroIdea++;return el('li',null,[el('strong',{texto:numeroIdea+'. '+x[0]+': '}),x[1]]);}))
+              ]))
+            ]));
+          }
           panel.append(el('section',{clase:'grupo-tareas27'},[
             el('h4',{texto:'🗓 Cronograma de trabajo'}),
             el('ul',null,visibles.map(t=>{const pp=parteProyecto(t);const fmt=(iso)=>new Date(iso+'T12:00:00').toLocaleDateString('es-PA',{day:'numeric',month:'long'});const et=pp&&P.proyectoFinal&&P.proyectoFinal.ETAPAS?P.proyectoFinal.ETAPAS[pp.n-1]:null;const hasta=t.fecha_limite?new Date(t.fecha_limite).toLocaleDateString('es-PA',{timeZone:'America/Panama',day:'numeric',month:'long'}):(et?fmt(et.hasta):null);const rango=hasta?(et?'del '+fmt(et.desde)+' al '+hasta:'hasta el '+hasta):'sin fecha';return el('li',{texto:(pp?'Parte '+pp.n+' · '+pp.texto:String(t.titulo).replace('Proyecto final · ',''))+' — '+rango+(t.entrega?(t.entrega.estado==='revisada'?' ✓ revisada':' 📥 entregada'):' · pendiente')});})
@@ -1364,8 +1376,8 @@
         const opcionales=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const normales=tareasNormales.filter(t=>!C.esBono(t));
         const bonos=tareasNormales.filter(t=>C.esBono(t));
-        panel.append(el('section',{clase:'grupo-tareas27'},[el('h4',{texto:'Obligatorias ('+normales.length+')'}),obligatorias]));
-        if(bonos.length)panel.append(el('section',{clase:'grupo-tareas27 grupo-retos27'},[el('h4',{texto:'Retos opcionales ⭐ ('+bonos.length+')'}),opcionales]));
+        panel.append(el('section',{clase:'grupo-tareas27'},[el('h4',{texto:esProyecto?'Partes del proyecto ('+visibles.length+')':'Obligatorias ('+normales.length+')'}),obligatorias]));
+        if(bonos.length && !esProyecto)panel.append(el('section',{clase:'grupo-tareas27 grupo-retos27'},[el('h4',{texto:'Retos opcionales ⭐ ('+bonos.length+')'}),opcionales]));
         for(const t of visibles){
           const fila=tarjetaTarea(t,datos.matricula_id);
           const detalle=fila.querySelector('details');
