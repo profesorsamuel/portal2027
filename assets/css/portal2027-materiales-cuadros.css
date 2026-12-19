@@ -118,3 +118,7 @@ body.pagina-clases .rm27 button.rm-grupo[aria-expanded=true]{outline:4px solid #
 body.pagina-clases .rm27 button.rm-grupo:hover{filter:brightness(1.1)}
 body.pagina-clases .rm27 button.rm-grupo:disabled{opacity:.5;cursor:not-allowed}
 .rm27 button.rm-grupo[hidden]{display:none!important}
+
+/* Enlaces, PDF y otros: cuadritos más pequeños que las imágenes */
+.rm27.vista-cuadros:not(.ordenando) .rm-portada .rm-tipo{height:96px!important;padding-top:30px}
+.rm27.vista-cuadros:not(.ordenando) .rm-portada .rm-tipo::before{font-size:30px}
