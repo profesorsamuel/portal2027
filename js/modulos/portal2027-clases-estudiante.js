@@ -1237,7 +1237,8 @@
         const tareas=ordenadas.filter(t=>!C.esBono(t)&&!/^LAB2027:/.test(t.instrucciones||''))
           .concat(ordenadas.filter(t=>!C.esBono(t)&&/^LAB2027:/.test(t.instrucciones||'')))
           .concat(ordenadas.filter(t=>C.esBono(t)));
-        tareas.forEach((t,i)=>t._n=i+1);
+        /* Las partes del proyecto final no cuentan en la numeración de las tareas de la clase. */
+        tareas.filter(t=>String(t.titulo||'').indexOf('Proyecto final · ')!==0).forEach((t,i)=>t._n=i+1);
         return {m,c,tareas,archivos:m.materiales.filter(incluye).sort(C.ordenUnidad)};
       }));
       const [id,seccion]=pantallaActual.split('/');
