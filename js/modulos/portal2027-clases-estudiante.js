@@ -1440,7 +1440,7 @@
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
-          proyectoFinal.length?boton('🎬 Ciencia en Escena ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
+          ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · Ciencia en Escena':'📷 Seguimiento · Ciencia en Escena')+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
         ]));
       }else if(seccion==='materiales'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
@@ -1515,7 +1515,7 @@
           }
 
         }
-        if(!visibles.length)panel.append(el('p',{texto:esProyecto?'Aún no hay entregas de seguimiento disponibles.':'Sin tareas publicadas.'}));
+        if(!visibles.length)panel.append(el('p',{texto:esProyecto?'El seguimiento está pendiente de habilitación por el profesor. Una vez habilitado, podrás subir tus archivos aquí.':'Sin tareas publicadas.'}));
         const obligatorias=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const opcionales=el('ul',{clase:'lista-tareas tareas-estudiante-cuadricula'});
         const normales=tareasNormales.filter(t=>!C.esBono(t));
