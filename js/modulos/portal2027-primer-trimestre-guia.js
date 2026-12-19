@@ -22,14 +22,28 @@
     wrap.append(notas); return wrap;
   }
   function insertar() {
-    if (document.getElementById('guia-primer-trimestre-2027')) return;
-    const sections = Array.from(document.querySelectorAll('main section'));
-    const target = document.getElementById('apartado-3') || sections.find(s => /mis clases y tareas|clases del trimestre|primera semana/i.test((s.querySelector('h2,h3')||{}).textContent||''));
+    const target = document.getElementById('apartado-3') ||
+      Array.from(document.querySelectorAll('main section')).find(s =>
+        /mis clases y tareas|clases del trimestre|primera semana/i.test(
+          (s.querySelector('h2,h3') || {}).textContent || ''));
     if (!target) return;
-    const guide=build(); const heading=target.querySelector('h2,h3');
-    if (heading && heading.parentElement===target) heading.insertAdjacentElement('afterend',guide);
-    else target.prepend(guide);
+    const existing = document.getElementById('guia-primer-trimestre-2027');
+    if (existing) {
+      if (target.contains(existing)) return;
+      existing.remove();
+    }
+    target.appendChild(build());
   }
-  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',insertar); else insertar();
-  new MutationObserver(insertar).observe(document.documentElement,{childList:true,subtree:true});
+  let pending = false;
+  function requestInsert() {
+    if (pending) return;
+    pending = true;
+    queueMicrotask(() => { pending = false; insertar(); });
+  }
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', requestInsert);
+  else requestInsert();
+  new MutationObserver(requestInsert).observe(document.documentElement, {
+    childList: true, subtree: true
+  });
 })();
