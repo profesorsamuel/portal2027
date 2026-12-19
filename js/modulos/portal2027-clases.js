@@ -3386,7 +3386,7 @@
         el('td', { texto: x.e.titulo.replace(P.proyectoFinal.PREFIJO, '') }),
         el('td', { texto: x.e.sube }),
         el('td', null, [entrada]),
-        el('td', { texto: x.t ? (x.t.publicada ? 'Publicada' : 'Oculta') : 'Sin crear' })
+        el('td', { texto: x.t ? (x.t.publicada ? 'Disponible' : 'Oculta') : 'Preparando…' })
       ]);
     });
     return el('div', { clase: 'pf-tabla' }, [el('table', null, [
@@ -3396,7 +3396,7 @@
   }
   function controlProyecto(pares) {
     var existentes = pares.filter(function (x) { return x.t; });
-    if (!existentes.length) { return el('p', { clase: 'vacio-texto', texto: 'Cuando cree las tareas, aquí verá quién entregó cada etapa.' }); }
+    if (!existentes.length) { return el('p', { clase: 'vacio-texto', texto: 'El seguimiento se está preparando. Las entregas aparecerán aquí automáticamente.' }); }
     var filas = S.mats.map(function (m) {
       var hechas = 0;
       var celdas = pares.map(function (x) {
@@ -3428,12 +3428,38 @@
       verEntregas
     ]);
   }
+  // El seguimiento se habilita al abrir la clase, sin pedir al profesor crear tareas.
+  // Se reutiliza el sistema de entregas existente para mantener permisos y archivos.
+  var cePreparando = {};
+  function habilitarSeguimientoAutomatico(clase, pendientes) {
+    if (!clase || !pendientes.length || cePreparando[clase.id]) return;
+    cePreparando[clase.id] = true;
+    (async function () {
+      try {
+        for (var i = 0; i < pendientes.length; i++) {
+          var etapa = pendientes[i].e;
+          await consultar(db.rpc('portal2027_nueva_actividad_visible', {
+            p_clase: clase.id, p_titulo: etapa.titulo, p_instrucciones: etapa.texto,
+            p_fecha_limite: isoFinDelDia(etapa.hasta || fechaSugeridaProyecto(clase, etapa)),
+            p_escrito: false, p_publicada: true
+          }));
+        }
+        await cargar();
+        dibujar();
+      } catch (e) {
+        console.error('No se pudo habilitar el seguimiento automático', e);
+        aviso('No se pudo habilitar el seguimiento de Ciencia en Escena: ' + C.textoError(e), 'error');
+      } finally { delete cePreparando[clase.id]; }
+    })();
+  }
   function seccionProyectoFinal() {
     var PF = P.proyectoFinal;
     var N = PF.ETAPAS.filter(function (e) { return e.clase === Number((S.plan.find(function (x) { return x.id === S.claseId; }) || {}).numero); }).length;
     var c = S.plan.find(function (x) { return x.id === S.claseId; });
     var pares = PF.ETAPAS.filter(function (e) { return e.clase === Number(c && c.numero); }).map(function (e) { return { e: e, t: tareaProyecto(e) }; });
     var faltan = pares.filter(function (x) { return !x.t; });
+    // La creación técnica ocurre sola: el docente únicamente revisa el avance.
+    if (faltan.length) habilitarSeguimientoAutomatico(c, faltan);
     var publicar = el('input', { type: 'checkbox', checked: true });
     var crear = boton(faltan.length ? '➕ Crear ' + (faltan.length === N ? 'las ' + N + ' tareas del proyecto' : faltan.length + ' tarea(s) que faltan') + ' en esta clase' : '✓ Las ' + N + ' tareas ya están creadas', async function () {
       if (!faltan.length || !S.claseId) { return; }
@@ -3535,24 +3561,21 @@
         el('p', { clase: 'pf-texto', texto: 'Materias que puede elegir (máximo 2):' }),
         el('ul', null, PF.MATERIAS.map(function (m) { return el('li', null, [el('strong', { texto: m[0] + ': ' }), m[1] + '.']); }))
       ]),
-      el('p', { clase: 'pf-aviso', texto: '📷 Cada entrega usa las tareas y archivos existentes. Cree las tareas de esta clase con el botón de abajo; en la semana 13 se crean las seis entregas finales. El proyecto vale el 50 % del examen y el examen escrito el otro 50 %.' }),
+      el('p', { clase: 'pf-aviso', texto: '📷 Seguimiento automático: los estudiantes suben sus fotos, PDF y resumen en Ciencia en Escena. Aquí puede revisar las entregas y comentar sus avances. No necesita crear tareas. El proyecto representa el 50 % del examen trimestral.' }),
       el('div', { clase: 'pf-acciones' }, [
         quitarViejas,
-        crear,
         actualizar,
-        ponerFechas,
-        el('label', { clase: 'etiqueta-check' }, [publicar, 'Publicar para los estudiantes al crear']),
-        copiar
+        ponerFechas
       ]),
       el('h3', { texto: '🗓 Cronograma de trabajo' }),
-      el('p', { clase: 'bloque-ayuda', texto: 'Crea las tareas solo en su clase correspondiente. Las seis entregas finales corresponden al examen trimestral (semana 13). Las notas de estas entregas deben consolidarse en la calificación del proyecto (50 % del examen); no se modificará automáticamente una nota de examen ya registrada.' }),
+      el('p', { clase: 'bloque-ayuda', texto: 'El seguimiento se habilita automáticamente cuando el profesor abre esta sección. Las entregas finales aparecen en el examen trimestral. Los avances no generan una nota adicional; la calificación final del proyecto representa el 50 % del examen y se registra por separado.' }),
       cronogramaProyecto(c, pares),
       el('h3', { texto: '📋 Control del proyecto por estudiante' }),
       controlProyecto(pares),
-      el('h3', { texto: 'Las ' + N + ' etapas (cada una es una tarea con subida de fotos y PDF)' })
+      el('h3', { texto: 'Seguimiento y archivos de Ciencia en Escena' })
     ].concat(pares.map(function (x) {
       return el('details', { clase: 'pf-etapa' }, [
-        el('summary', null, [x.e.titulo.replace(PF.PREFIJO, ''), el('span', { clase: 'pf-estado ' + (x.t ? 'pf-lista' : 'pf-falta'), texto: x.t ? (x.t.publicada ? '✓ creada y publicada' : '✓ creada (oculta)') : 'sin crear' })]),
+        el('summary', null, [x.e.titulo.replace(PF.PREFIJO, ''), el('span', { clase: 'pf-estado ' + (x.t ? 'pf-lista' : 'pf-falta'), texto: x.t ? (x.t.publicada ? '✓ disponible' : 'oculta') : 'preparando…' })]),
         el('p', { clase: 'pf-texto', texto: x.e.texto.replace(/\*\*/g, '') })
       ]);
     })));
