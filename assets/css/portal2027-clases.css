@@ -913,3 +913,13 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .semana-matriz-dialog .semana-matriz-tarjeta{border-radius:12px;border-color:#d6e2ee;background:#f7fafd}
 
 .pagina-clases .explicacion-juego27::before { content: none; }
+
+/* Evita la franja lateral al publicar una clase: las tarjetas y el control
+   de visibilidad no deben desbordar la cuadrícula ni pintar un borde externo. */
+.pagina-clases .clases-navegacion,
+.pagina-clases .clases-navegacion .unidades27,
+.pagina-clases .clase-control-visibilidad { min-width:0; max-width:100%; box-sizing:border-box; }
+.pagina-clases .clase-control-visibilidad > .unidad27 { min-width:0; max-width:100%; width:100%; box-sizing:border-box; }
+.pagina-clases .clase-publicacion { max-width:100%; box-sizing:border-box; outline:none; box-shadow:none; }
+.pagina-clases .clase-publicacion:focus-within { outline:none; box-shadow:none; }
+.pagina-clases .clase-publicacion input:focus-visible { outline:2px solid #175d91; outline-offset:2px; }
