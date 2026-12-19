@@ -1822,8 +1822,7 @@
       function cambiarGrupo(cambios, mensaje){ accion('Guardando…',mensaje,async()=>{for(const x of etapas){await consultar(db.rpc('portal2027_actualizar_tarea',Object.assign({p_id:x.id,p_version:x.version,p_titulo:null,p_instrucciones:null,p_fecha_limite:null,p_limpiar_plazo:false,p_evaluacion:null,p_limpiar_evaluacion:false,p_publicada:null,p_a_papelera:null},cambios)));}}); }
       var opcionesJuego = [];
       if (!eliminado) {
-        opcionesJuego.push(boton('🖼️ Imagen e instrucciones', function(){S.editando=t.id;dibujar();enfocarEdicion();}, 'boton-relleno'));
-        opcionesJuego.push(boton(S.editando === t.id ? 'Cerrar edición' : '✏️ Editar tarea', function(){S.editando=S.editando===t.id?null:t.id;dibujar();enfocarEdicion();},'boton-relleno editar-tarea-visible'));
+        if (t.etapas) opcionesJuego.push(boton(S.editando === t.id ? 'Cerrar edición' : '✏️ Cambiar nombre del circuito', function(){S.editando=S.editando===t.id?null:t.id;dibujar();enfocarEdicion();},'boton-relleno editar-tarea-visible'));
         opcionesJuego.push(el('a', {texto:'🎮 Abrir juego', href:P.raiz+'duelo-cientifico.html?tarea='+encodeURIComponent(t.id), target:'_blank', rel:'noopener'}));
         opcionesJuego.push(boton(t.publicada ? 'Ocultar' : 'Publicar', function () {
           cambiarGrupo({p_publicada: !t.publicada}, t.publicada ? 'Juego oculto.' : 'Juego publicado.');
@@ -1839,11 +1838,8 @@
         !eliminado ? panelJuego(t) : null,
         chip(eliminado ? 'En papelera' : (t.publicada ? 'Visible' : 'Oculto'), eliminado ? 'rojo' : (t.publicada ? 'verde' : 'gris')),
         el('div', {clase:'cabecera-acciones tarea-acciones'}, opcionesJuego),
-        !eliminado && S.editando === t.id ? el('div',null,[
-          editorExplicacionJuego(t),
-          t.etapas ? editorNombreCircuito(t) : null,
-          ...etapas.map(function(x){return editorEspecial(x,false);})
-        ]) : null
+        !eliminado ? editorExplicacionJuego(t) : null,
+        !eliminado && t.etapas && S.editando === t.id ? editorNombreCircuito(t) : null
       ]);
     }
     if (/^FICHA2027:/.test(t.instrucciones || '')) {
