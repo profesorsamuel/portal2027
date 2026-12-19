@@ -20,3 +20,34 @@ html.incrustado,html.incrustado body{background:transparent}html.incrustado .top
 
 /* Resumen del examen trimestral: Ciencias en Escena */
 .bloque-examen-escena { margin:18px 0; padding:16px; border:1px solid #9fc9d9; border-radius:12px; background:#edf7fb; }
+
+/* Ruta del primer trimestre integrada en Bienvenida, sin reemplazar el contenido anterior */
+.ruta-trimestre{margin-top:24px;padding-top:16px;border-top:2px solid #dbeafe}
+.ruta-trimestre h3{margin-top:18px}
+.ruta-cuadricula{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}
+.ruta-tarjeta{border:1px solid #cbd5e1;border-radius:12px;padding:14px;background:#f8fafc}
+.ruta-tarjeta h4{margin:8px 0 0;font-size:1rem;line-height:1.4;color:#173453}
+.ruta-fecha{font-size:.83rem;font-weight:700;color:#176a78}
+.ruta-nota{font-size:.88rem;color:#475569}
+
+/* Presentación unificada: recorrido visual del trimestre */
+.ruta-trimestre{margin-top:26px;padding-top:20px;border-top:1px solid #dbe8ef}
+.ruta-banner{padding:clamp(18px,3vw,30px);border-radius:20px;background:linear-gradient(125deg,#103a60,#087f89);color:#fff;position:relative;overflow:hidden}
+.ruta-banner:after{content:"✦";position:absolute;right:18px;top:-44px;font-size:170px;color:#ffffff16;pointer-events:none}
+.ruta-banner h3{font-size:clamp(24px,3.4vw,35px);color:#fff;margin:9px 0}
+.ruta-banner p{max-width:64ch;margin:8px 0 18px}
+.ruta-etiqueta{display:inline-block;font-size:11px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;color:#0b7180}
+.ruta-banner .ruta-etiqueta{color:#b8fff1}
+.ruta-datos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;position:relative;z-index:1}
+.ruta-datos span{padding:11px 8px;border:1px solid #ffffff45;border-radius:12px;background:#ffffff13;text-align:center;font-size:12px}
+.ruta-datos strong{display:block;font-size:25px;line-height:1.2;color:white}
+.ruta-subtitulo{margin:26px 0 3px!important;font-size:23px}.ruta-intro{color:#546d7c;margin-top:0}
+.ruta-cuadricula{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:20px 0 24px}
+.ruta-paso{border:1px solid #d9e6eb;background:linear-gradient(160deg,#fff,#f4fafc);padding:17px;border-radius:15px;box-shadow:0 3px 10px #17344b09}
+.ruta-paso-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.ruta-icono{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e4f5f3;font-size:22px}.ruta-num{font-size:11px;letter-spacing:.06em;color:#6a8491;font-weight:800}
+.ruta-fecha{display:block;color:#087b81;font-weight:800;font-size:12px}.ruta-paso h4{font-size:17px;line-height:1.3;margin:7px 0;color:#123f61}.ruta-paso p{font-size:14px;margin:0;color:#51697a}
+.ruta-dos{display:grid;grid-template-columns:1fr 1fr;gap:13px}.ruta-bloque{padding:20px;border-radius:16px;background:#f2f8fb;border:1px solid #d7e7ee}.ruta-bloque h3{margin:8px 0;color:#124966}.ruta-bloque p{font-size:14px}.ruta-proyecto{background:#fff9ec;border-color:#f0dfb9}
+.ruta-barra{display:flex;height:13px;border-radius:20px;overflow:hidden;margin:18px 0 10px}.ruta-barra span:nth-child(1){width:65%;background:#078c82}.ruta-barra span:nth-child(2){width:25%;background:#4e83c4}.ruta-barra span:nth-child(3){width:5%;background:#e6a23c}.ruta-barra span:nth-child(4){width:5%;background:#9464b6}
+.ruta-leyenda{padding-left:20px;font-size:13px}.ruta-leyenda li{margin:4px 0}.ruta-evaluacion{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:17px 0}.ruta-evaluacion span{padding:12px 8px;background:#fff;border:1px solid #f0dfb9;border-radius:12px;text-align:center;font-size:13px}.ruta-evaluacion strong{display:block;font-size:24px;color:#0d6873}.ruta-nota{font-size:12px;color:#5e7381;margin-top:18px}
+@media(max-width:680px){.ruta-cuadricula,.ruta-dos{grid-template-columns:1fr}.ruta-datos{grid-template-columns:repeat(2,1fr)}.ruta-paso{padding:15px}}
+@media print{.ruta-paso,.ruta-bloque{break-inside:avoid}.ruta-banner{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
