@@ -20,6 +20,18 @@
     }
     return d;
   };
+  // Trimestre que corresponde a la fecha de hoy (o de la simulación). Si hoy no cae dentro de ninguno
+  // (receso), el último que ya empezó; si todavía no empezó ninguno, el primero. Recibe trimestres ordenados por número.
+  P.trimestreVigente = function (trims) {
+    trims = trims || [];
+    var d = P.fechaAcademica();
+    var h = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var dentro = trims.filter(function (t) { return t.fecha_inicio && t.fecha_fin && h >= t.fecha_inicio && h <= t.fecha_fin; })[0];
+    if (dentro) return dentro;
+    var iniciados = trims.filter(function (t) { return t.fecha_inicio && t.fecha_inicio <= h; });
+    return iniciados.length ? iniciados[iniciados.length - 1] : (trims[0] || null);
+  };
+  P.trimestreVigenteId = function (trims) { var t = P.trimestreVigente(trims); return t ? t.id : null; };
   P.instanteAcademico = function () {
     if (!P.simulacion.fecha) return Date.now();
     var reloj = new Intl.DateTimeFormat('en-GB', {timeZone:'America/Panama',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
