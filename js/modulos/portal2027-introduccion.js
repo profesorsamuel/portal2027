@@ -1,3 +1,101 @@
+/* INFORMATICA-INTRO */
+/* Versión de Informática de la introducción (semana 1). Se activa con ?m=info y reutiliza el mismo formato de Ciencias:
+   semana 1 de bienvenida, cinco clases de dos semanas y un proyecto final que es el 100 % del examen trimestral.
+   Los temas de cada clase se leen en el portal (Planificación); aquí solo va la ruta general. */
+(function () {
+  'use strict';
+  if (new URLSearchParams(location.search).get('m') !== 'info') return;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  function nodo(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+  document.title = 'Introducción 2027 · Informática · C.E.B.G. El Jiral';
+  var strip = $('.strip'); if (strip) strip.textContent = 'Año escolar 2027 · Reglas y orientaciones de Informática';
+
+  /* Objetivos del año */
+  Array.prototype.forEach.call(document.querySelectorAll('#sec0 h3'), function (h) {
+    if (!/^objetivos$/i.test(h.textContent.trim())) return;
+    var ul = h.nextElementSibling; if (!ul || ul.tagName !== 'UL') return;
+    ul.replaceChildren.apply(ul, [
+      'Usar la computadora y los programas con responsabilidad para aprender.',
+      'Crear documentos, presentaciones y recursos digitales con claridad y orden.',
+      'Resolver problemas con tecnología y compartir lo aprendido en un proyecto final.'
+    ].map(function (t) { return nodo('li', '', t); }));
+  });
+
+  /* Ruta del trimestre */
+  var ruta = document.getElementById('ruta-primer-trimestre');
+  if (ruta) {
+    var pasos = [
+      ['🔎', '01–05 MAR · 1 semana', 'Bienvenida y diagnóstico', 'Conoce las reglas, completa tu ficha y descubre lo que ya sabes.'],
+      ['💻', '08–19 MAR · 2 semanas', 'Clase 1', 'El tema de la clase aparece en tu portal. Aprende y practica con tu profesor.'],
+      ['💻', '22 MAR–02 ABR · 2 semanas', 'Clase 2', 'Nuevo tema, nuevas prácticas. Sube las evidencias de tu proyecto.'],
+      ['💻', '05–16 ABR · 2 semanas', 'Clase 3', 'Sigue practicando y avanzando en tu proyecto final.'],
+      ['💻', '19–30 ABR · 2 semanas', 'Clase 4', 'Profundiza lo aprendido y comparte tus avances.'],
+      ['💻', '03–14 MAY · 2 semanas', 'Clase 5', 'Última clase del trimestre. Termina de preparar tu proyecto.'],
+      ['🛠️', '17–21 MAY · 1 semana', 'Repaso y ajustes del proyecto', 'Revisa, corrige y deja listo tu proyecto final.'],
+      ['🎯', '24–28 MAY · 1 semana', 'Entrega del proyecto final', 'Entrega tu proyecto final. Es tu examen trimestral.']
+    ];
+    var banner = nodo('div', 'ruta-banner');
+    banner.append(nodo('span', 'ruta-etiqueta', 'TU RUTA DE INFORMÁTICA · PRIMER TRIMESTRE 2027'),
+      nodo('h3', '', 'De usar la tecnología a crear con ella'),
+      (function () { var p = nodo('p'); p.append('Aprende paso a paso y termina con un proyecto propio. Esta es tu ruta del ', nodo('strong', '', '1 de marzo al 28 de mayo de 2027'), '.'); return p; })());
+    var datos = nodo('div', 'ruta-datos');
+    [['13', 'semanas'], ['5', 'clases'], ['1', 'proyecto final']].forEach(function (d) { var sp = nodo('span'); sp.append(nodo('strong', '', d[0]), ' ' + d[1]); datos.append(sp); });
+    banner.append(datos);
+    var cuad = nodo('div', 'ruta-cuadricula');
+    pasos.forEach(function (x, i) {
+      var a = nodo('article', 'ruta-paso'), cab = nodo('div', 'ruta-paso-cab');
+      var ic = nodo('span', 'ruta-icono', x[0]); ic.setAttribute('aria-hidden', 'true');
+      cab.append(ic, nodo('span', 'ruta-num', 'ETAPA ' + String(i + 1).padStart(2, '0')));
+      a.append(cab, nodo('span', 'ruta-fecha', x[1]), nodo('h4', '', x[2]), nodo('p', '', x[3]));
+      cuad.append(a);
+    });
+    var dos = nodo('div', 'ruta-dos');
+    var b1 = nodo('section', 'ruta-bloque');
+    b1.append(nodo('span', 'ruta-etiqueta', 'APRENDE Y DEMUESTRA'), nodo('h3', '', '¿Cómo se calcula tu nota?'),
+      nodo('p', '', 'En cada apreciación se valoran tus actividades, participación, comportamiento y asistencia.'));
+    var b2 = nodo('section', 'ruta-bloque ruta-proyecto');
+    var ev = nodo('div', 'ruta-evaluacion'), sp = nodo('span'); sp.append(nodo('strong', '', '100 %'), ' Proyecto final'); ev.append(sp);
+    var pf = nodo('p'); pf.append('Durante la semana del ', nodo('strong', '', '24 al 28 de mayo'), ' entregarás tu proyecto final. No hay examen escrito.');
+    b2.append(nodo('span', 'ruta-etiqueta', 'CREA · PRACTICA · COMPARTE'), nodo('h3', '', 'Proyecto final'),
+      nodo('p', '', 'Tu profesor te explicará el proyecto. En las clases subirás evidencias de tus avances.'), ev, pf);
+    dos.append(b1, b2);
+    ruta.replaceChildren(banner, nodo('h3', 'ruta-subtitulo', 'Tu camino, paso a paso'),
+      nodo('p', 'ruta-intro', 'Cada tarjeta indica cuándo es cada etapa. Los temas y actividades de cada clase estarán en el portal.'),
+      cuad, dos, nodo('p', 'ruta-nota', 'Las fechas son las programadas y pueden ajustarse según los feriados y las indicaciones del centro educativo.'));
+  }
+
+  /* Materiales y cuaderno */
+  Array.prototype.forEach.call(document.querySelectorAll('#sec2 h3'), function (h) {
+    if (/^libros base de ciencias$/i.test(h.textContent.trim())) { var u = h.nextElementSibling; if (u && u.tagName === 'UL') u.remove(); h.remove(); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#sec2 li'), function (li) {
+    var t = li.textContent;
+    if (/^Cuaderno de Ciencias con portada/i.test(t)) li.textContent = 'Cuaderno o carpeta de Informática con portada: nombre, materia y grado.';
+    else if (/^El cuaderno de Ciencias es solo para/i.test(t)) li.remove();
+  });
+
+  /* Examen trimestral */
+  var ex = $('.bloque-examen-escena');
+  if (ex) {
+    var g = nodo('div', 'evaluacion-simple-grid'), c = nodo('div');
+    c.append(nodo('strong', '', '100 %'), nodo('span', '', 'Proyecto final'));
+    g.append(c);
+    ex.replaceChildren(nodo('h3', '', 'Mi examen trimestral es mi proyecto final'), g,
+      nodo('p', '', 'En Informática no hay prueba escrita: la nota del examen trimestral es la nota de tu proyecto final.'),
+      nodo('p', '', 'Consulta la sección «11. Proyecto final» para conocer el proyecto.'));
+  }
+
+  /* Sección 11: Ciencias en Escena → Proyecto final */
+  var btn = $('nav button[data-i="10"]'); if (btn) btn.textContent = '11. Proyecto final';
+  var s10 = document.getElementById('sec10');
+  if (s10) {
+    s10.replaceChildren(nodo('h2', '', 'Proyecto final de Informática'),
+      nodo('p', '', 'En Informática tu examen trimestral es el proyecto final y vale el 100 % del examen.'),
+      nodo('p', '', 'En cada clase encontrarás el apartado «Proyecto final» para subir las evidencias de tus avances. La entrega final es en la semana del 24 al 28 de mayo.'),
+      nodo('p', '', 'Tu profesor publicará las instrucciones y los criterios de evaluación en el portal.'));
+  }
+})();
+
 const buttons=[...document.querySelectorAll('[data-i]')];function show(i){buttons.forEach(b=>{let active=b.dataset.i==i;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active)});document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='sec'+i)}/*p*/buttons.forEach(b=>b.addEventListener('click',()=>show(Number(b.dataset.i))));show(0);
 
 let cur=0;const $=id=>document.getElementById(id),base=show;show=i=>{cur=i;base(i);$('prev').disabled=!i;$('next').disabled=i==buttons.length-1;$('pos').textContent=(i+1)+' de '+buttons.length};show(0);

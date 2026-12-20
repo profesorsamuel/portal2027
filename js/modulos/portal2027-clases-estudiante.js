@@ -1411,6 +1411,8 @@
         return;
       }
       const {c,tareas,archivos}=actual;
+      const esInfo=/inform/i.test(String(actual.m.materia));
+      const nombreProyecto=esInfo?'Proyecto final':'Ciencia en Escena';
       const esProyectoFinal=t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)===0;
       const proyectoFinal=tareas.filter(esProyectoFinal).sort((x,y)=>String(x.titulo).localeCompare(String(y.titulo),'es',{numeric:true}));
       const tareasNormales=tareas.filter(t=>!esProyectoFinal(t));
@@ -1444,7 +1446,7 @@
           const enlace=(href,txt)=>el('a',{clase:'paso-s1-boton',href:href,onclick:guardar,texto:txt});
           panel.append(el('section',{clase:'ruta-s1'},[
             (function(){
-              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261221'+(grado?'&g=8':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
+              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261221'+(grado?'&g=8&m=info':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
               const ajustar=()=>{try{const d=marco.contentDocument;if(!d||!d.documentElement)return;marco.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';}catch(e){}};
               marco.addEventListener('load',()=>{
                 ajustar();
@@ -1456,7 +1458,7 @@
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
-          ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · Ciencia en Escena':'📷 Seguimiento · Ciencia en Escena')+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
+          ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:'📷 Seguimiento · '+nombreProyecto)+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
         ]));
       }else if(seccion==='materiales'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
@@ -1496,12 +1498,12 @@
       }else{
         const esProyecto=seccion==='proyecto';
         const visibles=esProyecto?proyectoFinal:tareasNormales;
-        panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?(Number(c.numero)===2?'🎬 Mi proyecto Ciencia en Escena':Number(c.numero)===13?'🎬 Entrega final · Ciencias en Escena':'📷 Seguimiento · Ciencias en Escena'):'✅ Mis tareas y retos'}));
+        panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?(esInfo?(Number(c.numero)===13?'🎬 Entrega final · Proyecto final':'📷 Seguimiento · Proyecto final'):(Number(c.numero)===2?'🎬 Mi proyecto Ciencia en Escena':Number(c.numero)===13?'🎬 Entrega final · Ciencias en Escena':'📷 Seguimiento · Ciencias en Escena')):'✅ Mis tareas y retos'}));
         if(esProyecto){
-          panel.append(el('p',{texto:Number(c.numero)===13?'Entrega final: sube por separado el video, la canción, los chistes, el PowerPoint, el informe y las fotografías. El proyecto representa el 50 % del examen trimestral; el examen escrito representa el otro 50 %.':Number(c.numero)===2?'Aquí encontrarás el proyecto completo y el anteproyecto. Organiza tu equipo y revisa todas las instrucciones.':'Seguimiento de Ciencias en Escena: sube fotografías, PDF, Word, MP3 o videos de tus avances y escribe un resumen de lo realizado.'}));
-          if(Number(c.numero)===2)panel.append(seccionEquipo());
+          panel.append(el('p',{texto:esInfo?(Number(c.numero)===13?'Entrega final: sube aquí tu proyecto final. Es tu examen trimestral y vale el 100 % de la nota del examen; no hay prueba escrita.':'Seguimiento del proyecto final: sube archivos, fotografías o capturas de tus avances y escribe un resumen de lo realizado.'):Number(c.numero)===13?'Entrega final: sube por separado el video, la canción, los chistes, el PowerPoint, el informe y las fotografías. El proyecto representa el 50 % del examen trimestral; el examen escrito representa el otro 50 %.':Number(c.numero)===2?'Aquí encontrarás el proyecto completo y el anteproyecto. Organiza tu equipo y revisa todas las instrucciones.':'Seguimiento de Ciencias en Escena: sube fotografías, PDF, Word, MP3 o videos de tus avances y escribe un resumen de lo realizado.'}));
+          if(!esInfo && Number(c.numero)===2)panel.append(seccionEquipo());
           const FEST=P.proyectoFinal&&P.proyectoFinal.FESTIVAL;
-          if(FEST && Number(c.numero)===2){
+          if(!esInfo && FEST && Number(c.numero)===2){
             const fechaF=(iso)=>new Date(iso+'T12:00:00').toLocaleDateString('es-PA',{weekday:'long',day:'numeric',month:'long'});
             panel.append(el('section',{clase:'grupo-tareas27'},[
               el('h4',{texto:'🎪 Festival Ciencia en Escena'}),
@@ -1518,7 +1520,7 @@
             ]));
           }
           const ideasPF=(P.proyectoFinal&&P.proyectoFinal.IDEAS)||[];
-          if(ideasPF.length && Number(c.numero)===2){
+          if(!esInfo && ideasPF.length && Number(c.numero)===2){
             let numeroIdea=0;
             panel.append(el('details',{clase:'grupo-tareas27'},[
               el('summary',null,[el('strong',{texto:'💡 Ideas de proyectos científicos ('+ideasPF.reduce((a,g)=>a+g[1].length,0)+' títulos)'})]),

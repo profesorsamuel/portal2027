@@ -3351,6 +3351,8 @@
   }
 
 
+  function esInfoAsig() { return /inform/i.test(String((S.asig && S.asig.materia && S.asig.materia.nombre) || '')); }
+  function nombreProyecto() { return esInfoAsig() ? 'Proyecto final' : 'Ciencia en Escena'; }
   var VENTANAS={material:'📁 Materiales',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
@@ -3366,12 +3368,12 @@
     const semana1=Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)===1;
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
     return el('section',{clase:'unidades27 tablero-clase-acciones'},[
-      semana1?el('a',{clase:'accion27',href:'introduccion-2027.html',texto:'📘 Introducción y reglas ›'}):null,
+      semana1?el('a',{clase:'accion27',href:'introduccion-2027.html'+(esInfoAsig()?'?m=info':''),texto:'📘 Introducción y reglas ›'}):null,
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
       boton(materiales.length?'📁 Materiales ('+materiales.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
       boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
-      boton('🎬 Ciencia en Escena ›',()=>abrirVentana('proyecto'),'accion27'),
+      boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
       boton('📊 Revisar y calificar · '+(pendientes?pendientes+' por revisar':'nada pendiente'),()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
     ]);
   }
@@ -3432,6 +3434,7 @@
      promedia las columnas de la categoría, así que con las dos notas el examen queda 50 % + 50 % y la
      libreta y esta tabla siempre muestran el mismo número. */
   var EX_TEMAS = { escrito: 'Examen escrito', proyecto: 'Proyecto final · Ciencia en Escena' };
+  function exTema(tipo) { return tipo === 'proyecto' && esInfoAsig() ? 'Proyecto final' : EX_TEMAS[tipo]; }
   var exCola = Promise.resolve(), exCrear = {};
   function sinTildesEx(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function evExamen(tipo) {
@@ -3442,9 +3445,9 @@
     var ev = evExamen(tipo);
     if (ev) { return Promise.resolve(ev); }
     if (!exCrear[tipo]) {
-      exCrear[tipo] = consultar(db.rpc('portal2027_crear_evaluacion', { p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_categoria: 'examen', p_tema: EX_TEMAS[tipo], p_tipo: '' }))
+      exCrear[tipo] = consultar(db.rpc('portal2027_crear_evaluacion', { p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_categoria: 'examen', p_tema: exTema(tipo), p_tipo: '' }))
         .then(function (id) {
-          var nuevo = { id: id, categoria: 'examen', tema: EX_TEMAS[tipo], bloqueada: false };
+          var nuevo = { id: id, categoria: 'examen', tema: exTema(tipo), bloqueada: false };
           S.evals.push(nuevo); return nuevo;
         }).finally(function () { delete exCrear[tipo]; });
     }
@@ -3483,12 +3486,13 @@
     return exCola;
   }
   function notasExamen() {
-    var pesoE = P.proyectoFinal.PESO_EXAMEN.escrito, pesoP = P.proyectoFinal.PESO_EXAMEN.proyecto;
+    var info = esInfoAsig();
+    var pesoE = info ? 0 : P.proyectoFinal.PESO_EXAMEN.escrito, pesoP = info ? 100 : P.proyectoFinal.PESO_EXAMEN.proyecto;
     var celdasFinal = {}, filaProm = el('td', { clase: 'pf-ex-final', texto: '—' });
-    var otras = S.evals.filter(function (e) { return e.categoria === 'examen' && e !== evExamen('escrito') && e !== evExamen('proyecto'); });
+    var otras = S.evals.filter(function (e) { return e.categoria === 'examen' && (info ? e !== evExamen('proyecto') : (e !== evExamen('escrito') && e !== evExamen('proyecto'))); });
     function pintarFinal(m) {
       var celda = celdasFinal[m.id]; if (!celda) { return; }
-      var v = notaExamenDe(m), completo = valorExamen(evExamen('escrito'), m) !== null && valorExamen(evExamen('proyecto'), m) !== null;
+      var v = notaExamenDe(m), completo = (info || valorExamen(evExamen('escrito'), m) !== null) && valorExamen(evExamen('proyecto'), m) !== null;
       celda.textContent = v === null ? '—' : P.evaluacion.formatear(v);
       celda.className = 'pf-ex-final ' + (v === null ? '' : (P.evaluacion.redondear1(v) < 3 ? 'pf-ex-baja' : 'pf-ex-ok')) + (v !== null && !completo ? ' pf-ex-parcial' : '');
       celda.title = v === null ? 'Sin notas' : (completo ? 'Examen completo' : 'Parcial: falta una de las dos notas');
@@ -3511,16 +3515,16 @@
     }
     var filas = S.mats.map(function (m) {
       var fin = el('td', { clase: 'pf-ex-final', texto: '—' }); celdasFinal[m.id] = fin;
-      var tr = el('tr', null, [el('td', { texto: nombreEst(m) }), celdaEntrada('proyecto', m), celdaEntrada('escrito', m), fin]);
+      var tr = el('tr', null, info ? [el('td', { texto: nombreEst(m) }), celdaEntrada('proyecto', m), fin] : [el('td', { texto: nombreEst(m) }), celdaEntrada('proyecto', m), celdaEntrada('escrito', m), fin]);
       return tr;
     });
     var tabla = el('div', { clase: 'pf-tabla' }, [el('table', { clase: 'pf-ex-tabla' }, [
-      el('thead', null, [el('tr', null, [el('th', { texto: 'Estudiante' }), el('th', { texto: 'Proyecto final (' + pesoP + ' %)' }), el('th', { texto: 'Examen escrito (' + pesoE + ' %)' }), el('th', { texto: 'Nota del examen' })])]),
-      el('tbody', null, filas.concat([el('tr', { clase: 'pf-totales' }, [el('td', { texto: 'Promedio del grupo' }), el('td', { texto: '' }), el('td', { texto: '' }), filaProm])]))
+      el('thead', null, [el('tr', null, [el('th', { texto: 'Estudiante' }), el('th', { texto: 'Proyecto final (' + pesoP + ' %)' })].concat(info ? [] : [el('th', { texto: 'Examen escrito (' + pesoE + ' %)' })]).concat([el('th', { texto: 'Nota del examen' })]))]),
+      el('tbody', null, filas.concat([el('tr', { clase: 'pf-totales' }, info ? [el('td', { texto: 'Promedio del grupo' }), el('td', { texto: '' }), filaProm] : [el('td', { texto: 'Promedio del grupo' }), el('td', { texto: '' }), el('td', { texto: '' }), filaProm])]))
     ])]);
     S.mats.forEach(pintarFinal);
     return el('div', { clase: 'pf-examen' }, [
-      el('p', { clase: 'bloque-ayuda', texto: 'La nota del examen trimestral junta dos notas de 0.0 a 5.0: el proyecto final (' + pesoP + ' %) y el examen escrito (' + pesoE + ' %). Escriba cada nota con un solo decimal (4.5); vacío no cuenta como cero. Enter baja a la siguiente casilla. Se guardan solas en la libreta, en la columna de Examen.' }),
+      info ? el('p', { clase: 'bloque-ayuda', texto: 'En Informática el examen trimestral es solo el proyecto final (100 %). Escriba la nota de 0.0 a 5.0 con un solo decimal (4.5); vacío no cuenta como cero. Enter baja a la siguiente casilla. Se guarda sola en la libreta, en la columna de Examen.' }) : el('p', { clase: 'bloque-ayuda', texto: 'La nota del examen trimestral junta dos notas de 0.0 a 5.0: el proyecto final (' + pesoP + ' %) y el examen escrito (' + pesoE + ' %). Escriba cada nota con un solo decimal (4.5); vacío no cuenta como cero. Enter baja a la siguiente casilla. Se guardan solas en la libreta, en la columna de Examen.' }),
       otras.length ? el('p', { clase: 'pf-aviso', texto: '⚠ La libreta tiene ' + otras.length + ' columna(s) más de Examen («' + otras.map(function (e) { return e.tema || 'sin título'; }).join('», «') + '»). También cuentan en la nota del examen. Si no las necesita, envíelas a la papelera en la libreta.' }) : null,
       tabla
     ]);
@@ -3583,7 +3587,47 @@
       } finally { delete cePreparando[clase.id]; }
     })();
   }
+  /* Informática: el examen trimestral es solo el proyecto final (100 %). No usa las tareas automáticas de Ciencia en Escena:
+     el profesor crea aquí las tareas de seguimiento y de entrega; su título empieza con «Proyecto final · » y así el estudiante
+     las ve en el apartado «Proyecto final» de la clase. */
+  function seccionProyectoInformatica() {
+    var c = S.plan.find(function (x) { return x.id === S.claseId; });
+    var tareas = tareasUnidad(S.claseId).filter(function (t) { return /^Proyecto final · /.test(String(t.titulo || '')); });
+    var titulo = el('input', { type: 'text', maxlength: '80', value: 'Seguimiento', 'aria-label': 'Título de la tarea del proyecto' });
+    var instr = el('textarea', { rows: '4', 'aria-label': 'Instrucciones', placeholder: 'Instrucciones para el estudiante (qué debe subir: archivo, fotos, capturas, enlace…).' });
+    var plazo = el('input', { type: 'datetime-local', 'aria-label': 'Fecha límite' });
+    var publicar = el('input', { type: 'checkbox', checked: true });
+    var crear = boton('➕ Crear tarea del proyecto final', async function () {
+      var t = String(titulo.value || '').trim();
+      if (!t || !S.claseId) { aviso('Escriba el título de la tarea.', 'error'); return; }
+      crear.disabled = true;
+      await accion('Creando la tarea del proyecto…', 'Tarea «Proyecto final · ' + t + '» creada.', async function () {
+        await consultar(db.rpc('portal2027_nueva_actividad_visible', {
+          p_clase: S.claseId, p_titulo: 'Proyecto final · ' + t, p_instrucciones: String(instr.value || ''),
+          p_fecha_limite: plazo.value ? C.deInputFecha(plazo.value) : null, p_escrito: false, p_publicada: publicar.checked
+        }));
+      });
+      crear.disabled = false;
+    }, 'boton-relleno');
+    return el('section', { clase: 'bloque proyecto-final' }, [
+      el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
+      el('h2', { texto: '🎬 Proyecto final' }),
+      el('p', { texto: 'En Informática el examen trimestral es solo el proyecto final: vale el 100 % de la nota del examen y no hay prueba escrita. Cree aquí las tareas de seguimiento de cada clase y la entrega final (clase del examen trimestral). Los estudiantes las ven en el apartado «Proyecto final» de la clase y las revisa en «Revisar y calificar».' }),
+      el('h3', { texto: 'Tareas del proyecto en esta clase (' + tareas.length + ')' }),
+      tareas.length ? el('ul', null, tareas.map(function (t) { return el('li', { texto: String(t.titulo) + (t.fecha_limite ? ' · límite: ' + String(t.fecha_limite).slice(0, 10) : '') }); }))
+        : el('p', { clase: 'vacio-texto', texto: 'Todavía no hay tareas del proyecto en esta clase.' }),
+      el('h3', { texto: 'Nueva tarea del proyecto' }),
+      campo('Título (se guarda como «Proyecto final · título»)', titulo),
+      campo('Instrucciones', instr),
+      campo('Fecha límite (opcional)', plazo),
+      el('label', null, [publicar, ' Visible para los estudiantes']),
+      el('div', { clase: 'pf-acciones' }, [crear]),
+      el('h3', { texto: '🎓 Notas del examen trimestral' }),
+      notasExamen()
+    ]);
+  }
   function seccionProyectoFinal() {
+    if (esInfoAsig()) { return seccionProyectoInformatica(); }
     var PF = P.proyectoFinal;
     var N = PF.ETAPAS.filter(function (e) { return e.clase === Number((S.plan.find(function (x) { return x.id === S.claseId; }) || {}).numero); }).length;
     var c = S.plan.find(function (x) { return x.id === S.claseId; });
@@ -3718,7 +3762,7 @@
     return el('div', { clase: 'ventana-clase' }, [
       el('div', { clase: 'ventana-clase-barra' }, [
         boton('← Volver a la clase', cerrarVentana, 'portal-regresar'),
-        el('strong', { texto: VENTANAS[S.ventana] || '' })
+        el('strong', { texto: S.ventana === 'proyecto' ? '🎬 ' + nombreProyecto() : (VENTANAS[S.ventana] || '') })
       ]),
       cuerpo
     ]);
