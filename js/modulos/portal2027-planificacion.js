@@ -11,7 +11,7 @@
   var F = P.archivos;
   var contenido = document.getElementById('contenido');
 
-  var S = { info: null, rolPanel: null, asig: null, trimestres: [], trimestreId: null, plan: [], sesiones: [], cerrado: false, editando: null, lote: '', previa: null, hermanas: [], planHermanas: {}, aplicarA: {}, pdfs: {}, pdfDisponible: true, fuentes: [], fuenteSel: 'estandar', copiarTemas: true, misGrupos: [], planesPorGrupo: {}, cargandoPlantilla: false };
+  var S = { info: null, rolPanel: null, asig: null, trimestres: [], trimestreId: null, plan: [], sesiones: [], cerrado: false, editando: null, lote: '', previa: null, hermanas: [], planHermanas: {}, aplicarA: {}, pdfs: {}, pdfDisponible: true, fuentes: [], fuenteSel: 'estandar', copiarTemas: true, temasPlantilla: {}, misGrupos: [], planesPorGrupo: {}, cargandoPlantilla: false };
   var barra = null;
 
   var confirmacionesPlan = new Set();
@@ -559,6 +559,13 @@
     return { filas: filas, problemas: problemas };
   }
   function estandarFilas(t) { return estructuraEstandar(t).filas; }
+  function claveTema(asig, trim, numero) { return [asig.materia_id, asig.salon.grado, trim.id, P.clases.inicioUnidad(numero)].join('|'); }
+  function temasEditados(asig, trim, filas) {
+    return filas.map(function (f) {
+      var tema = S.temasPlantilla[claveTema(asig, trim, f.numero)];
+      return tema === undefined ? f : Object.assign({}, f, { tema: tema.trim() || f.tema });
+    });
+  }
   function fuenteActual() { return S.fuenteSel === 'estandar' ? null : (S.fuentes.filter(function (f) { return f.clave === S.fuenteSel; })[0] || null); }
 
   async function aplicarPlantilla(destAsig, destTrim, filas) {
@@ -576,6 +583,7 @@
   async function armarEsteGrupo() {
     var t = trimestre(), fuente = fuenteActual();
     var plan = filasPara(S.asig, t, fuente, S.copiarTemas);
+    plan.filas = temasEditados(S.asig, t, plan.filas);
     var existentes = new Set(S.plan.map(function (c) { return c.numero; }));
     var nuevas = plan.filas.filter(function (f) { return !existentes.has(f.numero); });
     if (!nuevas.length) { aviso('No hay clases nuevas que agregar: este trimestre ya tiene todas.', 'info'); return; }
@@ -620,6 +628,7 @@
             .map(function (cl) { return { asig: x.asig, trim: t, clases: cl }; })[0] || null;
         }
         var plan = filasPara(x.asig, t, fuenteGrupo, S.copiarTemas);
+        plan.filas = temasEditados(x.asig, t, plan.filas);
         if (!plan.filas.length) { resumen.push(nombreGrupo(x.asig) + ': ' + (plan.problemas[0] || 'sin clases para crear')); continue; }
         var r = await aplicarPlantilla(x.asig, t, plan.filas);
         hubo = hubo || r.ok > 0;
@@ -645,6 +654,7 @@
       el('label', { clase: 'plan-plantilla-temas' }, [chk, ' Copiar también los temas (solo si es la misma materia y grado; luego puede editarlos)'])]));
     var fuente = fuenteActual();
     var plan = filasPara(S.asig, t, fuente, S.copiarTemas);
+    plan.filas = temasEditados(S.asig, t, plan.filas);
     var existentes = new Set(S.plan.map(function (c) { return c.numero; }));
     sec.appendChild(el('h3', { texto: 'Así quedaría ' + nombreGrupo({ salon: S.asig.salon }) + ' · Trimestre ' + (t ? t.numero : '') }));
     if (plan.problemas.length) sec.appendChild(el('ul', { clase: 'plan-vista-previa' }, plan.problemas.map(function (m) { return el('li', { clase: 'mal', texto: m }); })));
@@ -661,7 +671,9 @@
           var nums = g.filas.map(function (f) { return f.numero; });
           var semanas = nums.length > 1 ? 'Semanas ' + nums.slice(0, -1).join(', ') + ' y ' + nums[nums.length - 1] : 'Semana ' + nums[0];
           var yaTodas = g.filas.every(function (f) { return existentes.has(f.numero); }), yaAlguna = g.filas.some(function (f) { return existentes.has(f.numero); });
-          return el('tr', null, [el('td', { texto: P.clases.nombreUnidad(g.numero) }), el('td', { texto: semanas }), el('td', { texto: g.filas[0].tema }),
+          var tema = el('input', { type: 'text', maxlength: '120', value: g.filas[0].tema, disabled: S.cerrado || yaTodas, 'aria-label': 'Tema de ' + P.clases.nombreUnidad(g.numero) });
+          tema.addEventListener('input', function () { S.temasPlantilla[claveTema(S.asig, t, g.numero)] = tema.value; });
+          return el('tr', null, [el('td', { texto: P.clases.nombreUnidad(g.numero) }), el('td', { texto: semanas }), el('td', null, [tema]),
             el('td', { texto: fechaConDia(g.filas[0].inicio) }), el('td', { texto: fechaConDia(g.filas[g.filas.length - 1].fin) }),
             el('td', { texto: yaTodas ? 'Ya existe (no se toca)' : yaAlguna ? 'Se agregan las semanas que faltan' : 'Se agregará' })]);
         }))
@@ -673,7 +685,7 @@
       el('button', { clase: 'boton', type: 'button', disabled: S.cerrado || !nuevas, texto: 'Armar este grupo' + (S.hermanas.length ? ' y ' + S.hermanas.map(nombreGrupo).join(', ') : '') + (nuevas ? ' (' + nuevas + ' clases)' : ''), onclick: armarEsteGrupo }),
       el('button', { clase: 'boton boton-secundario', type: 'button', disabled: !pend.length, texto: pend.length ? 'Armar todos mis grupos sin clases en este trimestre (' + pend.map(function (x) { return x.mismos.map(nombreGrupo).join('/'); }).join(', ') + ')' : 'Todos sus grupos ya tienen clases en este trimestre', onclick: armarTodos })
     ]));
-    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Después de armar, cambie los temas «por definir» en «Configurar calendario» (Editar) antes de mostrar la clase a los estudiantes. Para crear las columnas de ejercicios y examen en la libreta use «Crear ejercicios y examen en libreta».' }));
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Escriba los temas en la tabla antes de pulsar «Armar». Los cambios se guardarán al armar el trimestre y se aplicarán a los grupos de la misma materia y grado que aparecen en el botón. Para crear las columnas de ejercicios y examen use «Crear ejercicios y examen en libreta».' }));
     return sec;
   }
 
