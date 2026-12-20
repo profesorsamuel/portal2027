@@ -14,6 +14,8 @@ body[data-rol="estudiante"] .clases-alumno-ux .resumen-progreso{border:1px solid
 .clases-alumno-ux .unidades27-estudiante>button.unidad27{position:relative;padding-right:46px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
 .clases-alumno-ux .unidades27-estudiante>button.unidad27:after{content:'›';position:absolute;right:19px;top:22px;color:#1669ae;font-size:32px;line-height:1}
 .clases-alumno-ux .unidades27-estudiante>button.unidad27:hover{transform:translateY(-3px);border-color:#5ca6d8;box-shadow:0 15px 30px #13487726}
+.clases-alumno-ux .unidades27-estudiante>.unidad27.unidad27-actual{background:linear-gradient(135deg,#e9fff4,#d9f8e9)!important;border:2px solid #16845a!important;border-left:8px solid #16845a!important;box-shadow:0 9px 26px #16845a30!important}
+.clases-alumno-ux .unidad27-actual-etiqueta{display:inline-block;justify-self:start;padding:5px 12px;border-radius:999px;background:#146b4b;color:#fff;font-size:.84rem;font-weight:800}
 .clases-alumno-ux .unidad27 strong{color:#1765a7;font-size:.9rem}
 .clases-alumno-ux .unidad27 b{font-size:clamp(18px,2.5vw,23px);line-height:1.2;color:#17344f}
 .clases-alumno-ux .unidad27 .clase-pills{margin-top:8px;gap:8px}
