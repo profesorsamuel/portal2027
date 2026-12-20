@@ -1370,13 +1370,25 @@
         const contenido=[bienvenida?null:el('strong',{texto:C.nombreUnidad(u.c.numero)}),el('b',{texto:bienvenida?'Bienvenidos al año escolar 2027':u.c.tema}),el('small',{texto:C.periodo(u.c)})];
         return detalle?[contadores,...contenido]:[...contenido,contadores];
       }
+      // La fecha académica incluye la simulación usada por el profesor.
+      const fechaClase = P.simulacion && P.simulacion.fecha
+        ? P.simulacion.fecha
+        : new Intl.DateTimeFormat('en-CA',{timeZone:'America/Panama',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      function esClaseActual(u){
+        return !!(u.c.inicio && u.c.fin && fechaClase>=u.c.inicio && fechaClase<=u.c.fin);
+      }
       if(!actual){
         if(!materias.length)panel.append(el('p',{texto:'Sin asignaturas para este trimestre.'}));
         for(const m of materias){
           panel.append(el('h3',{texto:m.materia}));
           const lista=unidades.filter(u=>u.m===m);
           if(!lista.length)panel.append(el('p',{texto:'Aún no hay clases publicadas.'}));
-          for(const u of lista)panel.append(el('button',{type:'button',clase:'unidad27',onclick:()=>ir(u.c.id)},cabecera(u)));
+          for(const u of lista){
+            const vigente=esClaseActual(u);
+            const tarjeta=el('button',{type:'button',clase:'unidad27'+(vigente?' unidad27-actual':''),onclick:()=>ir(u.c.id)},cabecera(u));
+            if(vigente){tarjeta.setAttribute('aria-label','Clase actual: '+C.nombreUnidad(u.c.numero)+'. '+u.c.tema);tarjeta.prepend(el('span',{clase:'unidad27-actual-etiqueta',texto:'Estamos en esta clase'}));}
+            panel.append(tarjeta);
+          }
         }
         return;
       }
@@ -1384,7 +1396,7 @@
       const esProyectoFinal=t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)===0;
       const proyectoFinal=tareas.filter(esProyectoFinal).sort((x,y)=>String(x.titulo).localeCompare(String(y.titulo),'es',{numeric:true}));
       const tareasNormales=tareas.filter(t=>!esProyectoFinal(t));
-      panel.append(el('div',{clase:'unidad27'},cabecera(actual,true)));
+      panel.append(el('div',{clase:'unidad27'+(esClaseActual(actual)?' unidad27-actual':'')},esClaseActual(actual)?[el('span',{clase:'unidad27-actual-etiqueta',texto:'Estamos en esta clase'}),...cabecera(actual,true)]:cabecera(actual,true)));
       if(seccion!=='proyecto' && Number(c.numero)>=2 && Number(c.numero)<=10){
         const numero=Math.floor(Number(c.numero)/2);
         const ejercicio=(actual.m.ejerciciosEscritos||[]).find(function(x){return new RegExp('^Ejercicio escrito\\s+'+numero+'\\b','i').test(x.titulo||'');});
