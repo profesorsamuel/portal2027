@@ -31,6 +31,10 @@
     var TIPOS_APRECIACION = contexto.tiposApreciacion;
     var zonaTabla = null;
     var filasEst = {};
+    function marcarFracaso(td, nota) {
+      var valor = nota == null ? null : (M.redondear1 ? M.redondear1(nota) : Number(nota));
+      td.className = String(td.className || '').replace(/\snota-fracaso\b/g, '') + (valor !== null && Number.isFinite(valor) && valor < 3 ? ' nota-fracaso' : '');
+    }
 
   function visibles() {
     return S.evals.filter(function (e) {
@@ -45,8 +49,9 @@
     var f = filasEst[matId];
     if (!f) { return; }
     var r = resultado(matId);
-    M.CATEGORIAS.forEach(function (c) { if (f.cat[c]) { f.cat[c].textContent = r.categorias[c].texto || '—'; } });
+    M.CATEGORIAS.forEach(function (c) { if (f.cat[c]) { f.cat[c].textContent = r.categorias[c].texto || '—'; marcarFracaso(f.cat[c], r.categorias[c].promedio); } });
     f.final.textContent = r.textoFinal;
+    marcarFracaso(f.final, r.final);
   }
 
   function celdaNota(ev, mat) {
@@ -59,8 +64,10 @@
       'aria-label': 'Nota de ' + nombreEst(mat.estudiante) + ' en ' + (ev.tema || M.ETIQUETAS[ev.categoria])
     });
     var td = el('td', { clase: 'celda-nota' }, [input]);
+    function actualizarColor() { var guardada = S.notas[clave(ev.id, mat.id)]; marcarFracaso(td, guardada && guardada.valor); }
+    actualizarColor();
     // La nota semanal se obtiene exclusivamente de sus registros; no se corrige a mano.
-    function marca(tipo) { td.className = 'celda-nota' + (tipo ? ' celda-' + tipo : ''); }
+    function marca(tipo) { td.className = 'celda-nota' + (tipo ? ' celda-' + tipo : ''); actualizarColor(); }
     if (!ev.semana) { input.addEventListener('change', function () { guardarCelda(ev, mat, input, marca); }); }
     input.addEventListener('keydown', function (k) {
       if (k.key === 'Enter') { k.preventDefault(); if (!moverFoco(input, k.shiftKey ? -1 : 1, 0)) { input.blur(); } }
