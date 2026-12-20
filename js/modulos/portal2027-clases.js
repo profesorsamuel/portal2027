@@ -20,6 +20,16 @@
   };
   var estado = null;
   var zona = null;
+  function guardarRuta() {
+    if (!S.asig || !S.trimestreId) return;
+    var url = new URL(window.location.href);
+    url.searchParams.set('trimestre', S.trimestreId);
+    if (S.vistaClase && S.claseId) url.searchParams.set('clase', S.claseId);
+    else url.searchParams.delete('clase');
+    if (S.vistaClase && S.ventana) url.searchParams.set('seccion', S.ventana);
+    else url.searchParams.delete('seccion');
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url.href);
+  }
 
   /* ---------- utilidades ---------- */
   async function consultar(q) { var r = await q; if (r.error) { throw r.error; } return r.data; }
@@ -3317,6 +3327,7 @@
 
   /* ---------- pantalla ---------- */
   function dibujar() {
+    guardarRuta();
     zona.textContent = '';
     var hallazgos = (S.auditoria && S.auditoria.avisos || []).map(function(x){return [x.estudiante,x.semana ? 'Semana '+x.semana : '',x.tipo,x.detalle].filter(Boolean).join(' · ');})
       .concat((S.revisionPlazos && S.revisionPlazos.avisos || []).map(function(x){return [x.estudiante,x.tarea,x.problema].filter(Boolean).join(' · ');}));
@@ -3817,6 +3828,8 @@
       // Si llega desde el calendario de Planificación, abrir esa clase directamente.
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
+      var seccionPedida = params.get('seccion');
+      if (S.vistaClase && ['material','tareas','proyecto'].includes(seccionPedida)) S.ventana = seccionPedida;
       dibujar();
     } catch (e) {
       errorPantalla('No se pudo abrir la pantalla. ' + C.textoError(e));

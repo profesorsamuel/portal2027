@@ -732,6 +732,13 @@
     finally { btn.disabled = S.cerrado; }
   }
   function dibujar() {
+    if (S.asig) {
+      var ruta = new URL(window.location.href);
+      ruta.searchParams.set('trimestre', S.trimestreId);
+      if (pestañaPlan === 'clases') ruta.searchParams.delete('seccion');
+      else ruta.searchParams.set('seccion', pestañaPlan);
+      if (ruta.href !== window.location.href) window.history.replaceState(window.history.state, '', ruta.href);
+    }
     var previo = contenido.querySelector('.plan-cuerpo');
     if (previo) { previo.remove(); }
     var selTrim = el('select', { 'aria-label': 'Trimestre' }, S.trimestres.map(function (t) {
@@ -781,6 +788,7 @@
     S.info = info; S.rolPanel = rolPanel;
 
     var params = new URLSearchParams(window.location.search);
+    if (['clases','plantilla','agregar','pegar','grupos'].includes(params.get('seccion'))) pestañaPlan = params.get('seccion');
     var asigId = params.get('asignacion');
     contenido.textContent = '';
     barra = el('p', { clase: 'mensaje estado-panel', role: 'status', 'aria-live': 'polite', hidden: true });
@@ -819,6 +827,7 @@
       ]));
       contenido.appendChild(barra);
       await cargar();
+      if (pestañaPlan === 'plantilla') await cargarPlantilla();
       dibujar();
     } catch (e) {
       errorPantalla('No se pudo abrir la planificación. ' + textoError(e));
