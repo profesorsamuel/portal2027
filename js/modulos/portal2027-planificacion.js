@@ -672,7 +672,8 @@
           var nums = g.filas.map(function (f) { return f.numero; });
           var semanas = nums.length > 1 ? 'Semanas ' + nums.slice(0, -1).join(', ') + ' y ' + nums[nums.length - 1] : 'Semana ' + nums[0];
           var yaTodas = g.filas.every(function (f) { return existentes.has(f.numero); }), yaAlguna = g.filas.some(function (f) { return existentes.has(f.numero); });
-          var tema = el('input', { type: 'text', maxlength: '120', value: g.filas[0].tema, disabled: S.cerrado || yaTodas, 'aria-label': 'Tema de ' + P.clases.nombreUnidad(g.numero) });
+          var guardada = yaTodas ? S.plan.filter(function (c) { return c.numero === g.filas[0].numero; })[0] : null;
+          var tema = el('input', { type: 'text', maxlength: '120', value: guardada ? guardada.tema : g.filas[0].tema, disabled: S.cerrado || yaTodas, 'aria-label': 'Tema de ' + P.clases.nombreUnidad(g.numero) });
           tema.addEventListener('input', function () { S.temasPlantilla[claveTema(S.asig, t, g.numero)] = tema.value; });
           return el('tr', null, [el('td', { texto: P.clases.nombreUnidad(g.numero) }), el('td', { texto: semanas }), el('td', null, [tema]),
             el('td', { texto: fechaConDia(g.filas[0].inicio) }), el('td', { texto: fechaConDia(g.filas[g.filas.length - 1].fin) }),
