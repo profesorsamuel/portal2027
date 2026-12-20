@@ -340,41 +340,15 @@
         });
         grupos.sort(function(a,b){return (a.numero == null ? Infinity : Number(a.numero)) - (b.numero == null ? Infinity : Number(b.numero)) || 0;});
 
-        var botonAgregar = document.createElement('button');
-        botonAgregar.type = 'button'; botonAgregar.className = 'desglose-agregar-btn'; botonAgregar.textContent = '+ Agregar registro'; botonAgregar.disabled = bloqueado;
-        botonAgregar.onclick = async function () {
-          return conDialogo('registro-nuevo|' + ev.id, async function () {
-            var tipo = await P.pedirTexto('Agregar registro semanal', 'Tipo de registro (ejemplo: Tarea, Laboratorio):', 'Tarea');
-            if (tipo === null || tipo.trim() === '') { return; }
-            var descripcion = await pedirActividad(tipo.trim());
-            if (descripcion === null) { return; }
-            tipo = tipo.trim();
-            if (tipo.length > 40 || descripcion.length > 120) { P.aviso('Texto demasiado largo (tipo: máx. 40; descripción: máx. 120).', 'error'); return; }
-            botonAgregar.disabled = true;
-            var grupoId = nuevoGrupoId();
-            // Una sola llamada: la base crea la columna completa (una celda vacía por estudiante) o no crea nada.
-            var g = await db.rpc('portal2027_crear_columna_registro_semana', {
-              p_evaluacion: ev.id, p_tipo: tipo, p_descripcion: descripcion, p_grupo: grupoId
-            });
-            if (g.error) { P.aviso(P.traducirError(g.error), 'error'); }
-            pintar();
-          });
-        };
-        zonaAgregar.appendChild(botonAgregar);
-        ['Participación en clase', 'Pregunta', 'Tarea en salón', 'Tarea en casa'].forEach(function(tipo) {
-          var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'desglose-agregar-btn'; btn.textContent = '+ ' + tipo; btn.disabled = bloqueado;
-          btn.onclick = async function () {
-            var descripcion = await pedirActividad(tipo);
-            if (descripcion === null || descripcion.length > 120) return;
-            btn.disabled = true;
-            try {
-              var q = await db.rpc('portal2027_crear_columna_registro_semana', {p_evaluacion: ev.id, p_tipo: tipo, p_descripcion: descripcion, p_grupo: nuevoGrupoId()});
-              if (q.error) throw q.error;
-              await pintar();
-            } catch(e) { P.aviso(P.traducirError(e), 'error'); btn.disabled = false; }
-          };
-          zonaAgregar.appendChild(btn);
-        });
+        // Las preguntas, participaciones y demás notas agregadas se crean en UN solo lugar:
+        // Asistencia y conducta > pestaña «Preguntas y notas». Aquí solo se ven y se corrigen sus notas.
+        var enlaceAgregar = document.createElement('a');
+        enlaceAgregar.className = 'desglose-agregar-btn desglose-enlace-preguntas';
+        enlaceAgregar.textContent = '➕ Agregar preguntas, participación u otras notas';
+        enlaceAgregar.title = 'Se agregan en Asistencia y conducta > Preguntas y notas (un solo lugar para todo el grupo)';
+        enlaceAgregar.href = P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(S.asig.id) +
+          '&trimestre=' + encodeURIComponent(S.trimestreId) + '&vista=preguntas';
+        zonaAgregar.appendChild(enlaceAgregar);
 
         // Conducta de la semana: suma asistencia y comportamiento entre las fechas de la semana y la agrega como registro «Conducta».
         var botonConducta = document.createElement('button');
@@ -409,7 +383,7 @@
         if (grupos.length === 0) {
           var vacio = document.createElement('p');
           vacio.className = 'desglose-vacio';
-          vacio.textContent = 'Esta semana todavía no tiene registros. Use «+ Agregar registro».';
+          vacio.textContent = 'Esta semana todavía no tiene registros. Agréguelos en Asistencia y conducta > Preguntas y notas (botón de arriba).';
           contenido.appendChild(vacio);
           return;
         }
@@ -498,7 +472,7 @@
               th.appendChild(revisar);
             }
             // Las tareas vinculadas se eliminan únicamente desde Clases y tareas.
-          } else { th.append(rotulo, btnCol); }
+          } else { th.append(rotulo); /* Eliminar columnas: solo en Asistencia y conducta > Preguntas y notas */ }
           fila.appendChild(th);
         });
         var thProm = document.createElement('th'); thProm.textContent = 'Promedio semanal'; thProm.className = 'col-prom-sem'; fila.appendChild(thProm);
@@ -670,7 +644,7 @@
       }
 
       var borrar = null;
-      if (reg) { caja.appendChild(botonBorrar()); }
+      // Eliminar registros ya no se hace desde la libreta: solo en Asistencia y conducta > Preguntas y notas.
 
       function botonBorrar() {
         borrar = document.createElement('button');
@@ -721,7 +695,6 @@
           else {
             reg = { id: q.data.id, version: q.data.version, valor: v };
             g.porMat[mat.id] = reg;
-            caja.appendChild(botonBorrar());
           }
           // El servidor recalcula la apreciación semanal al guardar: se muestra enseguida, sin pulsar ningún botón.
           var nuevaNota = await db.from('portal2027_notas').select('valor,version,nota_manual').eq('evaluacion_id', ev.id).eq('matricula_id', mat.id).maybeSingle();

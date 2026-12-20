@@ -21,7 +21,7 @@
   var VAL_A = { presente: 5, justificada: 5, tardanza: 4, ausente: 1, P: 5, J: 5, T: 4, A: 1 };
   var PARTES = [['diarias', 'Notas diarias'], ['comportamiento', 'Comportamiento'], ['asistencia', 'Asistencia'], ['extra', 'Preguntas y notas']];
   var EXTRA_TIPOS = ['Pregunta', 'Pregunta en salón', 'Participación en clase', 'Nota agregada', 'Donación', 'Tarea extra'];
-  var TIPOS_NUEVOS = ['Pregunta en salón', 'Nota agregada', 'Donación', 'Tarea extra'];
+  var TIPOS_NUEVOS = ['Pregunta en salón', 'Participación en clase', 'Nota agregada', 'Donación', 'Tarea extra'];
   var DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 
   var S = {
