@@ -20,9 +20,9 @@ assert.deepEqual(json(I.filasDeTexto('Ana Pérez\t4,5\nJosé Díaz;3.25\nLuis P�
 assert.deepEqual(json(I.leerFilas([['Nombre', 'Nota'], ['Ana', 4.5], ['', null], ['José', '4,25'], ['']])), [
   { texto: 'Ana', nums: [4.5] }, { texto: '', nums: [] }, { texto: 'José', nums: ['4,25'] }
 ]);
-for (const n of [0, 1, 4.25, 5]) assert.equal(I.validar(n), '');
+for (const n of [0, 1, 4.5, 5]) assert.equal(I.validar(n), '');
 for (const n of [-0.01, 5.01, Infinity, NaN]) assert.equal(I.validar(n), 'Debe estar entre 0 y 5');
-assert.equal(I.validar(4.251), 'Máximo 2 decimales');
+assert.equal(I.validar(4.25), 'Un solo decimal (por ejemplo 4.5)');
 
 const actual = fs.readFileSync(path.join(raiz, 'js/modulos/portal2027-libreta.js'), 'utf8');
 const inicioPlan = '  function planificar(', finPlan = '  var TEXTO_ESTADO';
@@ -44,7 +44,7 @@ function preparar(funciones, fuentePlan) {
 }
 const nuevo = preparar(I);
 function importar(c, texto, inicio = 0) { return json(c.plan(c.leerFilas(c.filasDeTexto(texto)), { id: 'ev' }, inicio)); }
-const notas = importar(nuevo, '4\n\n4,75\n5');
+const notas = importar(nuevo, '4\n\n4,7\n5');
 assert.equal(notas.porNombres, false);
 assert.deepEqual(notas.items.map(x => x.estado), ['igual', 'vacia', 'nueva', 'sobra']);
 const nombres = importar(nuevo, 'Nombre\tNota\nAna Pérez\t4\nJosé Díaz\t4,5\nNo Existe\t3\nPérez\t5\nAna Pérez\t4,5\nLuis Pérez\t8');
@@ -84,7 +84,7 @@ if (process.argv[2]) {
   assert.equal(actual.slice(actual.indexOf('  async function guardarImportacion')), anterior.slice(anterior.indexOf('  async function guardarImportacion')), 'Guardado y resto del módulo sin cambios');
   assert(modulo.includes(anterior.slice(anterior.indexOf(finPlan), anterior.indexOf('  async function guardarImportacion'))), 'Interfaz conservada');
   const viejo = preparar(legado.funciones, anterior);
-  const casos = ['', '0\n5', '4\n\n4,75\n5', 'Nombre;Nota\nAna Pérez;4,5\nJosé Díaz;3', '001\t4\n002\t3', 'Pérez\t4', 'Luis Pérez\t4.251', 'Ana Pérez 4.5\nAna Pérez 4.75'];
+  const casos = ['', '0\n5', '4\n\n4,7\n5', 'Nombre;Nota\nAna Pérez;4,5\nJosé Díaz;3', '001\t4\n002\t3', 'Pérez\t4', 'Luis Pérez\t4.251', 'Ana Pérez 4.5\nAna Pérez 4.7'];
   for (const texto of casos) for (const inicio of [0, 1, 2]) assert.deepEqual(importar(nuevo, texto, inicio), importar(viejo, texto, inicio));
   console.log('Comparación anterior/actual: 24 escenarios idénticos; planificador, interfaz y guardado conservados.');
 }

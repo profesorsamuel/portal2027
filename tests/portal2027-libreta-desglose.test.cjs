@@ -16,6 +16,7 @@ const ctx={window:{portal2027:{}},setTimeout,Event:class{constructor(type){this.
 const documentoOriginal = ctx.document;
 ctx.document = { readyState: 'loading', addEventListener() {} };
 vm.runInContext(fs.readFileSync(path.join(raiz, 'js/core/portal2027-conexion.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(raiz, 'js/core/portal2027-notas.js'), 'utf8'), ctx);
 ctx.document = documentoOriginal;
 const modulo=fs.readFileSync(path.join(raiz,'js/modulos/portal2027-libreta-desglose.js'),'utf8');vm.runInContext(modulo,ctx);
 const P=ctx.window.portal2027;
@@ -38,7 +39,7 @@ const input=(d,f,c)=>d.body.querySelector(`input[data-fila="${f}"][data-col="${c
  let e=entorno();assert(!e.api.semanaActiva({}));assert(e.api.semanaActiva({semana_inicio:'1900-01-01',semana_fin:'2999-12-31'}));
  await e.api.abrirDesglose(e.ev);await esperar();assert.equal(e.doc.body.todos().filter(n=>n.className==='col-registro').length,2,'Registros del mismo tipo/descripción mantienen grupos separados');assert.equal(e.llamadas.length,0);
  let inp=input(e.doc,0,1);assert.equal(inp.type,'text');inp.value='4,5';await inp.events.change();assert.equal(e.llamadas[0].n,'portal2027_guardar_registro_semana');assert.equal(e.llamadas[0].a.p_version,2);assert.equal(e.llamadas[0].a.p_valor,4.5);assert.equal(e.S.notas['e|m1'].valor,4.5);assert.equal(e.recargas(),1);
- await inp.events.change();assert.equal(e.llamadas.length,1,'No duplica un valor ya enviado');inp.value='9';await inp.events.change();assert.equal(e.llamadas.length,1);assert.equal(inp.value,'4.5');assert(e.avisos.at(-1).t.includes('0 y 5'));
+ await inp.events.change();assert.equal(e.llamadas.length,1,'No duplica un valor ya enviado');inp.value='9';await inp.events.change();assert.equal(e.llamadas.length,1);assert.equal(inp.value,'4.5');assert(e.avisos.at(-1).t.includes('un solo decimal'));
  inp=input(e.doc,1,1);inp.value='3.5';await inp.events.change();assert.equal(e.llamadas[1].a.p_id,null);assert.equal(e.llamadas[1].a.p_version,0);assert.equal(e.llamadas[1].a.p_grupo,'uno');
  e.error(true);inp.value='2';await inp.events.change();assert.equal(inp.value,'3.5','Error restaura valor anterior');e.error(false);
  const cerrar=boton(e.doc,'Cerrar y actualizar libreta');cerrar.onclick();assert.equal(e.doc.body.children.length,0);

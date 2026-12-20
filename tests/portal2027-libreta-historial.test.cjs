@@ -3,6 +3,7 @@ const raiz=path.resolve(__dirname,'..');
 class Nodo{constructor(tag){this.tag=tag;this.children=[];this.events={};this.attrs={};this._texto='';}set textContent(t){this._texto=String(t);this.children=[];}get textContent(){return this._texto+this.children.map(n=>n.textContent).join('');}appendChild(n){this.children.push(n);return n;}setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k]||'';}addEventListener(k,fn){this.events[k]=fn;}todos(){return[this,...this.children.flatMap(n=>n.todos())];}}
 const ctx={window:{},document:{body:new Nodo('body'),createElement:t=>new Nodo(t),createTextNode:t=>{const n=new Nodo('#text');n.textContent=t;return n;}}};vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(raiz,'js/core/portal2027-permisos.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(raiz,'js/core/portal2027-notas.js'),'utf8'),ctx);
 const modulo=fs.readFileSync(path.join(raiz,'js/modulos/portal2027-libreta-historial.js'),'utf8');vm.runInContext(modulo,ctx);
 const P=ctx.window.portal2027;
 const cambio={id:'h',matricula_id:'m',evaluacion_id:'e',valor_anterior:3.5,valor_nuevo:4,version:6,motivo:'<img onerror=alert(1)>',creado_en:'2026-10-14T12:00:00Z'};
