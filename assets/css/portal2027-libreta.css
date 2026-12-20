@@ -341,3 +341,7 @@
 .portal2027-desglose .desglose-celda button.desglose-ver-entrega-compacta:not(.desglose-borrar){min-width:26px;min-height:28px;border:0;padding:2px 4px}
 
 .ejercicio-fecha-limite{display:block;font-size:11px;margin:5px 0;color:#31546b}.ejercicio-fecha-limite input{width:100%;min-width:120px;font-size:11px;margin-top:3px}
+
+/* Una nota guardada o un promedio inferior a 3.0 se distingue de las casillas vacías. */
+.tabla-libreta td.nota-fracaso,.tabla-libreta td.nota-fracaso .nota-input,.tabla-libreta td.nota-fracaso .nota-input:disabled{background:#fde8e8;color:#8f1720;font-weight:700;border-color:#d06670}
+@media print{.tabla-libreta td.nota-fracaso,.tabla-libreta td.nota-fracaso .nota-input{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
