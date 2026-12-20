@@ -570,6 +570,21 @@
           dibujarFotos();
         }
       });
+      if (!esLab && typeof enlace.closest === 'function' && typeof f.insertBefore === 'function') {
+        var labelEnl = enlace.closest('label');
+        if (labelEnl && labelEnl.parentNode === f) {
+          var masOpciones = el('details', { clase: 'entrega-enlace-plegable' },
+            [el('summary', { texto: esProyecto ? '🔗 Entregar con enlace de YouTube' : '🔗 Entregar con un enlace' })]);
+          f.insertBefore(masOpciones, labelEnl);
+          masOpciones.append(labelEnl, enviarEnlace);
+        }
+        var ayudaV = f.querySelector('.ayuda-video');
+        if (ayudaV) {
+          var consejos = el('details', { clase: 'entrega-consejos-video' }, [el('summary', { texto: '🎬 Consejos si vas a subir un video' })]);
+          f.insertBefore(consejos, ayudaV);
+          consejos.appendChild(ayudaV);
+        }
+      }
       return f;
     }
 
@@ -1071,42 +1086,44 @@
         bloqueEvaluacion(t)
       ];
       var anexos = Array.isArray(t.adjuntos) ? t.adjuntos : [];
-      if (anexos.length) hijos.push(el('details', { clase: 'adjuntos-tarea' },
-        [el('summary', { texto: '📎 Material del profesor · ' + plural(anexos.length, 'archivo', 'archivos') }),
-          el('div', { clase: 'material-plegado' }, recursos(anexos, aviso, true))]));
-      // Un botón por sección. La entrega y su formulario comparten el mismo acceso.
+      // Material del profesor: siempre a la vista, sin pulsar nada.
+      var materialVisible = anexos.length ? el('section', { clase: 'material-visible' },
+        [el('h4', { texto: '📎 Material del profesor · ' + plural(anexos.length, 'archivo', 'archivos') }),
+          el('div', { clase: 'material-plegado' }, recursos(anexos, aviso, true))]) : null;
+      // Orden de la tarjeta: material visible → instrucciones (ocultas) → nota → entrega.
       var accesos = [];
       var instrucciones = hijos.splice(1, 1)[0];
       if (instrucciones) {
         if (instrucciones.tagName && instrucciones.tagName.toLowerCase() === 'details') {
           instrucciones.classList.add('acceso-instrucciones');
-          instrucciones.querySelector('summary').textContent = '📝 Instrucciones';
+          instrucciones.open = false;
+          instrucciones.querySelector('summary').textContent = '📝 Ver instrucciones';
           accesos.push(instrucciones);
         } else {
           accesos.push(el('details', { clase: 'acceso-instrucciones' },
-            [el('summary', { texto: '📝 Instrucciones' }), instrucciones]));
+            [el('summary', { texto: '📝 Ver instrucciones' }), instrucciones]));
         }
       }
-      hijos = hijos.filter(function (n) {
-        if (n && n.matches && n.matches('details.adjuntos-tarea')) { accesos.push(n); return false; }
-        return true;
-      });
       var evaluacion = hijos.find(function (n) { return n && n.matches && n.matches('.evaluacion-tarea'); });
       if (evaluacion) {
+        // La rúbrica general ya no tiene botón propio; la de la tarea queda dentro de «Nota».
         var rubrica = evaluacion.querySelector('details.que-se-evaluara');
-        if (rubrica) { rubrica.remove(); if(!parteProyecto(t)){rubrica.querySelector('summary').textContent = '📋 Rúbrica'; accesos.push(rubrica);} }
+        if (rubrica && parteProyecto(t)) rubrica.remove();
         hijos.splice(hijos.indexOf(evaluacion), 1);
         accesos.push(el('details', { clase: 'acceso-nota' },
           [el('summary', { texto: '⭐ Nota' }), evaluacion]));
       }
       var contenidoEntrega = [];
-      if(!parteProyecto(t))accesos.push(el('a',{href:'portal2027-rubrica-universal.html?modo=estudiante',target:'_blank',rel:'noopener',clase:'boton boton-secundario',texto:'📋 Rúbrica: cómo se evalúan las tareas'}));
-      accesos.push(el('a',{href:'portal2027-calculadora-notas.html?modo=estudiante',target:'_blank',rel:'noopener',clase:'boton boton-secundario',texto:'🧮 Calcula tu nota'}));
       if (en && !en.soloNota && (!/^LAB2027:/.test(t.instrucciones||'') || fotosGuardadasLaboratorio(t).length)) contenidoEntrega.push(vistaEntrega(en, t));
       if (!en || en.estado === 'entregada') contenidoEntrega.push(bloqueEquipoEntrega(t) || formEntrega(t, matriculaId, datosLab.videos, panelesLab));
-      if (contenidoEntrega.length) accesos.push(el('details', { clase: 'acceso-entrega' },
-        [el('summary', { texto: en && !en.soloNota ? '📷 Mi entrega' : '📤 Entregar tarea' })].concat(contenidoEntrega)));
-      if (accesos.length) hijos.splice(1, 0, el('div', { clase: 'accesos-tarea' }, accesos));
+      var yaEntregada = !!(en && !en.soloNota);
+      if (contenidoEntrega.length) accesos.push(el('details', { clase: 'acceso-entrega' + (yaEntregada ? ' acceso-entrega-hecha' : '') },
+        [el('summary', { texto: yaEntregada ? '📷 Mi entrega' : '📤 Entregar tarea' })].concat(contenidoEntrega)));
+      var bloques = [];
+      if (materialVisible) bloques.push(materialVisible);
+      if (accesos.length) bloques.push(el('div', { clase: 'accesos-tarea' }, accesos));
+      bloques.push(el('p', { clase: 'tarea-extras' }, [el('a', { href: 'portal2027-calculadora-notas.html?modo=estudiante', target: '_blank', rel: 'noopener', texto: '🧮 Calcula tu nota' })]));
+      Array.prototype.splice.apply(hijos, [1, 0].concat(bloques));
       return el('li', { clase: 'tarea-tarjeta ' + est.clase }, hijos);
     }
 
