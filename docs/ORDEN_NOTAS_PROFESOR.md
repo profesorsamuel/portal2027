@@ -22,7 +22,7 @@ Toda nota escrita a mano es un número de **0.0 a 5.0 con un solo decimal** (4.5
 
 ## Instalación
 1. Pegar `supabase/migrations/0173_notas_un_decimal_y_restaurar_registros.sql` en Supabase > SQL Editor > Run.
-2. Subir los archivos al repositorio y recargar con Ctrl+F5 (la versión de caché pasó a 20261220).
+2. Subir los archivos al repositorio y recargar con Ctrl+F5 (la versión de caché pasó a 20261221).
 
 ## Límites conocidos
 - La base solo rechaza más de un decimal en notas semanales manuales y notas agregadas; en otras notas la regla la aplica la pantalla,
