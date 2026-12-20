@@ -602,6 +602,7 @@
     var t = trimestre(), hechos = new Set(), lista = [];
     S.misGrupos.forEach(function (a) {
       if (hechos.has(a.id)) return;
+      if (a.materia_id !== S.asig.materia_id || a.salon.grado !== S.asig.salon.grado) return;
       var tiene = (S.planesPorGrupo[a.id + '|' + t.id] || []).length > 0;
       var mismos = S.misGrupos.filter(function (b) { return b.materia_id === a.materia_id && b.salon.grado === a.salon.grado; });
       mismos.forEach(function (b) { hechos.add(b.id); });
@@ -614,7 +615,7 @@
     var t = trimestre(), fuente = fuenteActual(), pend = pendientesDelTrimestre();
     if (!pend.length) { aviso('Todos sus grupos ya tienen clases en este trimestre.', 'info'); return; }
     var nombres = pend.map(function (x) { return x.mismos.map(nombreGrupo).join('/') + ' (' + x.asig.materia.nombre + ')'; }).join(', ');
-    await accionConfirmada('plantilla-todos|' + S.trimestreId, 'Armar todos los grupos sin clases',
+    await accionConfirmada('plantilla-todos|' + S.trimestreId, 'Armar grupos de ' + S.asig.materia.nombre + ' de ' + S.asig.salon.grado + 'º sin clases',
       'Se armará el Trimestre ' + t.numero + ' en: ' + nombres + '.\nLos grupos que ya tienen clases en este trimestre no se tocan. ¿Continuar?', 'Armar todos', async function () {
       aviso('Armando los grupos…', 'info');
       var resumen = [], hubo = false;
@@ -683,7 +684,7 @@
     var nuevas = plan.filas.filter(function (f) { return !existentes.has(f.numero); }).length;
     sec.appendChild(el('div', { clase: 'formulario-fila' }, [
       el('button', { clase: 'boton', type: 'button', disabled: S.cerrado || !nuevas, texto: 'Armar este grupo' + (S.hermanas.length ? ' y ' + S.hermanas.map(nombreGrupo).join(', ') : '') + (nuevas ? ' (' + nuevas + ' clases)' : ''), onclick: armarEsteGrupo }),
-      el('button', { clase: 'boton boton-secundario', type: 'button', disabled: !pend.length, texto: pend.length ? 'Armar todos mis grupos sin clases en este trimestre (' + pend.map(function (x) { return x.mismos.map(nombreGrupo).join('/'); }).join(', ') + ')' : 'Todos sus grupos ya tienen clases en este trimestre', onclick: armarTodos })
+      el('button', { clase: 'boton boton-secundario', type: 'button', disabled: !pend.length, texto: pend.length ? 'Armar grupos de ' + S.asig.materia.nombre + ' de ' + S.asig.salon.grado + 'º sin clases (' + pend.map(function (x) { return x.mismos.map(nombreGrupo).join('/'); }).join(', ') + ')' : 'Estos grupos ya tienen clases en este trimestre', onclick: armarTodos })
     ]));
     sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Escriba los temas en la tabla antes de pulsar «Armar». Los cambios se guardarán al armar el trimestre y se aplicarán a los grupos de la misma materia y grado que aparecen en el botón. Para crear las columnas de ejercicios y examen use «Crear ejercicios y examen en libreta».' }));
     return sec;
