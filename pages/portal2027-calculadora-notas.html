@@ -1,0 +1,51 @@
+<!doctype html><html lang="es"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://gwxghgpsgvaletrqmwcn.supabase.co; img-src 'self' data: blob:; style-src 'self'; font-src 'self'; object-src blob:; base-uri 'self'; form-action 'self'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calculadora de notas · C.E.B.G. El Jiral</title><link rel="icon" type="image/png" href="../assets/img/meduca-logo.png"><link rel="stylesheet" href="../assets/css/portal2027-calculadora-notas.css?v=20261302"><link rel="stylesheet" href="../assets/css/portal2027-regresar.css?v=20261302"></head>
+<body>
+<header><button id="volver" type="button">← Regresar</button><h1>Calculadora de notas</h1><p>Fórmula MEDUCA · Escala lineal de 1.0 a 5.0 · Se aprueba con la nota mínima indicada</p></header>
+<main>
+<section class="tarjeta" aria-labelledby="t-datos">
+<h2 id="t-datos">1. Datos del ejercicio</h2>
+<div class="datos">
+<label>Ejercicio o examen<input id="ejercicio" placeholder="Ej.: Práctica clase 1" autocomplete="off" maxlength="80"></label>
+<label>Total de puntos<input id="total" type="number" inputmode="decimal" min="1" max="200" step="1" value="20"></label>
+<label>Nota mínima para aprobar<input id="minima" type="number" inputmode="decimal" min="1" max="5" step="0.1" value="3.0"></label>
+</div>
+<p class="formula" id="formula">Nota = (puntos obtenidos ÷ total de puntos) × 4 + 1</p>
+<p id="aviso-datos" class="error" role="alert"></p>
+</section>
+
+<section class="tarjeta" aria-labelledby="t-calc">
+<h2 id="t-calc">2. Calcula una nota</h2>
+<div class="calculo">
+<label>Puntos obtenidos<input id="puntos" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0"></label>
+<div class="resultado" aria-live="polite"><output id="nota-uno">—</output><span id="estado-uno"></span></div>
+</div>
+</section>
+
+<section class="tarjeta" id="bloque-profesor" aria-labelledby="t-calificar">
+<h2 id="t-calificar">3. Calificar al grupo (profesor)</h2>
+<p class="guia">Pegue una lista con un estudiante por línea: <strong>Nombre; puntos</strong>. Sirve pegar dos columnas desde Excel. Si deja solo el nombre, queda como «Sin calificar». Los datos se procesan en su navegador y no se guardan.</p>
+<label>Lista de estudiantes y puntos<textarea id="lista" rows="8" placeholder="Pérez Ana; 18&#10;Gómez Luis; 12,5&#10;Rojas Marta; 9"></textarea></label>
+<div class="acciones">
+<button id="copiar" type="button" disabled>Copiar resultados</button>
+<button id="csv" type="button" disabled>Descargar CSV</button>
+<button id="imprimir" type="button" disabled>Imprimir</button>
+<button id="limpiar" type="button">Limpiar lista</button>
+</div>
+<p id="estado" role="status"></p>
+<div class="resumen" id="resumen" hidden></div>
+<div class="contenedor-tabla" id="contenedor-resultados" hidden>
+<table class="tabla"><caption>Resultados del grupo</caption><thead><tr><th scope="col">N.º</th><th scope="col">Estudiante</th><th scope="col">Puntos</th><th scope="col">Nota</th><th scope="col">Estado</th></tr></thead><tbody id="cuerpo-resultados"></tbody></table>
+</div>
+</section>
+
+<section class="tarjeta" aria-labelledby="t-escala">
+<h2 id="t-escala">Tabla de equivalencias</h2>
+<p class="guia">Cada fila muestra la nota que corresponde a los puntos obtenidos.</p>
+<div class="contenedor-tabla">
+<table class="tabla"><caption>Escala de calificaciones</caption><thead><tr><th scope="col">Puntos</th><th scope="col">Nota</th><th scope="col">Estado</th></tr></thead><tbody id="cuerpo-escala"></tbody></table>
+</div>
+</section>
+</main>
+<footer><p>C.E.B.G. El Jiral · Portal 2027</p></footer>
+<script src="../js/modulos/portal2027-calculadora-notas.js?v=20261302" defer></script>
+</body></html>
