@@ -182,12 +182,39 @@ if(window.self!==window.top)document.getElementById('regresar').hidden=true;
   const marco=document.getElementById('marco-diagnostico');
   const cambiar=document.getElementById('cambiar-diagnostico');
   function ajustar(){try{const doc=marco.contentDocument;if(doc&&doc.documentElement)marco.style.height=Math.max(380,Math.ceil(doc.documentElement.scrollHeight)+12)+'px'}catch(e){}}
+  function abrir(grado){
+    seleccion.hidden=true;zona.hidden=false;
+    marco.src='diagnostico-2027.html?g='+grado+'&integrado=1&v=20261221';
+  }
   seleccion.addEventListener('click',e=>{
     const boton=e.target.closest('[data-diagnostico-grado]');if(!boton)return;
-    seleccion.hidden=true;zona.hidden=false;
-    marco.src='diagnostico-2027.html?g='+boton.dataset.diagnosticoGrado+'&integrado=1&v=20261221';
+    abrir(boton.dataset.diagnosticoGrado);
   });
   cambiar.addEventListener('click',()=>{marco.removeAttribute('src');zona.hidden=true;seleccion.hidden=false});
+  /* Apertura directa: según el grado del estudiante se abre su diagnóstico sin pulsar nada (7.º Ciencias, 8.º Informática, 9.º Ciencias).
+     Si no se puede saber el grado (sin sesión, otro grado o error), quedan los tres botones para elegir. */
+  let automatico=false,buscando=false;
+  async function abrirSegunGrado(){
+    if(automatico||buscando)return;
+    const params=new URLSearchParams(location.search);
+    let grado=params.get('m')==='info'?'8':String(params.get('g')||'').replace(/[^0-9]/g,'');
+    if(!['7','8','9'].includes(grado)){
+      const db=window.portal2027&&window.portal2027.db;if(!db)return;
+      buscando=true;
+      try{
+        const r=await db.from('portal2027_matriculas').select('estado,salon:portal2027_salones(grado)').eq('estado','activo').limit(1);
+        if(r.error)throw r.error;
+        const fila=(r.data||[])[0];
+        grado=String(fila&&fila.salon&&fila.salon.grado||'').replace(/[^0-9]/g,'');
+      }catch(err){console.error('Diagnóstico: no se pudo conocer el grado',err);grado=''}
+      finally{buscando=false}
+    }
+    if(!['7','8','9'].includes(grado))return;
+    automatico=true;cambiar.hidden=true;abrir(grado);
+  }
+  abrirSegunGrado();
+  window.addEventListener('load',abrirSegunGrado);
+  document.addEventListener('click',e=>{if(e.target.closest('[data-i="8"]'))abrirSegunGrado()});
   marco.addEventListener('load',()=>{ajustar();try{const doc=marco.contentDocument;if(doc&&typeof ResizeObserver!=='undefined')new ResizeObserver(ajustar).observe(doc.body)}catch(e){}});
 })();
 
