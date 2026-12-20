@@ -80,6 +80,20 @@
   /* ---------- carga ---------- */
   async function cargar() {
     var a = S.asig.id, t = S.trimestreId;
+    try {
+      var revision = await consultar(db.rpc('portal2027_revisar_plazos', {p_asignacion:a,p_trimestre:t}));
+      S.revisionPlazos = revision;
+      var avisos = revision && revision.avisos || [];
+      if (avisos.length || revision.calificadas) {
+        aviso((revision.calificadas ? revision.calificadas + ' tarea(s) vencida(s) recibieron 1. ' : '') +
+          avisos.map(function(x){return x.estudiante + ' · ' + x.tarea + ': ' + x.problema;}).join(' | '), 'info');
+      }
+    } catch (revisionError) {
+      S.revisionPlazos = {avisos:[{problema:'No se pudo revisar los vencimientos: ' + C.textoError(revisionError)}]};
+      aviso('No se pudo revisar plazos y notas. Instale la migración 0166 o revise el error: ' + C.textoError(revisionError), 'info');
+    }
+    try { S.auditoria = await consultar(db.rpc('portal2027_auditar_salon',{p_asignacion:a,p_trimestre:t})); }
+    catch (errorAuditoria) { S.auditoria = {avisos:[{tipo:'Revisión',detalle:'No se pudo verificar asistencia y notas: ' + C.textoError(errorAuditoria)}]}; }
     var r = await Promise.all([
       // La migración 0131 replica materiales por asignación; consultar solo el salón actual.
       consultar(db.from('portal2027_materiales').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en', { ascending: false })),
@@ -3294,6 +3308,14 @@
   /* ---------- pantalla ---------- */
   function dibujar() {
     zona.textContent = '';
+    var hallazgos = (S.auditoria && S.auditoria.avisos || []).map(function(x){return [x.estudiante,x.semana ? 'Semana '+x.semana : '',x.tipo,x.detalle].filter(Boolean).join(' · ');})
+      .concat((S.revisionPlazos && S.revisionPlazos.avisos || []).map(function(x){return [x.estudiante,x.tarea,x.problema].filter(Boolean).join(' · ');}));
+    zona.appendChild(el('details',{class:'auditoria-salon'},[
+      el('summary',{texto:'🔎 Control de notas y asistencia · '+(hallazgos.length ? hallazgos.length+' aviso(s)' : 'sin diferencias detectadas')}),
+      el('p',{texto:'Reglas: notas diarias 65 %, preguntas y notas agregadas 25 %, comportamiento 5 %, asistencia 5 %. Asistencia: P y AJ = 5; T = 4; A = 1. Solo se promedian días marcados.'}),
+      el('p',{texto:'La revisión señala estudiante, semana y dato que no cuadra. Revise los avisos antes de cerrar el trimestre.'}),
+      ...hallazgos.map(function(h){return el('p',{texto:h});})
+    ]));
     var selTr = el('select', { 'aria-label': 'Trimestre' }, S.trimestres.map(function (t) {
       return el('option', { value: t.id, texto: 'Trimestre ' + t.numero, selected: t.id === S.trimestreId });
     }));
