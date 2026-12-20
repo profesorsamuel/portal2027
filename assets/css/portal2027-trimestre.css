@@ -158,3 +158,8 @@
   .tc-tab { padding: 8px 12px; } .tc-estado { margin-left: 0; }
 }
 @media print { .tc-tabs, .tc-barra, .tc-alertas-zona, .tc-nueva, .tc-masivo, .tc-clip { display: none !important; } .tc-scroll { max-height: none; overflow: visible; } }
+
+/* Detalle de «Preguntas y notas» dentro de la ventana de una apreciación */
+.tc-detalle-extra-caja { margin-top: .75rem; font-size: .9rem; }
+.tc-detalle-extra { margin: .35rem 0 0; padding-left: 1.1rem; }
+.tc-detalle-extra li { margin: .2rem 0; }
