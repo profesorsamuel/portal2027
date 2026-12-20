@@ -459,6 +459,37 @@
   }
   function botonCerrar(d) { return el('button', { type: 'button', clase: 'boton boton-secundario', texto: 'Cerrar', onclick: function () { d.close(); } }); }
 
+  /* Qué notas de «Preguntas y notas» tiene el estudiante en esta apreciación y en las demás. */
+  function notasExtraDe(m, ev) {
+    return columnasExtra().filter(function (c) { return c.ev.id === ev.id; }).map(function (c) {
+      var r = c.porMat[m.id];
+      return { c: c, v: r && r.valor !== null && r.valor !== undefined ? Number(r.valor) : null };
+    });
+  }
+  function detalleExtra(m, ev) {
+    var aqui = notasExtraDe(m, ev), conNota = aqui.filter(function (x) { return x.v !== null; });
+    var otras = columnasExtra().filter(function (c) {
+      if (c.ev.id === ev.id) { return false; }
+      var r = c.porMat[m.id];
+      return r && r.valor !== null && r.valor !== undefined;
+    });
+    var hijos = [];
+    if (conNota.length) {
+      hijos.push(el('strong', { texto: 'Preguntas y notas de esta apreciación' }));
+      hijos.push(el('ul', { clase: 'tc-detalle-extra' }, conNota.map(function (x) {
+        return el('li', { texto: x.c.tipo + (x.c.descripcion ? ' · ' + x.c.descripcion : '') + ': ' + num(x.v) });
+      })));
+    } else if (otras.length) {
+      hijos.push(el('p', { clase: 'tc-detalle-alerta', texto: 'Sin notas de preguntas en ' + ev.etiqueta + '. Este estudiante sí tiene notas en otra apreciación (cada columna cuenta solo en la apreciación a la que pertenece):' }));
+      hijos.push(el('ul', { clase: 'tc-detalle-extra' }, otras.map(function (c) {
+        return el('li', null, [c.ev.etiqueta + ' · ' + c.tipo + (c.descripcion ? ' · ' + c.descripcion : '') + ': ' + num(c.porMat[m.id].valor) + ' ',
+          el('button', { type: 'button', clase: 'boton boton-chico boton-secundario', texto: 'Ver / mover', onclick: function () { irA({ tab: 'preguntas', ev: c.ev.id, mat: m.id }); document.querySelectorAll('dialog.tc-dialogo').forEach(function (d) { d.close(); }); } })]);
+      })));
+    } else {
+      hijos.push(el('p', { clase: 'tc-ayuda', texto: 'Sin notas de preguntas en esta apreciación. Su peso se reparte entre las otras partes.' }));
+    }
+    return el('div', { clase: 'tc-detalle-extra-caja' }, hijos);
+  }
   function dialogoDetalle(m, ev) {
     var f = filaDe(ev.id, m.id), pt = f.partes || {}, cfg = config(), mostrada = notaMostrada(f);
     var filas = PARTES.map(function (p) {
@@ -476,7 +507,8 @@
       desf ? el('p', { clase: 'tc-detalle-alerta', texto: '⚠ La libreta guarda ' + num(f.nota) + ' pero el cálculo da ' + num(pt.final) + '. Pulse «Actualizar apreciación».' }) : null,
       el('div', { clase: 'tc-scroll tc-scroll-chico' }, [el('table', { clase: 'tc-tabla tc-tabla-detalle' }, [
         el('thead', null, [el('tr', null, [el('th', { texto: 'Parte' }), el('th', { texto: 'Peso' }), el('th', { texto: 'Nota' }), el('th', { texto: 'Corregir' })])]),
-        el('tbody', null, filas)])])
+        el('tbody', null, filas)])]),
+      detalleExtra(m, ev)
     ];
     var d = dialogo(nombreEst(m.estudiante), cuerpo, [
       el('button', { type: 'button', clase: 'boton boton-chico', texto: 'Actualizar apreciación', disabled: !!ev.bloqueada, onclick: function () { d.close(); actualizarApreciacion(ev); } }),

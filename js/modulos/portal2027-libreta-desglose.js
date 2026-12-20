@@ -240,7 +240,7 @@
     }
     function textoPromedio(matId) {
       var n = S.notas[clave(ev.id, matId)];
-      return n && n.valor !== null && n.valor !== undefined ? String(n.valor) : '—';
+      return n && n.valor !== null && n.valor !== undefined ? (P.notas ? P.notas.formato(n.valor) : String(n.valor)) : '—';
     }
     // Navega por casillas visibles; las filas y columnas ocultas no reciben el foco.
     function casillaVisible(dest) {

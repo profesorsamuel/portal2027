@@ -58,7 +58,7 @@
     var n = S.notas[clave(ev.id, mat.id)];
     var input = el('input', {
       type: 'text', inputmode: 'decimal', clase: 'nota-input', maxlength: '4',
-      value: n && n.valor !== null ? String(n.valor) : '',
+      value: n && n.valor !== null && n.valor !== undefined ? (P.notas ? P.notas.formato(n.valor) : String(n.valor)) : '',
       disabled: ev.bloqueada || S.cerrado || !!ev.semana,
       title: ev.semana ? 'Promedio automático: edite las notas en Desglose' : '',
       'aria-label': 'Nota de ' + nombreEst(mat.estudiante) + ' en ' + (ev.tema || M.ETIQUETAS[ev.categoria])
