@@ -48,8 +48,8 @@
   }
   // Reprobada = valor ORIGINAL menor que el mínimo (nunca el redondeado). La tolerancia solo absorbe ruido de coma flotante.
   function reprobada(v, minimo) { return v !== null && v !== undefined && isFinite(v) && v < minimo - 1e-9; }
+  function limpio(t) { return seguro(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
   function nombreArchivo(d) {
-    var limpio = function (t) { return seguro(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, ''); };
     return 'Boletin_' + (limpio(d.materia) || 'Asignatura') + '_' + (limpio(d.grupo) || 'Grupo') + '_' + (limpio(d.anio) || 'Anio') + '.pdf';
   }
 
@@ -309,7 +309,7 @@
         var d = Object.assign({}, datos, { logo: logo });
         doc = construir(d, null, doc);
       });
-      var nombre = 'Boletines_' + limpio(lista[0].materia) + '_' + limpio(lista[0].anio) + '.pdf';
+      var nombre = opciones.nombreArchivo || ('Boletines_' + limpio(lista[0].materia) + '_' + limpio(lista[0].anio) + '.pdf');
       if (ventana && !ventana.closed) { ventana.location.href = URL.createObjectURL(doc.output('blob')); }
       else { doc.save(nombre); }
       return nombre;

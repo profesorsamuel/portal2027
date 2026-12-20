@@ -173,7 +173,8 @@
     var botonPdf = el('button', { clase: 'boton', type: 'button', texto: 'Descargar boletín en PDF', onclick: function () { descargarBoletin(botonPdf, estadoPdf, filas, trims, ctx, false); } });
     var botonImp = el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Imprimir boletín', onclick: function () { descargarBoletin(botonImp, estadoPdf, filas, trims, ctx, true); } });
     var botonTodos = el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'PDF de todos mis salones de esta materia', onclick: function () { boletinesTodos(botonTodos, estadoPdf, filas, trims, ctx); } });
-    zona.appendChild(el('div', { clase: 'cabecera-acciones no-imprimir' }, [botonPdf, botonImp, botonTodos]));
+    var botonMisSalones = el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Imprimir todos mis salones y materias', onclick: function () { boletinesProfesor(botonMisSalones, estadoPdf, ctx); } });
+    zona.appendChild(el('div', { clase: 'cabecera-acciones no-imprimir' }, [botonPdf, botonImp, botonTodos, botonMisSalones]));
     zona.appendChild(estadoPdf);
     zona.appendChild(el('p', { clase: 'bloque-ayuda no-imprimir', texto: 'Cada trimestre sale del motor único. La nota final es el promedio de los trimestres con nota; en rojo, lo menor a ' + MIN.toFixed(1) + '. Ausencias (A) y tardanzas (T) vienen de la asistencia; la ausencia justificada no cuenta.' }));
     zona.appendChild(el('div', { clase: 'solo-impresion', style: 'text-align:center;font-weight:700' }, [el('div', { texto: 'MINISTERIO DE EDUCACIÓN' }), el('div', { texto: 'NOTAS TRIMESTRALES, AUSENCIAS Y TARDANZAS' })]));
@@ -256,6 +257,44 @@
       estado.textContent = 'Se descargó «' + nombre + '» con ' + lista.length + ' salones, una página por salón.';
     } catch (e) { estado.className = 'bloque-ayuda no-imprimir mensaje error'; estado.textContent = 'No se pudieron reunir los boletines. ' + ((e && e.message) || ''); }
     finally { boton.disabled = false; }
+  }
+
+  async function boletinesProfesor(boton, estado, ctx) {
+    var ventana = window.open('', '_blank');
+    boton.disabled = true;
+    estado.hidden = false;
+    estado.textContent = 'Preparando los boletines de todos sus salones…';
+    try {
+      if (!ctx.profesorEsSesion) { throw new Error('Esta impresión corresponde al profesor de las asignaciones.'); }
+      if (!ventana) { throw new Error('Permita las ventanas emergentes para abrir la impresión.'); }
+      var asignaciones = await todas(function () {
+        return db.from('portal2027_asignaciones')
+          .select('id,materia:portal2027_materias(nombre),salon:portal2027_salones(id,nombre,grado,seccion,anio_id)')
+          .eq('profesor_id', ctx.profesorId).order('id');
+      });
+      asignaciones = asignaciones.filter(function (a) { return a.salon && a.materia && a.salon.anio_id === ctx.anioId; });
+      asignaciones.sort(function (a, b) {
+        return Number(a.salon.grado) - Number(b.salon.grado) || String(a.salon.seccion).localeCompare(String(b.salon.seccion), 'es') ||
+          String(a.materia.nombre).localeCompare(String(b.materia.nombre), 'es');
+      });
+      if (!asignaciones.length) { throw new Error('No se encontraron salones asignados en este año lectivo.'); }
+      var trims = await consultar(db.from('portal2027_trimestres').select('id,numero').eq('anio_id', ctx.anioId).order('numero'));
+      var lista = [];
+      for (var i = 0; i < asignaciones.length; i++) {
+        var a = asignaciones[i];
+        estado.textContent = 'Preparando boletín ' + (i + 1) + ' de ' + asignaciones.length + '…';
+        var filas = await cargar(a, trims), extra = await datosBoletin(Object.assign({}, ctx, { asignacionId: a.id }));
+        lista.push({ plantel: 'C.E.B.G. EL JIRAL', materia: a.materia.nombre.toUpperCase(), anio: String(ctx.anio), grupo: a.salon.nombre,
+          consejero: extra.consejero, profesor: extra.profesor, minimo: MIN,
+          trimestres: trims.map(function (t) { return t.numero; }), estudiantes: filasBoletin(filas, trims) });
+      }
+      await P.boletinPdf.varios(lista, { rutaLogo: P.raiz + 'assets/img/meduca-logo.png', nombreArchivo: 'Notas_Trimestrales_Todos_Mis_Salones_' + ctx.anio + '.pdf' }, ventana);
+      estado.textContent = 'Listo: se abrió un PDF con ' + lista.length + ' hojas. Use Imprimir en el visor del PDF.';
+    } catch (e) {
+      if (ventana && !ventana.closed) { ventana.close(); }
+      estado.className = 'bloque-ayuda no-imprimir mensaje error';
+      estado.textContent = 'No se pudieron generar los boletines. ' + ((e && e.message) || '');
+    } finally { boton.disabled = false; }
   }
 
   /* ---------- 3) CUADRO DE FRACASO + cuadro oficial de aprobados y reprobados ---------- */
@@ -398,6 +437,125 @@
     return zona;
   }
 
+
+  /* ---------- 4) IMPRIMIR TODO: boletines y cuadros de TODAS mis materias y salones (solo lee; no guarda nada) ---------- */
+  function itemsCuadro(fl, k) {
+    var C = P.aprobadosCore;
+    return fl.map(function (f) {
+      var t = k === 'f' ? null : f.tri[+k];
+      return { nombre: nombreEst(f.est), sexo: f.est.sexo, retirado: C.esRetirado(f.estado), final: k === 'f' ? finalAnual(f) : (t ? t.final : null), cat: t ? t.res.categorias : null };
+    });
+  }
+  function nombreSeguro(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
+  async function misAsignaciones(ctx) {
+    var l = await todas(function () {
+      return db.from('portal2027_asignaciones')
+        .select('id,materia_id,materia:portal2027_materias(nombre),salon:portal2027_salones(id,nombre,grado,seccion,anio_id)')
+        .eq('profesor_id', ctx.profesorId).order('id');
+    });
+    l = l.filter(function (a) { return a.salon && a.materia && a.salon.anio_id === ctx.anioId; });
+    l.sort(function (a, b) {
+      return String(a.materia.nombre).localeCompare(String(b.materia.nombre), 'es') || Number(a.salon.grado) - Number(b.salon.grado) ||
+        String(a.salon.seccion).localeCompare(String(b.salon.seccion), 'es');
+    });
+    if (!l.length) { throw new Error('No se encontraron salones asignados en este año lectivo.'); }
+    return l;
+  }
+  // Un cuadro por materia (con todos sus grados), calculado solo con los datos de la libreta: se llena automáticamente.
+  async function cuadrosTodasMaterias(ctx, trims, k, jornada, memoria, avance) {
+    var C = P.aprobadosCore, asig = await misAsignaciones(ctx), porMateria = {}, orden = [], hecho = 0;
+    for (var i = 0; i < asig.length; i++) {
+      var a = asig[i];
+      avance('Leyendo notas de ' + a.materia.nombre + ' · ' + a.salon.nombre + ' (' + (i + 1) + ' de ' + asig.length + ')…');
+      if (!memoria[a.id]) { memoria[a.id] = await cargar(a, trims); }
+      if (!porMateria[a.materia_id]) { porMateria[a.materia_id] = { materia: a.materia.nombre, salones: [], resumenes: [], primera: a.id }; orden.push(a.materia_id); }
+      var m = porMateria[a.materia_id];
+      m.salones.push({ grado: a.salon.grado, seccion: a.salon.seccion });
+      m.resumenes.push(C.calcularGrupo(a.salon.grado + '°' + a.salon.seccion, itemsCuadro(memoria[a.id], k)));
+      hecho++;
+    }
+    var trTxt = k === 'f' ? 'Nota final' : 'Trimestre ' + trims[+k].numero, salida = [];
+    for (var j = 0; j < orden.length; j++) {
+      var g = porMateria[orden[j]], extra = await datosBoletin(Object.assign({}, ctx, { asignacionId: g.primera }));
+      salida.push({ institucion: INSTITUCION, profesor: extra.profesor || ctx.firma, asignatura: g.materia, nivelesTxt: C.niveles(g.salones), trimestre: trTxt, anio: String(ctx.anio),
+        jornada: jornada, resumenes: g.resumenes, mostrarExamen: C.llave(g.materia) !== 'informatica' && k !== 'f' });
+    }
+    return salida;
+  }
+  async function boletinesDeTodas(ctx, trims, memoria, avance) {
+    var asig = await misAsignaciones(ctx), lista = [];
+    for (var i = 0; i < asig.length; i++) {
+      var a = asig[i];
+      avance('Preparando boletín ' + (i + 1) + ' de ' + asig.length + ' · ' + a.materia.nombre + ' ' + a.salon.nombre + '…');
+      if (!memoria[a.id]) { memoria[a.id] = await cargar(a, trims); }
+      var extra = await datosBoletin(Object.assign({}, ctx, { asignacionId: a.id }));
+      lista.push({ plantel: 'C.E.B.G. EL JIRAL', materia: a.materia.nombre.toUpperCase(), anio: String(ctx.anio), grupo: a.salon.nombre, consejero: extra.consejero,
+        profesor: extra.profesor || ctx.firma, minimo: MIN, trimestres: trims.map(function (t) { return t.numero; }), estudiantes: filasBoletin(memoria[a.id], trims) });
+    }
+    return lista;
+  }
+  function vistaTodo(filas, trims, ctx) {
+    var zona = el('div'), memoria = {}, ocupado = false;
+    memoria[ctx.asignacionId] = filas;
+    var ultimo = trims.length - 1;
+    trims.forEach(function (t, i) { if (filas.some(function (f) { return f.tri[i] && f.tri[i].final !== null; })) { ultimo = i; } });
+    var selTr = el('select', null, trims.map(function (t, i) { return opcion(String(i), 'Trimestre ' + t.numero, i === ultimo); }).concat([opcion('f', 'Nota final (promedio de trimestres)', false)]));
+    var selJor = el('select', null, ['Matutina', 'Vespertina', 'Nocturna'].map(function (j, i) { return opcion(j, j, i === 0); }));
+    var estado = el('p', { clase: 'bloque-ayuda no-imprimir', role: 'status', 'aria-live': 'polite', hidden: true });
+    var botones = [];
+    function msg(t, tipo) { estado.hidden = !t; estado.className = 'bloque-ayuda no-imprimir' + (tipo === 'error' ? ' mensaje error' : ''); estado.textContent = t || ''; }
+    function bloquear(si) { ocupado = si; botones.forEach(function (b) { b.disabled = si; }); }
+    function arrancar(abrirVentana, trabajo, errorTxt) {
+      if (ocupado) { return; }
+      var ventana = abrirVentana ? window.open('', '_blank') : null;
+      bloquear(true); msg('Preparando…');
+      Promise.resolve().then(function () {
+        if (abrirVentana && !ventana) { throw new Error('Permita las ventanas emergentes para abrir la impresión.'); }
+        if (!P.boletinPdf || !P.cuadroAprobadosPdf || !window.jspdf) { throw new Error('No se cargaron los generadores de PDF. Recargue la página (Ctrl+F5).'); }
+        return trabajo(ventana);
+      }).then(function (texto) { msg(texto); })
+        .catch(function (e) { if (ventana && !ventana.closed) { ventana.close(); } msg(errorTxt + ((e && e.message) || ''), 'error'); })
+        .then(function () { bloquear(false); });
+    }
+    var rutaLogo = P.raiz + 'assets/img/meduca-logo.png';
+    var bBol = el('button', { clase: 'boton', type: 'button', texto: 'Imprimir boletines de todos mis salones y materias', onclick: function () {
+      arrancar(true, async function (ventana) {
+        var lista = await boletinesDeTodas(ctx, trims, memoria, msg);
+        await P.boletinPdf.varios(lista, { rutaLogo: rutaLogo, nombreArchivo: 'Notas_Trimestrales_Todos_Mis_Salones_' + ctx.anio + '.pdf' }, ventana);
+        return 'Listo: se abrió un PDF con ' + lista.length + ' hojas (una por salón y materia). Use Imprimir en el visor del PDF.';
+      }, 'No se pudieron generar los boletines. ');
+    } });
+    var bCua = el('button', { clase: 'boton', type: 'button', texto: 'Imprimir cuadros de aprobados y reprobados de todas mis materias', onclick: function () {
+      arrancar(true, async function (ventana) {
+        var lista = await cuadrosTodasMaterias(ctx, trims, selTr.value, selJor.value, memoria, msg);
+        await P.cuadroAprobadosPdf.varios(lista, { nombreArchivo: 'Cuadros_Aprobados_Reprobados_' + nombreSeguro(lista[0].trimestre) + '_' + ctx.anio + '.pdf' }, ventana);
+        return 'Listo: se abrió un PDF con ' + lista.length + ' cuadros (uno por materia), llenados con las notas actuales de la libreta.';
+      }, 'No se pudieron generar los cuadros. ');
+    } });
+    var bZip = el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Descargar todo en ZIP (boletines + cuadros)', onclick: function () {
+      arrancar(false, async function () {
+        if (!window.Portal2027Zip) { throw new Error('No se cargó el generador de ZIP. Recargue la página (Ctrl+F5).'); }
+        var logo = await P.boletinPdf.cargarLogo(rutaLogo), archivos = [];
+        var boletines = await boletinesDeTodas(ctx, trims, memoria, msg);
+        boletines.forEach(function (b) {
+          archivos.push({ nombre: 'Boletines/' + nombreSeguro(b.materia) + '/Notas_Trimestrales_' + nombreSeguro(b.grupo) + '.pdf', blob: P.boletinPdf.archivo(b, logo) });
+        });
+        var cuadros = await cuadrosTodasMaterias(ctx, trims, selTr.value, selJor.value, memoria, msg);
+        cuadros.forEach(function (c) { archivos.push({ nombre: 'Cuadros_Aprobados_Reprobados/' + P.cuadroAprobadosPdf.nombreArchivo(c), blob: P.cuadroAprobadosPdf.archivo(c) }); });
+        var nombre = 'Boletines_y_Cuadros_' + nombreSeguro(cuadros[0].trimestre) + '_' + ctx.anio + '.zip';
+        window.Portal2027Zip.descargar(await window.Portal2027Zip.crear(archivos), nombre);
+        return 'Listo: se descargó «' + nombre + '» con ' + boletines.length + ' boletines y ' + cuadros.length + ' cuadros.';
+      }, 'No se pudo generar el ZIP. ');
+    } });
+    botones = [bBol, bCua, bZip];
+    zona.appendChild(el('p', { clase: 'bloque-ayuda no-imprimir', texto: 'Un solo clic reúne todos sus salones y materias del año lectivo ' + ctx.anio + '. Los datos salen de la libreta (notas, ausencias, tardanzas y retirados) y se llenan solos; aquí no se guarda ni se cambia nada.' }));
+    zona.appendChild(el('div', { clase: 'formulario-fila no-imprimir' }, [campo('Periodo del cuadro de aprobados', selTr), campo('Jornada', selJor)]));
+    zona.appendChild(el('div', { clase: 'cabecera-acciones no-imprimir' }, botones));
+    zona.appendChild(estado);
+    zona.appendChild(el('p', { clase: 'bloque-ayuda no-imprimir', texto: 'Boletines: una hoja por salón y materia (notas de los trimestres, nota final, ausencias y tardanzas). Cuadros: una hoja por materia con todos sus grados, igual al cuadro oficial. Las causas de retiro y las firmas se completan a mano en la hoja impresa.' }));
+    return zona;
+  }
+
   /* ---------- inicio ---------- */
   async function iniciar() {
     if (!db) { errorPantalla(P.errorCarga); return; }
@@ -425,7 +583,7 @@
       ]));
       contenido.appendChild(el('p', { clase: 'mensaje info no-imprimir', texto: 'Los datos son los actuales de la libreta (no es una copia de cierre). Aquí no se guarda ni se envía nada.' }));
 
-      var vistas = [['riesgo', 'En riesgo', vistaRiesgo], ['planilla', 'Notas trimestrales', vistaPlanilla], ['fracaso', 'Cuadro de fracaso', vistaFracaso]];
+      var vistas = [['riesgo', 'En riesgo', vistaRiesgo], ['planilla', 'Notas trimestrales', vistaPlanilla], ['fracaso', 'Cuadro de fracaso', vistaFracaso], ['todo', 'Imprimir todo', vistaTodo]];
       var barra = el('div', { clase: 'seg-pestanas', role: 'tablist' }), cuerpo = el('div'), hechas = {};
       function mostrar(k) {
         barra.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.k === k)); });
