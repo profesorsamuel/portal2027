@@ -1101,6 +1101,7 @@
       }
       var contenidoEntrega = [];
       if(!parteProyecto(t))accesos.push(el('a',{href:'portal2027-rubrica-universal.html?modo=estudiante',target:'_blank',rel:'noopener',clase:'boton boton-secundario',texto:'📋 Rúbrica: cómo se evalúan las tareas'}));
+      accesos.push(el('a',{href:'portal2027-calculadora-notas.html?modo=estudiante',target:'_blank',rel:'noopener',clase:'boton boton-secundario',texto:'🧮 Calcula tu nota'}));
       if (en && !en.soloNota && (!/^LAB2027:/.test(t.instrucciones||'') || fotosGuardadasLaboratorio(t).length)) contenidoEntrega.push(vistaEntrega(en, t));
       if (!en || en.estado === 'entregada') contenidoEntrega.push(bloqueEquipoEntrega(t) || formEntrega(t, matriculaId, datosLab.videos, panelesLab));
       if (contenidoEntrega.length) accesos.push(el('details', { clase: 'acceso-entrega' },
