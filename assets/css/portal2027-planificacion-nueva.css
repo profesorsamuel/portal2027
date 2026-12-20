@@ -7,7 +7,7 @@
  .plan-cuerpo>.plan-filtros label{display:grid;gap:6px;font-weight:750;color:#174a70}
  .plan-cuerpo>.plan-filtros select{min-width:170px;min-height:48px;padding:9px 14px;border:1px solid #a7c5dc;border-radius:11px;background:#fff;color:#173d5c;font-size:16px}
  .plan-cuerpo>.plan-filtros button{min-height:48px;border-radius:11px}
- .plan-cuerpo>.plan-navegacion{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:11px;border:1px solid #c9dfec;border-radius:16px;background:#edf6fb}
+ .plan-cuerpo>.plan-navegacion{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:11px;border:1px solid #c9dfec;border-radius:16px;background:#edf6fb}
  .plan-cuerpo .plan-pestana{min-height:60px;padding:10px;border:1px solid #c9deea;border-radius:12px;background:#fff;color:#194666;font-size:clamp(13px,1.5vw,16px);box-shadow:0 4px 10px #1a4c7010;transition:transform .16s,box-shadow .16s}
  .plan-cuerpo .plan-pestana:is(:hover,:focus-visible){transform:translateY(-2px);box-shadow:0 8px 18px #17496722}
  .plan-cuerpo .plan-pestana.activa{background:linear-gradient(115deg,#155a88,#1683af);border-color:#1683af;color:#fff;box-shadow:0 6px 15px #17668d37}
@@ -28,3 +28,5 @@
  @media(max-width:430px){.plan-cuerpo>.plan-filtros .formulario-fila>*,.plan-cuerpo>.plan-filtros select{width:100%}.plan-cuerpo>.plan-navegacion{gap:7px;padding:7px}.plan-cuerpo .plan-pestana{min-height:54px;font-size:12px}.plan-cuerpo .plan-clases-tarjetas>a.unidad27{padding:16px 40px 16px 16px}}
  @media(prefers-reduced-motion:reduce){.plan-cuerpo .plan-pestana,.plan-cuerpo .plan-clases-tarjetas>a.unidad27{transition:none}}
 }
+
+.plan-plantilla .plan-plantilla-temas{display:flex;align-items:center;gap:8px}.plan-plantilla .plan-plantilla-temas input{width:20px;height:20px}
