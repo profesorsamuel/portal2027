@@ -319,6 +319,8 @@
     var mats = await consultar(db.from('portal2027_matriculas').select('anio_id,anio:portal2027_anios(anio)'));
     mats = mats.filter(function (m) { return m.anio; }).sort(function (a, b) { return b.anio.anio - a.anio.anio; });
     if (mats.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no tienes una matrícula registrada.' })); return; }
+    /* Grado del salón (para mostrar la versión de Ciencia en Escena que le corresponde). Si falla, no se bloquea nada. */
+    try { var msal = await db.from('portal2027_matriculas').select('salon:portal2027_salones(grado)').eq('anio_id', mats[0].anio_id).limit(1); P.gradoAlumnoPF = String((((msal.data || [])[0] || {}).salon || {}).grado || ''); } catch (eg) { P.gradoAlumnoPF = ''; }
     var trims = await consultar(db.from('portal2027_trimestres').select('id,numero').eq('anio_id', mats[0].anio_id).order('numero'));
     if (trims.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Este año no tiene trimestres.' })); return; }
 
@@ -1519,7 +1521,7 @@
               el('p',{texto:FEST.puntaje})
             ]));
           }
-          const ideasPF=(P.proyectoFinal&&P.proyectoFinal.IDEAS)||[];
+          const ideasPF=((P.proyectoFinalEstudiante?P.proyectoFinalEstudiante(P.gradoAlumnoPF,proyectoFinal):P.proyectoFinal)||{}).IDEAS||[];
           if(!esInfo && ideasPF.length && Number(c.numero)===2){
             let numeroIdea=0;
             panel.append(el('details',{clase:'grupo-tareas27'},[

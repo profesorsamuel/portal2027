@@ -3639,7 +3639,8 @@
   }
   function seccionProyectoFinal() {
     if (esInfoAsig()) { return seccionProyectoInformatica(); }
-    var PF = P.proyectoFinal;
+    var gradoPF = String((S.asig.salon && S.asig.salon.grado) != null && (S.asig.salon && S.asig.salon.grado) !== '' ? S.asig.salon.grado : ((String(S.asig.salon.nombre).match(/[789]/) || [''])[0]));
+    var PF = (P.proyectoFinalDe && P.proyectoFinalDe(gradoPF)) || P.proyectoFinal;
     var N = PF.ETAPAS.filter(function (e) { return e.clase === Number((S.plan.find(function (x) { return x.id === S.claseId; }) || {}).numero); }).length;
     var c = S.plan.find(function (x) { return x.id === S.claseId; });
     var pares = PF.ETAPAS.filter(function (e) { return e.clase === Number(c && c.numero); }).map(function (e) { return { e: e, t: tareaProyecto(e) }; });
