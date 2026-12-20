@@ -76,3 +76,10 @@ body.pagina-clases .formulario-clases :is(input,select,textarea),body[data-rol="
 }
 @media(max-width:360px){body[data-rol="estudiante"] .menu-estudiante:not([hidden]){grid-template-columns:1fr;}body.pagina-clases .clases-cuadricula{grid-template-columns:1fr;}}
 }
+
+.grupo-docente-bloque{border-top:1px solid #e3ecf5}
+.grupo-docente-rotulo{margin:10px 14px 0;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#4a6a86}
+.grupo-docente-bloque .grupo-docente-acciones{padding:8px 14px 12px}
+.guia-profesor{margin:10px 0 14px;border:1px solid #cfe0ef;border-radius:12px;background:#f3f8fd;padding:10px 14px}
+.guia-profesor summary{cursor:pointer;font-weight:700;color:#153e65}
+.guia-profesor ul{margin:8px 0 2px;padding-left:20px;display:grid;gap:6px}
