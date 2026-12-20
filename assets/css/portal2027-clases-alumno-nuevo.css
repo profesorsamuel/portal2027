@@ -146,3 +146,51 @@ body[data-rol="estudiante"] .clases-alumno-ux .opciones-foto-tarea>.boton-camara
 /* Resumen compacto al entrar en una clase: contadores en la primera línea. */
 .clases-alumno-ux .unidades27-estudiante>div.unidad27{min-height:0;padding:16px 18px;gap:5px}
 .clases-alumno-ux .unidades27-estudiante>div.unidad27>.clase-pills{margin:0 0 5px;justify-content:flex-start;gap:6px}
+
+/* ==== Tarjeta de tarea (estudiante): material visible, instrucciones plegadas y entrega compacta ==== */
+body[data-rol="estudiante"] .clases-alumno-ux .material-visible{margin:2px 0 8px;padding:10px 12px;border:1px solid #cfe0ea;border-radius:12px;background:#f6fafd;min-width:0}
+body[data-rol="estudiante"] .clases-alumno-ux .material-visible>h4{margin:0 0 8px;font-size:13px;font-weight:800;line-height:1.3;color:#17425e}
+body[data-rol="estudiante"] .clases-alumno-ux .material-visible .material-plegado{display:block;width:auto;padding:0}
+body[data-rol="estudiante"] .clases-alumno-ux .material-visible .material-plegado>.mosaico{display:grid;width:100%;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;margin:0;padding:0;list-style:none}
+body[data-rol="estudiante"] .clases-alumno-ux .material-visible .material-plegado>.mosaico>li{width:auto;min-width:0;max-width:none;margin:0}
+body[data-rol="estudiante"] .clases-alumno-ux .material-visible .mosaico-foto{width:100%;aspect-ratio:4/3}
+body[data-rol="estudiante"] .clases-alumno-ux .material-visible .mosaico-pie{font-size:11px;text-align:center;line-height:1.2;overflow-wrap:anywhere}
+@media(max-width:480px){body[data-rol="estudiante"] .clases-alumno-ux .material-visible .material-plegado>.mosaico{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
+
+/* Una sola columna: instrucciones, nota y entrega, cada una en su fila. */
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-instrucciones>summary,
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-nota>summary{justify-content:space-between;text-align:left;font-size:14px!important;min-height:44px}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-instrucciones>summary::after,
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-nota>summary::after{display:inline;content:"+";font-size:18px;font-weight:700;color:#4a7a96;margin-left:10px}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-instrucciones[open]>summary::after,
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-nota[open]>summary::after{content:"\2212"}
+
+/* Entregar tarea: botón principal, claro y de ancho completo. */
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-entrega{background:transparent;border:0;border-radius:12px}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-entrega>summary{min-height:52px;font-size:16px!important;font-weight:800;color:#fff;background:#188a5a;border-radius:12px;box-shadow:0 3px 8px #188a5a38;cursor:pointer}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-entrega[open]>summary{background:#146f4a;border-bottom:0!important;border-radius:12px 12px 0 0;box-shadow:none}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-entrega-hecha>summary{background:#e8f4fb;color:#17425e;border:1px solid #bcd7e8!important;box-shadow:none}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-entrega-hecha[open]>summary{background:#d9ecf7;border-radius:12px 12px 0 0}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-entrega>:not(summary){margin:0;max-width:100%}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-entrega>.formulario-entrega{display:grid;gap:10px;margin:0;padding:12px!important;border:1px solid #bce6d3;border-top:0;border-radius:0 0 12px 12px;background:#f4fbf8}
+body[data-rol="estudiante"] .clases-alumno-ux .accesos-tarea>details.acceso-entrega>.entrega-hecha{margin:0;border-radius:0 0 12px 12px;border:1px solid #bcd7e8;border-top:0}
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .entrega-titulo-form{display:none}
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .formulario-entrega>*{margin:0}
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .opciones-foto-tarea{gap:8px}
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .opciones-foto-tarea>.selector-archivos{flex:2 1 200px;min-height:60px;padding:10px 12px;gap:10px}
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .selector-texto strong{font-size:15px}
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .selector-texto small{font-size:12px;line-height:1.35}
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .boton-camara-tarea{flex:1 1 130px;min-height:60px;font-weight:750}
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .campo-comentario{display:grid;gap:4px;font-size:13px;color:#3c5a70}
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .campo-comentario input,
+body[data-rol="estudiante"] .clases-alumno-ux .formulario-entrega .campo-comentario textarea{width:100%;box-sizing:border-box;min-height:42px}
+/* Enlace y consejos de video: plegados para ahorrar espacio. */
+body[data-rol="estudiante"] .clases-alumno-ux .lista-tareas .entrega-enlace-plegable,
+body[data-rol="estudiante"] .clases-alumno-ux .lista-tareas .entrega-consejos-video{border:0;background:transparent;margin:0}
+body[data-rol="estudiante"] .clases-alumno-ux .lista-tareas .entrega-enlace-plegable>summary,
+body[data-rol="estudiante"] .clases-alumno-ux .lista-tareas .entrega-consejos-video>summary{min-height:0;padding:6px 2px!important;background:transparent;border:0!important;font-size:13px;font-weight:700;color:#2a6a8f;list-style:none}
+body[data-rol="estudiante"] .clases-alumno-ux .entrega-enlace-plegable[open]{display:grid;gap:8px}
+body[data-rol="estudiante"] .clases-alumno-ux .entrega-consejos-video>.bloque-ayuda{margin:4px 0 0}
+body[data-rol="estudiante"] .clases-alumno-ux .tarea-extras{margin:2px 2px 0;text-align:right;font-size:12px}
+body[data-rol="estudiante"] .clases-alumno-ux .tarea-extras a{color:#2a6a8f;text-decoration:underline;text-underline-offset:2px}
