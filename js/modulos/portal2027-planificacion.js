@@ -517,17 +517,16 @@
     } finally { S.cargandoPlantilla = false; }
   }
 
-  // Estructura estándar: semana 1 introducción; clases de 2 semanas; penúltima semana repaso; última examen.
+  // Estructura estándar (igual a la que usa el portal): una fila por semana y el número es la semana.
+  // Semana 1 introducción; semanas 2-3, 4-5, 6-7, 8-9 y 10-11 son las Clases 1 a 5; semana 12 repaso; semana 13 examen.
   function estructuraEstandar(t) {
     var ini = primerLunes(t.fecha_inicio), W = 0, c = ini;
-    while (moverDias(c, 4) <= t.fecha_fin && W < 40) { W++; c = moverDias(c, 7); }
-    var out = [], sem = 1;
-    function sumar(numero, semanas, tema) { out.push({ numero: numero, semanas: semanas, desde: sem - 1, tema: tema }); sem += semanas; }
-    if (W < 4) return { filas: [], W: W, ini: ini };
-    sumar(1, 1, 'Repaso y diagnóstico de conocimientos previos');
-    while (sem <= W - 2) { var dos = (sem + 1) <= W - 2; sumar(sem, dos ? 2 : 1, 'Tema por definir'); }
-    sumar(sem, 1, 'Repaso general del ' + ORDINAL[t.numero] + ' trimestre');
-    sumar(sem, 1, 'Examen trimestral');
+    while (moverDias(c, 4) <= t.fecha_fin && W < 13) { W++; c = moverDias(c, 7); }
+    var out = [];
+    for (var n = 1; n <= 13; n++) {
+      out.push({ numero: n, semanas: 1, desde: n - 1,
+        tema: n === 1 ? 'Repaso y diagnóstico de conocimientos previos' : n === 12 ? 'Repaso general del ' + ORDINAL[t.numero] + ' trimestre' : n === 13 ? 'Examen trimestral' : 'Tema por definir' });
+    }
     return { filas: out, W: W, ini: ini };
   }
   function estructuraDe(fuente) {
@@ -544,10 +543,10 @@
     var ini = primerLunes(t.fecha_inicio);
     var base = fuente ? estructuraDe(fuente) : estandarFilas(t);
     var mismo = !!fuente && copiarTemas && fuente.asig.materia_id === destAsig.materia_id && fuente.asig.salon.grado === destAsig.salon.grado && fuente.trim.numero === t.numero;
-    var filas = [];
+    var filas = [], fuera = [];
     base.forEach(function (b) {
       var desde = moverDias(ini, b.desde * 7), hasta = moverDias(desde, b.semanas === 2 ? 11 : 4);
-      if (desde < t.fecha_inicio || hasta > t.fecha_fin) { problemas.push('Clase ' + b.numero + ' queda fuera de las fechas del trimestre (' + fechaTexto(desde) + ' al ' + fechaTexto(hasta) + ').'); return; }
+      if (desde < t.fecha_inicio || hasta > t.fecha_fin) { fuera.push('semana ' + b.numero + ' (' + fechaTexto(desde) + ' al ' + fechaTexto(hasta) + ')'); return; }
       var tema = b.tema;
       if (fuente) {
         var estructural = b.numero === 1 || b.numero === 12 || b.numero === 13;
@@ -555,6 +554,7 @@
       }
       filas.push({ numero: b.numero, tema: String(tema).slice(0, 120), inicio: desde, fin: hasta, semanas: b.semanas });
     });
+    if (fuera.length) problemas.push('No se crearán estas semanas porque caen fuera del Trimestre ' + t.numero + ' (termina el ' + fechaTexto(t.fecha_fin) + '): ' + fuera.join(', ') + '. Si el trimestre realmente llega hasta esa fecha, corrija la fecha final en Configuración del año lectivo y vuelva a abrir esta pestaña.');
     return { filas: filas, problemas: problemas };
   }
   function estandarFilas(t) { return estructuraEstandar(t).filas; }
@@ -640,11 +640,21 @@
     sec.appendChild(el('h3', { texto: 'Así quedaría ' + nombreGrupo({ salon: S.asig.salon }) + ' · Trimestre ' + (t ? t.numero : '') }));
     if (plan.problemas.length) sec.appendChild(el('ul', { clase: 'plan-vista-previa' }, plan.problemas.map(function (m) { return el('li', { clase: 'mal', texto: m }); })));
     if (plan.filas.length) {
+      var grupos = [], mapa = {};
+      plan.filas.forEach(function (f) {
+        var k = P.clases.inicioUnidad(f.numero);
+        if (!mapa[k]) { mapa[k] = { numero: k, filas: [] }; grupos.push(mapa[k]); }
+        mapa[k].filas.push(f);
+      });
       sec.appendChild(el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-datos' }, [
-        el('thead', null, [el('tr', null, ['Unidad', 'Tema', 'Desde', 'Hasta', 'Estado'].map(function (x) { return el('th', { scope: 'col', texto: x }); }))]),
-        el('tbody', null, plan.filas.map(function (f) {
-          var ya = existentes.has(f.numero);
-          return el('tr', null, [el('td', { texto: P.clases.nombreUnidad(f.numero) }), el('td', { texto: f.tema }), el('td', { texto: fechaConDia(f.inicio) }), el('td', { texto: fechaConDia(f.fin) }), el('td', { texto: ya ? 'Ya existe (no se toca)' : 'Se agregará' })]);
+        el('thead', null, [el('tr', null, ['Clase', 'Semanas', 'Tema', 'Desde', 'Hasta', 'Estado'].map(function (x) { return el('th', { scope: 'col', texto: x }); }))]),
+        el('tbody', null, grupos.map(function (g) {
+          var nums = g.filas.map(function (f) { return f.numero; });
+          var semanas = nums.length > 1 ? 'Semanas ' + nums.slice(0, -1).join(', ') + ' y ' + nums[nums.length - 1] : 'Semana ' + nums[0];
+          var yaTodas = g.filas.every(function (f) { return existentes.has(f.numero); }), yaAlguna = g.filas.some(function (f) { return existentes.has(f.numero); });
+          return el('tr', null, [el('td', { texto: P.clases.nombreUnidad(g.numero) }), el('td', { texto: semanas }), el('td', { texto: g.filas[0].tema }),
+            el('td', { texto: fechaConDia(g.filas[0].inicio) }), el('td', { texto: fechaConDia(g.filas[g.filas.length - 1].fin) }),
+            el('td', { texto: yaTodas ? 'Ya existe (no se toca)' : yaAlguna ? 'Se agregan las semanas que faltan' : 'Se agregará' })]);
         }))
       ])]));
     }
