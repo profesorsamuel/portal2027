@@ -98,7 +98,7 @@
       // La migración 0131 replica materiales por asignación; consultar solo el salón actual.
       consultar(db.from('portal2027_materiales').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en', { ascending: false })),
       consultar(db.from('portal2027_tareas').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en')),
-      consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden,semana,fecha_limite,bloqueada').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
+      consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden,semana,fecha_limite').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
       consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
     ]);
 
@@ -137,6 +137,8 @@
     if (exIds.length) {
       var nx = await consultar(db.from('portal2027_notas').select('evaluacion_id,matricula_id,valor,version').in('evaluacion_id', exIds));
       nx.forEach(function (n) { S.exNotas[n.evaluacion_id + '|' + n.matricula_id] = n; });
+      var bl = await consultar(db.from('portal2027_evaluaciones').select('id,bloqueada').in('id', exIds));
+      bl.forEach(function (b) { var ev = S.evals.filter(function (e) { return e.id === b.id; })[0]; if (ev) { ev.bloqueada = !!b.bloqueada; } });
     }
     var evIds = S.tareas.filter(function (x) { return x.evaluacion_id; }).map(function (x) { return x.evaluacion_id; });
     if (evIds.length) {
@@ -862,7 +864,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261220', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261221', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
