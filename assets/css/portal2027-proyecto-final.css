@@ -16,3 +16,16 @@
 .proyecto-final .pf-tabla td.pf-entregada{background:#eaf4fc;text-align:center;font-weight:700}
 .proyecto-final .pf-tabla td.pf-revisada{background:#e6f4ea;color:#1e5b34;text-align:center;font-weight:700}
 .proyecto-final .pf-tabla tr.pf-totales td{background:#f1f5f9;font-weight:700;text-align:center}
+
+/* Notas del examen trimestral (proyecto final + examen escrito) */
+.proyecto-final .pf-ex-tabla{min-width:480px}
+.proyecto-final .pf-ex-celda{text-align:center}
+.proyecto-final .pf-ex-in{width:4.2rem;text-align:center;font-weight:700}
+.proyecto-final .pf-ex-final{text-align:center;font-weight:800;background:#f1f5f9}
+.proyecto-final .pf-ex-final.pf-ex-ok{background:#e6f4ea;color:#1e5b34}
+.proyecto-final .pf-ex-final.pf-ex-baja{background:#fde8e8;color:#9b1c1c}
+.proyecto-final .pf-ex-final.pf-ex-parcial{font-style:italic;opacity:.8}
+.proyecto-final .pf-ex-in{min-height:34px;border:2px solid #c8d8e8;border-radius:8px;background:#fff}
+.proyecto-final .pf-ex-in:focus{border-color:#176da0;outline:0;box-shadow:0 0 0 3px #176da033}
+.proyecto-final .pf-ex-in.tc-invalido{border-color:#c0392b;background:#fdecea}
+.proyecto-final .pf-ex-in:disabled{background:#f1f5f9}
