@@ -51,15 +51,9 @@
   /* Ruta del trimestre */
   var ruta = document.getElementById('ruta-primer-trimestre');
   if (ruta) {
+    /* Solo la semana 1 es fija. Las clases aparecen aquí cuando el profesor las crea y las publica en Planificación. */
     var pasos = [
-      ['🔎', '01–05 MAR · 1 semana', 'Bienvenida y diagnóstico', 'Conoce las reglas, completa tu ficha y descubre lo que ya sabes.'],
-      ['💻', '08–19 MAR · 2 semanas', 'Clase 1', 'El tema de la clase aparece en tu portal. Aprende y practica con tu profesor.'],
-      ['💻', '22 MAR–02 ABR · 2 semanas', 'Clase 2', 'Nuevo tema, nuevas prácticas. Sube las evidencias de tu proyecto.'],
-      ['💻', '05–16 ABR · 2 semanas', 'Clase 3', 'Sigue practicando y avanzando en tu proyecto final.'],
-      ['💻', '19–30 ABR · 2 semanas', 'Clase 4', 'Profundiza lo aprendido y comparte tus avances.'],
-      ['💻', '03–14 MAY · 2 semanas', 'Clase 5', 'Última clase del trimestre. Termina de preparar tu proyecto.'],
-      ['🛠️', '17–21 MAY · 1 semana', 'Repaso y ajustes del proyecto', 'Revisa, corrige y deja listo tu proyecto final.'],
-      ['🎯', '24–28 MAY · 1 semana', 'Entrega del proyecto final', 'Entrega tu proyecto final. Es tu examen trimestral.']
+      ['🔎', '01–05 MAR · 1 semana', 'Bienvenida y diagnóstico', 'Conoce las reglas, completa tu ficha y descubre lo que ya sabes.']
     ];
     var banner = nodo('div', 'ruta-banner');
     banner.append(nodo('span', 'ruta-etiqueta', 'TU RUTA DE INFORMÁTICA · PRIMER TRIMESTRE 2027'),
@@ -76,6 +70,31 @@
       a.append(cab, nodo('span', 'ruta-fecha', x[1]), nodo('h4', '', x[2]), nodo('p', '', x[3]));
       cuad.append(a);
     });
+    var aviso = nodo('p', 'ruta-intro', 'Las clases del trimestre aparecerán aquí cuando el profesor las publique.');
+    (async function () {
+      try {
+        var P = window.portal2027, db = P && P.db, C = P && P.clases;
+        if (!db || !C) return;
+        var ms = await db.from('portal2027_matriculas').select('anio_id,anio:portal2027_anios(anio)');
+        if (ms.error || !ms.data || !ms.data.length) return;
+        ms = ms.data.filter(function (m) { return m.anio; }).sort(function (x, y) { return y.anio.anio - x.anio.anio; });
+        var ts = await db.from('portal2027_trimestres').select('id,numero').eq('anio_id', ms[0].anio_id).order('numero');
+        if (ts.error || !ts.data || !ts.data.length) return;
+        var r = await db.rpc('portal2027_mis_unidades', { p_trimestre: ts.data[0].id });
+        if (r.error || !r.data) return;
+        var mat = (r.data.materias || []).filter(function (m) { return /inform/i.test(String(m.materia)); })[0];
+        if (!mat) return;
+        var unidades = C.unidades(mat.plan || []).filter(function (u) { return Number(u.numero) !== 1; });
+        unidades.forEach(function (u, i) {
+          var a = nodo('article', 'ruta-paso'), cab = nodo('div', 'ruta-paso-cab');
+          var ic = nodo('span', 'ruta-icono', '💻'); ic.setAttribute('aria-hidden', 'true');
+          cab.append(ic, nodo('span', 'ruta-num', 'ETAPA ' + String(i + 2).padStart(2, '0')));
+          a.append(cab, nodo('span', 'ruta-fecha', C.periodo(u)), nodo('h4', '', C.nombreUnidad(u.numero)), nodo('p', '', u.tema || ''));
+          cuad.append(a);
+        });
+        if (unidades.length) aviso.remove();
+      } catch (e) { /* si algo falla, queda solo la semana 1 */ }
+    })();
     var dos = nodo('div', 'ruta-dos');
     var b1 = nodo('section', 'ruta-bloque');
     b1.append(nodo('span', 'ruta-etiqueta', 'APRENDE Y DEMUESTRA'), nodo('h3', '', '¿Cómo se calcula tu nota?'),
@@ -87,8 +106,8 @@
       nodo('p', '', 'Tu profesor te explicará el proyecto. En las clases subirás evidencias de tus avances.'), ev, pf);
     dos.append(b1, b2);
     ruta.replaceChildren(banner, nodo('h3', 'ruta-subtitulo', 'Tu camino, paso a paso'),
-      nodo('p', 'ruta-intro', 'Cada tarjeta indica cuándo es cada etapa. Los temas y actividades de cada clase estarán en el portal.'),
-      cuad, dos, nodo('p', 'ruta-nota', 'Las fechas son las programadas y pueden ajustarse según los feriados y las indicaciones del centro educativo.'));
+      nodo('p', 'ruta-intro', 'Cada tarjeta indica cuándo es cada etapa.'),
+      cuad, aviso, dos, nodo('p', 'ruta-nota', 'Las fechas son las programadas y pueden ajustarse según los feriados y las indicaciones del centro educativo.'));
   }
 
   /* Materiales y cuaderno */
