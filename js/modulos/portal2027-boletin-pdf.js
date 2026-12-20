@@ -160,9 +160,10 @@
   }
 
   /* ---------- dibujo ---------- */
-  function construir(d, J) {
+  function construir(d, J, existente) {
     var M = motor(), Clase = J || claseJsPDF();
-    var doc = new Clase({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true });
+    var doc = existente || new Clase({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true });
+    if (existente) { doc.addPage('letter', 'portrait'); }
     var cols = columnas(d), L = null, i;
     for (i = 0; i < AJUSTES.length; i++) {
       L = distribuir(doc, d, cols, M, AJUSTES[i]);
@@ -257,7 +258,7 @@
     var nombreProf = seguro(d.profesor);
     if (nombreProf) { doc.setFont(fam, 'bold'); doc.text(nombreProf, xi + wE + largo / 2, ys + 13 * s, { align: 'center' }); }
 
-    if (doc.getNumberOfPages() !== 1) { throw new Error('El boletín debe quedar en una sola página.'); }
+    if (!existente && doc.getNumberOfPages() !== 1) { throw new Error('El boletín debe quedar en una sola página.'); }
     if (ys + 13 * s > H - m + 0.5) { throw new Error('La firma no cabe en la página.'); }
     doc.setProperties({ title: 'Notas trimestrales, ausencias y tardanzas · ' + seguro(d.materia) + ' · ' + seguro(d.grupo) + ' · ' + seguro(d.anio),
       subject: 'Boletín de notas', creator: 'Portal ' + seguro(d.anio) });
@@ -295,6 +296,22 @@
     });
   }
 
+  function varios(lista, opciones, ventana) {
+    if (!lista.length) { return Promise.reject(new Error('No hay salones para incluir.')); }
+    opciones = opciones || {};
+    return cargarLogo(opciones.rutaLogo).then(function (logo) {
+      var doc;
+      lista.forEach(function (datos) {
+        var d = Object.assign({}, datos, { logo: logo });
+        doc = construir(d, null, doc);
+      });
+      var nombre = 'Boletines_' + limpio(lista[0].materia) + '_' + limpio(lista[0].anio) + '.pdf';
+      if (ventana && !ventana.closed) { ventana.location.href = URL.createObjectURL(doc.output('blob')); }
+      else { doc.save(nombre); }
+      return nombre;
+    });
+  }
+
   // Abre el boletín en la pestaña «ventana» (abierta por el clic) para imprimirlo desde el visor de PDF; si no hay ventana, lo descarga.
   function abrir(datos, opciones, ventana) {
     opciones = opciones || {};
@@ -308,5 +325,5 @@
     });
   }
 
-  return { construir: construir, descargar: descargar, abrir: abrir, cargarLogo: cargarLogo, nombreArchivo: nombreArchivo, reprobada: reprobada, seguro: seguro };
+  return { construir: construir, descargar: descargar, abrir: abrir, varios: varios, cargarLogo: cargarLogo, nombreArchivo: nombreArchivo, reprobada: reprobada, seguro: seguro };
 });

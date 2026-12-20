@@ -172,7 +172,8 @@
     var estadoPdf = el('p', { clase: 'bloque-ayuda no-imprimir', role: 'status', 'aria-live': 'polite', hidden: true });
     var botonPdf = el('button', { clase: 'boton', type: 'button', texto: 'Descargar boletín en PDF', onclick: function () { descargarBoletin(botonPdf, estadoPdf, filas, trims, ctx, false); } });
     var botonImp = el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Imprimir boletín', onclick: function () { descargarBoletin(botonImp, estadoPdf, filas, trims, ctx, true); } });
-    zona.appendChild(el('div', { clase: 'cabecera-acciones no-imprimir' }, [botonPdf, botonImp]));
+    var botonTodos = el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'PDF de todos mis salones de esta materia', onclick: function () { boletinesTodos(botonTodos, estadoPdf, filas, trims, ctx); } });
+    zona.appendChild(el('div', { clase: 'cabecera-acciones no-imprimir' }, [botonPdf, botonImp, botonTodos]));
     zona.appendChild(estadoPdf);
     zona.appendChild(el('p', { clase: 'bloque-ayuda no-imprimir', texto: 'Cada trimestre sale del motor único. La nota final es el promedio de los trimestres con nota; en rojo, lo menor a ' + MIN.toFixed(1) + '. Ausencias (A) y tardanzas (T) vienen de la asistencia; la ausencia justificada no cuenta.' }));
     zona.appendChild(el('div', { clase: 'solo-impresion', style: 'text-align:center;font-weight:700' }, [el('div', { texto: 'MINISTERIO DE EDUCACIÓN' }), el('div', { texto: 'NOTAS TRIMESTRALES, AUSENCIAS Y TARDANZAS' })]));
@@ -232,6 +233,29 @@
       if (ventana) { ventana.close(); }
       msg('No se pudo generar el PDF. ' + ((e && e.message) || ''), 'error');
     } finally { boton.disabled = false; }
+  }
+  async function boletinesTodos(boton, estado, filas, trims, ctx) {
+    boton.disabled = true;
+    estado.hidden = false; estado.textContent = 'Reuniendo los salones…';
+    try {
+      var asignaciones = await todas(function () {
+        return db.from('portal2027_asignaciones').select('id,salon:portal2027_salones(id,nombre,grado,seccion,anio_id)')
+          .eq('materia_id', ctx.materiaId).eq('profesor_id', ctx.profesorId).order('id');
+      });
+      asignaciones = asignaciones.filter(function (a) { return a.salon && a.salon.anio_id === ctx.anioId; });
+      asignaciones.sort(function (a, b) { return Number(a.salon.grado) - Number(b.salon.grado) || String(a.salon.seccion).localeCompare(String(b.salon.seccion)); });
+      var lista = [];
+      for (var i = 0; i < asignaciones.length; i++) {
+        var a = asignaciones[i], datos = a.id === ctx.asignacionId ? filas : await cargar(a, trims);
+        var extra = await datosBoletin(Object.assign({}, ctx, { asignacionId: a.id }));
+        lista.push({ plantel: 'C.E.B.G. EL JIRAL', materia: ctx.materia.toUpperCase(), anio: String(ctx.anio), grupo: a.salon.nombre,
+          consejero: extra.consejero, profesor: extra.profesor, minimo: MIN,
+          trimestres: trims.map(function (t) { return t.numero; }), estudiantes: filasBoletin(datos, trims) });
+      }
+      var nombre = await P.boletinPdf.varios(lista, { rutaLogo: P.raiz + 'assets/img/meduca-logo.png' });
+      estado.textContent = 'Se descargó «' + nombre + '» con ' + lista.length + ' salones, una página por salón.';
+    } catch (e) { estado.className = 'bloque-ayuda no-imprimir mensaje error'; estado.textContent = 'No se pudieron reunir los boletines. ' + ((e && e.message) || ''); }
+    finally { boton.disabled = false; }
   }
 
   /* ---------- 3) CUADRO DE FRACASO + cuadro oficial de aprobados y reprobados ---------- */
