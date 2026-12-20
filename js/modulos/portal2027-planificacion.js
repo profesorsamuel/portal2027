@@ -11,7 +11,7 @@
   var F = P.archivos;
   var contenido = document.getElementById('contenido');
 
-  var S = { info: null, rolPanel: null, asig: null, trimestres: [], trimestreId: null, plan: [], sesiones: [], cerrado: false, editando: null, lote: '', previa: null, hermanas: [], planHermanas: {}, aplicarA: {}, pdfs: {}, pdfDisponible: true };
+  var S = { info: null, rolPanel: null, asig: null, trimestres: [], trimestreId: null, plan: [], sesiones: [], cerrado: false, editando: null, lote: '', previa: null, hermanas: [], planHermanas: {}, aplicarA: {}, pdfs: {}, pdfDisponible: true, fuentes: [], fuenteSel: 'estandar', copiarTemas: true, misGrupos: [], planesPorGrupo: {}, cargandoPlantilla: false };
   var barra = null;
 
   var confirmacionesPlan = new Set();
@@ -480,13 +480,192 @@
     return sec;
   }
 
+  /* ---------- armar el trimestre con una plantilla ----------
+     Copia la organización (números, duración y semanas) de un grupo ya armado, o usa la estructura estándar de 13 semanas.
+     Sirve para cualquier trimestre: las fechas se recalculan desde el primer lunes del trimestre elegido.
+     Nunca pisa una clase que ya existe (mismo número): solo agrega las que faltan. El servidor repite cada clase en los grupos del mismo nivel. */
+  var ORDINAL = { 1: 'primer', 2: 'segundo', 3: 'tercer' };
+  function difDias(a, b) { var x = a.split('-').map(Number), y = b.split('-').map(Number); return Math.round((Date.UTC(y[0], y[1]-1, y[2]) - Date.UTC(x[0], x[1]-1, x[2])) / 86400000); }
+  function primerLunes(f) { return diaSemana(f) === 1 ? f : lunesSiguiente(f); }
+  function trimestreDe(id) { return S.trimestres.filter(function (t) { return t.id === id; })[0] || null; }
+  function tituloFuente(f) { return f.asig.salon.nombre + ' · ' + f.asig.materia.nombre + ' · Trimestre ' + f.trim.numero + ' (' + f.clases.length + ' clases)'; }
+
+  async function cargarPlantilla() {
+    if (S.cargandoPlantilla) return;
+    S.cargandoPlantilla = true;
+    try {
+      var asigs = await consultar(db.from('portal2027_asignaciones')
+        .select('id, profesor_id, materia_id, salon:portal2027_salones!inner(id,nombre,grado,anio_id), materia:portal2027_materias(nombre)')
+        .eq('profesor_id', S.asig.profesor_id).eq('salon.anio_id', S.asig.salon.anio_id));
+      asigs.sort(function (a, b) { return a.salon.nombre.localeCompare(b.salon.nombre, 'es'); });
+      S.misGrupos = asigs;
+      var filas = asigs.length ? await consultar(db.from('portal2027_plan_clases').select('asignacion_id,trimestre_id,numero,tema,fecha_inicio,fecha_fin')
+        .in('asignacion_id', asigs.map(function (a) { return a.id; })).is('eliminada_en', null).order('numero').limit(2000)) : [];
+      var mapa = {};
+      filas.forEach(function (c) { var k = c.asignacion_id + '|' + c.trimestre_id; (mapa[k] = mapa[k] || []).push(c); });
+      S.planesPorGrupo = mapa;
+      S.fuentes = [];
+      asigs.forEach(function (a) {
+        S.trimestres.forEach(function (t) {
+          var cl = mapa[a.id + '|' + t.id];
+          if (cl && cl.length) S.fuentes.push({ clave: a.id + '|' + t.id, asig: a, trim: t, clases: cl });
+        });
+      });
+      // La más completa (y, a igualdad, la primera por salón y trimestre) es la propuesta; si no hay ninguna, la estructura estándar.
+      var mejor = S.fuentes.slice().sort(function (x, y) { return y.clases.length - x.clases.length || x.asig.salon.nombre.localeCompare(y.asig.salon.nombre, 'es') || x.trim.numero - y.trim.numero; })[0];
+      if (!S.fuenteSel || S.fuenteSel === 'estandar' || !S.fuentes.some(function (f) { return f.clave === S.fuenteSel; })) S.fuenteSel = mejor ? mejor.clave : 'estandar';
+    } finally { S.cargandoPlantilla = false; }
+  }
+
+  // Estructura estándar: semana 1 introducción; clases de 2 semanas; penúltima semana repaso; última examen.
+  function estructuraEstandar(t) {
+    var ini = primerLunes(t.fecha_inicio), W = 0, c = ini;
+    while (moverDias(c, 4) <= t.fecha_fin && W < 40) { W++; c = moverDias(c, 7); }
+    var out = [], sem = 1;
+    function sumar(numero, semanas, tema) { out.push({ numero: numero, semanas: semanas, desde: sem - 1, tema: tema }); sem += semanas; }
+    if (W < 4) return { filas: [], W: W, ini: ini };
+    sumar(1, 1, 'Repaso y diagnóstico de conocimientos previos');
+    while (sem <= W - 2) { var dos = (sem + 1) <= W - 2; sumar(sem, dos ? 2 : 1, 'Tema por definir'); }
+    sumar(sem, 1, 'Repaso general del ' + ORDINAL[t.numero] + ' trimestre');
+    sumar(sem, 1, 'Examen trimestral');
+    return { filas: out, W: W, ini: ini };
+  }
+  function estructuraDe(fuente) {
+    var cl = fuente.clases.slice().sort(function (a, b) { return a.fecha_inicio.localeCompare(b.fecha_inicio); });
+    var anclaT = fuente.trim.fecha_inicio ? primerLunes(fuente.trim.fecha_inicio) : cl[0].fecha_inicio;
+    return cl.map(function (c) {
+      return { numero: c.numero, desde: Math.round(difDias(anclaT, c.fecha_inicio) / 7), semanas: difDias(c.fecha_inicio, c.fecha_fin) > 5 ? 2 : 1, tema: c.tema };
+    });
+  }
+  // Filas listas para guardar en un grupo y trimestre destino.
+  function filasPara(destAsig, destTrim, fuente, copiarTemas) {
+    var t = destTrim, problemas = [];
+    if (!t || !t.fecha_inicio || !t.fecha_fin) return { filas: [], problemas: ['El trimestre no tiene fechas de inicio y fin. Defínalas en el panel de administración.'] };
+    var ini = primerLunes(t.fecha_inicio);
+    var base = fuente ? estructuraDe(fuente) : estandarFilas(t);
+    var mismo = !!fuente && copiarTemas && fuente.asig.materia_id === destAsig.materia_id && fuente.asig.salon.grado === destAsig.salon.grado && fuente.trim.numero === t.numero;
+    var filas = [];
+    base.forEach(function (b) {
+      var desde = moverDias(ini, b.desde * 7), hasta = moverDias(desde, b.semanas === 2 ? 11 : 4);
+      if (desde < t.fecha_inicio || hasta > t.fecha_fin) { problemas.push('Clase ' + b.numero + ' queda fuera de las fechas del trimestre (' + fechaTexto(desde) + ' al ' + fechaTexto(hasta) + ').'); return; }
+      var tema = b.tema;
+      if (fuente) {
+        var estructural = b.numero === 1 || b.numero === 12 || b.numero === 13;
+        if (!mismo) tema = estructural ? String(b.tema).replace(/\b(primer|segundo|tercer)\s+trimestre/i, ORDINAL[t.numero] + ' trimestre') : 'Tema por definir';
+      }
+      filas.push({ numero: b.numero, tema: String(tema).slice(0, 120), inicio: desde, fin: hasta, semanas: b.semanas });
+    });
+    return { filas: filas, problemas: problemas };
+  }
+  function estandarFilas(t) { return estructuraEstandar(t).filas; }
+  function fuenteActual() { return S.fuenteSel === 'estandar' ? null : (S.fuentes.filter(function (f) { return f.clave === S.fuenteSel; })[0] || null); }
+
+  async function aplicarPlantilla(destAsig, destTrim, filas) {
+    var ok = 0, fallos = [], aplicadas = 0;
+    for (var i = 0; i < filas.length; i++) {
+      var f = filas[i];
+      try {
+        var d = await rpc('portal2027_guardar_plan_clase', { p_id: null, p_asignacion: destAsig.id, p_trimestre: destTrim.id, p_numero: f.numero, p_tema: f.tema, p_inicio: f.inicio, p_fin: f.fin, p_version: 0 });
+        ok++; aplicadas += d.grupos_aplicados || 0;
+      } catch (e) { fallos.push('Clase ' + f.numero + ': ' + textoError(e)); }
+    }
+    return { ok: ok, fallos: fallos, aplicadas: aplicadas };
+  }
+
+  async function armarEsteGrupo() {
+    var t = trimestre(), fuente = fuenteActual();
+    var plan = filasPara(S.asig, t, fuente, S.copiarTemas);
+    var existentes = new Set(S.plan.map(function (c) { return c.numero; }));
+    var nuevas = plan.filas.filter(function (f) { return !existentes.has(f.numero); });
+    if (!nuevas.length) { aviso('No hay clases nuevas que agregar: este trimestre ya tiene todas.', 'info'); return; }
+    await accionConfirmada('plantilla|' + S.asig.id + '|' + S.trimestreId, 'Armar el trimestre',
+      'Se agregarán ' + nuevas.length + ' clases a ' + nombreGrupo({ salon: S.asig.salon }) + ' (Trimestre ' + t.numero + ')' + (S.hermanas.length ? ' y también a ' + S.hermanas.map(nombreGrupo).join(', ') : '') + '.\n' + (S.plan.length ? 'Las ' + S.plan.length + ' clases que ya existen no se tocan.' : 'Cada clase crea su apreciación semanal en la libreta.') + ' ¿Continuar?', 'Armar trimestre', async function () {
+      aviso('Armando el trimestre…', 'info');
+      var r = await aplicarPlantilla(S.asig, t, nuevas);
+      pestañaPlan = 'clases';
+      await cargar(); dibujar();
+      var base = 'Se agregaron ' + r.ok + ' clases' + (r.aplicadas ? ' (y ' + r.aplicadas + ' más en los grupos del mismo nivel)' : '') + '. Revise los temas «por definir» y edítelos en «Configurar calendario».';
+      aviso(r.fallos.length ? base + ' No se pudo: ' + r.fallos.join(' · ') : base, r.fallos.length ? 'error' : 'ok');
+    });
+  }
+
+  function pendientesDelTrimestre() {
+    var t = trimestre(), hechos = new Set(), lista = [];
+    S.misGrupos.forEach(function (a) {
+      if (hechos.has(a.id)) return;
+      var tiene = (S.planesPorGrupo[a.id + '|' + t.id] || []).length > 0;
+      var mismos = S.misGrupos.filter(function (b) { return b.materia_id === a.materia_id && b.salon.grado === a.salon.grado; });
+      mismos.forEach(function (b) { hechos.add(b.id); });
+      var algunoTiene = mismos.some(function (b) { return (S.planesPorGrupo[b.id + '|' + t.id] || []).length > 0; });
+      if (!tiene && !algunoTiene) lista.push({ asig: a, mismos: mismos });
+    });
+    return lista;
+  }
+  async function armarTodos() {
+    var t = trimestre(), fuente = fuenteActual(), pend = pendientesDelTrimestre();
+    if (!pend.length) { aviso('Todos sus grupos ya tienen clases en este trimestre.', 'info'); return; }
+    var nombres = pend.map(function (x) { return x.mismos.map(nombreGrupo).join('/') + ' (' + x.asig.materia.nombre + ')'; }).join(', ');
+    await accionConfirmada('plantilla-todos|' + S.trimestreId, 'Armar todos los grupos sin clases',
+      'Se armará el Trimestre ' + t.numero + ' en: ' + nombres + '.\nLos grupos que ya tienen clases en este trimestre no se tocan. ¿Continuar?', 'Armar todos', async function () {
+      aviso('Armando los grupos…', 'info');
+      var resumen = [], hubo = false;
+      for (var i = 0; i < pend.length; i++) {
+        var x = pend[i], plan = filasPara(x.asig, t, fuente, S.copiarTemas);
+        if (!plan.filas.length) { resumen.push(nombreGrupo(x.asig) + ': ' + (plan.problemas[0] || 'sin clases para crear')); continue; }
+        var r = await aplicarPlantilla(x.asig, t, plan.filas);
+        hubo = hubo || r.ok > 0;
+        resumen.push(x.mismos.map(nombreGrupo).join('/') + ': ' + r.ok + ' clases' + (r.fallos.length ? ' (fallaron ' + r.fallos.length + ': ' + r.fallos[0] + ')' : ''));
+      }
+      await cargarPlantilla(); await cargar(); dibujar();
+      aviso('Listo. ' + resumen.join(' · '), resumen.some(function (m) { return /fallaron|queda fuera|sin clases|no tiene fechas/.test(m); }) ? 'error' : 'ok');
+    });
+  }
+
+  function dibujarPlantilla() {
+    var t = trimestre();
+    var sec = el('section', { clase: 'bloque plan-plantilla' }, [el('h2', { texto: 'Armar el trimestre con una plantilla' })]);
+    if (!S.fuentes.length && !S.misGrupos.length) { sec.appendChild(el('p', { texto: 'Cargando sus grupos…' })); return sec; }
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Copie la organización de un grupo que ya armó (números de clase, semanas y fechas) o use la estructura estándar de 13 semanas. Sirve para el Trimestre 1, 2 o 3: las fechas se calculan desde el primer lunes del trimestre que tenga elegido arriba. Nunca cambia una clase que ya existe.' }));
+    var opciones = S.fuentes.map(function (f) { return el('option', { value: f.clave, texto: tituloFuente(f), selected: f.clave === S.fuenteSel }); });
+    opciones.push(el('option', { value: 'estandar', texto: 'Estructura estándar de 13 semanas (temas por definir)', selected: S.fuenteSel === 'estandar' }));
+    var selFuente = el('select', { 'aria-label': 'Copiar la organización de' }, opciones);
+    selFuente.addEventListener('change', function () { S.fuenteSel = selFuente.value; dibujar(); });
+    var chk = el('input', { type: 'checkbox', checked: S.copiarTemas, 'aria-label': 'Copiar también los temas' });
+    chk.addEventListener('change', function () { S.copiarTemas = chk.checked; dibujar(); });
+    sec.appendChild(el('div', { clase: 'formulario-fila' }, [el('label', null, ['Copiar la organización de', selFuente]),
+      el('label', { clase: 'plan-plantilla-temas' }, [chk, ' Copiar también los temas (solo si es la misma materia, grado y trimestre)'])]));
+    var fuente = fuenteActual();
+    var plan = filasPara(S.asig, t, fuente, S.copiarTemas);
+    var existentes = new Set(S.plan.map(function (c) { return c.numero; }));
+    sec.appendChild(el('h3', { texto: 'Así quedaría ' + nombreGrupo({ salon: S.asig.salon }) + ' · Trimestre ' + (t ? t.numero : '') }));
+    if (plan.problemas.length) sec.appendChild(el('ul', { clase: 'plan-vista-previa' }, plan.problemas.map(function (m) { return el('li', { clase: 'mal', texto: m }); })));
+    if (plan.filas.length) {
+      sec.appendChild(el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-datos' }, [
+        el('thead', null, [el('tr', null, ['Unidad', 'Tema', 'Desde', 'Hasta', 'Estado'].map(function (x) { return el('th', { scope: 'col', texto: x }); }))]),
+        el('tbody', null, plan.filas.map(function (f) {
+          var ya = existentes.has(f.numero);
+          return el('tr', null, [el('td', { texto: P.clases.nombreUnidad(f.numero) }), el('td', { texto: f.tema }), el('td', { texto: fechaConDia(f.inicio) }), el('td', { texto: fechaConDia(f.fin) }), el('td', { texto: ya ? 'Ya existe (no se toca)' : 'Se agregará' })]);
+        }))
+      ])]));
+    }
+    var pend = pendientesDelTrimestre();
+    var nuevas = plan.filas.filter(function (f) { return !existentes.has(f.numero); }).length;
+    sec.appendChild(el('div', { clase: 'formulario-fila' }, [
+      el('button', { clase: 'boton', type: 'button', disabled: S.cerrado || !nuevas, texto: 'Armar este grupo' + (S.hermanas.length ? ' y ' + S.hermanas.map(nombreGrupo).join(', ') : '') + (nuevas ? ' (' + nuevas + ' clases)' : ''), onclick: armarEsteGrupo }),
+      el('button', { clase: 'boton boton-secundario', type: 'button', disabled: !pend.length, texto: pend.length ? 'Armar todos mis grupos sin clases en este trimestre (' + pend.map(function (x) { return x.mismos.map(nombreGrupo).join('/'); }).join(', ') + ')' : 'Todos sus grupos ya tienen clases en este trimestre', onclick: armarTodos })
+    ]));
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Después de armar, cambie los temas «por definir» en «Configurar calendario» (Editar) antes de mostrar la clase a los estudiantes. Para crear las columnas de ejercicios y examen en la libreta use «Crear ejercicios y examen en libreta».' }));
+    return sec;
+  }
+
   var pestañaPlan = 'clases';
-  function cambiarPestañaPlan(nombre) {
+  async function cambiarPestañaPlan(nombre) {
     pestañaPlan = nombre;
+    if (nombre === 'plantilla') { aviso('Cargando sus grupos…', 'info'); try { await cargarPlantilla(); aviso('', 'info'); } catch (e) { aviso('No se pudieron cargar sus grupos. ' + textoError(e), 'error'); } }
     dibujar();
   }
   function navegacionPlan() {
-    var opciones = [['clases', '📚 Ver clases'], ['agregar', 'Configurar calendario'], ['pegar', '📋 Pegar varias'], ['grupos', '👥 Sincronizar grupos']];
+    var opciones = [['clases', '📚 Ver clases'], ['plantilla', '🧱 Armar trimestre'], ['agregar', 'Configurar calendario'], ['pegar', '📋 Pegar varias'], ['grupos', '👥 Sincronizar grupos']];
     return el('nav', { clase: 'plan-navegacion', 'aria-label': 'Secciones de planificación' }, opciones.map(function (op) {
       return el('button', { type: 'button', clase: 'plan-pestana' + (pestañaPlan === op[0] ? ' activa' : ''), 'aria-pressed': pestañaPlan === op[0] ? 'true' : 'false', texto: op[1], onclick: function () { cambiarPestañaPlan(op[0]); } });
     }));
@@ -526,7 +705,7 @@
     var selTrim = el('select', { 'aria-label': 'Trimestre' }, S.trimestres.map(function (t) {
       return el('option', { value: t.id, texto: 'Trimestre ' + t.numero, selected: t.id === S.trimestreId });
     }));
-    selTrim.addEventListener('change', function () { S.trimestreId = selTrim.value; S.editando = null; S.previa = null; recargar(); });
+    selTrim.addEventListener('change', function () { S.trimestreId = selTrim.value; S.editando = null; S.previa = null; recargar().then(function () { if (pestañaPlan === 'plantilla') { return cambiarPestañaPlan('plantilla'); } }); });
     var cuerpo = el('div', { clase: 'plan-cuerpo secciones' }, [
       el('section', { clase: 'bloque plan-filtros' }, [el('div', { clase: 'formulario-fila' }, [
         el('label', null, ['Trimestre', selTrim]),
@@ -539,7 +718,8 @@
         ...P.clases.unidades(S.plan).map(c=>el('a',{
           clase:'unidad27',href:P.raiz+'pages/portal2027-clases.html?asignacion='+encodeURIComponent(S.asig.id)+'&trimestre='+encodeURIComponent(S.trimestreId)+'&clase='+encodeURIComponent(c.id)
         },[el('strong',{texto:P.clases.nombreUnidad(c.numero)}),el('b',{texto:c.tema}),el('small',{texto:P.clases.periodo(c)})]))
-      ]:[el('p',{texto:'Configure el calendario del trimestre para comenzar.'})]) : null,
+      ]:[el('p',{texto:'Este trimestre todavía no tiene clases.'}),el('button',{type:'button',clase:'boton',texto:'🧱 Armar el trimestre con una plantilla',onclick:function(){cambiarPestañaPlan('plantilla');}})]) : null,
+      pestañaPlan === 'plantilla' ? dibujarPlantilla() : null,
       pestañaPlan === 'agregar' ? dibujarTabla() : null,
       pestañaPlan === 'agregar' ? dibujarFormulario() : null,
       pestañaPlan === 'pegar' ? dibujarLote() : null,
