@@ -508,7 +508,7 @@
       asigs.forEach(function (a) {
         S.trimestres.forEach(function (t) {
           var cl = mapa[a.id + '|' + t.id];
-          if (cl && cl.length) S.fuentes.push({ clave: a.id + '|' + t.id, asig: a, trim: t, clases: cl });
+          if (cl && cl.length && a.materia_id === S.asig.materia_id && a.salon.grado === S.asig.salon.grado) S.fuentes.push({ clave: a.id + '|' + t.id, asig: a, trim: t, clases: cl });
         });
       });
       // La más completa (y, a igualdad, la primera por salón y trimestre) es la propuesta; si no hay ninguna, la estructura estándar.
@@ -611,7 +611,15 @@
       aviso('Armando los grupos…', 'info');
       var resumen = [], hubo = false;
       for (var i = 0; i < pend.length; i++) {
-        var x = pend[i], plan = filasPara(x.asig, t, fuente, S.copiarTemas);
+        var x = pend[i];
+        var fuenteGrupo = fuente && fuente.asig.materia_id === x.asig.materia_id && fuente.asig.salon.grado === x.asig.salon.grado ? fuente : null;
+        if (!fuenteGrupo) {
+          fuenteGrupo = S.misGrupos.filter(function (g) { return g.materia_id === x.asig.materia_id && g.salon.grado === x.asig.salon.grado; })
+            .map(function (g) { return S.planesPorGrupo[g.id + '|' + t.id] || []; })
+            .filter(function (cl) { return cl.length; })
+            .map(function (cl) { return { asig: x.asig, trim: t, clases: cl }; })[0] || null;
+        }
+        var plan = filasPara(x.asig, t, fuenteGrupo, S.copiarTemas);
         if (!plan.filas.length) { resumen.push(nombreGrupo(x.asig) + ': ' + (plan.problemas[0] || 'sin clases para crear')); continue; }
         var r = await aplicarPlantilla(x.asig, t, plan.filas);
         hubo = hubo || r.ok > 0;
@@ -626,7 +634,7 @@
     var t = trimestre();
     var sec = el('section', { clase: 'bloque plan-plantilla' }, [el('h2', { texto: 'Armar el trimestre con una plantilla' })]);
     if (!S.fuentes.length && !S.misGrupos.length) { sec.appendChild(el('p', { texto: 'Cargando sus grupos…' })); return sec; }
-    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Copie la organización de un grupo que ya armó (números de clase, semanas y fechas) o use la estructura estándar de 13 semanas. Sirve para el Trimestre 1, 2 o 3: las fechas se calculan desde el primer lunes del trimestre que tenga elegido arriba. Nunca cambia una clase que ya existe. Si copia los temas de otro trimestre, edítelos después donde cambien.' }));
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Copie la organización de otro grupo de la misma materia y grado, o use la estructura estándar de 13 semanas. Las fechas se calculan para el trimestre elegido. Las clases que ya existen no se modifican.' }));
     var opciones = S.fuentes.map(function (f) { return el('option', { value: f.clave, texto: tituloFuente(f), selected: f.clave === S.fuenteSel }); });
     opciones.push(el('option', { value: 'estandar', texto: 'Estructura estándar de 13 semanas (temas por definir)', selected: S.fuenteSel === 'estandar' }));
     var selFuente = el('select', { 'aria-label': 'Copiar la organización de' }, opciones);
