@@ -1576,6 +1576,22 @@
         for(var materiaRub of (r.data.materias||[]))for(var unidadRub of (materiaRub.plan||[])){
           unidadRub.rubrica_clase=rubricasClase.get(unidadRub.id)||null;
         }
+        /* Semana 1 (introducción y diagnóstico): es igual para 7.º, 8.º y 9.º. Si el profesor aún no creó esa clase
+           en Planificación, se muestra una clase de bienvenida automática (solo en el trimestre 1). No guarda nada. */
+        var trimActual = trims.filter(function (t) { return t.id === sel.value; })[0];
+        if (trimActual && Number(trimActual.numero) === 1) {
+          /* Si el estudiante todavía no tiene ninguna materia asignada, igual ve la bienvenida de la semana 1. */
+          if (!(r.data.materias || []).length) {
+            r.data.materias = [{ materia: 'Bienvenida', materiales: [], tareas: [], plan: [], ejerciciosEscritos: [] }];
+          }
+          (r.data.materias || []).forEach(function (m) {
+            m.plan = m.plan || [];
+            if (!m.plan.some(function (p) { return Number(p.numero) === 1; })) {
+              m.plan.push({ id: 'semana1-automatica', numero: 1, tema: 'Repaso y diagnóstico de conocimientos previos',
+                fecha_inicio: '2027-03-01', fecha_fin: '2027-03-05', visible_estudiantes: true, automatica: true });
+            }
+          });
+        }
         for (var materia of (r.data.materias || [])) for (var tarea of materia.tareas) if (/^FICHA2027:/.test(tarea.instrucciones || '')) {
           var nf=await db.rpc('portal2027_mi_nota_ficha',{p_tarea:tarea.id});
           if(nf.error) throw nf.error;
