@@ -50,7 +50,7 @@
   function textoError(e) {
     var m = (e && e.message) || '';
     if (/^CONFLICTO/.test(m)) { return m.replace(/^CONFLICTO:\s*/, 'Conflicto: ') + ' Pulse «Recargar».'; }
-    if (/ya existe|bloqueada|papelera|motivo|entre 0 y 5|No tiene permiso|no pertenece|trimestre está cerrado/i.test(m) && !/duplicate key/i.test(m)) {
+    if (/ya existe|bloqueada|papelera|motivo|entre 0 y 5|un solo decimal|No tiene permiso|no pertenece|trimestre está cerrado/i.test(m) && !/duplicate key/i.test(m)) {
       return m.replace(/\s*\(row-level security\)/, '');
     }
     return P.traducirError(e);
@@ -299,7 +299,14 @@
   async function aPapelera(ev, si) {
     return conDialogo('papelera|' + ev.id, async function () {
       if (si && S.planEv && S.planEv[ev.id]) { aviso(textoPlan(ev), 'info'); return; }
-      if (si && !(await P.confirmar('Enviar columna a la papelera', '¿Enviar esta columna a la papelera? Dejará de contar en el cálculo y podrá restaurarla.', 'Enviar a la papelera'))) { return; }
+      if (si) {
+        var conNotas = S.mats.filter(function (m) { var n = S.notas[clave(ev.id, m.id)]; return n && n.valor !== null && n.valor !== undefined; }).length;
+        var nombreCol = (M.ETIQUETAS[ev.categoria] || 'Columna') + (ev.tema ? ': ' + ev.tema : '');
+        var ok = conNotas > 0
+          ? await P.confirmarEscribiendo('⚠ Enviar columna con notas a la papelera', 'La columna «' + nombreCol + '» tiene ' + conNotas + ' nota(s) escritas. Dejará de contar en el promedio de todos los estudiantes hasta que la restaure desde la Papelera. Las notas NO se pierden.', 'PAPELERA', 'Enviar a la papelera')
+          : await P.confirmar('Enviar columna a la papelera', '¿Enviar esta columna vacía a la papelera? Dejará de contar en el cálculo y podrá restaurarla.', 'Enviar a la papelera');
+        if (!ok) { return; }
+      }
       await llamar('portal2027_papelera_evaluacion', { p_id: ev.id, p_version: ev.version, p_a_papelera: si }, si ? 'Columna enviada a la papelera.' : 'Columna restaurada.');
     });
   }
@@ -309,20 +316,26 @@
     return conDialogo('nota|' + ev.id + '|' + mat.id, async function () {
       var k = clave(ev.id, mat.id);
       var previa = S.notas[k] || { valor: null, version: 0 };
-      var crudo = input.value.trim().replace(',', '.');
-      var valor = crudo === '' ? null : Number(crudo);
-      if (valor !== null && (!isFinite(valor) || valor < 0 || valor > 5 || Math.round(valor * 100) / 100 !== valor)) {
-        aviso('La nota debe ser un número de 0 a 5 (hasta 2 decimales).', 'error');
-        input.value = previa.valor === null ? '' : String(previa.valor);
+      var leido = P.notas.leer(input.value);
+      if (!leido.ok) {
+        aviso(leido.error, 'error');
+        input.value = P.notas.formato(previa.valor);
         return;
       }
+      var valor = leido.valor;
+      input.value = P.notas.formato(valor);
       if (valor === previa.valor) { return; }
       var motivo = null;
       if (previa.valor !== null) {
-        motivo = await P.pedirTexto('Cambiar nota existente', 'Esta nota ya estaba escrita (' + previa.valor + '). Motivo del cambio:', '');
+        var quitar = valor === null;
+        var titulo = quitar ? 'Quitar una nota ya escrita' : 'Corregir nota existente';
+        var detalle = quitar
+          ? 'Va a QUITAR la nota ' + P.notas.formato(previa.valor) + ' de ' + nombreEst(mat.estudiante) + '. Si solo se equivocó, escriba la nota correcta en lugar de borrarla. La nota anterior queda guardada en el historial y se puede recuperar. Motivo:'
+          : 'Esta nota ya estaba escrita (' + P.notas.formato(previa.valor) + ') y pasará a ' + P.notas.formato(valor) + '. La nota anterior queda guardada en el historial. Motivo de la corrección:';
+        motivo = await P.pedirTexto(titulo, detalle, '');
         if (motivo === null || motivo.trim() === '') {
           aviso('No se cambió la nota: falta el motivo.', 'info');
-          input.value = String(previa.valor);
+          input.value = P.notas.formato(previa.valor);
           return;
         }
       }

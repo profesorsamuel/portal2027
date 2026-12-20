@@ -855,7 +855,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261302', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261220', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -2307,8 +2307,8 @@
     function leer(input) {
       var txt = input.value.trim().replace(',', '.');
       if (txt === '') { return null; }
-      var v = Number(txt);
-      return isFinite(v) ? v : NaN;
+      var r = P.notas.leer(txt);
+      return r.ok ? r.valor : NaN;
     }
     function actualizar() {
       var cambios = 0, malas = 0, cambiaPrevia = false, puestas = 0;
@@ -2334,7 +2334,7 @@
       entradas.forEach(function (x) {
         if (!x.prom) { return; }
         var v = p ? p.valores[x.m.id] : undefined;
-        x.prom.textContent = v === undefined ? '—' : v.toFixed(2);
+        x.prom.textContent = v === undefined ? '—' : v.toFixed(1);
       });
     }
     // Deja anotada en pantalla una nota ya guardada, sin recargar toda la clase.
@@ -2884,7 +2884,7 @@
       if(!dialog.open)return;
       var valor=numero(c);
       if(valor===null)return;
-      if(!Number.isFinite(valor)||valor<0||valor>5){c.estado.textContent='Nota entre 0 y 5';return;}
+      if(!P.notas.leer(c.input.value).ok){c.estado.textContent='Nota de 0.0 a 5.0, un decimal';return;}
       if(c.inicial!==''&&Number(c.inicial)===valor&&(!c.en||c.en.estado==='revisada')){
         c.estado.textContent=c.en?'✓ Revisada':'✓ Nota guardada';return;
       }
@@ -2899,7 +2899,7 @@
     async function guardarCeldas(lista, revisar){
       if(ocupada)return false;
       var cambios=lista.filter(c=>!c.input.disabled&&numero(c)!==null&&(numero(c)!==Number(c.inicial)||c.inicial===''||(revisar&&c.en&&c.en.estado!=='revisada')));
-      if(cambios.some(c=>!Number.isFinite(numero(c))||numero(c)<0||numero(c)>5)){mensaje.textContent='Corrija las notas: deben estar entre 0 y 5.';return false;}
+      if(cambios.some(c=>!Number.isFinite(numero(c))||numero(c)<0||numero(c)>5)){mensaje.textContent='Corrija las notas: '+P.notas.MENSAJE;return false;}
       if(!cambios.length){mensaje.textContent='No hay cambios pendientes para guardar.';return true;}
       mensaje.textContent='Guardando calificaciones…';ocupada=true;cerrar.disabled=true;var errores=[];var hechos=0;
       var bloqueados=celdas.filter(c=>!c.input.disabled);bloqueados.forEach(c=>c.input.disabled=true);
@@ -3170,8 +3170,9 @@
     async function guardarDatos() {
       var valor = null;
       if (nota.value.trim() !== '') {
-        valor = Number(nota.value.trim().replace(',', '.'));
-        if (!isFinite(valor) || valor < 0 || valor > 5) { aviso('La nota debe estar entre 0 y 5.', 'error'); return false; }
+        var leidaNota = P.notas.leer(nota.value);
+        if (!leidaNota.ok) { aviso(P.notas.MENSAJE, 'error'); return false; }
+        valor = leidaNota.valor;
       }
       var comentarioNuevo = coment.value;
       var comentarioAnterior = en.comentario_profesor || '';

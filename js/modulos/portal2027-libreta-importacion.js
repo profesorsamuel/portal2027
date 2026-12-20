@@ -41,7 +41,7 @@
 
   function validar(v) {
     if (!isFinite(v) || v < 0 || v > 5) { return 'Debe estar entre 0 y 5'; }
-    if (Math.round(v * 100) / 100 !== v) { return 'Máximo 2 decimales'; }
+    if (Math.abs(v * 10 - Math.round(v * 10)) > 1e-9) { return 'Un solo decimal (por ejemplo 4.5)'; }
     return '';
   }
 

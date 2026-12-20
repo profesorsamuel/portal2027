@@ -467,7 +467,7 @@
             return conDialogo('borrar-columna|' + ev.id + '|' + g.grupo, async function () {
               var regs = Object.keys(g.porMat).map(function (k) { return g.porMat[k]; }).filter(Boolean);
               if (regs.length === 0) { P.aviso('Esta columna no tiene registros.', 'info'); return; }
-              if (!(await P.confirmar('Eliminar columna semanal', '¿Eliminar la columna «' + nombreCol + '» completa?\n\nSe borrarán ' + regs.length + ' registro(s) de todos los estudiantes y el promedio semanal se recalculará.', 'Eliminar columna'))) { return; }
+              if (!(await P.confirmarEscribiendo('⚠ Eliminar columna completa', 'Va a eliminar la columna «' + nombreCol + '» de TODOS los estudiantes (' + regs.length + ' registro(s)) y el promedio semanal se recalculará. Queda un respaldo: podrá recuperar cada registro desde Libreta > Papelera.', 'ELIMINAR', 'Eliminar columna'))) { return; }
               btnCol.disabled = true; btnCol.textContent = 'Eliminando…';
               await cola; // primero terminan las notas que aún se estén guardando
               var fallos = 0, ultimoError = null;
@@ -632,7 +632,7 @@
       if (g.etapas) {
         var nota = g.porMat[mat.id];
         var resultado = document.createElement('span');
-        resultado.textContent = nota ? Number(nota.valor).toFixed(2) : 'Pendiente';
+        resultado.textContent = nota ? Number(nota.valor).toFixed(1) : 'Pendiente';
         caja.appendChild(resultado);
         return td;
       }
@@ -645,7 +645,7 @@
       inp.dataset.fila = String(fila); inp.dataset.col = String(col);
       inp.setAttribute('aria-label', 'Nota de ' + nombreEst(mat.estudiante) + ' en ' + (g.etiqueta ? g.etiqueta + ' ' + g.subtitulo : g.tipo + (g.descripcion ? ' ' + g.descripcion : '')));
       var reg = g.porMat[mat.id] || null;
-      inp.value = reg && reg.valor !== null ? reg.valor : '';
+      inp.value = reg && reg.valor !== null ? P.notas.formato(reg.valor) : '';
       caja.appendChild(inp);
       if (g.etiqueta) {
         var entrega = g.entregas[mat.id];
@@ -677,7 +677,7 @@
         borrar.type = 'button'; borrar.className = 'desglose-borrar'; borrar.setAttribute('aria-label', 'Eliminar registro'); borrar.textContent = '×'; borrar.title = 'Eliminar este registro'; borrar.disabled = bloqueado;
         borrar.onclick = async function () {
           return conDialogo('borrar-registro|' + reg.id, async function () {
-            if (!(await P.confirmar('Eliminar registro semanal', '¿Eliminar este registro de ' + nombreEst(mat.estudiante) + '?', 'Eliminar registro'))) { return; }
+            if (!(await P.confirmarEscribiendo('⚠ Eliminar registro', 'Va a eliminar este registro de ' + nombreEst(mat.estudiante) + (reg.valor !== null && reg.valor !== undefined ? ' (nota ' + P.notas.formato(reg.valor) + ')' : '') + '. Si solo se equivocó, escriba el valor correcto en lugar de eliminarlo. Queda un respaldo recuperable desde Libreta > Papelera.', 'ELIMINAR', 'Eliminar registro'))) { return; }
             var q = await db.rpc('portal2027_eliminar_registro_semana', { p_id: reg.id, p_version: reg.version });
             if (q.error) { P.aviso(P.traducirError(q.error), 'error'); } else { await recargar(); pintar(); }
           });
@@ -693,8 +693,8 @@
       function leer() {
         var texto = inp.value.trim();
         var v = texto === '' ? null : Number(texto.replace(',', '.'));
-        if (v !== null && (!Number.isFinite(v) || v < 0 || v > 5)) {
-          P.aviso('La nota debe estar entre 0 y 5.', 'error');
+        if (v !== null && !P.notas.leer(texto).ok) {
+          P.aviso(P.notas.MENSAJE, 'error');
           var ant = valorActual(); inp.value = ant === null ? '' : ant;
           return { ok: false };
         }
@@ -766,10 +766,10 @@
               if (t === '') { return; } // celda vacía: no se toca
               var v = Number(t.replace(',', '.'));
               var est = S.mats[f0 + a];
-              if (!Number.isFinite(v) || v < 0 || v > 5) { invalidas.push('«' + t + '»' + (est ? ' (' + nombreEst(est.estudiante) + ')' : '')); return; }
+              if (!P.notas.leer(t).ok) { invalidas.push('«' + t + '»' + (est ? ' (' + nombreEst(est.estudiante) + ')' : '')); return; }
               var dest = contenido.querySelector('input[data-fila="' + (f0 + a) + '"][data-col="' + (c0 + b) + '"]');
               if (!dest || dest.disabled) { sinCasilla++; return; }
-              destinos.push({ dest: dest, v: Math.round(v * 100) / 100, est: est });
+              destinos.push({ dest: dest, v: P.notas.leer(t).valor, est: est });
             });
           });
           if (invalidas.length > 0) {

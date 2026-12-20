@@ -53,7 +53,7 @@
   function clave(a, b) { return a + '|' + b; }
   function sinAcentos(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function redondear(n) { return Math.round(n * 100) / 100; }
-  function num(v) { return v === null || v === undefined ? '—' : String(Number(v)); }
+  function num(v) { return v === null || v === undefined || !isFinite(Number(v)) ? '—' : P.notas.formato(v); }
   function claseNota(v) {
     if (v === null || v === undefined) { return 'nota-vacia'; }
     v = Number(v);
@@ -64,11 +64,8 @@
     return v.length ? redondear(v.reduce(function (a, b) { return a + Number(b); }, 0) / v.length) : null;
   }
   function parseNota(t) {
-    t = String(t).trim().replace(',', '.');
-    if (t === '') { return { ok: true, v: null }; }
-    var n = Number(t);
-    if (!isFinite(n) || n < 0 || n > 5) { return { ok: false }; }
-    return { ok: true, v: redondear(n) };
+    var r = P.notas.leer(t);
+    return r.ok ? { ok: true, v: r.valor } : { ok: false };
   }
   function nuevoId() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') { return window.crypto.randomUUID(); }
@@ -790,8 +787,8 @@
   function guardarExtra(c, m, inp) {
     return encolar(async function () {
       var reg = c.porMat[m.id], p = parseNota(inp.value);
-      function restaurar() { inp.value = reg && reg.valor !== null && reg.valor !== undefined ? String(Number(reg.valor)) : ''; inp.classList.remove('tc-invalido'); }
-      if (!p.ok) { P.aviso('La nota debe ser un número de 0 a 5.', 'error'); restaurar(); return; }
+      function restaurar() { inp.value = reg && reg.valor !== null && reg.valor !== undefined ? P.notas.formato(reg.valor) : ''; inp.classList.remove('tc-invalido'); }
+      if (!p.ok) { P.aviso(P.notas.MENSAJE, 'error'); restaurar(); return; }
       var actual = reg && reg.valor !== null && reg.valor !== undefined ? Number(reg.valor) : null;
       if (actual === p.v) { return; }
       try {
@@ -815,7 +812,7 @@
       if (Object.keys(c.porMat).some(function (id) { var v = c.porMat[id].valor; return v !== null && v !== undefined; })) { P.aviso('Borre primero las notas de esta columna.', 'error'); return; }
       d.close();
       encolar(async function () {
-        if (!(await P.confirmar('Eliminar columna', '¿Eliminar «' + (c.descripcion || c.tipo) + '»?', 'Eliminar columna'))) { return; }
+        if (!(await P.confirmarEscribiendo('⚠ Eliminar columna', 'Va a eliminar la columna «' + (c.descripcion || c.tipo) + '» (está vacía, no tiene notas). Queda un respaldo en el historial.', 'ELIMINAR', 'Eliminar columna'))) { return; }
         try { await consultar(db.rpc('portal2027_borrar_columna_agregada', { p_evaluacion: c.ev.id, p_grupo: c.grupo })); await cargarRegistros(); await cargarResumenes([c.ev.id]); P.aviso('Columna eliminada.', 'ok'); }
         catch (e) { P.aviso('No se eliminó la columna. ' + P.traducirError(e), 'error'); }
         refrescar();
@@ -857,7 +854,7 @@
     if (!S.evals.length) { return el('p', { clase: 'tc-vacio', texto: 'Este trimestre todavía no tiene apreciaciones. Se crean desde la Planificación y luego podrá agregar aquí las preguntas y notas.' }); }
     var cols = columnasExtra(), mats = filtradas();
     var cont = el('div', null, [formColumna(),
-      el('p', { clase: 'tc-ayuda', texto: 'Preguntas en el salón, donaciones, tareas extras… Escriba la nota de 0 a 5 (vacío = no cuenta). Enter baja a la siguiente casilla. Cada columna pertenece a una apreciación, pero aquí se ven todas juntas.' })]);
+      el('p', { clase: 'tc-ayuda', texto: 'Preguntas en el salón, donaciones, tareas extras… Escriba la nota de 0.0 a 5.0 con un solo decimal, por ejemplo 4.5 (vacío = no cuenta). Enter baja a la siguiente casilla. Cada columna pertenece a una apreciación, pero aquí se ven todas juntas.' })]);
     if (!cols.length) { cont.appendChild(el('p', { clase: 'tc-vacio', texto: 'Todavía no hay columnas en este trimestre. Agregue la primera con el formulario de arriba.' })); return cont; }
     var bandas = [], ult = null;
     cols.forEach(function (c) { if (!ult || ult.ev.id !== c.ev.id) { ult = { ev: c.ev, n: 0 }; bandas.push(ult); } ult.n++; });

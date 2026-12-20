@@ -19,10 +19,54 @@
     var evalPorId = contexto.evalPorId;
     var nombreEst = contexto.nombreEst;
 
+  // Registros semanales (preguntas, participación, etc.) eliminados: el respaldo está en el historial.
+  async function dibujarRegistrosEliminados(contenedor) {
+    contenedor.textContent = '';
+    try {
+      var h = await consultar(db.from('portal2027_historial_registros_semana')
+        .select('id,registro_id,evaluacion_id,matricula_id,accion,anterior,creado_en,evaluacion:portal2027_evaluaciones!inner(asignacion_id,trimestre_id)')
+        .eq('evaluacion.asignacion_id', S.asig.id).eq('evaluacion.trimestre_id', S.trimestreId)
+        .in('accion', ['eliminar', 'restaurar']).order('creado_en', { ascending: false }).limit(200));
+      var restaurados = {};
+      h.forEach(function (x) { if (x.accion === 'restaurar') { restaurados[x.registro_id] = x.creado_en; } });
+      var lista = h.filter(function (x) { return x.accion === 'eliminar' && !(restaurados[x.registro_id] && restaurados[x.registro_id] > x.creado_en) && x.anterior; });
+      contenedor.appendChild(el('h4', { texto: 'Registros semanales eliminados (' + lista.length + ')' }));
+      if (lista.length === 0) { contenedor.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay registros eliminados que recuperar.' })); return; }
+      var porMat = {}; S.mats.forEach(function (m) { porMat[m.id] = m; });
+      contenedor.appendChild(el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-datos' }, [
+        el('thead', null, [el('tr', null, ['Eliminado', 'Estudiante', 'Registro', 'Nota', ''].map(function (t) { return el('th', { scope: 'col', texto: t }); }))]),
+        el('tbody', null, lista.map(function (x) {
+          var m = porMat[x.matricula_id], a = x.anterior || {};
+          var b = el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', disabled: S.cerrado, texto: 'Restaurar' });
+          b.addEventListener('click', function () {
+            return conDialogo('restaurar-registro|' + x.id, async function () {
+              if (!(await P.confirmar('Restaurar registro', 'Se devolverá este registro' + (m ? ' de ' + nombreEst(m.estudiante) : '') + ' con su nota ' + (a.valor === null || a.valor === undefined ? '(vacía)' : P.notas.formato(a.valor)) + '.', 'Restaurar'))) { return; }
+              aviso('Restaurando…', 'info');
+              try {
+                var r = await db.rpc('portal2027_restaurar_registro_semana', { p_historial: x.id });
+                if (r.error) { throw r.error; }
+                await cargarLibreta(); dibujar();
+                aviso('Registro restaurado. El promedio semanal se recalculó.', 'ok');
+              } catch (e) { aviso('No se restauró. ' + textoError(e), 'error'); }
+            });
+          });
+          return el('tr', null, [el('td', { texto: new Date(x.creado_en).toLocaleString('es-PA') }), el('td', { texto: m ? nombreEst(m.estudiante) : '' }),
+            el('td', { texto: (a.tipo || '') + (a.descripcion ? ': ' + a.descripcion : '') }),
+            el('td', { texto: a.valor === null || a.valor === undefined ? '—' : P.notas.formato(a.valor) }), el('td', null, [b])]);
+        }))
+      ])]));
+    } catch (e) {
+      contenedor.appendChild(el('p', { clase: 'mensaje error', texto: 'No se pudo cargar el respaldo de registros. ' + textoError(e) }));
+    }
+  }
+
   function dibujarPapelera() {
     var lista = S.evals.filter(function (e) { return e.eliminada_en; });
     var sec = el('section', { clase: 'bloque' }, [el('h3', { texto: 'Papelera (' + lista.length + ')' })]);
-    if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'La papelera está vacía.' })); return sec; }
+    var zonaRegistros = el('div');
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Nada de lo que se envía aquí se pierde: las columnas se restauran con un botón y, más abajo, los registros eliminados se recuperan con su nota.' }));
+    dibujarRegistrosEliminados(zonaRegistros);
+    if (lista.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'La papelera de columnas está vacía.' })); sec.appendChild(zonaRegistros); return sec; }
     sec.appendChild(el('div', { clase: 'tabla-contenedor' }, [el('table', { clase: 'tabla-datos' }, [
       el('thead', null, [el('tr', null, ['Categoría', 'Tema', ''].map(function (t) { return el('th', { scope: 'col', texto: t }); }))]),
       el('tbody', null, lista.map(function (e) {
@@ -30,6 +74,7 @@
           el('td', null, [el('button', { clase: 'boton boton-secundario boton-chico', type: 'button', disabled: S.cerrado, texto: 'Restaurar', onclick: function () { aPapelera(e, false); } })])]);
       }))
     ])]));
+    sec.appendChild(zonaRegistros);
     return sec;
   }
 
@@ -47,7 +92,7 @@
       title: motivoNoPosible || 'Volver al valor anterior a este cambio' });
     b.addEventListener('click', async function () {
       return conDialogo('recuperar|' + x.id, async function () {
-        var antes = x.valor_anterior === null ? '(vacía)' : String(Number(x.valor_anterior));
+        var antes = x.valor_anterior === null ? '(vacía)' : P.notas.formato(x.valor_anterior);
         var motivo = await P.pedirTexto('Recuperar nota del historial', 'La nota volverá a ' + antes + '. Escriba el motivo de la recuperación:', '');
         if (motivo === null) { return; }
         if (!motivo.trim()) { aviso('No se guardó. Escriba el motivo de la recuperación.', 'error'); return; }
@@ -92,8 +137,8 @@
             el('td', { texto: new Date(x.creado_en).toLocaleString('es-PA') }),
             el('td', { texto: m ? nombreEst(m.estudiante) : '' }),
             el('td', { texto: e ? M.ETIQUETAS[e.categoria] + (e.tema ? ': ' + e.tema : '') : '' }),
-            el('td', { texto: x.valor_anterior === null ? '—' : String(Number(x.valor_anterior)) }),
-            el('td', { texto: x.valor_nuevo === null ? '(vacía)' : String(Number(x.valor_nuevo)) }),
+            el('td', { texto: x.valor_anterior === null ? '—' : P.notas.formato(x.valor_anterior) }),
+            el('td', { texto: x.valor_nuevo === null ? '(vacía)' : P.notas.formato(x.valor_nuevo) }),
             el('td', { texto: String(x.version) }), el('td', { texto: x.motivo || '' }),
             el('td', null, [botonRecuperar(x, e, contenedor)])
           ]);

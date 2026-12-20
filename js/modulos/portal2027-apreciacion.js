@@ -73,11 +73,8 @@
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
   }
   function parseNota(t) {
-    t = String(t).trim().replace(',', '.');
-    if (t === '') { return { ok: true, v: null }; }
-    var n = Number(t);
-    if (!isFinite(n) || n < 0 || n > 5) { return { ok: false }; }
-    return { ok: true, v: Math.round(n * 100) / 100 };
+    var r = P.notas.leer(t);
+    return r.ok ? { ok: true, v: r.valor } : { ok: false };
   }
   function fechaCorta(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) : ''; }
   function parteDeTipo(t) {
@@ -203,7 +200,7 @@
     return encolar(async function () {
       var reg = c.porMat[m.id], p = parseNota(input.value);
       function restaurar() { input.value = reg && reg.valor !== null && reg.valor !== undefined ? notaTexto(reg.valor) : ''; }
-      if (!p.ok) { falloDia('La nota debe ser un número de 0 a 5.'); restaurar(); pintar(); return; }
+      if (!p.ok) { falloDia(P.notas.MENSAJE); restaurar(); pintar(); return; }
       var actual = reg && reg.valor !== null && reg.valor !== undefined ? Number(reg.valor) : null;
       if (actual === p.v) { return; }
       try {
@@ -299,7 +296,7 @@
           if (Object.keys(c.porMat).some(function (id) { var r = c.porMat[id]; return r && r.valor !== null && r.valor !== undefined; })) {
             P.aviso('Borre primero las notas de esta columna.', 'error'); return;
           }
-          if (!(await P.confirmar('Eliminar columna', '¿Eliminar «' + (c.descripcion || c.tipo) + '» y las notas de todos los estudiantes?', 'Eliminar columna'))) return;
+          if (!(await P.confirmarEscribiendo('⚠ Eliminar columna', 'Va a eliminar la columna «' + (c.descripcion || c.tipo) + '» (está vacía, no tiene notas). Queda un respaldo en el historial.', 'ELIMINAR', 'Eliminar columna'))) return;
           try {
             await consultar(db.rpc('portal2027_borrar_columna_agregada', { p_evaluacion: S.ev.id, p_grupo: c.grupo }));
             await cargarEvaluacion(); pintar();

@@ -69,22 +69,34 @@
       sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Aún no tiene grupos asignados. Pida a la administración que se los asigne.' }));
       return sec;
     }
-    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Escriba una sola vez su horario semanal. El portal mostrará automáticamente a cada estudiante las clases de su salón.' }));
+    sec.appendChild(el('details', { clase: 'guia-profesor' }, [
+      el('summary', { texto: '¿Dónde hago cada cosa? (guía rápida)' }),
+      el('ul', null, [
+        el('li', { texto: 'Notas: todas se ven, se escriben y se corrigen en la «Libreta» de cada grupo. Es el lugar principal.' }),
+        el('li', { texto: 'Asistencia y conducta: se marcan día a día en «Asistencia y conducta»; ahí también están la apreciación y las preguntas.' }),
+        el('li', { texto: 'Tareas de los estudiantes: se califican en «Clases y tareas». La nota llega sola a la Libreta.' }),
+        el('li', { texto: 'Formato de nota: siempre de 0.0 a 5.0 con un solo decimal (ejemplo 4.5). Vacío no es cero.' }),
+        el('li', { texto: 'Cuidado al borrar: el portal siempre pide escribir ELIMINAR, guarda un respaldo y lo puede recuperar desde Libreta > Papelera. Si solo se equivocó, escriba el valor correcto.' })
+      ])
+    ]));
     sec.appendChild(el('div', { clase: 'grupo-docente-acciones' }, [
       el('a', { clase: 'boton boton-principal', href: P.raiz + 'pages/portal2027-horario.html', texto: '📅 Editar mi horario semanal' }),
       el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-reportes-integrales.html', texto: '📄 Reportes generales y boletines' }),
       el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-horarios-publicar.html', texto: 'Archivo de horario (opcional)' })
     ]));
+    function enlace(pagina, texto, f, principal) {
+      return el('a', { clase: 'boton ' + (principal ? 'boton-principal' : 'boton-secundario') + ' boton-chico', href: P.raiz + 'pages/' + pagina + '?asignacion=' + encodeURIComponent(f.id), texto: texto });
+    }
+    function bloqueAcciones(titulo, botones) {
+      return el('div', { clase: 'grupo-docente-bloque' }, [el('p', { clase: 'grupo-docente-rotulo', texto: titulo }), el('div', { clase: 'grupo-docente-acciones' }, botones)]);
+    }
     sec.appendChild(el('div', { clase: 'grupos-docente' }, filas.map(function (f) {
       return el('article', { clase: 'grupo-docente' }, [
         el('header', { clase: 'grupo-docente-cabecera' }, [el('h3', { texto: f.grupo }), el('p', { texto: f.materia + ' · ' + f.anio + (f.profesor ? ' · ' + f.profesor : '') })]),
-        el('div', { clase: 'grupo-docente-acciones' }, [
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-horario.html?asignacion=' + encodeURIComponent(f.id), texto: 'Horario' }),
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(f.id), texto: 'Libreta' }),
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-planificacion.html?asignacion=' + encodeURIComponent(f.id), texto: 'Planificación' }),
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-asistencia.html?asignacion=' + encodeURIComponent(f.id), texto: 'Asistencia' }),
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-clases.html?asignacion=' + encodeURIComponent(f.id), texto: 'Clases' }),
-            el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-seguimiento.html?asignacion=' + encodeURIComponent(f.id), texto: 'Seguimiento' }) ])]);
+        bloqueAcciones('Notas', [enlace('portal2027-libreta.html', '📒 Libreta de notas', f, true), enlace('portal2027-seguimiento.html', '📈 Seguimiento', f)]),
+        bloqueAcciones('Cada día', [enlace('portal2027-asistencia.html', '✅ Asistencia y conducta', f), enlace('portal2027-clases.html', '📚 Clases y tareas', f)]),
+        bloqueAcciones('Preparación', [enlace('portal2027-planificacion.html', '🗓 Planificación', f), enlace('portal2027-horario.html', '🕒 Horario', f)])
+      ]);
     })));
     return sec;
   }
