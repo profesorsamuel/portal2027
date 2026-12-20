@@ -272,6 +272,7 @@
     var estado = el('p', { clase: 'bloque-ayuda no-imprimir', role: 'status', 'aria-live': 'polite', hidden: true });
     var bPdf = el('button', { clase: 'boton', type: 'button', texto: '📄 Descargar PDF', onclick: function () { descargarCuadro(); } });
     var bImp = el('button', { clase: 'boton boton-secundario', type: 'button', texto: '🖨️ Imprimir', onclick: function () { imprimirCuadro(); } });
+    var bZip = el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Descargar todo en ZIP', onclick: function () { descargarTodo(); } });
     function msg(t, c) { estado.hidden = !t; estado.className = 'bloque-ayuda no-imprimir' + (c ? ' ' + c : ''); estado.textContent = t || ''; }
     function ordenar() { grupos.sort(function (a, b) { return (Number(a.grado) - Number(b.grado)) || String(a.seccion).localeCompare(String(b.seccion)); }); }
     function dibujarChips() {
@@ -335,6 +336,38 @@
       function fin() { document.body.classList.remove('imprimiendo-cuadro'); st.remove(); window.removeEventListener('afterprint', fin); }
       window.addEventListener('afterprint', fin); window.print();
     }
+    async function descargarTodo() {
+      bZip.disabled = true;
+      try {
+        if (!hoja || !window.html2canvas || !window.jspdf || !window.Portal2027Zip) { throw new Error('No se cargaron los generadores. Recargue la página.'); }
+        // Respeta los grupos, trimestre y jornada seleccionados en el cuadro visible.
+        var seleccion = grupos.filter(function (g) { return Array.prototype.some.call(chips.querySelectorAll('input:checked'), function (c) { return c.value === g.id; }); });
+        if (!seleccion.length) { throw new Error('Seleccione al menos un salón.'); }
+        msg('Preparando boletines y cuadro…');
+        var logo = await P.boletinPdf.cargarLogo(P.raiz + 'assets/img/meduca-logo.png');
+        var archivos = [];
+        for (var i = 0; i < seleccion.length; i++) {
+          var g = seleccion[i], datos = cache[g.id] || await cargar(g.asig, trims);
+          var extra = await datosBoletin(Object.assign({}, ctx, { asignacionId: g.id }));
+          var pdf = P.boletinPdf.archivo({plantel:'C.E.B.G. EL JIRAL', materia:ctx.materia.toUpperCase(), anio:String(ctx.anio), grupo:g.nombre,
+            consejero:extra.consejero, profesor:extra.profesor, minimo:MIN, trimestres:trims.map(function (t) { return t.numero; }), estudiantes:filasBoletin(datos,trims)}, logo);
+          archivos.push({nombre:'Boletines_Grupales/' + String(ctx.materia).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_') + '/Notas_Trimestrales_' + String(g.nombre).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_') + '.pdf', blob:pdf});
+        }
+        await document.fonts.ready;
+        hoja.classList.add('capturando');
+        var cv;
+        try { cv = await window.html2canvas(hoja, {scale:2.5,backgroundColor:'#ffffff',useCORS:true}); }
+        finally { hoja.classList.remove('capturando'); }
+        var doc = new window.jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'}), W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), m=12;
+        var factor=Math.min((W-2*m)/cv.width,(H-2*m)/cv.height), w=cv.width*factor,h=cv.height*factor;
+        doc.addImage(cv.toDataURL('image/jpeg',0.95),'JPEG',(W-w)/2,(H-h)/2,w,h);
+        archivos.push({nombre:'Cuadros_Aprobados_Reprobados/' + nombrePdf,blob:doc.output('blob')});
+        var nombre='Todo_' + String(ctx.materia).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_') + '_' + ctx.anio + '.zip';
+        window.Portal2027Zip.descargar(await window.Portal2027Zip.crear(archivos),nombre);
+        msg('Listo: se descargó «' + nombre + '» con ' + seleccion.length + ' boletines y el cuadro.');
+      } catch(e) { msg('No se pudo generar el ZIP. ' + ((e && e.message) || ''),'error'); }
+      finally { bZip.disabled = false; }
+    }
     async function descargarCuadro() {
       bPdf.disabled = true;
       try {
@@ -351,7 +384,7 @@
     [selTr, inMeta, selJor].forEach(function (c) { c.addEventListener('change', pintar); });
     zona.appendChild(el('div', { clase: 'formulario-fila no-imprimir' }, [campo('Periodo', selTr), campo('Meta de fracaso (%)', inMeta), campo('Jornada', selJor)]));
     zona.appendChild(el('p', { clase: 'seg-sub no-imprimir', texto: 'Grados a incluir' })); zona.appendChild(chips);
-    zona.appendChild(el('div', { clase: 'cabecera-acciones no-imprimir' }, [bPdf, bImp]));
+    zona.appendChild(el('div', { clase: 'cabecera-acciones no-imprimir' }, [bPdf, bImp, bZip]));
     [estado, kp, avisos, hojaZona, ayuda].forEach(function (n) { zona.appendChild(n); });
     dibujarChips(); pintar();
     // Otros grados del mismo profesor, materia y año (se cargan al marcarlos).
@@ -387,6 +420,7 @@
         el('div', null, [el('p', { clase: 'panel-centro', texto: 'C.E.B.G. El Jiral · Seguimiento académico' }), el('h1', { texto: ctx.materia + ' · ' + ctx.grupo }), el('p', { clase: 'panel-datos', texto: 'Año lectivo ' + ctx.anio + ' · ' + filas.length + ' estudiantes' })]),
         el('div', { clase: 'cabecera-acciones' }, [
           el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-libreta.html?asignacion=' + encodeURIComponent(asig.id), texto: 'Volver a la libreta' }),
+          el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-reportes-integrales.html?salon=' + encodeURIComponent(asig.salon.id), texto: 'Reportes generales' }),
           el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Cerrar sesión', onclick: P.cerrarSesion })])
       ]));
       contenido.appendChild(el('p', { clase: 'mensaje info no-imprimir', texto: 'Los datos son los actuales de la libreta (no es una copia de cierre). Aquí no se guarda ni se envía nada.' }));

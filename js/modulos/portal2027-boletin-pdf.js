@@ -285,6 +285,10 @@
       });
     });
   }
+  function archivo(datos, logo) {
+    var d = Object.assign({}, datos, { logo: logo });
+    return construir(d).output('blob');
+  }
   function descargar(datos, opciones) {
     opciones = opciones || {};
     return cargarLogo(opciones.rutaLogo).then(function (logo) {
@@ -325,5 +329,5 @@
     });
   }
 
-  return { construir: construir, descargar: descargar, abrir: abrir, varios: varios, cargarLogo: cargarLogo, nombreArchivo: nombreArchivo, reprobada: reprobada, seguro: seguro };
+  return { archivo: archivo, construir: construir, descargar: descargar, abrir: abrir, varios: varios, cargarLogo: cargarLogo, nombreArchivo: nombreArchivo, reprobada: reprobada, seguro: seguro };
 });

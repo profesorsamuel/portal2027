@@ -20,6 +20,9 @@
       return el('a', { clase: 'boton boton-secundario boton-chico', href: P.rutaPanel(r), texto: 'Panel de ' + P.ROLES[r].etiqueta.toLowerCase() });
     });
     var salir = el('button', { clase: 'boton boton-secundario', type: 'button', texto: 'Cerrar sesión', onclick: P.cerrarSesion });
+    if (rol === 'administrador' || rol === 'profesor') {
+      otros.push(el('a', { clase: 'boton boton-secundario boton-chico', href: P.raiz + 'pages/portal2027-reportes-integrales.html', texto: 'Reportes de notas' }));
+    }
     return el('header', { clase: 'panel-cabecera' }, [
       el('div', null, [
         el('p', { clase: 'panel-centro', texto: 'C.E.B.G. El Jiral' }),
@@ -69,6 +72,7 @@
     sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Escriba una sola vez su horario semanal. El portal mostrará automáticamente a cada estudiante las clases de su salón.' }));
     sec.appendChild(el('div', { clase: 'grupo-docente-acciones' }, [
       el('a', { clase: 'boton boton-principal', href: P.raiz + 'pages/portal2027-horario.html', texto: '📅 Editar mi horario semanal' }),
+      el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-reportes-integrales.html', texto: '📄 Reportes generales y boletines' }),
       el('a', { clase: 'boton boton-secundario', href: P.raiz + 'pages/portal2027-horarios-publicar.html', texto: 'Archivo de horario (opcional)' })
     ]));
     sec.appendChild(el('div', { clase: 'grupos-docente' }, filas.map(function (f) {
