@@ -37,6 +37,15 @@ const TIPOS = [
   ['Trabajo propio y honestidad', 'Adaptó el prompt, revisó el resultado y explica cómo funciona.|Hizo cambios y explica casi todo.|Pocos cambios; explica en parte.|No cambió casi nada ni sabe explicarlo.|Entregó el trabajo de otra persona.']]],
  ['Automática (1 y 6)', 'Las tareas 1 y 6 conservan la nota del portal: no se usa la rúbrica.', BASE.slice(0, 4)]
 ];
+/* Informática 8.º (?m=info): mismos criterios, sin lenguaje de ciencias. */
+const MATERIA_RUBRICA = new URLSearchParams(location.search).get('m') === 'info' ? 'Informática 8.º' : 'Ciencias Naturales 7.º';
+if (MATERIA_RUBRICA.startsWith('Inform')) {
+  const aInfo = x => typeof x === 'string' ? x.replace(/vocabulario científico/gi, 'vocabulario técnico').replace(/científic[oa]s?/gi, 'de Informática')
+    : Array.isArray(x) ? x.forEach((v, i) => { x[i] = aInfo(v); }) || x : x;
+  aInfo(CRITERIOS); aInfo(TIPOS);
+  document.title = 'Rúbrica de tareas · Informática';
+  const sub = document.querySelector('header p'); if (sub) sub.textContent = sub.textContent.replace('Ciencias Naturales 7.º', 'Informática 8.º');
+}
 const AUTO = String(TIPOS.length - 1);
 const BONOS = ['3', '4', '5'];
 const $ = id => document.getElementById(id);
@@ -75,7 +84,7 @@ function actualizar() {
   $('copiar').disabled = !completa;
   $('sinEntregar').disabled = auto;
   if (!completa) { $('resultado').value = ''; return; }
-  const lineas = ['EVALUACIÓN · Ciencias Naturales 7.º',
+  const lineas = ['EVALUACIÓN · ' + MATERIA_RUBRICA,
     `Estudiante: ${$('estudiante').value.trim() || '—'}`,
     `Tarea: ${$('tarea').value.trim() || '—'}`,
     `Rúbrica: ${TIPOS[$('tipo').value][0]}`,

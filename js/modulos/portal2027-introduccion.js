@@ -10,6 +10,33 @@
   document.title = 'Introducción 2027 · Informática · C.E.B.G. El Jiral';
   var strip = $('.strip'); if (strip) strip.textContent = 'Año escolar 2027 · Reglas y orientaciones de Informática';
 
+  /* Saludo y presentación: solo octavo grado, sin hablar de ciencias */
+  Array.prototype.forEach.call(document.querySelectorAll('#sec0 li'), function (li) {
+    if (/observar, preguntar y experimentar/i.test(li.textContent))
+      li.textContent = 'Soy el profesor Samuel Ortega. Este año vamos a aprender, practicar y crear con tecnología, con respeto, honestidad y curiosidad.';
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#sec0 p'), function (pp) {
+    var st = pp.querySelector('strong');
+    if (st && /^(séptimo|noveno) grado:/i.test(st.textContent.trim())) pp.remove();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#sec0 h3'), function (h) {
+    if (/^un saludo para cada grado$/i.test(h.textContent.trim())) h.textContent = 'Un saludo para ti';
+  });
+
+  /* Diagnóstico: solo Informática 8.º */
+  Array.prototype.forEach.call(document.querySelectorAll('#seleccion-diagnostico button'), function (b) {
+    if (b.getAttribute('data-diagnostico-grado') !== '8') b.remove();
+  });
+
+  /* Rúbrica de tareas: versión de Informática */
+  Array.prototype.forEach.call(document.querySelectorAll('#sec4 p'), function (pp) {
+    if (/contenido científico/i.test(pp.textContent))
+      pp.innerHTML = pp.innerHTML.replace(/contenido científico/gi, 'contenido de Informática');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#sec4 a[href*="rubrica-universal"]'), function (a) {
+    a.href = a.href.split('?')[0] + '?m=info';
+  });
+
   /* Objetivos del año */
   Array.prototype.forEach.call(document.querySelectorAll('#sec0 h3'), function (h) {
     if (!/^objetivos$/i.test(h.textContent.trim())) return;
