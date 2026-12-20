@@ -117,6 +117,20 @@
       etiqueta: texto(etiqueta, 'Texto'), valor: texto(valorInicial), boton: 'Aceptar', pedir: true });
   };
 
+  // Acciones que borran datos: el profesor debe ESCRIBIR la palabra pedida (por ejemplo ELIMINAR).
+  // Un clic accidental o una tecla Enter nunca bastan. Devuelve true solo si la palabra coincide.
+  P.confirmarEscribiendo = function (titulo, mensaje, palabra, textoBoton) {
+    var clave = texto(palabra, 'ELIMINAR').trim().toUpperCase();
+    return encolar({ titulo: texto(titulo, 'Confirmar acción'), texto: texto(mensaje),
+      etiqueta: 'Para continuar escriba ' + clave + ':', valor: '', boton: texto(textoBoton, 'Confirmar'), pedir: true })
+      .then(function (r) {
+        if (r === null || r === undefined) { return false; }
+        if (String(r).trim().toUpperCase() === clave) { return true; }
+        P.aviso('No se hizo ningún cambio: no escribió ' + clave + '.', 'info');
+        return false;
+      });
+  };
+
   P.aviso = function (mensaje, tipo) {
     tipo = ['ok', 'error', 'info'].indexOf(tipo) !== -1 ? tipo : 'info';
     var abiertos = document.querySelectorAll('dialog[open]');
