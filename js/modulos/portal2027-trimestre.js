@@ -280,9 +280,31 @@
       await consultar(db.rpc('portal2027_aplicar_asistencia_comportamiento', { p_evaluacion: ev.id }));
       await cargarResumenes([ev.id]);
       P.aviso(ev.etiqueta + ' actualizada con la asistencia y la conducta registradas.', 'ok');
-    } catch (e) { P.aviso('No se pudo actualizar ' + ev.etiqueta + '. ' + P.traducirError(e), 'error'); }
+    } catch (e) {
+      var pend = sinMarcasDe(ev);
+      if (pend.length) {
+        var p0 = pend[0];
+        P.aviso('No se pudo actualizar ' + ev.etiqueta + ': ' + nombresDe(pend.map(function (x) { return x.m; })) + ' tiene nota guardada pero ninguna marca diaria en esas fechas. Marque la ' + (p0.tab === 'asistencia' ? 'asistencia' : 'conducta') + ' de ese estudiante.', 'error');
+        refrescar();
+        irA({ tab: p0.tab, ev: ev.id, mat: p0.m.id });
+        return;
+      }
+      P.aviso('No se pudo actualizar ' + ev.etiqueta + '. ' + P.traducirError(e), 'error');
+    }
     refrescar();
   }
+  /* Estudiantes con nota guardada de asistencia/conducta pero sin marcas diarias en las fechas de la apreciación. */
+  function sinMarcasDe(ev) {
+    var ss = sesDe(ev), out = [];
+    S.mats.filter(esActivo).forEach(function (m) {
+      var pt = filaDe(ev.id, m.id).partes || {};
+      var tieneA = pt.asistencia !== null && pt.asistencia !== undefined, tieneC = pt.comportamiento !== null && pt.comportamiento !== undefined;
+      if (tieneA && notaAsis(m, ss) === null) { out.push({ m: m, tab: 'asistencia' }); }
+      else if (tieneC && notaComp(m, ss) === null) { out.push({ m: m, tab: 'conducta' }); }
+    });
+    return out;
+  }
+  function nombresDe(l) { return l.slice(0, 3).map(corto).join(', ') + (l.length > 3 ? '…' : ''); }
 
   /* ---------- avisos: lo que está mal o no cuadra ---------- */
   function calcularAlertas() {
@@ -341,7 +363,7 @@
         act.forEach(function (m) {
           var f = filaDe(ev.id, m.id), pt = f.partes || {};
           var a = notaAsis(m, ss), c = notaComp(m, ss);
-          function distinto(x, y) { return (x === null) !== (y === null || y === undefined) || (x !== null && y !== null && y !== undefined && Math.abs(x - Number(y)) > 0.015); }
+          function distinto(x, y) { return x !== null && (y === null || y === undefined || Math.abs(x - Number(y)) > 0.015); } /* sin marcas diarias (x nulo) la nota guardada se respeta: no es error */
           if (distinto(a, pt.asistencia)) { malA.push(m); }
           if (distinto(c, pt.comportamiento)) { malC.push(m); }
           if (cfg && !f.manual && f.nota !== null && f.nota !== undefined && pt.final !== null && pt.final !== undefined && Math.abs(Number(f.nota) - Number(pt.final)) > 0.005) { desf.push(m); }
@@ -352,6 +374,11 @@
           var q = []; if (malA.length) { q.push('asistencia (' + malA.length + ')'); } if (malC.length) { q.push('conducta (' + malC.length + ')'); }
           A.push({ n: ev.bloqueada ? 'info' : 'error', tab: 'apreciacion', texto: ev.etiqueta + (ev.bloqueada ? ' (bloqueada)' : '') + ': la nota de ' + q.join(' y ') + ' no coincide con los registros diarios · ' + nombres(malA.concat(malC)) + '.',
             ir: { tab: 'apreciacion', ev: ev.id }, boton: 'Ver cuál', accion: ev.bloqueada ? null : { t: 'Actualizar', fn: function () { return actualizarApreciacion(ev); } } });
+        }
+        var sm = sinMarcasDe(ev);
+        if (sm.length) {
+          A.push({ n: 'aviso', tab: sm[0].tab, texto: ev.etiqueta + ': ' + nombresDe(sm.map(function (x) { return x.m; })) + ' tiene nota de ' + (sm[0].tab === 'asistencia' ? 'asistencia' : 'conducta') + ' guardada sin marcas diarias en esas fechas (la nota se conserva).',
+            ir: { tab: sm[0].tab, ev: ev.id, mat: sm[0].m.id }, boton: 'Ir a marcar' });
         }
         if (desf.length) { A.push({ n: 'error', tab: 'apreciacion', texto: ev.etiqueta + ': la libreta guarda una nota distinta de la calculada (' + desf.length + ') · ' + nombres(desf) + '.', ir: { tab: 'apreciacion', ev: ev.id } }); }
         if (sinNota.length) { A.push({ n: 'aviso', tab: 'apreciacion', texto: ev.etiqueta + ' ya terminó y ' + sinNota.length + (sinNota.length === 1 ? ' estudiante no tiene nota' : ' estudiantes no tienen nota') + ' · ' + nombres(sinNota) + '.', ir: { tab: 'apreciacion', ev: ev.id } }); }
