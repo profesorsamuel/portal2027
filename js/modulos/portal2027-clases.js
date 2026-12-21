@@ -842,6 +842,51 @@
     filtrar();
     return caja;
   }
+  function seccionJuegosHTML() {
+    var disponibles=S.materiales.filter(function(m){return (m.clase_id||null)===S.claseId && /\.html$/i.test(m.archivo_nombre||'') && !m.eliminado_en;});
+    var entrada=el('input',{type:'file',accept:'.html',multiple:true,'aria-label':'Seleccionar juegos HTML'});
+    var progreso=el('p',{role:'status',texto:'Seleccione todos los juegos HTML que desea publicar en esta clase.'});
+    var subir=boton('Subir todos los juegos HTML',async function(){
+      var archivos=Array.from(entrada.files||[]);
+      if(!archivos.length){progreso.textContent='Seleccione al menos un archivo HTML.';return;}
+      if(archivos.some(function(f){return !/\.html$/i.test(f.name)||F.errorTamano(f,'materiales');})){
+        progreso.textContent='Solo se permiten archivos .html dentro del límite de tamaño de materiales.';return;
+      }
+      subir.disabled=true;entrada.disabled=true;
+      var correctos=0,errores=[];
+      for(var i=0;i<archivos.length;i++){
+        var arch=archivos[i],ruta=S.asig.id+'/'+Date.now()+'-'+i+'-'+C.nombreSeguro(arch.name),subido=false;
+        progreso.textContent='Publicando juego '+(i+1)+' de '+archivos.length+': '+arch.name;
+        try{
+          var archivoSeguro=new Blob([arch],{type:'text/plain'});
+          var u=await db.storage.from(C.BUCKET_MATERIALES).upload(ruta,archivoSeguro,{contentType:'text/plain',cacheControl:'0',upsert:false});
+          if(u.error)throw u.error;
+          subido=true;
+          var g=await db.rpc('portal2027_crear_material_clase',{
+            p_asignacion:S.asig.id,p_trimestre:S.trimestreId,p_titulo:arch.name.replace(/\.html$/i,'').slice(0,120),
+            p_descripcion:'',p_ruta:ruta,p_nombre:arch.name,p_publicado:true,p_clase:S.claseId,p_enlace:null
+          });
+          if(g.error)throw g.error;
+          correctos++;
+        }catch(e){
+          if(subido)await db.storage.from(C.BUCKET_MATERIALES).remove([ruta]).catch(function(){});
+          errores.push(arch.name+': '+C.textoError(e));
+        }
+      }
+      entrada.disabled=false;subir.disabled=false;
+      try{await cargar();}catch(e){errores.push('No se pudo actualizar la lista: '+C.textoError(e));}
+      dibujar();
+      aviso(correctos+' juego(s) publicado(s).'+(errores.length?' Fallaron: '+errores.join(' | '):''),errores.length?'error':'info');
+    },'boton-principal-chico');
+    return el('section',{clase:'bloque bloque-materiales rm-clase'},[
+      el('h2',{texto:'🎮 Juegos HTML'}),
+      el('p',{texto:'Seleccione varios archivos .html para subirlos de una sola vez. Aparecerán en esta clase para los estudiantes.'}),
+      entrada,subir,progreso,
+      el('h3',{texto:'Juegos publicados ('+disponibles.length+')'}),
+      disponibles.length?listaMateriales(disponibles):el('p',{texto:'Aún no hay juegos HTML publicados.'})
+    ]);
+  }
+
   function seccionMateriales() {
     const c=S.plan.find(x=>x.id===S.claseId);
     const lista=S.materiales.filter(m=>(m.clase_id||null)===S.claseId&&(S.verPapelera||!m.eliminado_en)&&(/\.html$/i.test(m.archivo_nombre||'') === (S.tipoMaterial==='html')));
@@ -3384,6 +3429,7 @@
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
       boton(materiales.length?'📁 Materiales ('+materiales.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
+      boton('🎮 Juegos HTML ('+materiales.filter(m=>/\.html$/i.test(m.archivo_nombre||'')).length+') ›',()=>abrirVentana('juegos'),'accion27'),
       boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
       boton('📊 Revisar y calificar · '+(pendientes?pendientes+' por revisar':'nada pendiente'),()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
@@ -3771,7 +3817,7 @@
     })));
   }
   function ventanaClase() {
-    var cuerpo = S.ventana === 'material' ? seccionMateriales() : S.ventana === 'proyecto' ? seccionProyectoFinal() : seccionTareas(false);
+    var cuerpo = S.ventana === 'material' ? seccionMateriales() : S.ventana === 'juegos' ? seccionJuegosHTML() : S.ventana === 'proyecto' ? seccionProyectoFinal() : seccionTareas(false);
     return el('div', { clase: 'ventana-clase' }, [
       el('div', { clase: 'ventana-clase-barra' }, [
         boton('← Volver a la clase', cerrarVentana, 'portal-regresar'),
