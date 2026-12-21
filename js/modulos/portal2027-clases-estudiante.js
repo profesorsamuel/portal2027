@@ -1374,7 +1374,7 @@
           .concat(ordenadas.filter(t=>C.esBono(t)));
         /* Las partes del proyecto final no cuentan en la numeración de las tareas de la clase. */
         tareas.filter(t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)!==0).forEach((t,i)=>t._n=i+1);
-        return {m,c,tareas,archivos:m.materiales.filter(incluye).sort(C.ordenUnidad)};
+        return {m,c,tareas,archivos:m.materiales.filter(incluye).filter(x=>!/\.html$/i.test(x.archivo_nombre||'')).sort(C.ordenUnidad),juegos:m.materiales.filter(incluye).filter(x=>/\.html$/i.test(x.archivo_nombre||'')).sort(C.ordenUnidad)};
       }));
       const [id,seccion]=pantallaActual.split('/');
       const actual=unidades.find(x=>x.c.id===id);
@@ -1412,7 +1412,7 @@
         }
         return;
       }
-      const {c,tareas,archivos}=actual;
+      const {c,tareas,archivos,juegos}=actual;
       const esInfo=/inform/i.test(String(actual.m.materia));
       const nombreProyecto=esInfo?'Proyecto final':'Ciencias en Escena';
       const esProyectoFinal=t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)===0;
@@ -1459,9 +1459,29 @@
         }
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
+          boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>ir(id+'/juegos'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
           ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:(esInfo?'📷 Seguimiento · '+nombreProyecto:'📷 '+nombreProyecto+' · proyecto final'))+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
         ]));
+      }else if(seccion==='juegos'){
+        panel.append(el('h3',{clase:'vista27-titulo',texto:'🎮 Juegos HTML'}));
+        if(!juegos.length)panel.append(el('p',{texto:'El profesor aún no ha publicado juegos en esta clase.'}));
+        juegos.forEach(function(j){
+          var estado=el('span',{texto:''});
+          var descargar=boton('Descargar HTML',async function(){
+            descargar.disabled=true;estado.textContent='Descargando…';
+            try{
+              var r=await db.storage.from(C.BUCKET_MATERIALES).download(j.archivo_ruta);
+              if(r.error)throw r.error;
+              var url=URL.createObjectURL(new Blob([r.data],{type:'application/octet-stream'}));
+              var a=document.createElement('a');a.href=url;a.download=j.archivo_nombre||'juego.html';
+              document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},60000);
+              estado.textContent='Descarga iniciada.';
+            }catch(e){estado.textContent='No se pudo descargar: '+C.textoError(e);}
+            finally{descargar.disabled=false;}
+          },'accion27');
+          panel.append(el('div',{clase:'material-documento'},[el('strong',{texto:j.titulo||j.archivo_nombre}),descargar,estado]));
+        });
       }else if(seccion==='materiales'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
         if(!archivos.length)panel.append(el('p',{texto:'Sin materiales publicados.'}));

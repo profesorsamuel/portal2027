@@ -426,7 +426,7 @@
     if (S.tipoMaterial === 'imagen') { return formImagenes(); }
     var titulo = el('input', { type: 'text', maxlength: '120', required: true });
     var desc = el('textarea', { rows: '2', maxlength: '2000' });
-    var archivo = el('input', { type: 'file', accept: S.tipoMaterial === 'pdf' ? '.pdf' : S.tipoMaterial === 'imagen' ? '.jpg,.jpeg,.png,.webp' : C.ACEPTAR, required: S.tipoMaterial === 'pdf' || S.tipoMaterial === 'imagen' });
+    var archivo = el('input', { type: 'file', accept: S.tipoMaterial === 'html' ? '.html' : S.tipoMaterial === 'pdf' ? '.pdf' : S.tipoMaterial === 'imagen' ? '.jpg,.jpeg,.png,.webp' : C.ACEPTAR, required: S.tipoMaterial === 'pdf' || S.tipoMaterial === 'imagen' || S.tipoMaterial === 'html' });
     var enlace = el('input', { type: 'url', placeholder: 'https://…', required: S.tipoMaterial === 'enlace' });
     var pub = el('input', { type: 'checkbox', checked: true });
     var enviar = el('button', { clase: 'boton boton-principal-chico', type: 'submit', texto: 'Agregar material' });
@@ -444,12 +444,12 @@
       if (!titulo.value.trim()) { aviso('Escriba el título del material.', 'error'); return; }
       var arch = S.tipoMaterial === 'enlace' ? null : archivo.files[0] || null, ruta = null, nombre = null;
       if (enlace.value && !C.urlSegura(enlace.value)) { aviso('Use un enlace que empiece con https:// o http://.', 'error'); return; }
-      if (arch && S.tipoMaterial === 'pdf' && !/\.pdf$/i.test(arch.name) || arch && S.tipoMaterial === 'imagen' && !/\.(png|jpe?g|webp)$/i.test(arch.name)) { aviso('El archivo no corresponde al tipo elegido.', 'error'); return; }
+      if (arch && S.tipoMaterial === 'html' && !/\.html$/i.test(arch.name) || arch && S.tipoMaterial === 'pdf' && !/\.pdf$/i.test(arch.name) || arch && S.tipoMaterial === 'imagen' && !/\.(png|jpe?g|webp)$/i.test(arch.name)) { aviso('El archivo no corresponde al tipo elegido.', 'error'); return; }
       if (arch && /\.webp$/i.test(arch.name)) {
         try { arch = await C.reducirImagen(arch); } catch (e) { console.error('Convertir WEBP', e); aviso('No se pudo preparar la imagen WEBP. Elija otra foto.', 'error'); return; }
       }
       if (arch) {
-        var v = C.validar(arch);
+        var v = S.tipoMaterial === 'html' ? { tipo: 'text/plain', error: F.errorTamano(arch, 'materiales') } : C.validar(arch);
         if (v.error) { aviso(v.error, 'error'); return; }
         ruta = S.asig.id + '/' + Date.now() + '-' + C.nombreSeguro(arch.name);
         nombre = arch.name;
@@ -458,7 +458,7 @@
       var subido = false;
       await accion('Guardando material…', 'Material guardado.', async function () {
         if (arch) {
-          var s = await db.storage.from(C.BUCKET_MATERIALES).upload(ruta, arch, { contentType: C.validar(arch).tipo, cacheControl: '0', upsert: false });
+          var s = await db.storage.from(C.BUCKET_MATERIALES).upload(ruta, arch, { contentType: S.tipoMaterial === 'html' ? 'text/plain' : C.validar(arch).tipo, cacheControl: '0', upsert: false });
           if (s.error) { throw s.error; }
           subido = true;
         }
@@ -844,8 +844,8 @@
   }
   function seccionMateriales() {
     const c=S.plan.find(x=>x.id===S.claseId);
-    const lista=S.materiales.filter(m=>(m.clase_id||null)===S.claseId&&(S.verPapelera||!m.eliminado_en));
-    const tipos=[['imagen','Imágenes'],['pdf','PDF'],['archivo','Audio, video o documento'],['enlace','Enlace']];
+    const lista=S.materiales.filter(m=>(m.clase_id||null)===S.claseId&&(S.verPapelera||!m.eliminado_en)&&(/\.html$/i.test(m.archivo_nombre||'') === (S.tipoMaterial==='html')));
+    const tipos=[['imagen','Imágenes'],['pdf','PDF'],['archivo','Audio, video o documento'],['html','Juegos HTML'],['enlace','Enlace']];
     const sec=el('section',{clase:'bloque bloque-materiales rm-clase'},[
       el('small',{texto:c?C.nombreUnidad(c.numero)+' · '+C.periodo(c):'Sin clase asignada'}),
       el('h2',{texto:c?.tema||'Materiales'}),
@@ -854,7 +854,8 @@
       },S.tipoMaterial===tipo?'rm-elegido':''))),
       S.tipoMaterial?boton('Cerrar formulario',()=>{S.tipoMaterial=null;dibujar();}):null,
       S.tipoMaterial?formMaterial():null,
-      lista.length?listaMateriales(lista):el('p',{clase:'vacio-texto',texto:'Elige un formato arriba para agregar el primer material.'})
+      lista.length?listaMateriales(lista):el('p',{clase:'vacio-texto',texto:S.tipoMaterial==='html'?'No hay juegos HTML en esta clase. Seleccione un archivo para publicarlo.':'Elige un formato arriba para agregar el primer material.'}),
+      S.tipoMaterial!=='html' && S.materiales.some(m=>m.clase_id===S.claseId && /\.html$/i.test(m.archivo_nombre||'') && !m.eliminado_en)?boton('🎮 Ver juegos HTML',()=>{S.tipoMaterial='html';dibujar();}):null
     ]);
     return sec;
   }
