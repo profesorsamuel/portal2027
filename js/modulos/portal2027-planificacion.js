@@ -644,7 +644,7 @@
     var t = trimestre();
     var sec = el('section', { clase: 'bloque plan-plantilla' }, [el('h2', { texto: 'Armar el trimestre con una plantilla' })]);
     if (!S.fuentes.length && !S.misGrupos.length) { sec.appendChild(el('p', { texto: 'Cargando sus grupos…' })); return sec; }
-    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Copie la organización de otro grupo de la misma materia y grado, o use la estructura estándar de 13 semanas. Las fechas se calculan para el trimestre elegido. Las clases que ya existen no se modifican.' }));
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Copie la organización de otro grupo o use la estructura estándar. Puede editar el tema de una clase existente aquí; para cambiar sus semanas o añadir otra, use los botones de la tabla.' }));
     var opciones = S.fuentes.map(function (f) { return el('option', { value: f.clave, texto: tituloFuente(f), selected: f.clave === S.fuenteSel }); });
     opciones.push(el('option', { value: 'estandar', texto: 'Estructura estándar de 13 semanas (temas por definir)', selected: S.fuenteSel === 'estandar' }));
     var selFuente = el('select', { 'aria-label': 'Copiar la organización de' }, opciones);
@@ -673,21 +673,37 @@
           var semanas = nums.length > 1 ? 'Semanas ' + nums.slice(0, -1).join(', ') + ' y ' + nums[nums.length - 1] : 'Semana ' + nums[0];
           var yaTodas = g.filas.every(function (f) { return existentes.has(f.numero); }), yaAlguna = g.filas.some(function (f) { return existentes.has(f.numero); });
           var guardada = yaTodas ? S.plan.filter(function (c) { return c.numero === g.filas[0].numero; })[0] : null;
-          var tema = el('input', { type: 'text', maxlength: '120', value: guardada ? guardada.tema : g.filas[0].tema, disabled: S.cerrado || yaTodas, 'aria-label': 'Tema de ' + P.clases.nombreUnidad(g.numero) });
+          var tema = el('input', { type: 'text', maxlength: '120', value: guardada ? guardada.tema : g.filas[0].tema, disabled: S.cerrado, 'aria-label': 'Tema de ' + P.clases.nombreUnidad(g.numero) });
           tema.addEventListener('input', function () { S.temasPlantilla[claveTema(S.asig, t, g.numero)] = tema.value; });
+          var acciones = [];
+          if (guardada) {
+            acciones.push(el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', disabled: S.cerrado, texto: 'Guardar tema', onclick: async function () {
+              var nuevo = tema.value.trim();
+              if (!nuevo) { aviso('Escriba el tema antes de guardarlo.', 'error'); return; }
+              if (nuevo === guardada.tema) { aviso('El tema ya está guardado.', 'info'); return; }
+              if (await guardarClase(guardada, guardada.numero, nuevo, guardada.fecha_inicio, guardada.fecha_fin)) {
+                S.temasPlantilla[claveTema(S.asig, t, g.numero)] = nuevo;
+              }
+            } }));
+            acciones.push(el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', disabled: S.cerrado, texto: 'Cambiar semanas', onclick: function () {
+              S.editando = guardada; pestañaPlan = 'agregar'; dibujar();
+              var formulario = contenido.querySelector('.plan-cuerpo form'); if (formulario) formulario.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } }));
+          }
           return el('tr', null, [el('td', { texto: P.clases.nombreUnidad(g.numero) }), el('td', { texto: semanas }), el('td', null, [tema]),
             el('td', { texto: fechaConDia(g.filas[0].inicio) }), el('td', { texto: fechaConDia(g.filas[g.filas.length - 1].fin) }),
-            el('td', { texto: yaTodas ? 'Ya existe (no se toca)' : yaAlguna ? 'Se agregan las semanas que faltan' : 'Se agregará' })]);
+            el('td', null, [el('span', { texto: yaTodas ? 'Ya existe' : yaAlguna ? 'Se agregan las semanas que faltan' : 'Se agregará' }), ...acciones])]);
         }))
       ])]));
     }
     var pend = pendientesDelTrimestre();
     var nuevas = plan.filas.filter(function (f) { return !existentes.has(f.numero); }).length;
     sec.appendChild(el('div', { clase: 'formulario-fila' }, [
+      el('button', { clase: 'boton boton-secundario', type: 'button', disabled: S.cerrado, texto: 'Agregar semana o clase', onclick: function () { S.editando = null; pestañaPlan = 'agregar'; dibujar(); var formulario = contenido.querySelector('.plan-cuerpo form'); if (formulario) formulario.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }),
       el('button', { clase: 'boton', type: 'button', disabled: S.cerrado || !nuevas, texto: 'Armar este grupo' + (S.hermanas.length ? ' y ' + S.hermanas.map(nombreGrupo).join(', ') : '') + (nuevas ? ' (' + nuevas + ' clases)' : ''), onclick: armarEsteGrupo }),
       el('button', { clase: 'boton boton-secundario', type: 'button', disabled: !pend.length, texto: pend.length ? 'Armar grupos de ' + S.asig.materia.nombre + ' de ' + S.asig.salon.grado + 'º sin clases (' + pend.map(function (x) { return x.mismos.map(nombreGrupo).join('/'); }).join(', ') + ')' : 'Estos grupos ya tienen clases en este trimestre', onclick: armarTodos })
     ]));
-    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Escriba los temas en la tabla antes de pulsar «Armar». Los cambios se guardarán al armar el trimestre y se aplicarán a los grupos de la misma materia y grado que aparecen en el botón. Para crear las columnas de ejercicios y examen use «Crear ejercicios y examen en libreta».' }));
+    sec.appendChild(el('p', { clase: 'bloque-ayuda', texto: 'Para clases nuevas, escriba los temas y pulse «Armar este grupo». Para temas existentes, pulse «Guardar tema» en la fila correspondiente. Los cambios se aplican también a los grupos del mismo nivel según los permisos del servidor.' }));
     return sec;
   }
 
