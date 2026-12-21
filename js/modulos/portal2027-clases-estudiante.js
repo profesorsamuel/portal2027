@@ -319,11 +319,12 @@
     var mats = await consultar(db.from('portal2027_matriculas').select('anio_id,anio:portal2027_anios(anio)'));
     mats = mats.filter(function (m) { return m.anio; }).sort(function (a, b) { return b.anio.anio - a.anio.anio; });
     if (mats.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Todavía no tienes una matrícula registrada.' })); return; }
-    var trims = await consultar(db.from('portal2027_trimestres').select('id,numero,fecha_inicio,fecha_fin').eq('anio_id', mats[0].anio_id).order('numero'));
+    /* Grado del salón (para mostrar la versión de Ciencia en Escena que le corresponde). Si falla, no se bloquea nada. */
+    try { var msal = await db.from('portal2027_matriculas').select('salon:portal2027_salones(grado)').eq('anio_id', mats[0].anio_id).limit(1); P.gradoAlumnoPF = String((((msal.data || [])[0] || {}).salon || {}).grado || ''); } catch (eg) { P.gradoAlumnoPF = ''; }
+    var trims = await consultar(db.from('portal2027_trimestres').select('id,numero').eq('anio_id', mats[0].anio_id).order('numero'));
     if (trims.length === 0) { sec.appendChild(el('p', { clase: 'vacio-texto', texto: 'Este año no tiene trimestres.' })); return; }
 
     var sel = el('select', { 'aria-label': 'Trimestre' }, trims.map(function (t) { return el('option', { value: t.id, texto: 'Trimestre ' + t.numero }); }));
-    var trimVigente = P.trimestreVigente(trims); if (trimVigente) { sel.value = trimVigente.id; }
     var msg = el('p', { clase: 'mensaje aviso-fijo', role: 'status', 'aria-live': 'polite', hidden: true });
     var resumen = el('div', { clase: 'resumen-tareas', hidden: true });
     var cont = el('div', { clase: 'clases-contenido' });
@@ -1413,7 +1414,7 @@
       }
       const {c,tareas,archivos,juegos}=actual;
       const esInfo=/inform/i.test(String(actual.m.materia));
-      const nombreProyecto=esInfo?'Proyecto final':'Ciencia en Escena';
+      const nombreProyecto=esInfo?'Proyecto final':'Ciencias en Escena';
       const esProyectoFinal=t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)===0;
       const proyectoFinal=tareas.filter(esProyectoFinal).sort((x,y)=>String(x.titulo).localeCompare(String(y.titulo),'es',{numeric:true}));
       const tareasNormales=tareas.filter(t=>!esProyectoFinal(t));
@@ -1460,7 +1461,7 @@
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>ir(id+'/juegos'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
-          ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:'📷 Seguimiento · '+nombreProyecto)+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
+          ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:(esInfo?'📷 Seguimiento · '+nombreProyecto:'📷 '+nombreProyecto+' · proyecto final'))+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
         ]));
       }else if(seccion==='juegos'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'🎮 Juegos HTML'}));
@@ -1519,7 +1520,7 @@
       }else{
         const esProyecto=seccion==='proyecto';
         const visibles=esProyecto?proyectoFinal:tareasNormales;
-        panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?(esInfo?(Number(c.numero)===13?'🎬 Entrega final · Proyecto final':'📷 Seguimiento · Proyecto final'):(Number(c.numero)===2?'🎬 Mi proyecto Ciencia en Escena':Number(c.numero)===13?'🎬 Entrega final · Ciencias en Escena':'📷 Seguimiento · Ciencias en Escena')):'✅ Mis tareas y retos'}));
+        panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?(esInfo?(Number(c.numero)===13?'🎬 Entrega final · Proyecto final':'📷 Seguimiento · Proyecto final'):(Number(c.numero)===2?'🎬 Mi proyecto Ciencia en Escena':Number(c.numero)===13?'🎬 Entrega final · Ciencias en Escena':'📷 Ciencias en Escena · proyecto final')):'✅ Mis tareas y retos'}));
         if(esProyecto){
           panel.append(el('p',{texto:esInfo?(Number(c.numero)===13?'Entrega final: sube aquí tu proyecto final. Es tu examen trimestral y vale el 100 % de la nota del examen; no hay prueba escrita.':'Seguimiento del proyecto final: sube archivos, fotografías o capturas de tus avances y escribe un resumen de lo realizado.'):Number(c.numero)===13?'Entrega final: sube por separado el video, la canción, los chistes, el PowerPoint, el informe y las fotografías. El proyecto representa el 50 % del examen trimestral; el examen escrito representa el otro 50 %.':Number(c.numero)===2?'Aquí encontrarás el proyecto completo y el anteproyecto. Organiza tu equipo y revisa todas las instrucciones.':'Seguimiento de Ciencias en Escena: sube fotografías, PDF, Word, MP3 o videos de tus avances y escribe un resumen de lo realizado.'}));
           if(!esInfo && Number(c.numero)===2)panel.append(seccionEquipo());
@@ -1540,7 +1541,7 @@
               el('p',{texto:FEST.puntaje})
             ]));
           }
-          const ideasPF=(P.proyectoFinal&&P.proyectoFinal.IDEAS)||[];
+          const ideasPF=((P.proyectoFinalEstudiante?P.proyectoFinalEstudiante(P.gradoAlumnoPF,proyectoFinal):P.proyectoFinal)||{}).IDEAS||[];
           if(!esInfo && ideasPF.length && Number(c.numero)===2){
             let numeroIdea=0;
             panel.append(el('details',{clase:'grupo-tareas27'},[

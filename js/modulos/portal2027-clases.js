@@ -20,6 +20,16 @@
   };
   var estado = null;
   var zona = null;
+  function guardarRuta() {
+    if (!S.asig || !S.trimestreId) return;
+    var url = new URL(window.location.href);
+    url.searchParams.set('trimestre', S.trimestreId);
+    if (S.vistaClase && S.claseId) url.searchParams.set('clase', S.claseId);
+    else url.searchParams.delete('clase');
+    if (S.vistaClase && S.ventana) url.searchParams.set('seccion', S.ventana);
+    else url.searchParams.delete('seccion');
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url.href);
+  }
 
   /* ---------- utilidades ---------- */
   async function consultar(q) { var r = await q; if (r.error) { throw r.error; } return r.data; }
@@ -3318,6 +3328,7 @@
 
   /* ---------- pantalla ---------- */
   function dibujar() {
+    guardarRuta();
     zona.textContent = '';
     var hallazgos = (S.auditoria && S.auditoria.avisos || []).map(function(x){return [x.estudiante,x.semana ? 'Semana '+x.semana : '',x.tipo,x.detalle].filter(Boolean).join(' · ');})
       .concat((S.revisionPlazos && S.revisionPlazos.avisos || []).map(function(x){return [x.estudiante,x.tarea,x.problema].filter(Boolean).join(' · ');}));
@@ -3629,7 +3640,8 @@
   }
   function seccionProyectoFinal() {
     if (esInfoAsig()) { return seccionProyectoInformatica(); }
-    var PF = P.proyectoFinal;
+    var gradoPF = String((S.asig.salon && S.asig.salon.grado) != null && (S.asig.salon && S.asig.salon.grado) !== '' ? S.asig.salon.grado : ((String(S.asig.salon.nombre).match(/[789]/) || [''])[0]));
+    var PF = (P.proyectoFinalDe && P.proyectoFinalDe(gradoPF)) || P.proyectoFinal;
     var N = PF.ETAPAS.filter(function (e) { return e.clase === Number((S.plan.find(function (x) { return x.id === S.claseId; }) || {}).numero); }).length;
     var c = S.plan.find(function (x) { return x.id === S.claseId; });
     var pares = PF.ETAPAS.filter(function (e) { return e.clase === Number(c && c.numero); }).map(function (e) { return { e: e, t: tareaProyecto(e) }; });
@@ -3791,8 +3803,8 @@
         .select('id, salon:portal2027_salones(id,nombre,anio_id,anio:portal2027_anios(anio)), materia:portal2027_materias(nombre)')
         .eq('id', asigId).maybeSingle()) : null;
       if (!S.asig) { errorPantalla('No se encontró esta clase o no tiene acceso a ella.'); return; }
-      S.trimestres = await consultar(db.from('portal2027_trimestres').select('id,numero,fecha_inicio,fecha_fin').eq('anio_id', S.asig.salon.anio_id).order('numero'));
-      S.trimestreId = P.trimestreVigenteId(S.trimestres);
+      S.trimestres = await consultar(db.from('portal2027_trimestres').select('id,numero').eq('anio_id', S.asig.salon.anio_id).order('numero'));
+      S.trimestreId = S.trimestres[0] ? S.trimestres[0].id : null;
       var trimPedido = params.get('trimestre');
       if (trimPedido && S.trimestres.some(function (t) { return t.id === trimPedido; })) { S.trimestreId = trimPedido; }
       if (!S.trimestreId) { errorPantalla('Este año no tiene trimestres.'); return; }
@@ -3818,6 +3830,8 @@
       // Si llega desde el calendario de Planificación, abrir esa clase directamente.
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
+      var seccionPedida = params.get('seccion');
+      if (S.vistaClase && ['material','tareas','proyecto'].includes(seccionPedida)) S.ventana = seccionPedida;
       dibujar();
     } catch (e) {
       errorPantalla('No se pudo abrir la pantalla. ' + C.textoError(e));
