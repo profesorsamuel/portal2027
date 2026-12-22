@@ -1466,7 +1466,9 @@
       }else if(seccion==='juegos'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'🎮 Juegos HTML'}));
         if(!juegos.length)panel.append(el('p',{texto:'El profesor aún no ha publicado juegos en esta clase.'}));
-        juegos.forEach(function(j){
+        var cuadriculaJuegos=el('div',{clase:'juegos-html-estudiante'});
+        panel.append(cuadriculaJuegos);
+        juegos.forEach(function(j,indice){
           var estado=el('span',{texto:''});
           var descargar=boton('Descargar HTML',async function(){
             descargar.disabled=true;estado.textContent='Descargando…';
@@ -1480,7 +1482,7 @@
             }catch(e){estado.textContent='No se pudo descargar: '+C.textoError(e);}
             finally{descargar.disabled=false;}
           },'accion27');
-          panel.append(el('div',{clase:'material-documento'},[el('strong',{texto:j.titulo||j.archivo_nombre}),descargar,estado]));
+          cuadriculaJuegos.append(el('article',{clase:'juego-html-tarjeta'},[el('span',{clase:'juego-html-numero',texto:String(indice+1).padStart(2,'0')}),el('strong',{texto:j.titulo||j.archivo_nombre}),descargar,estado]));
         });
       }else if(seccion==='materiales'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
