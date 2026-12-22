@@ -587,10 +587,11 @@
       const copia=lista.slice();copia.splice(i,1);copia.splice(j,0,x);
       // El servidor espera todos los registros activos de la clase, incluidos
       // los laboratorios que se muestran en otra sección.
-      const completos=tipo==='tarea'?tareasUnidad(S.claseId).filter(t=>!t.eliminada_en):copia;
+      const completos=tipo==='tarea'?tareasUnidad(S.claseId).filter(t=>!t.eliminada_en):
+        S.materiales.filter(t=>t.clase_id===S.claseId&&!t.eliminado_en).sort(C.ordenUnidad);
       const visibles=new Set(lista.map(t=>t.id));
       let siguiente=0;
-      const orden=tipo==='tarea'?completos.map(t=>visibles.has(t.id)?copia[siguiente++]:t):copia;
+      const orden=completos.map(t=>visibles.has(t.id)?copia[siguiente++]:t);
       const ids=orden.flatMap(t=>(t.etapas||[t]).map(y=>y.id));
       const clase=S.claseId;
       const guardar=()=>consultar(db.rpc('portal2027_orden_unidad',{p_clase:clase,p_tipo:tipo,p_ids:ids}));
@@ -618,7 +619,7 @@
       selector.value=String(i+1);
       try{
         const ok=await accion(null,null,guardar);
-        if(ok&&S.claseId===clase&&S.ventana==='material'){
+        if(ok&&S.claseId===clase&&(S.ventana==='material'||S.ventana==='juegos')){
           const nueva=zona.querySelector('.rm-fila[data-pos="'+j+'"]');
           if(nueva){
             nueva.scrollIntoView({block:'center',behavior:'instant'});
@@ -700,10 +701,10 @@
       bLista.setAttribute('aria-pressed',String(v==='lista'));
     }
     const avisoLista=el('p',{role:'status',clase:'rm-ayuda'});
-    const ordenar=boton('↕ Ordenar',()=>{
+    const ordenar=boton('↕ Ordenar arrastrando',()=>{
       const modo=caja.classList.toggle('ordenando');
       S.ordenandoMateriales=modo?S.claseId:null;
-      ordenar.textContent=modo?'✓ Terminar':'↕ Ordenar';
+      ordenar.textContent=modo?'✓ Terminar':'↕ Ordenar arrastrando';
       ordenar.setAttribute('aria-pressed',String(modo));
       buscar.disabled=filtro.disabled=modo;barraGrupos.querySelectorAll('button').forEach(x=>x.disabled=modo);
       listaUI.querySelectorAll('.rm-editar[aria-expanded=true]').forEach(b=>b.click());
@@ -880,7 +881,7 @@
     },'boton-principal-chico');
     return el('section',{clase:'bloque bloque-materiales rm-clase'},[
       el('h2',{texto:'🎮 Juegos HTML'}),
-      el('p',{texto:'Seleccione varios archivos .html para subirlos de una sola vez. Aparecerán en esta clase para los estudiantes.'}),
+      el('p',{texto:'Seleccione varios archivos .html para subirlos de una sola vez. Para cambiar el nombre visible, pulse Editar; para mover juegos, pulse Ordenar arrastrando y arrastre su tarjeta.'}),
       entrada,subir,progreso,
       el('h3',{texto:'Juegos publicados ('+disponibles.length+')'}),
       disponibles.length?listaMateriales(disponibles):el('p',{texto:'Aún no hay juegos HTML publicados.'})
