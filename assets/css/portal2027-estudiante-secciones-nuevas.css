@@ -179,3 +179,12 @@ body[data-rol="estudiante"] .clases-alumno-ux .tareas-estudiante-cuadricula .tar
 .duelo-instrucciones{background:#fff;border-left:5px solid #1e6fb8;border-radius:10px;padding:12px 14px;line-height:1.55;font-size:16px;color:#173a56}
 .duelo-instrucciones strong{display:block;margin-bottom:6px;color:#0f4468}
 .duelo-instrucciones p{margin:0 0 8px}
+
+/* Juegos HTML en el orden asignado por el profesor. */
+body[data-rol="estudiante"] .clases-alumno-ux .juegos-html-estudiante{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch;margin:14px 0 24px}
+body[data-rol="estudiante"] .clases-alumno-ux .juego-html-tarjeta{display:flex;flex-direction:column;gap:10px;min-width:0;padding:16px;border:1px solid #cadbe9;border-radius:14px;background:#f7fbff;box-shadow:0 4px 12px #173d6612}
+body[data-rol="estudiante"] .clases-alumno-ux .juego-html-tarjeta strong{overflow-wrap:anywhere;color:#153e60;line-height:1.35}
+body[data-rol="estudiante"] .clases-alumno-ux .juego-html-numero{align-self:flex-start;padding:4px 9px;border-radius:8px;background:#174d75;color:#fff;font-weight:800}
+body[data-rol="estudiante"] .clases-alumno-ux .juego-html-tarjeta .accion27{width:100%;margin-top:auto}
+@media(max-width:850px){body[data-rol="estudiante"] .clases-alumno-ux .juegos-html-estudiante{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){body[data-rol="estudiante"] .clases-alumno-ux .juegos-html-estudiante{grid-template-columns:minmax(0,1fr)}}
