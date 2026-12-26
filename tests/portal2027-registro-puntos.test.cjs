@@ -26,3 +26,14 @@ test('La consulta de apreciaciones limita las notas al registro y al usuario aut
   assert.match(sql,/portal2027_puede_editar_asignacion/);
   assert.match(sql,/revoke all on function public\.portal2027_notas_registro_visible/);
 });
+
+test('Los grupos de otras clases no se mezclan con Ciencia en Escena ni con otros salones',()=>{
+  const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations/0176_grupos_por_clase_estudiantes.sql'),'utf8');
+  const vista=sql.slice(sql.indexOf('create or replace view public.portal2027_grupos_clase_compat'));
+  assert.match(sql,/primary key\(clase_id,estudiante_id\)/);
+  assert.match(vista,/where c.numero=2/);
+  assert.match(vista,/union all[\s\S]*portal2027_grupos_clase_integrantes/);
+  assert.match(sql,/i.clase_id=p_clase/);
+  assert.match(sql,/salon_id=y.salon_id/);
+  assert.match(sql,/criterio<>'cuaderno'/);
+});
