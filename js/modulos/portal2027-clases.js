@@ -1020,7 +1020,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261229', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261230', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -3052,6 +3052,8 @@
     catch(e) { S.ventana = null; dibujar(); aviso('No se pudo abrir la sección. ' + C.textoError(e), 'error'); }
   }
   function cerrarVentana() { S.ordenandoMateriales=null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
+  function notaAPuntos(nota,maximo) { return Math.round(Number(nota)*Number(maximo)/5*100)/100; }
+  function puntosANota(puntos,maximo) { return Math.round(Number(puntos)*500/Number(maximo))/100; }
   async function abrirRegistroClase() {
     var clase=S.claseId, dialog=el('dialog',{clase:'registro-clase-dialog'});
     var cuerpo=el('div',{clase:'registro-clase-cuerpo'});
@@ -3093,29 +3095,30 @@
         }):null
       ]);
       var encabezado=el('tr',null,[el('th',{texto:'Estudiante y equipo'})].concat(
-        columnas.map(c=>el('th',{texto:c[1]+' / '+c[2]+' · '+c[3]})),
+        columnas.map(c=>el('th',{texto:c[1]+' · Nota / 5 · '+c[3]})),
         [el('th',{texto:'Total / 100'}),el('th',{texto:'Nota / 5.0'})]));
       var filas=S.mats.map(function(m){
         var r=porId.get(m.id)||{},puntos=columnas.map(c=>r[c[0]]),completa=puntos.every(p=>p!==null&&p!==undefined);
         var total=completa?puntos.reduce((a,b)=>a+Number(b),0):null;
         var celdas=columnas.map(function(col){
           var valor=r[col[0]];
-          var input=el('input',{type:'number',min:'0',max:col[2],step:'0.01',inputmode:'decimal',value:valor==null?'':valor,
-            'aria-label':nombreEst(m)+' · '+col[1]+' de '+col[2]});
+          var notaMostrada=valor==null?'':String(puntosANota(valor,col[2]));
+          var input=el('input',{type:'number',min:'1',max:'5',step:'0.01',inputmode:'decimal',value:notaMostrada,
+            'aria-label':nombreEst(m)+' · '+col[1]+' nota de 1 a 5; pesa '+col[2]+' puntos'});
           if(col[3]==='Grupal'&&!r.equipo_id)input.disabled=true;
           input.addEventListener('change',async function(){
             if(ocupado)return;
             var numero=Number(String(input.value).replace(',','.'));
-            if(input.value===''||!Number.isFinite(numero)||numero<0||numero>Number(col[2])){
-              estadoRegistro.textContent='Ingrese un puntaje entre 0 y '+col[2]+'.';input.value=valor==null?'':valor;return;
+            if(input.value===''||!Number.isFinite(numero)||numero<1||numero>5){
+              estadoRegistro.textContent='Ingrese una nota entre 1 y 5.';input.value=notaMostrada;return;
             }
             ocupado=true;input.disabled=true;estadoRegistro.textContent='Guardando '+col[1]+'…';
             try{
               var cuantos=await consultar(db.rpc('portal2027_registro_guardar',{
-                p_clase:clase,p_matricula:m.id,p_criterio:col[0],p_puntos:numero
+                p_clase:clase,p_matricula:m.id,p_criterio:col[0],p_puntos:notaAPuntos(numero,col[2])
               }));
               await cargarRegistro();estadoRegistro.textContent=col[1]+' guardado para '+cuantos+(cuantos===1?' estudiante.':' estudiantes.');
-            }catch(e){input.disabled=false;input.value=valor==null?'':valor;estadoRegistro.textContent='No se guardó. '+C.textoError(e);}
+            }catch(e){input.disabled=false;input.value=notaMostrada;estadoRegistro.textContent='No se guardó. '+C.textoError(e);}
             finally{ocupado=false;}
           });
           return el('td',null,[input]);
@@ -3124,7 +3127,21 @@
           .concat(celdas,[el('td',{texto:total===null?'—':total.toFixed(2)}),
             el('td',{texto:total===null?'Pendiente':Math.max(1,total/20).toFixed(2)})]));
       });
-      cuerpo.replaceChildren(el('p',{clase:'bloque-ayuda',texto:'Diagnóstico y comprobación final: sin nota. Al completar las cuatro columnas, la nota de esta clase entra en Notas diarias.'}),
+      cuerpo.replaceChildren(el('p',{clase:'bloque-ayuda',texto:'Escriba notas de 1.0 a 5.0. El sistema convierte automáticamente Láminas al 45 %, Reto al 15 %, Cuaderno al 20 % y Laboratorio al 20 %. Diagnóstico y comprobación final: sin nota.'}),
+        clase==='a615eb78-d377-4f30-9253-c0cde775e3de'&&
+          (datos.filas||[]).some(f=>columnas.some(c=>Number(f[c[0]])>=1&&Number(f[c[0]])<=5))?
+          el('div',{clase:'registro-correccion'},[
+            el('strong',{texto:'Corregir notas anteriores'}),
+            el('p',{texto:'Algunas cifras se ingresaron como notas de 1 a 5 y el sistema las leyó como puntos. Corrija esos registros una sola vez para actualizar los totales y la nota final.'}),
+            boton('Convertir las notas anteriores',async function(){
+              if(ocupado||!window.confirm('¿Convertir las notas anteriores de esta clase de escala 1–5 a sus puntos correspondientes? La corrección se registrará una sola vez.'))return;
+              ocupado=true;estadoRegistro.textContent='Corrigiendo las notas anteriores…';
+              try{var total=await consultar(db.rpc('portal2027_registro_convertir_antiguas',{p_clase:clase}));
+                await cargarRegistro();estadoRegistro.textContent=total?total+' calificaciones corregidas. Nota final actualizada.':'La corrección ya se había aplicado.';}
+              catch(e){estadoRegistro.textContent='No se pudo corregir. Instale la migración 0172. '+C.textoError(e);}
+              finally{ocupado=false;}
+            })
+          ]):null,
         el('div',{clase:'registro-tabla-scroll'},[el('table',{clase:'registro-tabla'},[el('thead',null,[encabezado]),el('tbody',null,filas)])]),
         el('details',{clase:'registro-equipos'},[el('summary',{texto:'Equipos · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin equipo'}),
           el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo]));
