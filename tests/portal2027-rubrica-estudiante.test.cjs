@@ -60,12 +60,12 @@ test('La función SQL 0120 es solo de lectura, valida el rol y no se abre a anon
   assert.doesNotMatch(sql, /\b(UPDATE|DELETE|INSERT|ALTER TABLE|DROP)\b/i);
 });
 
-test('Las pantallas del estudiante usan la rúbrica sin romperse si falta la migración', () => {
+test('Las clases muestran rúbricas y el reporte de apreciación usa solo el Registro único', () => {
   const clases = fs.readFileSync(path.join(raiz, 'js/modulos/portal2027-clases-estudiante.js'), 'utf8');
   const notas = fs.readFileSync(path.join(raiz, 'js/modulos/portal2027-estudiante-academico.js'), 'utf8');
-  for (const t of [clases, notas]) {
-    assert.match(t, /portal2027_mis_rubricas/);
-    assert.match(t, /catch \(e2?\) \{ console\.warn/);
-  }
+  assert.match(clases, /portal2027_mis_rubricas/);
+  assert.match(clases, /catch \(e2?\) \{ console\.warn/);
   assert.match(clases, /¿Qué se evaluará\?/);
+  assert.match(notas, /portal2027_notas_registro_visible/);
+  assert.doesNotMatch(notas, /portal2027_mis_partes_apreciacion/);
 });

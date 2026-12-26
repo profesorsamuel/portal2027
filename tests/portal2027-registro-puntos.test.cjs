@@ -18,3 +18,11 @@ test('La nota de cada evidencia se pondera sobre 100 y vuelve a escala de 5',()=
   assert.equal(conversion.puntosANota(40.5,45),4.5);
   assert.equal(conversion.puntosANota(12,20),3);
 });
+
+test('La consulta de apreciaciones limita las notas al registro y al usuario autorizado',()=>{
+  const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations/0174_solo_notas_registro_unico.sql'),'utf8');
+  assert.match(sql,/portal2027_nota_registro_completo\(e\.id,m\.id\)/);
+  assert.match(sql,/s\.usuario_id=auth\.uid\(\)/);
+  assert.match(sql,/portal2027_puede_editar_asignacion/);
+  assert.match(sql,/revoke all on function public\.portal2027_notas_registro_visible/);
+});

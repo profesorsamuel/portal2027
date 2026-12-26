@@ -21,7 +21,8 @@ test('Las pantallas que escriben notas cargan y usan la regla única', () => {
   for (const pag of ['libreta', 'clases', 'apreciacion', 'asistencia']) {
     assert.match(fs.readFileSync(path.join(raiz, `pages/portal2027-${pag}.html`), 'utf8'), /portal2027-notas\.js/, pag);
   }
-  for (const m of ['libreta', 'clases', 'apreciacion', 'trimestre', 'libreta-desglose']) {
+  for (const m of ['libreta', 'clases', 'trimestre', 'libreta-desglose']) {
     assert.match(fs.readFileSync(path.join(raiz, `js/modulos/portal2027-${m}.js`), 'utf8'), /P\.notas\./, m);
   }
+  assert.match(fs.readFileSync(path.join(raiz, 'js/modulos/portal2027-apreciacion.js'), 'utf8'), /portal2027-clases\.html/);
 });
