@@ -61,3 +61,17 @@ test('Las rutas del alumno separan grupo de clase y proyecto',()=>{
   assert.match(alumno,/portal2027_clase_participacion_guardar/);
   assert.match(alumno,/portal2027_ce_participacion_guardar/);
 });
+
+test('0178 exige coordinador designado y muestra sus valoraciones al docente',()=>{
+  const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations/0178_designar_coordinadores_grupos.sql'),'utf8');
+  const profesor=fs.readFileSync(path.join(__dirname,'../js/modulos/portal2027-clases.js'),'utf8');
+  const alumno=fs.readFileSync(path.join(__dirname,'../js/modulos/portal2027-clases-estudiante.js'),'utf8');
+  assert.match(sql,/portal2027_coordinadores_clase/);
+  assert.match(sql,/portal2027_coordinadores_escena/);
+  assert.match(sql,/portal2027_puedo_crear_grupo\(p_clase,false\)/);
+  assert.match(sql,/El profesor debe designarte coordinador de Ciencias en Escena/);
+  assert.match(profesor,/portal2027_designar_coordinador/);
+  assert.match(profesor,/portal2027_clase_participacion_docente/);
+  assert.match(profesor,/portal2027_ce_seguimiento_salon/);
+  assert.match(alumno,/portal2027_puedo_crear_grupo/);
+});
