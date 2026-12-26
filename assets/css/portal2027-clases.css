@@ -700,3 +700,10 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .registro-clase-dialog>p[role=status]{margin:8px 18px 18px;color:#155271;font-weight:600}
 .registro-correccion{padding:12px 15px;border:1px solid #e2b650;border-radius:12px;background:#fff8df;color:#684708}
 .registro-correccion p{margin:5px 0 10px}
+.registro-control-columnas{padding:10px 14px;border:1px solid #b9d4df;border-radius:12px;background:#eef7fb}
+.registro-control-columnas summary{cursor:pointer;color:#134963;font-weight:700}
+.registro-opciones-columnas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.registro-opciones-columnas label{display:flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid #c4dce7;border-radius:8px;background:#fff;cursor:pointer}
+.registro-opciones-columnas button{padding:7px 10px}
+.registro-ocultar-columna{display:block;margin:5px auto 0;padding:3px 7px;border:1px solid #9cc5d6;border-radius:6px;background:#eaf4f8;color:#124961;font-size:.72rem;cursor:pointer}
+.registro-tabla [hidden]{display:none!important}
