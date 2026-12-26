@@ -744,3 +744,9 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .registro-apreciacion{font-variant-numeric:tabular-nums;font-weight:800;color:#126d67;background:#ecf8f4}
 .registro-clase-dialog>p[role=status]{padding:10px 13px;border-radius:9px;background:#f0f8fa;font-size:.83rem}
 @media(max-width:650px){.registro-clase-dialog{width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 20px)}.registro-clase-cuerpo{padding:12px;gap:10px}.registro-clase-barra{padding:12px 14px}.registro-intro{padding:13px}.registro-pesos{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.registro-pesos span{text-align:center}}
+/* Seguimiento del proyecto por equipo y clase, aparte del Registro único. */
+.pf-seguimiento{margin:1rem 0;padding:1rem;border:1px solid #c9dce8;border-radius:.85rem;background:#f6fafd}
+.pf-avance-equipo{margin:.75rem 0;padding:1rem;border:1px solid #d5e2e9;border-radius:.65rem;background:#fff}
+.pf-avance-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.7rem;margin:.7rem 0}
+.pf-avance-campos label{display:grid;gap:.25rem;font-weight:600}
+.pf-avance-campos textarea{min-height:5rem}
