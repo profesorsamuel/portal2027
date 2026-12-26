@@ -719,7 +719,7 @@
       selector.value=String(i+1);
       try{
         const ok=await accion(null,null,guardar);
-        if(ok&&S.claseId===clase&&['material','juegos','retos','laminas','laboratorios'].includes(S.ventana)){
+        if(ok&&S.claseId===clase&&['material','juegos','retos','laminas','laboratorios','diagnostico'].includes(S.ventana)){
           const nueva=zona.querySelector('.rm-fila[data-pos="'+j+'"]');
           if(nueva){
             nueva.scrollIntoView({block:'center',behavior:'instant'});
@@ -948,17 +948,19 @@
   var SECCIONES_EXTRA = {
     retos: { etiqueta: '[RETOS]', titulo: '🎯 Retos', singular: 'reto' },
     laminas: { etiqueta: '[LAMINAS]', titulo: '🖼️ Láminas', singular: 'lámina' },
-    laboratorios: { etiqueta: '[LABORATORIOS]', titulo: '🔬 Laboratorios', singular: 'laboratorio' }
+    laboratorios: { etiqueta: '[LABORATORIOS]', titulo: '🔬 Laboratorios', singular: 'laboratorio' },
+    diagnostico: { etiqueta: '[DIAGNOSTICO]', titulo: '🧪 Prueba de diagnóstico', singular: 'prueba de diagnóstico' }
   };
   function seccionDeMaterial(m) {
     var d = String((m && m.descripcion) || '');
     if (d.indexOf('[RETOS]') === 0) return 'retos';
     if (d.indexOf('[LAMINAS]') === 0) return 'laminas';
     if (d.indexOf('[LABORATORIOS]') === 0) return 'laboratorios';
+    if (d.indexOf('[DIAGNOSTICO]') === 0) return 'diagnostico';
     return null;
   }
   function limpiarDescripcionExtra(texto) {
-    return String(texto || '').replace(/^\[(RETOS|LAMINAS|LABORATORIOS)\]\s*/, '');
+    return String(texto || '').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO)\]\s*/, '');
   }
   function seccionRecursoExtra(clave) {
     var cfg = SECCIONES_EXTRA[clave];
@@ -1022,14 +1024,15 @@
       dibujar();
       aviso(correctos + ' elemento(s) publicado(s).' + (errores.length ? ' Fallaron: ' + errores.join(' | ') : ''), errores.length ? 'error' : 'info');
     }, 'boton-principal-chico');
+    var esDiag = clave === 'diagnostico';
     return el('section', { clase: 'bloque bloque-materiales rm-clase' }, [
       el('h2', { texto: cfg.titulo }),
-      el('p', { texto: 'Publica aquí los recursos de ' + cfg.titulo + ' para esta clase. Los estudiantes los verán en su portal dentro de la misma sección.' }),
+      el('p', { texto: esDiag ? 'Sube aquí el archivo de la prueba de diagnóstico y/o pega el enlace donde el estudiante la realizará. Los estudiantes verán ambos en su portal.' : 'Publica aquí los recursos de ' + cfg.titulo + ' para esta clase. Los estudiantes los verán en su portal dentro de la misma sección.' }),
       el('div', { clase: 'formulario-clases' }, [
         campo('Título', titulo),
         campo('Descripción (opcional)', desc),
-        campo('Enlace (opcional)', enlace),
-        campo('Archivos (hasta ' + F.maxMB('materiales') + ' MB)', entrada),
+        campo(esDiag ? 'Enlace donde el estudiante hará la prueba (opcional)' : 'Enlace (opcional)', enlace),
+        campo(esDiag ? 'Archivo de la prueba de diagnóstico (hasta ' + F.maxMB('materiales') + ' MB)' : 'Archivos (hasta ' + F.maxMB('materiales') + ' MB)', entrada),
         F.vincularPeso(entrada, 'materiales'),
         subir,
         progreso
@@ -3138,7 +3141,7 @@
 
   function esInfoAsig() { return /inform/i.test(String((S.asig && S.asig.materia && S.asig.materia.nombre) || '')); }
   function nombreProyecto() { return esInfoAsig() ? 'Proyecto final' : 'Ciencia en Escena'; }
-  var VENTANAS={material:'📁 Materiales',juegos:'🎮 Juegos HTML',retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena',grupos:'👥 Grupos y participación'};
+  var VENTANAS={material:'📁 Materiales',juegos:'🎮 Juegos HTML',retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena',grupos:'👥 Grupos y participación'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
     S.ventana = clave; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
@@ -3404,6 +3407,7 @@
     const retos=materiales.filter(m=>seccionDeMaterial(m)==='retos');
     const laminas=materiales.filter(m=>seccionDeMaterial(m)==='laminas');
     const laboratorios=materiales.filter(m=>seccionDeMaterial(m)==='laboratorios');
+    const diagnostico=materiales.filter(m=>seccionDeMaterial(m)==='diagnostico');
     const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
     const semana1=Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)===1;
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
@@ -3416,6 +3420,7 @@
       boton('🎯 Retos ('+retos.length+') ›',()=>abrirVentana('retos'),'accion27'),
       boton('🖼️ Láminas ('+laminas.length+') ›',()=>abrirVentana('laminas'),'accion27'),
       boton('🔬 Laboratorios ('+laboratorios.length+') ›',()=>abrirVentana('laboratorios'),'accion27'),
+      boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>abrirVentana('diagnostico'),'accion27'),
       boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
       !semana1?boton('👥 Grupos y participación · Ver y descargar PDF ›',()=>abrirVentana('grupos'),'accion27'):null,
@@ -3899,7 +3904,7 @@
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
       var seccionPedida = params.get('seccion');
-      if (S.vistaClase && ['material','juegos','retos','laminas','laboratorios','tareas','proyecto','grupos'].includes(seccionPedida)) S.ventana = seccionPedida;
+      if (S.vistaClase && ['material','juegos','retos','laminas','laboratorios','diagnostico','tareas','proyecto','grupos'].includes(seccionPedida)) S.ventana = seccionPedida;
       var formatoPedido = params.get('formato');
       if (S.ventana === 'material' && ['imagen','pdf','archivo','enlace'].includes(formatoPedido)) S.tipoMaterial = formatoPedido;
       dibujar();

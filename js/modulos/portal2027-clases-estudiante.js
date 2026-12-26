@@ -1456,6 +1456,7 @@
           if(d.indexOf('[RETOS]')===0)return 'retos';
           if(d.indexOf('[LAMINAS]')===0)return 'laminas';
           if(d.indexOf('[LABORATORIOS]')===0)return 'laboratorios';
+          if(d.indexOf('[DIAGNOSTICO]')===0)return 'diagnostico';
           return null;
         };
         const activos=(m.materiales||[]).filter(x=>!x.eliminado_en&&x.publicado!==false).filter(incluye);
@@ -1465,7 +1466,8 @@
           juegos:activos.filter(x=>!seccionDe(x)&&/\.html$/i.test(x.archivo_nombre||'')).sort(C.ordenUnidad),
           retos:activos.filter(x=>seccionDe(x)==='retos').sort(C.ordenUnidad),
           laminas:activos.filter(x=>seccionDe(x)==='laminas').sort(C.ordenUnidad),
-          laboratorios:activos.filter(x=>seccionDe(x)==='laboratorios').sort(C.ordenUnidad)
+          laboratorios:activos.filter(x=>seccionDe(x)==='laboratorios').sort(C.ordenUnidad),
+          diagnostico:activos.filter(x=>seccionDe(x)==='diagnostico').sort(C.ordenUnidad)
         };
       }));
       const [id,seccion]=pantallaActual.split('/');
@@ -1504,7 +1506,7 @@
         }
         return;
       }
-      const {c,tareas,archivos,juegos,retos,laminas,laboratorios}=actual;
+      const {c,tareas,archivos,juegos,retos,laminas,laboratorios,diagnostico}=actual;
       const esInfo=/inform/i.test(String(actual.m.materia));
       const nombreProyecto=esInfo?'Proyecto final':'Ciencias en Escena';
       const esProyectoFinal=t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)===0;
@@ -1557,6 +1559,7 @@
           boton('🎯 Retos ('+retos.length+') ›',()=>ir(id+'/retos'),'accion27'),
           boton('🖼️ Láminas ('+laminas.length+') ›',()=>ir(id+'/laminas'),'accion27'),
           boton('🔬 Laboratorios ('+laboratorios.length+') ›',()=>ir(id+'/laboratorios'),'accion27'),
+          boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>ir(id+'/diagnostico'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
           ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:(esInfo?'📷 Seguimiento · '+nombreProyecto:'📷 '+nombreProyecto+' · proyecto final'))+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
         ]));
@@ -1585,18 +1588,19 @@
           },'accion27');
           cuadriculaJuegos.append(el('article',{clase:'juego-html-tarjeta'},[el('span',{clase:'juego-html-numero',texto:String(indice+1).padStart(2,'0')}),el('strong',{texto:j.titulo||j.archivo_nombre}),descargar,estado]));
         });
-      }else if(seccion==='retos'||seccion==='laminas'||seccion==='laboratorios'){
-        var titulosExtra={retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios'};
-        var listaExtra=seccion==='retos'?retos:seccion==='laminas'?laminas:laboratorios;
+      }else if(seccion==='retos'||seccion==='laminas'||seccion==='laboratorios'||seccion==='diagnostico'){
+        var titulosExtra={retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico'};
+        var listaExtra=seccion==='retos'?retos:seccion==='laminas'?laminas:seccion==='laboratorios'?laboratorios:diagnostico;
         panel.append(el('h3',{clase:'vista27-titulo',texto:titulosExtra[seccion]}));
         if(!listaExtra.length){
           panel.append(el('p',{texto:'El profesor aún no ha publicado elementos en esta sección.'}));
         }else{
           var limpios=listaExtra.map(function(x){
-            return Object.assign({},x,{descripcion:String(x.descripcion||'').replace(/^\[(RETOS|LAMINAS|LABORATORIOS)\]\s*/,'')});
+            return Object.assign({},x,{descripcion:String(x.descripcion||'').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO)\]\s*/,'')});
           });
           var enlacesVideo=limpios.filter(function(x){return !esFoto(x)&&!!x.enlace&&(x.tipo==='enlace'||!x.archivo_ruta)&&!!videoDeEnlace(x);});
           var resto=limpios.filter(function(x){return enlacesVideo.indexOf(x)===-1;});
+          var fotosConEnlace=resto.filter(function(x){return esFoto(x)&&!!x.enlace;});
           if(enlacesVideo.length){
             panel.append(el('div',{clase:'materiales-videos'},enlacesVideo.map(function(x){
               return el('article',{clase:'material-video-tarjeta'},[
@@ -1605,6 +1609,11 @@
                 x.descripcion?el('p',{texto:x.descripcion}):null,
                 C.enlace(x.enlace,'🔗 Abrir enlace original')
               ]);
+            })));
+          }
+          if(fotosConEnlace.length){
+            panel.append(el('ul',{clase:'archivos-lista'},fotosConEnlace.map(function(x){
+              return filaArchivo(Object.assign({},x,{archivo_ruta:null,tipo:'enlace'}),aviso);
             })));
           }
           if(resto.length)panel.append(galeriaMateriales(resto,c,aviso));
