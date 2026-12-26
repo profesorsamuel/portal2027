@@ -8,6 +8,7 @@ body.pagina-clases .rm-clase .rm-subir button:nth-child(1){background:#1e6fb8}
 body.pagina-clases .rm-clase .rm-subir button:nth-child(2){background:#c8372d}
 body.pagina-clases .rm-clase .rm-subir button:nth-child(3){background:#12857a}
 body.pagina-clases .rm-clase .rm-subir button:nth-child(4){background:#7a49b8}
+body.pagina-clases .rm-clase .rm-subir button:nth-child(5){background:#a65a16;color:#fff}
 body.pagina-clases .rm-clase .rm-subir button:hover{filter:brightness(1.12)}
 body.pagina-clases .rm-clase .rm-subir button.rm-elegido{outline:4px solid #ffc83d;outline-offset:2px}
 
