@@ -3089,20 +3089,20 @@
       var sinGrupo=S.mats.filter(m=>!porId.get(m.id)?.equipo_id);
       var seleccion=new Set(),nombreEquipo=el('input',{type:'text',maxlength:'60',placeholder:'Nombre del equipo'});
       var controlesGrupo=el('div',{clase:'registro-armar'},[
-        el('h3',{texto:'Formar un equipo'}),
-        el('p',{texto:'Los equipos existentes se conservan. Seleccione de 2 a 6 estudiantes sin equipo.'}),
-        sinGrupo.length?campo('Nombre del nuevo equipo',nombreEquipo):el('p',{texto:'Todos los estudiantes ya pertenecen a un equipo.'}),
+        el('h3',{texto:'Armar grupo de esta clase'}),
+        el('p',{texto:'Cada grupo recibe un número y un nombre. Seleccione de 2 a 6 estudiantes sin grupo en esta clase.'}),
+        sinGrupo.length?campo('Nombre del nuevo grupo',nombreEquipo):el('p',{texto:'Todos los estudiantes ya pertenecen a un grupo.'}),
         sinGrupo.length?el('div',{clase:'registro-sin-grupo'},sinGrupo.map(m=>{
           var check=el('input',{type:'checkbox'});
           check.addEventListener('change',function(){if(check.checked)seleccion.add(m.id);else seleccion.delete(m.id);});
           return el('label',null,[check,nombreEst(m)]);
         })):null,
-        sinGrupo.length?boton('Crear equipo',async function(){
+        sinGrupo.length?boton('Crear grupo',async function(){
           if(ocupado)return;
           if(nombreEquipo.value.trim().length<2||seleccion.size<2||seleccion.size>6){estadoRegistro.textContent='Escriba un nombre y seleccione de 2 a 6 estudiantes.';return;}
-          ocupado=true;estadoRegistro.textContent='Formando el equipo…';
+          ocupado=true;estadoRegistro.textContent='Formando el grupo…';
           try{await consultar(db.rpc('portal2027_registro_crear_equipo',{p_clase:clase,p_nombre:nombreEquipo.value.trim(),p_matriculas:Array.from(seleccion)}));await cargarRegistro();}
-          catch(e){estadoRegistro.textContent='No se pudo crear el equipo. '+C.textoError(e);}
+          catch(e){estadoRegistro.textContent='No se pudo crear el grupo. '+C.textoError(e);}
           finally{ocupado=false;}
         }):null
       ]);
@@ -3142,7 +3142,10 @@
           var input=el('input',{type:'text',inputmode:'decimal',maxlength:'4',value:notaMostrada,
             'data-registro-matricula':m.id,'data-registro-criterio':col[0],
             'aria-label':nombreEst(m)+' · '+col[1]+' nota de 1 a 5; pesa '+col[2]+' puntos'});
-          if(col[3]==='Grupal'&&!r.equipo_id)input.disabled=true;
+          if(col[3]==='Grupal'&&(!r.equipo_id||Number(r.equipo_total)<2)){
+            input.disabled=true;
+            input.title=r.equipo_id?'El grupo necesita al menos dos integrantes':'Arme un grupo para esta clase';
+          }
           async function guardarCambio(){
             if(ocupado)return;
             var numero=Number(String(input.value).replace(',','.'));
@@ -3206,7 +3209,7 @@
             })
           ]):null,
         controlColumnas,el('div',{clase:'registro-tabla-scroll'},[tabla]),
-        el('details',{clase:'registro-equipos'},[el('summary',{texto:'Equipos · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin equipo'}),
+        el('details',{clase:'registro-equipos'},[el('summary',{texto:'Grupos de esta clase · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin grupo'}),
           el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo])].filter(Boolean));
       aplicarColumnas();
     }
@@ -3553,8 +3556,8 @@
         var eq = (d && d.equipos) || [], sin = (d && d.sin_equipo) || [];
         cajaEquipos.querySelector('summary').textContent = '👥 Equipos del salón: ' + eq.length + ' equipo(s) · ' + sin.length + ' estudiante(s) sin equipo';
         cajaEquipos.appendChild(el('p', { clase: 'pf-texto', texto: 'Cada equipo tiene de 4 a 6 integrantes. Solo el líder sube los archivos y pone la nota de trabajo (1 a 5) de cada integrante.' }));
-        eq.forEach(function (q) {
-          cajaEquipos.appendChild(el('p', { clase: 'pf-texto' }, [el('strong', { texto: q.nombre }), (q.grito ? ' · «' + q.grito + '»' : '') + ' · ' + q.total + ' integrantes' + (q.total < 4 ? ' ⚠ faltan para llegar a 4' : '')]));
+        eq.forEach(function (q,indice) {
+          cajaEquipos.appendChild(el('p', { clase: 'pf-texto' }, [el('strong', { texto: 'Grupo '+(indice+1)+' · '+q.nombre }), (q.grito ? ' · «' + q.grito + '»' : '') + ' · ' + q.total + ' integrantes' + (q.total < 4 ? ' ⚠ faltan para llegar a 4' : '')]));
           cajaEquipos.appendChild(el('div', { clase: 'pf-tabla' }, [el('table', null, [
             el('thead', null, [el('tr', null, ['Integrante', 'Rol', 'Nota del líder'].map(function (h) { return el('th', { texto: h }); }))]),
             el('tbody', null, (q.integrantes || []).map(function (i) { return el('tr', null, [el('td', { texto: i.nombre + (i.es_lider ? ' 👑' : '') }), el('td', { texto: i.rol }), el('td', { texto: i.es_lider ? '—' : (i.nota == null ? 'Sin nota' : Number(i.nota).toFixed(1)) })]); }))
