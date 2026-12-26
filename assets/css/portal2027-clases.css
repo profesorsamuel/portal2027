@@ -698,3 +698,5 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .registro-sin-grupo{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
 .registro-sin-grupo label{padding:9px;border:1px solid #bbd6df;border-radius:9px;background:#fff}
 .registro-clase-dialog>p[role=status]{margin:8px 18px 18px;color:#155271;font-weight:600}
+.registro-correccion{padding:12px 15px;border:1px solid #e2b650;border-radius:12px;background:#fff8df;color:#684708}
+.registro-correccion p{margin:5px 0 10px}
