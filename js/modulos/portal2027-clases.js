@@ -28,6 +28,8 @@
     else url.searchParams.delete('clase');
     if (S.vistaClase && S.ventana) url.searchParams.set('seccion', S.ventana);
     else url.searchParams.delete('seccion');
+    if (S.vistaClase && S.ventana === 'material' && S.tipoMaterial) url.searchParams.set('formato', S.tipoMaterial);
+    else url.searchParams.delete('formato');
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url.href);
   }
 
@@ -3880,6 +3882,8 @@
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
       var seccionPedida = params.get('seccion');
       if (S.vistaClase && ['material','juegos','tareas','proyecto'].includes(seccionPedida)) S.ventana = seccionPedida;
+      var formatoPedido = params.get('formato');
+      if (S.ventana === 'material' && ['imagen','pdf','archivo','enlace'].includes(formatoPedido)) S.tipoMaterial = formatoPedido;
       dibujar();
     } catch (e) {
       errorPantalla('No se pudo abrir la pantalla. ' + C.textoError(e));
