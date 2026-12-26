@@ -689,7 +689,7 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .registro-tabla tbody th strong,.registro-tabla tbody th small{display:block}
 .registro-tabla tbody th small{font-weight:400;color:#315e70;margin-top:3px}
 .registro-tabla tbody tr:hover td{background:#f2faf8}
-.registro-tabla input[type=number]{width:72px;max-width:100%;min-height:38px;border:1px solid #9bbdcc;border-radius:9px;text-align:center;font:inherit}
+.registro-tabla input[data-cuaderno-matricula],.registro-tabla td input[type=text]{width:72px;max-width:100%;min-height:38px;border:1px solid #9bbdcc;border-radius:9px;text-align:center;font:inherit}
 .registro-tabla input:disabled{background:#eee;color:#727d85}
 .registro-equipos{margin:0 18px 18px;padding:13px;border:1px solid #c8dce7;border-radius:13px;background:#f1f8fb}
 .registro-equipos summary{cursor:pointer;font-weight:700;color:#134963}
