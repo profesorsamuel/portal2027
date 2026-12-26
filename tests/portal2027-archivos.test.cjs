@@ -9,6 +9,7 @@ class Nodo {
     this.tag = tag; Object.assign(this, props); this.children = hijos.filter(Boolean); this.events = {}; this.value = props.value || ''; this.texto = props.texto || '';
   }
   appendChild(n) { this.children.push(n); return n; }
+  replaceChildren(...n) { this.children = n; }
   addEventListener(k, fn) { this.events[k] = fn; }
   set textContent(t) { this.texto = t; this.children = []; }
   todos() { return [this, ...this.children.flatMap(c => typeof c === 'object' ? c.todos() : [])]; }
@@ -64,19 +65,24 @@ const pdf = size => ({ name: 'guia.pdf', type: 'application/pdf', size });
 
   // Formulario PDF del profesor: el peso aparece al seleccionar y bloquea el exceso.
   Object.assign(c, { P, el, db, C: P.clases, F, S: { tipoMaterial: 'pdf', asig: { id: 'asig' }, trimestreId: 'tr', claseId: 'cl' },
-    campo: (t, n) => el('label', null, [t, n]), aviso: t => avisos.push(t), accion: async (a, b, fn) => fn() });
+    campo: (t, n) => el('label', null, [t, n]), boton: (t, fn) => el('button',{texto:t,onclick:fn}),
+    aviso: t => avisos.push(t), cargar: async () => {}, accion: async (a, b, fn) => fn() });
   const clases = fs.readFileSync(path.join(raiz, 'js/modulos/portal2027-clases.js'), 'utf8');
   vm.runInContext(clases.slice(clases.indexOf('  function habilitarArrastre('), clases.indexOf('  function filaMaterial(')) + '\nthis.material = formMaterial;', c);
   const formulario = c.material();
   const archivo = formulario.todos().find(n => n.type === 'file');
   formulario.todos().find(n => n.type === 'text').value = 'Guía';
+  assert.equal(archivo.multiple,true,'Permite seleccionar varios PDF');
   archivo.files = [pdf(55 * MB)]; await archivo.events.change();
+  formulario.events.submit({preventDefault(){}});
   await new Promise(r => setImmediate(r));
   assert.equal(subidas, 0);
-  assert(avisos.at(-1).includes('Pesa 55 MB'));
-  archivo.files = [pdf(12 * MB)]; await archivo.events.change();
+  assert(formulario.todos().some(n=>String(n.texto).includes('55 MB')),'Muestra el error del archivo demasiado grande');
+  formulario.todos().find(n=>n.texto==='Quitar').onclick();
+  archivo.files = [pdf(12 * MB), {name:'otra.pdf',type:'application/pdf',size:MB}]; await archivo.events.change();
+  formulario.events.submit({preventDefault(){}});
   await new Promise(r => setImmediate(r));
-  assert.equal(subidas, 1, 'Sube PDF entre 10 y 15 MB');
+  assert.equal(subidas, 2, 'Sube varios PDF válidos en una tanda');
 
   // Planificación: revisar nombre y peso antes de confirmar incluso una primera subida.
   const plan = fs.readFileSync(path.join(raiz, 'js/modulos/portal2027-planificacion.js'), 'utf8');
