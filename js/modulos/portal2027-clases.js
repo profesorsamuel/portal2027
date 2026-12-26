@@ -900,8 +900,7 @@
       },S.tipoMaterial===tipo?'rm-elegido':''))),
       S.tipoMaterial?boton('Cerrar formulario',()=>{S.tipoMaterial=null;dibujar();}):null,
       S.tipoMaterial?formMaterial():null,
-      lista.length?listaMateriales(lista):el('p',{clase:'vacio-texto',texto:S.tipoMaterial==='html'?'No hay juegos HTML en esta clase. Seleccione un archivo para publicarlo.':'Elige un formato arriba para agregar el primer material.'}),
-      S.tipoMaterial!=='html' && S.materiales.some(m=>m.clase_id===S.claseId && /\.html$/i.test(m.archivo_nombre||'') && !m.eliminado_en)?boton('🎮 Ver juegos HTML',()=>{S.tipoMaterial='html';dibujar();}):null
+      lista.length?listaMateriales(lista):el('p',{clase:'vacio-texto',texto:S.tipoMaterial==='html'?'No hay juegos HTML en esta clase. Seleccione un archivo para publicarlo.':'Elige un formato arriba para agregar el primer material.'})
     ]);
     return sec;
   }
@@ -3422,6 +3421,8 @@
   function cerrarVentana() { S.ordenandoMateriales=null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
   function tableroClase(){
     const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
+    const juegos=materiales.filter(m=>/\.html$/i.test(m.archivo_nombre||''));
+    const archivos=materiales.filter(m=>!/\.html$/i.test(m.archivo_nombre||''));
     const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
     const semana1=Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)===1;
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
@@ -3429,8 +3430,8 @@
       semana1?el('a',{clase:'accion27',href:'introduccion-2027.html'+(esInfoAsig()?'?m=info':''),texto:'📘 Introducción y reglas ›'}):null,
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
-      boton(materiales.length?'📁 Materiales ('+materiales.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
-      boton('🎮 Juegos HTML ('+materiales.filter(m=>/\.html$/i.test(m.archivo_nombre||'')).length+') ›',()=>abrirVentana('juegos'),'accion27'),
+      boton(archivos.length?'📁 Materiales ('+archivos.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
+      boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>abrirVentana('juegos'),'accion27'),
       boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
       boton('📊 Revisar y calificar · '+(pendientes?pendientes+' por revisar':'nada pendiente'),()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')

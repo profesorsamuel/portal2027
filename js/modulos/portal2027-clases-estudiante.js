@@ -1374,7 +1374,8 @@
           .concat(ordenadas.filter(t=>C.esBono(t)));
         /* Las partes del proyecto final no cuentan en la numeración de las tareas de la clase. */
         tareas.filter(t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)!==0).forEach((t,i)=>t._n=i+1);
-        return {m,c,tareas,archivos:m.materiales.filter(incluye).filter(x=>!/\.html$/i.test(x.archivo_nombre||'')).sort(C.ordenUnidad),juegos:m.materiales.filter(incluye).filter(x=>/\.html$/i.test(x.archivo_nombre||'')).sort(C.ordenUnidad)};
+        const activos=(m.materiales||[]).filter(x=>!x.eliminado_en&&x.publicado!==false).filter(incluye);
+        return {m,c,tareas,archivos:activos.filter(x=>!/\.html$/i.test(x.archivo_nombre||'')).sort(C.ordenUnidad),juegos:activos.filter(x=>/\.html$/i.test(x.archivo_nombre||'')).sort(C.ordenUnidad)};
       }));
       const [id,seccion]=pantallaActual.split('/');
       const actual=unidades.find(x=>x.c.id===id);
