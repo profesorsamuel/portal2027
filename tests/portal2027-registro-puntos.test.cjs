@@ -90,3 +90,12 @@ test('El docente ve todos los grupos de sus clases, valoraciones y comentarios y
   assert.match(profesor,/pdf\.save\('grupos-participacion-/);
   assert.match(pagina,/jspdf@2\.5\.2/);
 });
+
+test('El botón Grupos pasa el filtro de apertura y muestra su sección',()=>{
+  const profesor=fs.readFileSync(path.join(__dirname,'../js/modulos/portal2027-clases.js'),'utf8');
+  const filtro=profesor.match(/var VENTANAS=(\{[^;]+\});/);
+  assert.ok(filtro,'Debe existir la lista de secciones admitidas');
+  assert.match(filtro[1],/grupos:'👥 Grupos y participación'/);
+  assert.match(profesor,/hasOwnProperty\.call\(VENTANAS, clave\)/);
+  assert.match(profesor,/S\.ventana === 'grupos' \? seccionInformeGrupos\(\)/);
+});
