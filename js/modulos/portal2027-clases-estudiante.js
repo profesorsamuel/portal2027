@@ -1551,9 +1551,9 @@
               return marco;
             })()]));
         }
+        /* Equipo de Ciencias en Escena › unificado en el botón principal de proyecto */
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           Number(c.numero)<=11?boton('👥 Grupo de esta clase ›',()=>ir(id+'/grupo'),'accion27 grupo-clase-acceso'):null,
-          [2,4,6,8,10].includes(Number(c.numero))?boton('🎬 Equipo de Ciencias en Escena ›',()=>ir(id+'/escena'),'accion27 equipo-escena-acceso'):null,
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>ir(id+'/juegos'),'accion27'),
           boton('🎯 Retos ('+retos.length+') ›',()=>ir(id+'/retos'),'accion27'),
@@ -1561,7 +1561,7 @@
           boton('🔬 Laboratorios ('+laboratorios.length+') ›',()=>ir(id+'/laboratorios'),'accion27'),
           boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>ir(id+'/diagnostico'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
-          ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:(esInfo?'📷 Seguimiento · '+nombreProyecto:'📷 '+nombreProyecto+' · proyecto final'))+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27'):null
+          ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:(esInfo?'📷 Seguimiento · '+nombreProyecto:'🎬 '+nombreProyecto+' · equipo y proyecto'))+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27 equipo-escena-acceso'):null
         ]));
       }else if(seccion==='grupo'){
         panel.append(seccionGrupoClase(c.id));
@@ -1659,6 +1659,7 @@
         panel.append(el('h3',{clase:'vista27-titulo',texto:esProyecto?(esInfo?(Number(c.numero)===13?'🎬 Entrega final · Proyecto final':'📷 Seguimiento · Proyecto final'):(Number(c.numero)===2?'🎬 Mi proyecto Ciencia en Escena':Number(c.numero)===13?'🎬 Entrega final · Ciencias en Escena':'📷 Ciencias en Escena · proyecto final')):'✅ Mis tareas y retos'}));
         if(esProyecto){
           panel.append(el('p',{texto:esInfo?(Number(c.numero)===13?'Entrega final: sube aquí tu proyecto final. Es tu examen trimestral y vale el 100 % de la nota del examen; no hay prueba escrita.':'Seguimiento del proyecto final: sube archivos, fotografías o capturas de tus avances y escribe un resumen de lo realizado.'):Number(c.numero)===13?'Entrega final: sube por separado el video, la canción, los chistes, el PowerPoint, el informe y las fotografías. El proyecto representa el 50 % del examen trimestral; el examen escrito representa el otro 50 %.':Number(c.numero)===2?'Aquí encontrarás el proyecto completo y el anteproyecto. Organiza tu equipo y revisa todas las instrucciones.':'Seguimiento de Ciencias en Escena: sube fotografías, PDF, Word, MP3 o videos de tus avances y escribe un resumen de lo realizado.'}));
+          if([2,4,6,8,10].includes(Number(c.numero)))panel.append(seccionEquipo(c.id));
           const FEST=P.proyectoFinal&&P.proyectoFinal.FESTIVAL;
           if(!esInfo && FEST && Number(c.numero)===2){
             const fechaF=(iso)=>new Date(iso+'T12:00:00').toLocaleDateString('es-PA',{weekday:'long',day:'numeric',month:'long'});
