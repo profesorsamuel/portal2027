@@ -37,3 +37,27 @@ test('Los grupos de otras clases no se mezclan con Ciencia en Escena ni con otro
   assert.match(sql,/salon_id=y.salon_id/);
   assert.match(sql,/criterio<>'cuaderno'/);
 });
+
+test('0177 separa el grupo por clase del equipo permanente y conserva datos anteriores',()=>{
+  const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations/0177_grupos_clase_y_escena_independientes.sql'),'utf8');
+  const vista=sql.slice(sql.indexOf('create or replace view public.portal2027_grupos_clase_compat'),sql.indexOf('revoke all on public.portal2027_grupos_clase_compat'));
+  assert.match(vista,/portal2027_grupos_clase_integrantes/);
+  assert.doesNotMatch(vista,/portal2027_ce_equipos|union all/);
+  assert.match(sql,/insert into public\.portal2027_grupos_clase\(clase_id,numero,nombre,lider_id,creado_en\)/);
+  assert.match(sql,/insert into public\.portal2027_grupos_clase_integrantes/);
+  assert.match(sql,/insert into public\.portal2027_ce_participacion_clase[\s\S]*nota_lider/);
+  assert.match(sql,/primary key\(equipo_id,clase_id\)/);
+  assert.match(sql,/portal2027_ce_guardar_seguimiento/);
+  assert.match(sql,/portal2027_clase_participacion_guardar/);
+  assert.doesNotMatch(sql.slice(sql.indexOf('create or replace function public.portal2027_ce_participacion_guardar')),/update\s+public\.portal2027_registro_clase_puntos/i);
+});
+
+test('Las rutas del alumno separan grupo de clase y proyecto',()=>{
+  const alumno=fs.readFileSync(path.join(__dirname,'../js/modulos/portal2027-clases-estudiante.js'),'utf8');
+  assert.match(alumno,/Grupo de esta clase ›/);
+  assert.match(alumno,/Equipo de Ciencias en Escena ›/);
+  assert.match(alumno,/seccion==='grupo'\)\{\s*panel\.append\(seccionGrupoClase/);
+  assert.match(alumno,/seccion==='escena'\)\{\s*panel\.append\(seccionEquipo/);
+  assert.match(alumno,/portal2027_clase_participacion_guardar/);
+  assert.match(alumno,/portal2027_ce_participacion_guardar/);
+});

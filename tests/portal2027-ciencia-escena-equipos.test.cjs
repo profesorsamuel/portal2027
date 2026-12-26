@@ -53,7 +53,7 @@ test('Equipos: el estudiante ve «Mi equipo» y los no líderes no pueden subir 
   assert.match(estudiante, /portal2027_ce_mi_equipo/);
   assert.match(estudiante, /portal2027_ce_crear_equipo/);
   assert.match(estudiante, /portal2027_ce_agregar/);
-  assert.match(estudiante, /portal2027_ce_nota/);
+  assert.match(estudiante, /portal2027_ce_participacion_guardar/);
   assert.match(estudiante, /contenidoEntrega\.push\(bloqueEquipoEntrega\(t\) \|\| formEntrega\(/);
   assert.match(estudiante, /Solo tu líder/);
 });
