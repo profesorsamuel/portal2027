@@ -75,3 +75,18 @@ test('0178 exige coordinador designado y muestra sus valoraciones al docente',()
   assert.match(profesor,/portal2027_ce_seguimiento_salon/);
   assert.match(alumno,/portal2027_puedo_crear_grupo/);
 });
+
+test('El docente ve todos los grupos de sus clases, valoraciones y comentarios y puede bajar PDF',()=>{
+  const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations/0179_informe_grupos_y_participacion.sql'),'utf8');
+  const profesor=fs.readFileSync(path.join(__dirname,'../js/modulos/portal2027-clases.js'),'utf8');
+  const pagina=fs.readFileSync(path.join(__dirname,'../pages/portal2027-clases.html'),'utf8');
+  assert.match(sql,/portal2027_puede_editar_asignacion\(p_asignacion\)/);
+  assert.match(sql,/c\.trimestre_id=p_trimestre/);
+  assert.match(sql,/g\.clase_id=c\.id/);
+  assert.match(sql,/left join public\.portal2027_grupo_clase_participacion/);
+  assert.match(sql,/'nota',p\.nota,'comentario',p\.comentario/);
+  assert.match(profesor,/portal2027_informe_grupos_clase/);
+  assert.match(profesor,/Descargar todos los grupos en PDF/);
+  assert.match(profesor,/pdf\.save\('grupos-participacion-/);
+  assert.match(pagina,/jspdf@2\.5\.2/);
+});
