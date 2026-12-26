@@ -3236,6 +3236,72 @@
     }
     await cargarRegistro();
   }
+  function seccionInformeGrupos() {
+    var seccion=el('section',{clase:'informe-grupos-clase'},[
+      el('h2',{texto:'👥 Grupos de trabajo y participación'}),
+      el('p',{texto:'Cada grupo corresponde a una clase de dos semanas. Las valoraciones del coordinador son informativas; la nota oficial se registra por separado.'})]);
+    var acciones=el('div',{clase:'informe-grupos-acciones'}),lista=el('div',{clase:'informe-grupos-lista',texto:'Cargando grupos…'});
+    seccion.append(acciones,lista);
+    var informe=[];
+    function textoNota(n){return n==null?'Sin valoración':Number(n).toFixed(1)+' / 5.0';}
+    function exportarPdf(){
+      if(!window.jspdf||!window.jspdf.jsPDF){aviso('No se cargó el generador de PDF. Recargue la página.','error');return;}
+      try{
+        var pdf=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),ancho=pdf.internal.pageSize.getWidth(),alto=pdf.internal.pageSize.getHeight();
+        var margen=42,y=47,pagina=1;
+        function nuevaPagina(){pdf.addPage();pagina++;y=47;}
+        function renglon(txt,tamano,negrita,sangria){
+          pdf.setFont('helvetica',negrita?'bold':'normal');pdf.setFontSize(tamano);
+          var partes=pdf.splitTextToSize(String(txt),ancho-2*margen-(sangria||0));
+          partes.forEach(function(linea){if(y>alto-55)nuevaPagina();pdf.text(linea,margen+(sangria||0),y);y+=tamano*1.4;});
+        }
+        renglon('C.E.B.G. El Jiral | Ciencias Naturales | Portal 2027',11,true);
+        renglon('Grupos de trabajo y participación - '+S.asig.salon.nombre,16,true);
+        renglon('Trimestre '+((S.trimestres.find(function(t){return t.id===S.trimestreId;})||{}).numero||'')+' | Generado: '+new Date().toLocaleDateString('es-PA'),9,false);
+        y+=12;
+        informe.forEach(function(c){
+          if(y>alto-120)nuevaPagina();
+          renglon('Clase '+(c.numero/2)+' | Semanas '+c.numero+' y '+(c.numero+1)+' | '+(c.tema||''),12,true);
+          renglon('Periodo: '+(c.inicio||'')+' a '+(c.fin||''),9,false);
+          if(!(c.grupos||[]).length)renglon('Sin grupos formados.',9,false,12);
+          (c.grupos||[]).forEach(function(g){
+            if(y>alto-105)nuevaPagina();y+=6;
+            renglon('Grupo '+g.numero+' - '+g.nombre,11,true,10);
+            (g.integrantes||[]).forEach(function(i){
+              renglon(i.nombre+(i.es_coordinador?' (coordinador)':'')+' | '+textoNota(i.nota),9,false,18);
+              if(i.comentario)renglon('Comentario: '+i.comentario,9,false,28);
+            });
+          });y+=12;
+        });
+        for(var n=1;n<=pdf.getNumberOfPages();n++){pdf.setPage(n);pdf.setFontSize(8);pdf.setFont('helvetica','normal');pdf.text('Valoraciones informativas del coordinador | Página '+n+' de '+pdf.getNumberOfPages(),margen,alto-25);}
+        pdf.save('grupos-participacion-'+(S.asig.salon.nombre||'salon').replace(/[^a-z0-9]+/gi,'-')+'-trimestre.pdf');
+      }catch(e){aviso('No se pudo generar el PDF. '+C.textoError(e),'error');}
+    }
+    async function cargar(){
+      try{
+        informe=await consultar(db.rpc('portal2027_informe_grupos_clase',{p_asignacion:S.asig.id,p_trimestre:S.trimestreId}));
+        acciones.replaceChildren(boton('⬇ Descargar todos los grupos en PDF',exportarPdf,'boton-relleno'));
+        lista.replaceChildren(...(informe||[]).map(function(c){
+          var bloque=el('details',{clase:'informe-grupos-bloque'});
+          bloque.open=c.id===S.claseId;
+          bloque.append(el('summary',{texto:'Clase '+(c.numero/2)+' · Semanas '+c.numero+' y '+(c.numero+1)+' · '+(c.tema||'')+' · '+(c.grupos||[]).length+' grupo(s)'}));
+          if(!(c.grupos||[]).length)bloque.append(el('p',{texto:'Aún no hay grupos formados para esta clase.'}));
+          (c.grupos||[]).forEach(function(g){
+            bloque.append(el('article',{clase:'informe-grupo-tarjeta'},[
+              el('h3',{texto:'Grupo '+g.numero+' · '+g.nombre}),
+              el('div',{clase:'informe-grupos-tabla'},[el('table',null,[
+                el('thead',null,[el('tr',null,['Estudiante','Rol','Participación / 5.0','Comentario del coordinador'].map(function(h){return el('th',{scope:'col',texto:h});}))]),
+                el('tbody',null,(g.integrantes||[]).map(function(i){return el('tr',null,[
+                  el('td',{texto:i.nombre}),el('td',{texto:i.es_coordinador?'Coordinador':'Integrante'}),
+                  el('td',{texto:i.es_coordinador?'—':textoNota(i.nota)}),el('td',{texto:i.comentario||'—'})]);}))])])
+            ]));
+          });return bloque;
+        }));
+        if(!informe.length)lista.append(el('p',{texto:'No hay clases disponibles en este trimestre.'}));
+      }catch(e){lista.replaceChildren(el('p',{clase:'mensaje error',texto:'No se pudieron cargar los grupos. '+C.textoError(e)}));}
+    }
+    cargar();return seccion;
+  }
   function tableroClase(){
     const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
     const juegos=materiales.filter(m=>/\.html$/i.test(m.archivo_nombre||''));
@@ -3251,6 +3317,7 @@
       boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>abrirVentana('juegos'),'accion27'),
       boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
+      !semana1?boton('👥 Grupos y participación · Ver y descargar PDF ›',()=>abrirVentana('grupos'),'accion27'):null,
       !semana1&&Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)<=11?boton('📋 Registro de evaluación · 100 puntos ›',()=>abrirRegistroClase(),'accion27'):null,
     ]);
   }
@@ -3671,11 +3738,11 @@
     })));
   }
   function ventanaClase() {
-    var cuerpo = S.ventana === 'material' ? seccionMateriales() : S.ventana === 'juegos' ? seccionJuegosHTML() : S.ventana === 'proyecto' ? seccionProyectoFinal() : seccionTareas(false);
+    var cuerpo = S.ventana === 'material' ? seccionMateriales() : S.ventana === 'juegos' ? seccionJuegosHTML() : S.ventana === 'proyecto' ? seccionProyectoFinal() : S.ventana === 'grupos' ? seccionInformeGrupos() : seccionTareas(false);
     return el('div', { clase: 'ventana-clase' }, [
       el('div', { clase: 'ventana-clase-barra' }, [
         boton('← Volver a la clase', cerrarVentana, 'portal-regresar'),
-        el('strong', { texto: S.ventana === 'proyecto' ? '🎬 ' + nombreProyecto() : (VENTANAS[S.ventana] || '') })
+        el('strong', { texto: S.ventana === 'proyecto' ? '🎬 ' + nombreProyecto() : S.ventana === 'grupos' ? '👥 Grupos y participación' : (VENTANAS[S.ventana] || '') })
       ]),
       cuerpo
     ]);
@@ -3731,7 +3798,7 @@
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
       var seccionPedida = params.get('seccion');
-      if (S.vistaClase && ['material','juegos','tareas','proyecto'].includes(seccionPedida)) S.ventana = seccionPedida;
+      if (S.vistaClase && ['material','juegos','tareas','proyecto','grupos'].includes(seccionPedida)) S.ventana = seccionPedida;
       var formatoPedido = params.get('formato');
       if (S.ventana === 'material' && ['imagen','pdf','archivo','enlace'].includes(formatoPedido)) S.tipoMaterial = formatoPedido;
       dibujar();
