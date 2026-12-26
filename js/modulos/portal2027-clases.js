@@ -3107,7 +3107,7 @@
         }):null
       ]);
       var numeroSemana=(S.plan.find(c=>c.id===clase)||{}).numero;
-      var etiquetas=columnas.map(c=>[c[0],c[1]]).concat([['total','Total / 100'],['apreciacion','Apreciación · Semana '+numeroSemana+' / 5.0']]);
+      var etiquetas=columnas.map(c=>[c[0],c[1]]).concat([['total','Total / 100'],['apreciacion','Apreciación / 5.0']]);
       var opcionesColumnas=el('div',{clase:'registro-opciones-columnas'});
       var controlColumnas=el('details',{clase:'registro-control-columnas'},[
         el('summary',{texto:'Mostrar columnas'}),opcionesColumnas
@@ -3117,22 +3117,22 @@
         tabla.querySelectorAll('[data-columna-registro]').forEach(function(celda){
           celda.hidden=columnaOcultas.has(celda.getAttribute('data-columna-registro'));
         });
-        controlColumnas.querySelector('summary').textContent='Mostrar columnas · '+(etiquetas.length-columnaOcultas.size)+' de '+etiquetas.length+' visibles';
+        controlColumnas.querySelector('summary').textContent='⚙ Columnas · '+(etiquetas.length-columnaOcultas.size)+' de '+etiquetas.length+' visibles';
         try{localStorage.setItem(claveColumnas,JSON.stringify(Array.from(columnaOcultas)));}catch(e){/* Preferencia opcional */}
       }
-      function ocultarColumna(id){columnaOcultas.add(id);var chk=opcionesColumnas.querySelector('input[data-control-columna="'+id+'"]');if(chk)chk.checked=false;aplicarColumnas();}
       opcionesColumnas.appendChild(boton('Mostrar todas',function(){columnaOcultas.clear();opcionesColumnas.querySelectorAll('input').forEach(x=>x.checked=true);aplicarColumnas();}));
       etiquetas.forEach(function(par){
         var check=el('input',{type:'checkbox',checked:!columnaOcultas.has(par[0]),'data-control-columna':par[0]});
         check.addEventListener('change',function(){if(check.checked)columnaOcultas.delete(par[0]);else columnaOcultas.add(par[0]);aplicarColumnas();});
         opcionesColumnas.appendChild(el('label',null,[check,par[1]]));
       });
-      function cabecera(id,rotulo){return el('th',{'data-columna-registro':id},[
-        el('span',{texto:rotulo}),boton('Ocultar',function(){ocultarColumna(id);},'registro-ocultar-columna')
+      function cabecera(id,rotulo,detalle){return el('th',{'data-columna-registro':id,scope:'col'},[
+        el('span',{clase:'registro-cabecera-titulo',texto:rotulo}),
+        el('small',{clase:'registro-cabecera-detalle',texto:detalle})
       ]);}
-      var encabezado=el('tr',null,[el('th',{texto:'Estudiante y equipo'})].concat(
-        columnas.map(c=>cabecera(c[0],c[1]+' · Nota / 5 · '+c[3])),
-        [cabecera('total','Total / 100'),cabecera('apreciacion','Apreciación · Semana '+numeroSemana+' / 5.0')]));
+      var encabezado=el('tr',null,[el('th',{scope:'col',texto:'Estudiante · equipo'})].concat(
+        columnas.map(c=>cabecera(c[0],c[1],c[3]+' · '+c[2]+' %')),
+        [cabecera('total','Total','/ 100 puntos'),cabecera('apreciacion','Apreciación','/ 5.0')]));
       var filas=S.mats.map(function(m){
         var r=porId.get(m.id)||{},puntos=columnas.map(c=>r[c[0]]),completa=puntos.every(p=>p!==null&&p!==undefined);
         var total=completa?puntos.reduce((a,b)=>a+Number(b),0):null;
@@ -3176,14 +3176,21 @@
             if(input.value.trim()===notaMostrada)enfocarSiguienteNota();
             else input.blur();
           });
-          return el('td',{'data-columna-registro':col[0]},[input]);
+          return el('td',{'data-columna-registro':col[0],clase:'registro-celda-nota'},[input]);
         });
         return el('tr',null,[el('th',{scope:'row'},[el('strong',{texto:nombreEst(m)}),el('small',{texto:r.equipo||'Sin equipo'})])]
-          .concat(celdas,[el('td',{'data-columna-registro':'total',texto:total===null?'—':total.toFixed(2)}),
-            el('td',{'data-columna-registro':'apreciacion',texto:total===null?'Pendiente':Math.max(1,total/20).toFixed(2)})]));
+          .concat(celdas,[el('td',{'data-columna-registro':'total',clase:'registro-total',texto:total===null?'—':total.toFixed(2)}),
+            el('td',{'data-columna-registro':'apreciacion',clase:'registro-apreciacion',texto:total===null?'Pendiente':Math.max(1,total/20).toFixed(2)})]));
       });
       tabla=el('table',{clase:'registro-tabla'},[el('thead',null,[encabezado]),el('tbody',null,filas)]);
-      cuerpo.replaceChildren(...[el('p',{clase:'bloque-ayuda',texto:'Escriba notas de 1.0 a 5.0. Láminas (45 %), Reto (15 %), Cuaderno (20 %) y Laboratorio (20 %) forman la apreciación semanal completa, sin aplicar porcentajes adicionales. Diagnóstico y comprobación final: sin nota. Use las flechas para desplazarse entre notas.'}),
+      cuerpo.replaceChildren(...[el('div',{clase:'registro-intro'},[
+        el('div',null,[el('span',{clase:'registro-etiqueta',texto:'SEMANA '+numeroSemana}),
+          el('h3',{texto:'Apreciación semanal'}),
+          el('p',{texto:'Cuatro evidencias forman una sola nota. Califique de 1.0 a 5.0; las notas grupales se aplican a todo el equipo.'})]),
+        el('div',{clase:'registro-pesos'},[
+          el('span',{texto:'Láminas 45 %'}),el('span',{texto:'Reto 15 %'}),
+          el('span',{texto:'Cuaderno 20 %'}),el('span',{texto:'Laboratorio 20 %'})])
+      ]),el('p',{clase:'registro-ayuda-teclado',texto:'↕ ↔ Flechas: cambiar de casilla · Enter: siguiente estudiante · Diagnóstico y comprobación final: sin nota'}),
         clase==='a615eb78-d377-4f30-9253-c0cde775e3de'&&
           (datos.filas||[]).some(f=>columnas.some(c=>Number(f[c[0]])>=1&&Number(f[c[0]])<=5))?
           el('div',{clase:'registro-correccion'},[
