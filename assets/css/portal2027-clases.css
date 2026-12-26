@@ -705,5 +705,42 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .registro-opciones-columnas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .registro-opciones-columnas label{display:flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid #c4dce7;border-radius:8px;background:#fff;cursor:pointer}
 .registro-opciones-columnas button{padding:7px 10px}
-.registro-ocultar-columna{display:block;margin:5px auto 0;padding:3px 7px;border:1px solid #9cc5d6;border-radius:6px;background:#eaf4f8;color:#124961;font-size:.72rem;cursor:pointer}
 .registro-tabla [hidden]{display:none!important}
+/* Presentación compacta del registro docente. */
+.registro-clase-dialog{width:min(1120px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 42px);border:0;border-radius:18px;box-shadow:0 24px 70px rgba(9,32,47,.28)}
+.registro-clase-barra{position:sticky;top:0;z-index:5;padding:16px 22px;background:linear-gradient(110deg,#123d5c,#17608a)}
+.registro-clase-barra h2{font-size:clamp(1rem,2vw,1.3rem);line-height:1.3}
+.registro-clase-cuerpo{gap:12px;padding:22px}
+.registro-intro{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:18px 20px;border:1px solid #d4e5eb;border-radius:14px;background:linear-gradient(120deg,#f4fafc,#fff)}
+.registro-intro h3{margin:5px 0;color:#153e59;font-size:1.16rem}
+.registro-intro p{max-width:590px;margin:0;color:#4b6574;line-height:1.45;font-size:.88rem}
+.registro-etiqueta{color:#167b88;font-size:.72rem;font-weight:800;letter-spacing:.09em}
+.registro-pesos{display:grid;grid-template-columns:repeat(2,max-content);gap:6px}
+.registro-pesos span{padding:7px 10px;border:1px solid #d9e9ef;border-radius:8px;background:#fff;color:#19516a;font-size:.78rem;font-weight:700}
+.registro-ayuda-teclado{margin:0 2px;color:#597382;font-size:.8rem}
+.registro-control-columnas{width:fit-content;max-width:100%;padding:0;border:0;background:transparent}
+.registro-control-columnas summary{display:inline-block;padding:8px 12px;border:1px solid #b9d4df;border-radius:9px;background:#eef7fa;color:#15516b;font-size:.83rem;list-style:none}
+.registro-control-columnas summary::-webkit-details-marker{display:none}
+.registro-control-columnas summary:hover{background:#deeff5}
+.registro-control-columnas[open]{width:100%;padding:0 0 12px;border-bottom:1px solid #d6e5eb}
+.registro-opciones-columnas{gap:7px;margin-top:10px}
+.registro-opciones-columnas label{padding:7px 9px;font-size:.8rem;white-space:normal}
+.registro-opciones-columnas button{font-size:.8rem}
+.registro-tabla-scroll{border-radius:12px;box-shadow:0 4px 18px rgba(20,61,82,.07)}
+.registro-tabla{min-width:750px;font-size:.84rem}
+.registro-tabla th,.registro-tabla td{padding:11px 9px}
+.registro-tabla thead th{background:#154960;vertical-align:middle;line-height:1.25}
+.registro-tabla thead th:first-child{text-align:left;padding-left:16px}
+.registro-cabecera-titulo,.registro-cabecera-detalle{display:block}
+.registro-cabecera-titulo{font-weight:800}
+.registro-cabecera-detalle{margin-top:3px;color:#bfe3e9;font-size:.72rem;font-weight:500}
+.registro-tabla tbody tr:nth-child(even){background:#f8fbfc}
+.registro-tabla tbody th{min-width:165px;padding-left:16px;background:transparent}
+.registro-tabla tbody tr:hover th,.registro-tabla tbody tr:hover td{background:#eef7f9}
+.registro-tabla td input[type=text]{width:62px;min-height:36px;background:#fff;border-color:#b9ced9;font-weight:600;color:#183d52}
+.registro-tabla td input[type=text]:focus{outline:2px solid #e7a734;outline-offset:2px;border-color:#b57712}
+.registro-tabla td input[type=text]:disabled{background:#edf1f3;color:#798b94}
+.registro-total{font-variant-numeric:tabular-nums;font-weight:700;color:#315b6b}
+.registro-apreciacion{font-variant-numeric:tabular-nums;font-weight:800;color:#126d67;background:#ecf8f4}
+.registro-clase-dialog>p[role=status]{padding:10px 13px;border-radius:9px;background:#f0f8fa;font-size:.83rem}
+@media(max-width:650px){.registro-clase-dialog{width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 20px)}.registro-clase-cuerpo{padding:12px;gap:10px}.registro-clase-barra{padding:12px 14px}.registro-intro{padding:13px}.registro-pesos{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.registro-pesos span{text-align:center}}
