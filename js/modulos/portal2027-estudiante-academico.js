@@ -22,9 +22,9 @@
   var VISIBLES = ['apreciacion', 'ejercicio_escrito', 'examen'];
   var NOTA_MINIMA = 3; // por debajo se resalta en rojo suave para que sea fácil de ver
 
-  function celdaNota(valor) {
+  function celdaNota(valor, exacta) {
     if (valor === undefined || valor === null) { return el('span', { clase: 'nota-valor nota-vacia', texto: 'Pendiente' }); }
-    return el('span', { clase: 'nota-valor' + (valor < NOTA_MINIMA ? ' nota-baja' : ''), texto: M.formatear(valor) });
+    return el('span', { clase: 'nota-valor' + (valor < NOTA_MINIMA ? ' nota-baja' : ''), texto: exacta ? Number(valor).toFixed(2) : M.formatear(valor) });
   }
 
   // Sección que se abre y se cierra con un botón (cerrada al inicio). cuerpo = nodo o función que lo llena la primera vez.
@@ -148,7 +148,7 @@
 
   function idDetalleBase(id, clave) { return 'parte-'+String(id).replace(/[^a-zA-Z0-9_-]/g,'')+'-'+clave; }
 
-  function dibujarNotas(cont, datos, rubricas, numeros, partesOficiales, temasClases) {
+  function dibujarNotas(cont, datos, rubricas, temasClases) {
     cont.textContent = '';
     if (datos.materias.length === 0) { cont.appendChild(el('p', { clase: 'vacio-texto', texto: 'No hay materias asignadas a su grupo en este trimestre.' })); return; }
     datos.materias.forEach(function (m) {
@@ -161,146 +161,15 @@
       // Apreciación: de qué se trata cada nota (ejercicio virtual, laboratorio…) y su tema.
       var filasApre = [];
       evals.filter(function (e) { return e.categoria === 'apreciacion'; }).sort(function(a,b){return (a.semana || 0)-(b.semana || 0);}).forEach(function (e) {
-        var detalle = el('div', {clase:'apre-detalle'});
-        var resumenOficial = (partesOficiales || {})[e.id] || null;
-        var registros = Array.isArray(e.desglose) ? e.desglose : [];
-        // La ficha automática tiene una sola representación en la apreciación 1.
-        if (Number(e.semana) === 1) {
-          var esFicha = function(x) { return x.descripcion === 'Completar ficha del estudiante' || (x.tipo === 'Formulario' && x.descripcion === 'Actualización de datos personales y del acudiente'); };
-          var fichas = registros.filter(esFicha);
-          var notasFicha = fichas.filter(function(x){return x.valor != null;});
-          // No esconder discrepancias entre dos notas reales.
-          if (fichas.length && new Set(notasFicha.map(function(x){return Number(x.valor);})).size <= 1) {
-            var ficha = Object.assign({}, notasFicha[0] || fichas[0], {tipo:'Tarea en salón',descripcion:'Completar ficha del estudiante'});
-            registros = registros.filter(function(x){return !esFicha(x);}).concat([ficha]);
-          }
-        }
-        // Circuito: las etapas «Título · N. Etapa» se muestran como una sola fila con la nota final (promedio de sus etapas).
-        (function(){
-          var grupos={}, orden=[], salida=[];
-          registros.forEach(function(x){
-            var m=/^(.*) · \d+\. .+$/.exec(x.descripcion||'');
-            if(!m){salida.push(x);return;}
-            var k=(x.tipo||'')+'|'+m[1];
-            if(!grupos[k]){grupos[k]={tipo:x.tipo,descripcion:m[1],suma:0,n:0};orden.push(k);salida.push(grupos[k]);}
-            if(x.valor!=null){grupos[k].suma+=Number(x.valor);grupos[k].n++;}
-          });
-          registros=salida.map(function(x){
-            if(x.n===undefined)return x;
-            return {tipo:x.tipo,titulo:x.descripcion,descripcion:x.descripcion+' · Nota final del circuito',valor:x.n?Math.round(x.suma/x.n*10)/10:null};
-          });
-        })();
-        // Ocultar únicamente la fila genérica vacía; nunca ocultar una nota registrada.
-        registros = registros.filter(function(x){
-          return !(String(x.tipo || '').trim().toLowerCase() === 'tarea' && !String(x.descripcion || '').trim() && x.valor == null);
-        });
-        var nombresParte = {diarias:'Notas diarias', comportamiento:'Comportamiento', asistencia:'Asistencia', extra:'Preguntas y notas agregadas'};
-        var gruposVista = ['diarias','comportamiento','asistencia','extra'].map(function(k){return {clave:k,titulo:nombresParte[k],items:[]};});
-        registros.forEach(function(x){
-          if(x.valor == null && x.descripcion && registros.some(function(y){return y.valor != null && (y.descripcion===x.descripcion || (y.etapas||[]).some(function(h){return h.titulo===x.descripcion;}));})) return;
-          var tipo = String(x.tipo || '');
-          var clave = tipo === 'Comportamiento' ? 'comportamiento' : tipo === 'Asistencia' ? 'asistencia' :
-            ['Pregunta','Pregunta en salón','Participación en clase','Nota agregada','Donación','Tarea extra'].indexOf(tipo) !== -1 ? 'extra' : tipo === 'Conducta' ? null : 'diarias';
-          if(!clave) return;
-          var esTarea = tipo.toLowerCase().indexOf('tarea') === 0 && clave === 'diarias';
-          if(esTarea && bonoSinNota((numeros || {})[m.asignacion_id], x.semana || e.semana, x.titulo || x.descripcion, x.valor)) return;
-          var numero = esTarea ? numeroDeTarea((numeros || {})[m.asignacion_id], x.semana || e.semana, x.titulo || x.descripcion) : null;
-          gruposVista.filter(function(g){return g.clave===clave;})[0].items.push({x:x, numero:numero});
-        });
-        // Mismo orden que ve el profesor: Tarea 01, 02, 03… (las que no tienen número van al final).
-        gruposVista[0].items.sort(function(a,b){ return (a.numero || Infinity) - (b.numero || Infinity) || 0; });
-        var resumenPartes = el('div',{clase:'apre-resumen-partes'});
-        var detallesPartes = el('div',{clase:'apre-detalles-partes'});
-        var controlesPartes = [];
-        gruposVista.forEach(function(g){
-          var valores = g.items.map(function(item){return item.x;}).filter(function(x){return x.valor != null && Number.isFinite(Number(x.valor));});
-          var promedio = null;
-          if(valores.length){
-            if(g.clave === 'diarias' && Number(e.semana) !== 1){
-              var tipos = {};
-              valores.forEach(function(x){var t = x.tipo === 'Tarea' || x.tipo === 'Tarea en salón' ? 'Tarea en salón' : x.tipo || 'Tarea'; (tipos[t] || (tipos[t]=[])).push(Number(x.valor));});
-              var medias = Object.keys(tipos).map(function(t){var v=tipos[t];return Math.max(1,v.reduce(function(a,b){return a+b;},0)/v.length);});
-              promedio = medias.reduce(function(a,b){return a+b;},0)/medias.length;
-            } else promedio = valores.reduce(function(a,x){return a+Number(x.valor);},0)/valores.length;
-            promedio = Math.round(promedio*100)/100;
-          }
-          if(resumenOficial && resumenOficial.partes){
-            promedio = resumenOficial.partes[g.clave] == null ? null : Number(resumenOficial.partes[g.clave]);
-          }
-          var porcentaje = resumenOficial && resumenOficial.porcentajes && resumenOficial.porcentajes[g.clave];
-          var aporte = resumenOficial && resumenOficial.aportes && resumenOficial.aportes[g.clave];
-          var id = idDetalleBase(e.id,g.clave);
-          var boton = el('button',{type:'button',clase:'apre-parte-boton','aria-expanded':'false','aria-controls':id},[
-            el('span',{clase:'apre-parte-titulo'},[el('span',{texto:g.titulo}),
-              el('small',{clase:'apre-peso',texto:porcentaje == null ? 'Porcentaje pendiente' : Number(porcentaje)+' %'})]),
-            el('strong',{texto:promedio===null?'Pendiente':M.formatear(promedio)})
-          ]);
-          var panel = el('div',{id:id,clase:'apre-parte-panel',hidden:true});
-          panel.hidden = true;
-          if(porcentaje != null){
-            panel.appendChild(el('p',{clase:'apre-ayuda',texto:promedio === null
-              ? 'Sin nota registrada en esta categoría; no cuenta como cero.'
-              : 'Nota de la categoría: '+M.formatear(promedio)+' · Peso: '+Number(porcentaje)+' % · Aporte a la nota final: '+(aporte == null ? 'Pendiente' : M.formatear(Number(aporte)))}));
-          }
-          controlesPartes.push({boton:boton,panel:panel});
-          boton.addEventListener('click',function(){
-            var abrir = panel.hidden;
-            controlesPartes.forEach(function(control){
-              control.panel.hidden = true;
-              control.boton.setAttribute('aria-expanded','false');
-            });
-            if(abrir){panel.hidden=false;boton.setAttribute('aria-expanded','true');}
-          });
-          resumenPartes.appendChild(boton);
-          if(!g.items.length){panel.appendChild(el('p',{clase:'vacio-texto',texto:'Todavía no hay notas registradas en esta categoría.'}));}
-          g.items.forEach(function(item){
-            var x=item.x, nombre=x.descripcion || x.tipo || 'Actividad';
-            var contenido=[el('strong',{texto:(item.numero ? 'Tarea '+String(item.numero).padStart(2,'0')+' · '+sinNumero(nombre) : nombre)})];
-            if(x.descripcion && x.tipo) contenido.push(el('small',{texto:x.tipo}));
-            if(x.semana!=null) contenido.push(el('small',{texto:'Semana '+x.semana}));
-            if(x.fecha) contenido.push(el('small',{texto:'Realizado: '+new Date(x.fecha).toLocaleString('es-PA',{timeZone:'America/Panama',dateStyle:'short',timeStyle:'short'})}));
-            var nivelTarea=lineaNivel(infoNivel(rubricas,e.id,x.descripcion));
-            if(nivelTarea) contenido.push(nivelTarea);
-            if(x.etapas && x.etapas.length){var etapas=el('details',null,[el('summary',{texto:'Ver etapas del circuito'})]);x.etapas.forEach(function(h){etapas.appendChild(el('div',{texto:h.titulo+' · '+(h.nota==null?'Pendiente':Number(h.nota).toFixed(1))}));});contenido.push(etapas);}
-            panel.appendChild(el('div',{clase:'apre-actividad'},[el('div',{clase:'apre-actividad-texto'},contenido),celdaNota(x.valor)]));
-          });
-          if(g.clave === 'asistencia' || g.clave === 'comportamiento'){
-            var zonaDias = el('div',{clase:'apre-dias'});
-            panel.appendChild(zonaDias);
-            boton.addEventListener('click',async function(){
-              if(panel.hidden || zonaDias.dataset.cargado === 'si' || zonaDias.dataset.cargando === 'si') return;
-              zonaDias.dataset.cargando = 'si';
-              zonaDias.textContent = 'Cargando detalle por fecha…';
-              try {
-                var respuesta = await db.rpc('portal2027_mi_detalle_diario',{p_evaluacion:e.id});
-                if(respuesta.error) throw respuesta.error;
-                var dias = (respuesta.data && respuesta.data[g.clave]) || [];
-                zonaDias.textContent = '';
-                zonaDias.appendChild(el('h6',{texto:'Detalle por fecha'}));
-                if(!dias.length) zonaDias.appendChild(el('p',{clase:'vacio-texto',texto:'Todavía no hay registros diarios para esta apreciación.'}));
-                dias.forEach(function(dia){
-                  var estado = g.clave === 'comportamiento'
-                    ? (dia.estado === 'bien' ? 'Bien' : 'Mal')
-                    : ({P:'Presente',presente:'Presente',T:'Tardanza',tardanza:'Tardanza',A:'Ausente',ausente:'Ausente',AJ:'Ausencia justificada',ausente_justificado:'Ausencia justificada'}[dia.estado] || dia.estado);
-                  var textos = [el('strong',{texto:fechaTexto(dia.fecha)+' · '+estado})];
-                  if(dia.bloque != null) textos.push(el('small',{texto:'Bloque '+dia.bloque}));
-                  if(g.clave === 'comportamiento' && dia.comentario) textos.push(el('small',{texto:'Comentario: '+dia.comentario}));
-                  zonaDias.appendChild(el('div',{clase:'apre-actividad'},[el('div',{clase:'apre-actividad-texto'},textos),celdaNota(dia.nota)]));
-                });
-                zonaDias.dataset.cargado = 'si';
-              } catch (err) {
-                zonaDias.textContent = '';
-                zonaDias.appendChild(el('p',{clase:'mensaje error',texto:'No se pudo cargar el detalle diario. Ejecute DETALLE_DIARIO_ESTUDIANTE.sql en Supabase y vuelva a intentar.'}));
-              } finally { delete zonaDias.dataset.cargando; }
-            });
-          }
-          detallesPartes.appendChild(panel);
-        });
-        detalle.appendChild(el('p',{clase:'apre-ayuda',texto:'Selecciona una categoría para ver cada nota registrada.'}));
-        detalle.appendChild(resumenPartes);
-        detalle.appendChild(detallesPartes);
-        detalle.appendChild(el('div',{clase:'apre-total'},[el('strong',{texto:'Nota final individual de la apreciación'}),celdaNota(notas[e.id])]));
-        detalle.appendChild(el('small',{clase:'apre-ayuda',texto:e.manual?'Nota registrada manualmente por el profesor.':'Las categorías pendientes no cuentan como cero.'}));
+        var detalle = el('div', {clase:'apre-detalle'}, [
+          el('div',{clase:'apre-total'},[
+            el('strong',{texto:'Nota del Registro único · Semana '+e.semana}),
+            celdaNota(notas[e.id],true)
+          ]),
+          el('p',{clase:'apre-ayuda',texto: notas[e.id] == null
+            ? 'Pendiente: el profesor debe completar las cuatro evidencias del registro.'
+            : 'Esta es la apreciación semanal completa, calculada con las cuatro evidencias del registro.'})
+        ]);
         var infoBloque = M.bloqueSemana(e.semana);
         var nombreApre = infoBloque && infoBloque.apreciacion && Number(e.semana) === infoBloque.inicio ? 'Apreciación '+infoBloque.apreciacion+' · '+infoBloque.titulo+' · '+infoBloque.periodo : (e.semana != null ? 'Apreciación · Semana '+e.semana : (e.tipo || M.ETIQUETAS.apreciacion));
         var idDetalle = 'apre-'+String(e.id).replace(/[^a-zA-Z0-9_-]/g,'');
@@ -309,7 +178,7 @@
         var filaResumen = el('tr', { clase:'fila-apre-resumen' }, [
           el('td', null, [abrirApre]),
           el('td', { clase: 'nota-tema', texto: ((temasClases || {})[m.asignacion_id] || {})[infoBloque ? infoBloque.inicio : Number(e.semana)] || (Number(e.semana) === 1 ? 'Bienvenidos al año escolar 2027' : Number(e.semana) === 2 || Number(e.semana) === 3 ? 'La investigación científica' : e.tema || '—') }),
-          el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
+          el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id],true)])
         ]);
         var volver = el('button', { type:'button', clase:'boton boton-secundario', texto:'← Regresar' });
         detalle.insertBefore(volver, detalle.firstChild);
@@ -345,7 +214,8 @@
           el('td', { clase: 'col-nota' }, [celdaNota(notas[e.id])])
         ]);
       });
-      bloque.appendChild(grupoNotas('Apreciación', 'Apreciaciones', filasApre, r.categorias.apreciacion.texto));
+      bloque.appendChild(grupoNotas('Apreciación', 'Apreciaciones', filasApre,
+        r.categorias.apreciacion.promedio == null ? 'Pendiente' : Number(r.categorias.apreciacion.promedio).toFixed(2)));
       bloque.appendChild(grupoNotas('Ejercicio escrito', 'Ejercicio', filasEsc, r.categorias.ejercicio_escrito.texto));
 
       var filasExamen = evals.filter(function(e){return e.categoria === 'examen';}).map(function(e){
@@ -435,35 +305,26 @@
       try {
         var r = await db.rpc('portal2027_mis_notas_completas', { p_trimestre: sel.value });
         if (r.error) { throw r.error; }
-        var partesOficiales = {};
-        try {
-          var partesRespuesta = await db.rpc('portal2027_mis_partes_apreciacion', { p_trimestre: sel.value });
-          if (partesRespuesta.error) throw partesRespuesta.error;
-          partesOficiales = partesRespuesta.data || {};
-        } catch (errorPartes) {
-          console.warn('Porcentajes individuales no disponibles; ejecute ACTUALIZAR_APRECIACION_Y_PORCENTAJES_ESTUDIANTE.sql', errorPartes);
-        }
-        // Rúbricas por tarea: si falta la migración 0120 las notas se muestran igual, sin nivel.
+        var registro = await db.rpc('portal2027_notas_registro_visible', {p_trimestre:sel.value});
+        if (registro.error) throw registro.error;
+        var notasRegistro = new Map((registro.data || []).map(function(x){return [x.evaluacion_id, x.nota];}));
+        (r.data.materias || []).forEach(function(m){
+          (m.evaluaciones || []).forEach(function(e){
+            if(e.categoria === 'apreciacion') {
+              e.valor = notasRegistro.has(e.id) ? notasRegistro.get(e.id) : null;
+              e.manual = false;
+              e.desglose = [];
+            }
+          });
+        });
+        // Las rúbricas de los ejercicios escritos siguen disponibles.
         var rubricas = [];
         try {
-          var rr = await db.rpc('portal2027_mis_rubricas', { p_trimestre: sel.value });
-          if (rr.error) { throw rr.error; }
+          var rr = await db.rpc('portal2027_mis_rubricas', {p_trimestre:sel.value});
+          if (rr.error) throw rr.error;
           rubricas = rr.data || [];
         } catch (e2) { console.warn('Rúbricas del estudiante no disponibles', e2); }
-        // Las tareas publicadas sirven para numerarlas igual que en «Mis clases»; sin ellas las notas se muestran sin número.
-        var numeros = {}, temasClases = {};
-        try {
-          var ru = await db.rpc('portal2027_mi_orden_tareas', { p_trimestre: sel.value });
-          if (ru.error) { throw ru.error; }
-          numeros = numerarTareas(ru.data);
-        } catch (e3) {
-          console.warn('Orden directo no disponible; consultando unidades publicadas', e3);
-          try {
-            var respaldo = await db.rpc('portal2027_mis_unidades', { p_trimestre: sel.value });
-            if (respaldo.error) { throw respaldo.error; }
-            numeros = numerarTareas(respaldo.data);
-          } catch (e4) { console.warn('Numeración de tareas no disponible', e4); }
-        }
+        var temasClases = {};
         // Los temas proceden del plan visible del curso, incluso si las tareas se consultan por separado.
         try {
           var unidadesTemas = await db.rpc('portal2027_mis_unidades', { p_trimestre: sel.value });
@@ -471,14 +332,14 @@
           temasClases = temasDeClases(unidadesTemas.data);
         } catch (e5) { console.warn('Temas del plan de clases no disponibles', e5); }
         if (mio !== turno) { return; }
-        var firma = JSON.stringify([r.data, rubricas, numeros, partesOficiales, temasClases]);
+        var firma = JSON.stringify([r.data, rubricas, temasClases]);
         if (quieto && firma === ultimaFirma) { return; }
         ultimaFirma = firma;
         msg.hidden = true;
         // Un refresco conserva la apreciación seleccionada, sin abrir las demás.
         var abierta = quieto && zNotas.querySelector('.fila-apre-detalle:not([hidden])');
         var abiertaId = abierta && abierta.id;
-        dibujarNotas(zNotas, r.data, rubricas, numeros, partesOficiales, temasClases);
+        dibujarNotas(zNotas, r.data, rubricas, temasClases);
         if (abiertaId) {
           var botonAbierto = zNotas.querySelector('[aria-controls="' + abiertaId + '"]');
           if (botonAbierto) botonAbierto.click();

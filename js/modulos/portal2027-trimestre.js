@@ -1,7 +1,4 @@
-/* portal2027-trimestre.js — UNA sola página con cuatro pestañas: Asistencia · Conducta · Apreciación · Preguntas y notas.
-   Todo se ve con el TRIMESTRE COMPLETO (no por semana). El cálculo de la apreciación lo sigue haciendo la base
-   (portal2027_apreciacion_resumen y portal2027_aplicar_asistencia_comportamiento); aquí se muestra, se compara con los
-   registros diarios y se avisa cuando algo no cuadra. Cada aviso (y cada nota) lleva al lugar exacto donde se corrige. */
+/* Portal del trimestre: asistencia y conducta separadas; las apreciaciones muestran el Registro único. */
 (function () {
   'use strict';
 
@@ -11,8 +8,7 @@
   var TABS = [
     { k: 'asistencia', t: 'Asistencia', i: '✅' },
     { k: 'conducta', t: 'Conducta', i: '⭐' },
-    { k: 'apreciacion', t: 'Apreciación', i: '📊' },
-    { k: 'preguntas', t: 'Preguntas y notas', i: '💬' }
+    { k: 'apreciacion', t: 'Apreciación', i: '📊' }
   ];
   var ESTADOS = ['presente', 'tardanza', 'ausente', 'justificada'];
   var AB = { presente: 'P', tardanza: 'T', ausente: 'A', justificada: 'AJ' };
@@ -26,7 +22,7 @@
 
   var S = {
     asig: null, rolPanel: '', trims: [], trimId: null, mats: [], ses: [], asis: {}, comp: {}, docs: {},
-    evals: [], res: {}, fil: {}, regs: [], horario: [], tab: 'asistencia', buscar: '', vistaApre: 'semana',
+    evals: [], res: {}, fil: {}, registroNotas: {}, regs: [], horario: [], tab: 'asistencia', buscar: '', vistaApre: 'semana',
     guardando: 0, alertas: [], alertasAbierto: true, fechaNueva: '', erroresCarga: []
   };
   var zonas = {};
@@ -103,9 +99,9 @@
     return null;
   }
   function filaDe(evId, mId) { return (S.fil[evId] && S.fil[evId][mId]) || { partes: {}, nota: null, manual: false }; }
-  function notaMostrada(f) {
-    if (f.manual) { return f.nota; }
-    return config() ? (f.partes || {}).final : f.nota;
+  function notaMostrada(f, evId, matId) {
+    if (evId && matId) return Object.prototype.hasOwnProperty.call(S.registroNotas,evId+'|'+matId) ? S.registroNotas[evId+'|'+matId] : null;
+    return f.nota;
   }
   function notaAsis(m, lista) {
     var n = 0, t = 0;
@@ -128,7 +124,7 @@
     return c;
   }
   function promedioTrimestre(m) {
-    return prom(S.evals.map(function (ev) { return notaMostrada(filaDe(ev.id, m.id)); }));
+    return prom(S.evals.map(function (ev) { return notaMostrada(filaDe(ev.id, m.id),ev.id,m.id); }));
   }
   function fueraHorario(s) {
     if (!S.horario.length) { return false; }
@@ -212,7 +208,9 @@
     S.docs = {};
     r[4].forEach(function (x) { S.docs[clave(x.sesion_id, x.matricula_id)] = x; });
     S.horario = r[5];
-    await Promise.all([cargarResumenes(S.evals.map(function (e) { return e.id; })), cargarRegistros()]);
+    var notasRegistro=await consultar(db.rpc('portal2027_notas_registro_visible',{p_trimestre:S.trimId,p_asignacion:S.asig.id}));
+    S.registroNotas={};
+    (notasRegistro||[]).forEach(function(x){S.registroNotas[x.evaluacion_id+'|'+x.matricula_id]=x.nota;});
   }
 
   /* ---------- guardado de marcas ---------- */
@@ -230,7 +228,7 @@
           { p_sesion: s.id, p_matricula: m.id, p_estado: nuevo || null, p_version: reg.version || 0 }));
         reg.version = r.version;
         if (reg.pend <= 1) { reg.estado = r.estado || null; }
-        programarSync(s.fecha);
+        // La asistencia se guarda por separado y no recalcula la apreciación.
       } catch (e) {
         reg.estado = previo;
         P.aviso('No se guardó ' + (tipo === 'asis' ? 'la asistencia' : 'la conducta') + ' de ' + nombreEst(m.estudiante) + ' (' + fcorta(s.fecha) + '). ' + P.traducirError(e), 'error');
@@ -312,16 +310,7 @@
     }
     S.erroresCarga.forEach(function (t) { A.push({ n: 'error', tab: 'apreciacion', texto: t }); });
 
-    // Apreciaciones y porcentajes
-    if (!S.evals.length) {
-      A.push({ n: 'aviso', tab: 'apreciacion', texto: 'Este trimestre no tiene apreciaciones. Se crean desde la Planificación; sin ellas no se calculan las notas.',
-        enlace: { t: 'Abrir Planificación', href: urlPagina('portal2027-planificacion.html', '&trimestre=' + encodeURIComponent(S.trimId)) } });
-    } else if (!cfg) {
-      A.push({ n: 'aviso', tab: 'apreciacion', texto: 'Faltan los porcentajes de la apreciación (deben sumar 100 %). Mientras tanto se usa el promedio simple.', ir: { tab: 'apreciacion', foco: 'pct' } });
-    } else {
-      var suma = redondear(PARTES.reduce(function (t, p) { return t + Number(cfg[p[0]] || 0); }, 0));
-      if (Math.abs(suma - 100) > 0.005) { A.push({ n: 'error', tab: 'apreciacion', texto: 'Los porcentajes guardados suman ' + suma + ' %. Deben sumar 100 %.', ir: { tab: 'apreciacion', foco: 'pct' } }); }
-    }
+    if (!S.evals.length) A.push({n:'aviso',tab:'apreciacion',texto:'Este trimestre todavía no tiene apreciaciones.'});
 
     // Días de clase sin sesión (según el horario)
     if (S.horario.length && tri.fecha_inicio) {
@@ -345,54 +334,12 @@
         if (nc) { pc.push({ n: 'aviso', tab: 'conducta', texto: 'Conducta sin marcar el ' + ftxt(s.fecha) + ': faltan ' + nc + (nc === 1 ? ' estudiante.' : ' estudiantes.'), ir: { tab: 'conducta', ses: s.id } }); }
       }
       if (fueraHorario(s)) { fuera.push({ n: 'aviso', tab: 'asistencia', texto: 'La sesión del ' + ftxt(s.fecha) + ' cae en un día sin clase en el horario.', ir: { tab: 'asistencia', ses: s.id } }); }
-      if (S.evals.length && !evDeFecha(s.fecha)) { sinEv.push({ n: 'aviso', tab: 'asistencia', texto: 'La sesión del ' + ftxt(s.fecha) + ' no pertenece a ninguna apreciación: sus marcas no cuentan en las notas.', ir: { tab: 'asistencia', ses: s.id } }); }
+      if (S.evals.length && !evDeFecha(s.fecha)) { sinEv.push({ n: 'aviso', tab: 'asistencia', texto: 'La sesión del ' + ftxt(s.fecha) + ' no pertenece a ninguna apreciación del calendario.', ir: { tab: 'asistencia', ses: s.id } }); }
     });
     lista(4, pa, 'fechas con asistencia pendiente.');
     lista(4, pc, 'fechas con conducta pendiente.');
     lista(3, fuera, 'sesiones fuera del horario.');
     lista(3, sinEv, 'sesiones sin apreciación.');
-
-    // ¿Las notas de la apreciación cuadran con los registros?
-    if (!ocupado()) {
-      S.evals.forEach(function (ev) {
-        if (!S.res[ev.id]) { return; }
-        var ss = sesDe(ev), malA = [], malC = [], desf = [], sinNota = [];
-        act.forEach(function (m) {
-          var f = filaDe(ev.id, m.id), pt = f.partes || {};
-          var a = notaAsis(m, ss), c = notaComp(m, ss);
-          function distinto(x, y) { return x !== null && (y === null || y === undefined || Math.abs(x - Number(y)) > 0.015); } /* sin marcas diarias (x nulo) la nota guardada se respeta: no es error */
-          if (distinto(a, pt.asistencia)) { malA.push(m); }
-          if (distinto(c, pt.comportamiento)) { malC.push(m); }
-          if (cfg && !f.manual && f.nota !== null && f.nota !== undefined && pt.final !== null && pt.final !== undefined && Math.abs(Number(f.nota) - Number(pt.final)) > 0.005) { desf.push(m); }
-          if (ev.semana_fin < h && notaMostrada(f) === null && ss.length) { sinNota.push(m); }
-        });
-        function nombres(l) { return l.slice(0, 3).map(corto).join(', ') + (l.length > 3 ? '…' : ''); }
-        if (malA.length || malC.length) {
-          var q = []; if (malA.length) { q.push('asistencia (' + malA.length + ')'); } if (malC.length) { q.push('conducta (' + malC.length + ')'); }
-          A.push({ n: ev.bloqueada ? 'info' : 'error', tab: 'apreciacion', texto: ev.etiqueta + (ev.bloqueada ? ' (bloqueada)' : '') + ': la nota de ' + q.join(' y ') + ' no coincide con los registros diarios · ' + nombres(malA.concat(malC)) + '.',
-            ir: { tab: 'apreciacion', ev: ev.id }, boton: 'Ver cuál', accion: ev.bloqueada ? null : { t: 'Actualizar', fn: function () { return actualizarApreciacion(ev); } } });
-        }
-        var sm = sinMarcasDe(ev);
-        if (sm.length) {
-          A.push({ n: 'aviso', tab: sm[0].tab, texto: ev.etiqueta + ': ' + nombresDe(sm.map(function (x) { return x.m; })) + ' tiene nota de ' + (sm[0].tab === 'asistencia' ? 'asistencia' : 'conducta') + ' guardada sin marcas diarias en esas fechas (la nota se conserva).',
-            ir: { tab: sm[0].tab, ev: ev.id, mat: sm[0].m.id }, boton: 'Ir a marcar' });
-        }
-        if (desf.length) { A.push({ n: 'error', tab: 'apreciacion', texto: ev.etiqueta + ': la libreta guarda una nota distinta de la calculada (' + desf.length + ') · ' + nombres(desf) + '.', ir: { tab: 'apreciacion', ev: ev.id } }); }
-        if (sinNota.length) { A.push({ n: 'aviso', tab: 'apreciacion', texto: ev.etiqueta + ' ya terminó y ' + sinNota.length + (sinNota.length === 1 ? ' estudiante no tiene nota' : ' estudiantes no tienen nota') + ' · ' + nombres(sinNota) + '.', ir: { tab: 'apreciacion', ev: ev.id } }); }
-      });
-    }
-
-    // Preguntas y notas
-    S.regs.forEach(function (r) {
-      if (r.valor !== null && r.valor !== undefined && (Number(r.valor) < 0 || Number(r.valor) > 5)) {
-        A.push({ n: 'error', tab: 'preguntas', texto: 'Hay una nota fuera de 0 a 5 (' + Number(r.valor) + ') en «' + (r.descripcion || r.tipo) + '».', ir: { tab: 'preguntas', grupoClave: r.grupo || r.id, evId: r.evaluacion_id, mat: r.matricula_id } });
-      }
-    });
-    columnasExtra().forEach(function (c) {
-      if (!Object.keys(c.porMat).some(function (id) { var v = c.porMat[id].valor; return v !== null && v !== undefined; })) {
-        A.push({ n: 'aviso', tab: 'preguntas', texto: 'La columna «' + (c.descripcion || c.tipo) + '» (' + c.ev.etiqueta + ') no tiene ninguna nota.', ir: { tab: 'preguntas', foco: 'col:' + c.ev.id + ':' + c.clave } });
-      }
-    });
 
     // Para vigilar (informativo)
     act.forEach(function (m) {
@@ -491,30 +438,13 @@
     return el('div', { clase: 'tc-detalle-extra-caja' }, hijos);
   }
   function dialogoDetalle(m, ev) {
-    var f = filaDe(ev.id, m.id), pt = f.partes || {}, cfg = config(), mostrada = notaMostrada(f);
-    var filas = PARTES.map(function (p) {
-      var acciones = [];
-      var editar = function () { d.close(); irEditar(p[0], m, ev); };
-      acciones.push(el('button', { type: 'button', clase: 'boton boton-chico', texto: p[0] === 'diarias' ? 'Abrir libreta →' : 'Editar aquí →', onclick: editar }));
-      return el('tr', null, [el('th', { scope: 'row', texto: p[1] }), el('td', { texto: cfg ? Number(cfg[p[0]]) + ' %' : '—' }),
-        el('td', null, [el('span', { clase: 'tc-nota ' + claseNota(pt[p[0]]), texto: num(pt[p[0]]) })]), el('td', null, acciones)]);
-    });
-    var desf = cfg && !f.manual && f.nota !== null && f.nota !== undefined && pt.final !== null && pt.final !== undefined && Math.abs(Number(f.nota) - Number(pt.final)) > 0.005;
-    var cuerpo = [
-      el('p', { clase: 'tc-detalle-sub', texto: ev.etiqueta + ' · ' + fcorta(ev.semana_inicio) + ' al ' + fcorta(ev.semana_fin) + (ev.bloqueada ? ' · 🔒 bloqueada' : '') }),
-      el('p', { clase: 'tc-detalle-nota' }, ['Nota de la apreciación ', el('span', { clase: 'tc-nota tc-nota-grande ' + claseNota(mostrada), texto: num(mostrada) }),
-        f.manual ? el('span', { clase: 'tc-chip tc-chip-manual', texto: 'corregida a mano' }) : null]),
-      desf ? el('p', { clase: 'tc-detalle-alerta', texto: '⚠ La libreta guarda ' + num(f.nota) + ' pero el cálculo da ' + num(pt.final) + '. Pulse «Actualizar apreciación».' }) : null,
-      el('div', { clase: 'tc-scroll tc-scroll-chico' }, [el('table', { clase: 'tc-tabla tc-tabla-detalle' }, [
-        el('thead', null, [el('tr', null, [el('th', { texto: 'Parte' }), el('th', { texto: 'Peso' }), el('th', { texto: 'Nota' }), el('th', { texto: 'Corregir' })])]),
-        el('tbody', null, filas)])]),
-      detalleExtra(m, ev)
-    ];
-    var d = dialogo(nombreEst(m.estudiante), cuerpo, [
-      el('button', { type: 'button', clase: 'boton boton-chico', texto: 'Actualizar apreciación', disabled: !!ev.bloqueada, onclick: function () { d.close(); actualizarApreciacion(ev); } }),
-      el('a', { clase: 'boton boton-secundario boton-chico', href: urlPagina('portal2027-libreta.html', '&trimestre=' + encodeURIComponent(S.trimId) + '&semana=' + ev.semana), texto: 'Corregir nota final en la libreta' }),
-      botonCerrar({ close: function () { d.close(); } })
-    ]);
+    var nota=notaMostrada(filaDe(ev.id,m.id),ev.id,m.id);
+    var d=dialogo(nombreEst(m.estudiante),[
+      el('p',{clase:'tc-detalle-sub',texto:ev.etiqueta+' · '+fcorta(ev.semana_inicio)+' al '+fcorta(ev.semana_fin)}),
+      el('p',{clase:'tc-detalle-nota'},['Nota del Registro único ',el('span',{clase:'tc-nota tc-nota-grande '+claseNota(nota),texto:num(nota)})]),
+      el('p',{clase:'tc-ayuda',texto:nota===null?'Pendiente: faltan evidencias del registro.':'Esta nota es la apreciación semanal completa.'})
+    ],[el('a',{clase:'boton boton-secundario boton-chico',href:urlPagina('portal2027-clases.html','&trimestre='+encodeURIComponent(S.trimId)),texto:'Abrir clases y registro'} )]);
+    d.querySelector('.tc-dialogo-acciones').appendChild(botonCerrar(d));
     return d;
   }
   function dialogoParte(m, k, titulo) {
@@ -752,7 +682,7 @@
     return det;
   }
   function tablaPorSemana() {
-    var mats = filtradas(), cfg = config();
+    var mats = filtradas();
     if (!S.evals.length) { return el('p', { clase: 'tc-vacio', texto: 'Este trimestre todavía no tiene apreciaciones. Se crean desde la Planificación.' }); }
     var cab = [el('th', { scope: 'col', clase: 'tc-nombre', texto: 'Estudiante' })];
     S.evals.forEach(function (ev) {
@@ -762,12 +692,11 @@
     var filas = mats.map(function (m) {
       var tr = el('tr', { clase: esActivo(m) ? '' : 'tc-retirado' }, [el('th', { scope: 'row', clase: 'tc-nombre', 'data-foco': 'fila:' + m.id, texto: nombreEst(m.estudiante) })]);
       S.evals.forEach(function (ev) {
-        var f = filaDe(ev.id, m.id), v = notaMostrada(f), pt = f.partes || {};
-        var desf = cfg && !f.manual && f.nota !== null && f.nota !== undefined && pt.final !== null && pt.final !== undefined && Math.abs(Number(f.nota) - Number(pt.final)) > 0.005;
-        var b = el('button', { type: 'button', clase: 'tc-nota tc-nota-btn ' + claseNota(v) + (desf ? ' tc-desfase' : ''), 'data-ev': ev.id, 'data-mat': m.id,
-          title: desf ? 'No cuadra: la libreta guarda ' + num(f.nota) + ' y el cálculo da ' + num(pt.final) : 'Ver de dónde sale esta nota y corregirla',
+        var v = notaMostrada(filaDe(ev.id, m.id),ev.id,m.id);
+        var b = el('button', { type: 'button', clase: 'tc-nota tc-nota-btn ' + claseNota(v), 'data-ev': ev.id, 'data-mat': m.id,
+          title: 'Ver nota del Registro único',
           'aria-label': nombreEst(m.estudiante) + ' · ' + ev.etiqueta + ': ' + num(v), onclick: function () { dialogoDetalle(m, ev); } },
-        [num(v), desf ? el('sup', { texto: '⚠' }) : null, f.manual ? el('sup', { texto: '✎' }) : null]);
+        [num(v)]);
         tr.appendChild(el('td', { clase: 'tc-td' }, [b]));
       });
       var p = promedioTrimestre(m);
@@ -775,7 +704,7 @@
       return tr;
     });
     var pie = [el('th', { scope: 'row', clase: 'tc-nombre', texto: 'Promedio del grupo' })];
-    S.evals.forEach(function (ev) { pie.push(el('td', { clase: 'tc-pie', texto: num(prom(S.mats.filter(esActivo).map(function (m) { return notaMostrada(filaDe(ev.id, m.id)); }))) })); });
+    S.evals.forEach(function (ev) { pie.push(el('td', { clase: 'tc-pie', texto: num(prom(S.mats.filter(esActivo).map(function (m) { return notaMostrada(filaDe(ev.id, m.id),ev.id,m.id); }))) })); });
     pie.push(el('td', { clase: 'tc-pie', texto: num(prom(S.mats.filter(esActivo).map(promedioTrimestre))) }));
     return el('div', { clase: 'tc-scroll', tabindex: '0', role: 'region', 'aria-label': 'Apreciaciones del trimestre' }, [el('table', { clase: 'tc-tabla tc-grid' }, [
       el('thead', null, [el('tr', null, cab)]), el('tbody', null, filas), el('tfoot', null, [el('tr', null, pie)])])]);
@@ -803,16 +732,10 @@
       el('thead', null, [el('tr', null, cab)]), el('tbody', null, filas), el('tfoot', null, [el('tr', null, pie)])])]);
   }
   function panelApreciacion() {
-    var segm = el('div', { clase: 'tc-segmentos', role: 'group', 'aria-label': 'Forma de ver las notas' }, [['semana', 'Por apreciación'], ['parte', 'Por parte']].map(function (x) {
-      return el('button', { type: 'button', clase: 'tc-segmento' + (S.vistaApre === x[0] ? ' activo' : ''), 'aria-pressed': String(S.vistaApre === x[0]), texto: x[1], onclick: function () { S.vistaApre = x[0]; pintarPanel(); } }); }));
-    var actualizar = el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', texto: '🔄 Actualizar todas las apreciaciones', disabled: !S.evals.length, onclick: async function () {
-      var libres = S.evals.filter(function (e) { return !e.bloqueada; });
-      for (var i = 0; i < libres.length; i++) { await actualizarApreciacion(libres[i]); }
-    } });
-    return el('div', null, [bloquePorcentajes(),
-      el('div', { clase: 'tc-barra-sec' }, [segm, actualizar]),
-      el('p', { clase: 'tc-ayuda', texto: 'Cada nota es un botón: púlselo para ver de dónde sale y saltar al lugar donde se corrige. ⚠ = no cuadra con el cálculo · ✎ = corregida a mano en la libreta. La nota oficial del trimestre se sigue cerrando en la libreta; aquí el promedio es simple.' }),
-      S.vistaApre === 'semana' ? tablaPorSemana() : tablaPorParte()]);
+    return el('div',null,[
+      el('p',{clase:'tc-ayuda',texto:'Cada apreciación procede del Registro único de la clase: láminas 45 %, reto 15 %, cuaderno 20 % y laboratorio 20 %. Seleccione una nota para ver su estado.'}),
+      tablaPorSemana()
+    ]);
   }
 
   /* ---------- Preguntas y notas ---------- */
@@ -1057,9 +980,9 @@
       S.trimId = (pedidoTrim && S.trims.some(function (t) { return t.id === pedidoTrim; })) ? pedidoTrim : (S.trims[0] ? S.trims[0].id : null);
       if (!S.trimId) { errorPantalla('Este año no tiene trimestres.'); return; }
       var vista = qs.get('vista'), parte = qs.get('parte');
-      var mapaParte = { comportamiento: 'conducta', asistencia: 'asistencia', extra: 'preguntas', diarias: 'apreciacion' };
+      var mapaParte = { comportamiento: 'conducta', asistencia: 'asistencia', extra: 'apreciacion', diarias: 'apreciacion' };
       if (!TABS.some(function (t) { return t.k === vista; })) { vista = (evPedida ? 'apreciacion' : mapaParte[parte]) || 'asistencia'; }
-      S.tab = vista;
+      S.tab = TABS.some(function(t){return t.k===vista;}) ? vista : 'asistencia';
       await cargarTrimestre();
       armarPagina();
       var inicio = qs.get('inicio');
