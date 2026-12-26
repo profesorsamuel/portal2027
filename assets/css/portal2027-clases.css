@@ -364,69 +364,6 @@ body.pagina-clases .bloque-tareas .lista-clases>li{background:#fff;border-color:
   .tabla-calificar td:nth-child(2) { min-width: 8rem; }
 }
 
-/* Calificación semanal conjunta */
-.semana-matriz-dialog,.semana-matriz-visor{width:min(96vw,1400px);max-width:96vw;max-height:92vh;border:1px solid #9ab3c4;border-radius:12px;background:#fff;color:#153449;padding:16px;overflow:auto;box-sizing:border-box}
-.semana-matriz-dialog::backdrop,.semana-matriz-visor::backdrop{background:rgba(15,35,50,.65)}
-.semana-matriz-barra{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0}.semana-matriz-barra input{min-width:240px;flex:1}.semana-matriz-scroll{overflow:auto;max-height:65vh;border:1px solid #b5c6d2}.semana-matriz-tabla{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}.semana-matriz-tabla th,.semana-matriz-tabla td{padding:8px;border-right:1px solid #d8e2e9;border-bottom:1px solid #d8e2e9;min-width:145px;text-align:center;background:white}.semana-matriz-tabla thead th{position:sticky;top:0;background:#e0edf5;z-index:2;max-width:210px;white-space:normal}.semana-matriz-tabla tr>th:first-child{position:sticky;left:0;z-index:1;background:#edf4f8;text-align:left;min-width:155px;max-width:200px}.semana-matriz-tabla thead tr>th:first-child{z-index:3}.semana-matriz-tabla small{display:block;margin:4px 0}.semana-matriz-tabla input{width:72px;text-align:center;padding:7px;border:1px solid #a5bac9;border-radius:5px}.semana-matriz-visor{width:min(92vw,850px)}.semana-matriz-foto{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:12px auto}.semana-matriz-visor label{display:block;margin:12px 0}.semana-matriz-visor input{max-width:100%}
-
-/* Acceso visible a la matriz semanal justo encima de las tareas. */
-.pagina-clases .acceso-notas-panel { position:sticky; top:0; z-index:5; background:#edf6ff; border:2px solid #17649b; border-radius:10px; padding:.65rem; margin:.8rem 0; }
-.pagina-clases .acceso-notas-panel .acceso-notas-semana { display:block; width:100%; min-height:46px; font-size:1rem; font-weight:800; background:#153c58; color:#fff; }
-.pagina-clases .acceso-notas-panel p { margin:.35rem 0 0; font-size:.8rem; color:#153c58; }
-
-/* Libreta semanal: foco visible, encabezado fijo y estados legibles. */
-.semana-matriz-dialog{padding:clamp(12px,2vw,24px)}
-.semana-matriz-dialog{position:fixed;inset:0;left:0;right:0;top:0;bottom:0;width:100%;max-width:100%;min-width:0;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;overflow:hidden}
-.semana-matriz-dialog:not([open]){display:none}
-.semana-matriz-cuerpo{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;max-width:100%}
-.semana-matriz-area{display:grid;grid-template-columns:minmax(290px,38%) minmax(0,1fr);gap:12px;flex:1;min-height:0;min-width:0;max-width:100%}
-.semana-matriz-area.semana-matriz-una-columna{grid-template-columns:minmax(285px,30%) minmax(0,1fr)}
-.semana-matriz-scroll{flex:1;max-height:none;min-height:0;min-width:0;max-width:100%;width:100%;overflow:auto}
-.semana-matriz-panel{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:auto;border:1px solid #a8c4d6;background:#f5f9fc;border-radius:9px;padding:12px}
-.semana-matriz-panel h3,.semana-matriz-panel p{margin:0;overflow-wrap:anywhere}
-.semana-matriz-panel h3{font-size:1.12rem;color:#153c62}
-.semana-matriz-marco{display:grid;place-items:center;min-height:220px;flex:1;background:#e7eef4;border-radius:8px;overflow:auto}
-.semana-matriz-imagen{display:block;width:auto;max-width:100%;max-height:55vh;object-fit:contain}
-.semana-matriz-galeria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
-.semana-matriz-tarjeta{min-width:0;display:flex;flex-direction:column;gap:5px;padding:7px;border:1px solid #b5c6d2;border-radius:8px;background:#fff}
-.semana-matriz-tarjeta small{overflow-wrap:anywhere}
-.semana-matriz-foto-boton{display:grid;place-items:center;min-width:0;width:100%;min-height:180px;padding:4px;border:0;border-radius:6px;background:#e7eef4;cursor:zoom-in}
-.semana-matriz-foto-boton .semana-matriz-imagen{width:100%;max-height:54dvh;object-fit:contain}
-.semana-matriz-fotos-nav{display:flex;justify-content:space-between;gap:8px}
-.semana-matriz-panel label{display:flex;flex-direction:column;gap:5px;font-weight:700}
-.semana-matriz-panel input{font-size:1.1rem;max-width:130px;padding:8px}
-.semana-matriz-abrir{cursor:pointer}
-.semana-matriz-tabla [hidden]{display:none}
-.semana-matriz-columnas{margin:4px 0;padding:8px;background:#edf4fb;border-radius:7px}
-.semana-matriz-columnas[hidden]{display:none}
-.semana-matriz-opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:6px;margin-top:8px;max-height:32vh;overflow:auto}
-.semana-matriz-atajos{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
-.semana-matriz-check{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 9px;border:1px solid #b8cbd9;border-radius:7px;background:#fff;cursor:pointer}
-.semana-matriz-check span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.semana-matriz-check input{flex:none;width:18px;height:18px;accent-color:#17649b}
-.semana-matriz-ampliada{position:fixed;inset:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;padding:10px;border:0;background:#0b1825;color:#fff;display:flex;flex-direction:column;align-items:center;gap:8px;box-sizing:border-box}
-.semana-matriz-ampliada:not([open]){display:none}
-.semana-matriz-ampliada::backdrop{background:rgba(0,0,0,.8)}
-.semana-matriz-ampliada>img{display:block;min-height:0;max-width:100%;max-height:calc(100dvh - 115px);flex:1;object-fit:contain}
-.semana-matriz-ampliada-barra{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.semana-matriz-ampliada-barra p{margin:0;overflow-wrap:anywhere}
-.semana-matriz-ampliada-barra button{min-height:38px}
-.semana-matriz-ocultar{display:block;margin:0 auto 5px;padding:3px 6px;font-size:.75rem;cursor:pointer;border:1px solid #a5bac9;border-radius:5px;background:#fff;color:#153449}
-.semana-matriz-dialog h2{font-size:1.25rem;margin:0;color:#153c62}
-.semana-matriz-tabla td input{font-size:1.05rem;min-height:42px;width:84px;background:#fff;color:#153449}
-.semana-matriz-tabla td input:focus{outline:3px solid #2563eb;outline-offset:2px;background:#eff6ff}
-.semana-matriz-tabla td input:disabled{background:#e5e7eb;color:#64748b}
-.semana-matriz-tabla tbody tr:nth-child(even) td{background:#f5f9fc}
-.semana-matriz-tabla small{font-size:.8rem;line-height:1.4}
-.semana-matriz-dialog [role=status]{padding:10px;border-radius:8px;background:#edf4fb;white-space:normal;overflow-wrap:anywhere}
-.semana-matriz-dialog [role=status].error{background:#fff0ef;color:#9b1c1c}
-.semana-matriz-dialog [role=status].ok{background:#eaf7ef;color:#166534}
-@media(max-width:640px){.semana-matriz-barra input{min-width:0;width:100%}.semana-matriz-tabla tr>th:first-child{min-width:105px;max-width:125px}.semana-matriz-tabla td,.semana-matriz-tabla th{padding:7px;min-width:130px}.semana-matriz-dialog .boton{min-height:40px}}
-@media(max-width:760px){.semana-matriz-area{display:flex;flex-direction:column}.semana-matriz-scroll{flex:1;min-height:150px}.semana-matriz-panel{flex:0 0 auto;max-height:48dvh}.semana-matriz-marco{min-height:120px}.semana-matriz-imagen{max-height:25dvh}}
-@media(max-width:1000px){.semana-matriz-galeria{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.semana-matriz-galeria{grid-template-columns:repeat(3,minmax(0,1fr))}.semana-matriz-foto-boton{min-height:95px}.semana-matriz-foto-boton .semana-matriz-imagen{max-height:24dvh}}
-@media(max-width:480px){.semana-matriz-galeria{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
 /* UX docente: acciones progresivas, controles táctiles y diseño móvil. */
 body.pagina-clases .portal { max-width: 1280px; padding-inline: clamp(10px, 2vw, 24px); }
 body.pagina-clases .secciones { gap: 18px; }
@@ -473,8 +410,6 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 .pagina-clases .boton-quitar { width: auto; height: auto; padding: 8px 12px; border-radius: 8px; }
 .pagina-clases .mat-foto-pie { display: grid; grid-template-columns: minmax(0,1fr); }
 .pagina-clases .fotos-cuadricula { grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); }
-.pagina-clases .acceso-notas-panel { position: static; border: 1px solid #c4d4df; background: #f4f8fb; }
-.pagina-clases .acceso-notas-panel .acceso-notas-semana { background: #e6eff6; color: #153c58; border: 1px solid #a9c5d8; }
 .pagina-clases .tarea-acciones > .ux-menu { flex-basis: 100%; }
 .pagina-clases .estado-panel.ok:not([hidden]) { position: fixed; bottom: 16px; right: 16px; left: auto; z-index: 100; max-width: calc(100vw - 32px); background: #e6f5eb; color: #14532d; border: 1px solid #a1cfad; border-radius: 12px; padding: 12px 18px; box-shadow: 0 4px 20px #14323b26; }
 .pagina-clases .ux-banco { width: 100%; }
@@ -724,193 +659,10 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
   body.pagina-clases .tablero-clase-acciones { grid-template-columns: 1fr; }
 }
 
-/* Las 4 calificaciones dentro de «Revisar y calificar». */
-.semana-matriz-dialog[open]{overflow:auto}
-.semana-matriz-dialog .semana-matriz-cuerpo{min-height:420px}
-.aprec-panel{flex:none;margin:8px 0;border:1px solid #b5c6d2;border-radius:10px;padding:10px;background:#f7fafc}
-.aprec-panel summary{cursor:pointer;font-weight:700;color:#153c62}
-.aprec-panel [hidden]{display:none}
-.aprec-rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}
-.aprec-tarjeta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:1px solid #c8d7e1;border-radius:8px;padding:10px;background:#fff;color:#153449}
-.aprec-tarjeta input{width:80px;text-align:center;padding:6px;font-size:1.05rem;border:1px solid #a5bac9;border-radius:5px}
-.aprec-pie{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
-.aprec-panel .aprec-estado{margin:8px 0 0}
-
-.aprec-iframe{display:block;width:100%;height:320px;min-height:0;flex:none;border:0}
-
-/* Apreciaciones: un solo desplazamiento, sin barra visible en el panel. */
-.semana-matriz-dialog:has(> .aprec-iframe){overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:none}
-.semana-matriz-dialog:has(> .aprec-iframe)::-webkit-scrollbar{display:none}
-.aprec-tarjeta .aprec-nota-sin,.aprec-tarjeta .aprec-nota-con{display:block;font-size:.83rem;line-height:1.35}
-.aprec-tarjeta .aprec-nota-sin{color:#415d6b}
-.aprec-tarjeta .aprec-nota-con{padding:.35rem .5rem;border-radius:7px;background:#e9f4ef;color:#1e6044;font-weight:750}
-.aprec-tarjeta label{font-weight:700}
-.aprec-resumen-grupo{margin:10px 0;padding:10px 12px;border:1px solid #aac7b7;border-radius:9px;background:#eaf6ef;color:#184d35;font-weight:750;line-height:1.4}
-.aprec-resumen-grupo small{display:block;margin-top:5px;font-weight:500;color:#426b58}
-
-/* Tabla de notas individuales de la apreciación. */
-.semana-matriz-dialog .aprec-tabla-estudiantes{
-  width:100%;max-width:100%;overflow-x:auto;border:1px solid #cbdbe6;
-  border-radius:11px;background:#fff;box-shadow:0 3px 12px rgba(22,55,74,.08);
-}
-.semana-matriz-dialog .aprec-tabla-estudiantes table{
-  width:100%;min-width:760px;border-collapse:separate;border-spacing:0;
-  font-size:.88rem;font-variant-numeric:tabular-nums;
-}
-.semana-matriz-dialog .aprec-tabla-estudiantes th,
-.semana-matriz-dialog .aprec-tabla-estudiantes td{
-  padding:.7rem .8rem;border:0;border-bottom:1px solid #dfe8ee;
-  text-align:center;vertical-align:middle;line-height:1.3;
-}
-.semana-matriz-dialog .aprec-tabla-estudiantes th{
-  background:#e9f2f8;color:#173b54;font-size:.78rem;font-weight:750;
-}
-.semana-matriz-dialog .aprec-tabla-estudiantes th:first-child,
-.semana-matriz-dialog .aprec-tabla-estudiantes td:first-child{
-  position:sticky;left:0;z-index:1;min-width:155px;text-align:left;
-  font-weight:700;background:#fff;box-shadow:2px 0 5px rgba(22,55,74,.07);
-}
-.semana-matriz-dialog .aprec-tabla-estudiantes th:first-child{z-index:2;background:#e9f2f8}
-.semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:nth-child(even) td{background:#f5f9fc}
-.semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:hover td{background:#ebf5fb}
-.semana-matriz-dialog .aprec-tabla-estudiantes td:last-child{font-weight:800;color:#176044}
-.semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:last-child td{border-bottom:0}
-.semana-matriz-dialog .aprec-panel>h3{margin:1rem 0 .55rem;color:#173b54;font-size:1rem}
-
-
 .fechas-escritos-clase{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:9px 0;border:1px solid #c7dbea;border-radius:9px;background:#f5faff}.fechas-escritos-clase>strong{flex:1 1 100%;color:#174760}.fechas-escritos-clase label{font-size:12px;font-weight:600}.fechas-escritos-clase input{display:block;margin-top:4px}
 
 .ejercicio-escrito-estudiante{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center;margin:1rem 0;padding:.85rem 1rem;border:1px solid #b8d5e2;border-left:4px solid #18799a;border-radius:9px;background:#f2f9fc;color:#17445d}.ejercicio-escrito-estudiante span{font-size:.9rem}
 
-
-/* ====== Calificar tareas: presentación renovada (colores y orden) ====== */
-.semana-matriz-dialog{background:linear-gradient(180deg,#eef4fa 0,#f6f9fc 220px)}
-.semana-matriz-dialog>.semana-matriz-barra:first-child{margin:0 0 12px;padding:14px 18px;border-radius:14px;background:linear-gradient(115deg,#102e50,#176da0);box-shadow:0 6px 18px rgba(16,46,80,.22)}
-.semana-matriz-dialog>.semana-matriz-barra:first-child h2{color:#fff;font-size:clamp(1.1rem,2.4vw,1.45rem);letter-spacing:-.01em}
-.semana-matriz-dialog>.semana-matriz-barra:first-child .boton{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.55);font-weight:700;border-radius:9px}
-.semana-matriz-dialog>.semana-matriz-barra:first-child .boton:is(:hover,:focus-visible){background:#fff;color:#102e50}
-
-.aprec-panel{margin:0;padding:clamp(10px,1.6vw,18px);border:1px solid #cfdeea;border-radius:16px;background:#fff;box-shadow:0 6px 22px rgba(24,59,98,.09)}
-.aprec-panel>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:2px 2px 10px;font-size:1.02rem;color:#153e65;border-bottom:1px solid #e1ebf3}
-.aprec-panel>summary::-webkit-details-marker{display:none}
-.aprec-panel>summary::before{content:"▾";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e4f0fa;color:#176da0;font-size:.85rem;transition:transform .2s}
-.aprec-panel:not([open])>summary::before{transform:rotate(-90deg)}
-
-.aprec-rejilla{grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin-top:14px}
-.aprec-tarjeta{--c:#176da0;--c-fondo:#e8f3fb;position:relative;gap:10px;padding:16px 16px 14px;border:1px solid #d6e2ee;border-top:5px solid var(--c);border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(24,59,98,.07);transition:transform .15s,box-shadow .15s}
-.aprec-tarjeta:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(24,59,98,.14)}
-.aprec-p-diarias{--c:#176da0;--c-fondo:#e8f3fb}
-.aprec-p-comportamiento{--c:#7c4dbc;--c-fondo:#f1eafa}
-.aprec-p-asistencia{--c:#d9822b;--c-fondo:#fdf0e1}
-.aprec-p-extra{--c:#2f9a6b;--c-fondo:#e5f6ed}
-.aprec-tarjeta-cab{display:flex;align-items:center;gap:11px;width:100%}
-.aprec-tarjeta-cab b{display:block;font-size:1.02rem;line-height:1.2;color:#153449}
-.aprec-icono{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--c-fondo);font-size:1.4rem}
-.aprec-desc{display:block;margin-top:2px;font-size:.8rem;line-height:1.3;color:#5b7183}
-.aprec-campo-pct{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:8px 10px;border-radius:10px;background:var(--c-fondo);font-size:.88rem;color:#153449}
-.aprec-input-pct{display:inline-flex;align-items:center;gap:5px}
-.aprec-input-pct em{font-style:normal;font-weight:800;color:var(--c)}
-.aprec-tarjeta .aprec-input-pct input{width:76px;padding:7px 6px;font-size:1.25rem;font-weight:800;text-align:center;color:var(--c);background:#fff;border:2px solid var(--c);border-radius:9px}
-.aprec-tarjeta .aprec-input-pct input:focus{outline:3px solid var(--c-fondo);outline-offset:1px}
-.aprec-tarjeta .aprec-input-pct input:disabled{opacity:.55;border-color:#b9c7d3;color:#6b7c8a}
-.aprec-tarjeta .aprec-nota-sin{font-size:.8rem;color:#5b7183}
-.aprec-tarjeta .aprec-nota-con{width:100%;padding:.5rem .65rem;border-radius:9px;background:var(--c-fondo);color:var(--c);font-weight:800;filter:saturate(1.1) brightness(.78)}
-.aprec-tarjeta .aprec-ir{margin-top:auto;width:100%;display:flex;align-items:center;justify-content:center;min-height:42px;padding:9px 12px;border:0;border-radius:10px;background:var(--c);color:#fff;font-weight:800;text-decoration:none;box-shadow:0 3px 8px rgba(0,0,0,.14)}
-.aprec-tarjeta .aprec-ir:is(:hover,:focus-visible){filter:brightness(1.1);transform:translateY(-1px)}
-
-.aprec-pie{margin-top:16px;padding:12px 14px;gap:12px 16px;border:1px solid #d6e2ee;border-radius:12px;background:#f3f8fc}
-.aprec-total{padding:7px 14px;border-radius:999px;font-size:.95rem}
-.aprec-total-ok{background:#dff3e7;color:#17663f;border:1px solid #9fd5b5}
-.aprec-total-mal{background:#fdeaea;color:#a12626;border:1px solid #f0b4b4}
-.aprec-pie .boton-relleno{min-height:42px;padding:9px 20px;border-radius:10px;font-weight:800;background:linear-gradient(115deg,#153e65,#176da0);color:#fff;border:0;box-shadow:0 3px 10px rgba(21,62,101,.28)}
-.aprec-pie .boton-relleno:disabled{background:#b8c6d3;box-shadow:none;cursor:not-allowed}
-.aprec-semana{display:flex;flex-direction:row;align-items:center;gap:8px;margin-left:auto;font-weight:700;color:#153e65}
-.aprec-semana select{min-height:42px;padding:8px 12px;border:1px solid #9fbad0;border-radius:10px;background:#fff;color:#153449;font-weight:600}
-.aprec-panel .aprec-estado{margin:12px 0 0;padding:10px 14px;border-radius:10px;border:0;border-left:4px solid #176da0;background:#eaf3fb;color:#1d4763;font-size:.88rem}
-.aprec-panel .aprec-estado.error{border-left-color:#c23030;background:#fdeded;color:#8f1f1f}
-
-.aprec-panel>h3{display:flex;align-items:center;gap:8px;margin:20px 0 10px;font-size:1.08rem;color:#153e65}
-.aprec-panel>h3::before{content:"";width:5px;height:1.2em;border-radius:3px;background:linear-gradient(#176da0,#2f9a6b)}
-.semana-matriz-dialog .aprec-tabla-estudiantes{border:1px solid #cfdeea;border-radius:14px;box-shadow:0 4px 16px rgba(24,59,98,.09)}
-.semana-matriz-dialog .aprec-tabla-estudiantes th{padding:.85rem .7rem;background:linear-gradient(115deg,#153e65,#176da0);color:#fff;font-size:.76rem;letter-spacing:.03em;text-transform:uppercase;border-bottom:0}
-.semana-matriz-dialog .aprec-tabla-estudiantes th:first-child{background:#153e65;color:#fff}
-.semana-matriz-dialog .aprec-tabla-estudiantes td{padding:.6rem .7rem}
-.semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:nth-child(even) td{background:#f6fafd}
-.semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:nth-child(even) td:first-child{background:#f6fafd}
-.semana-matriz-dialog .aprec-tabla-estudiantes tbody tr:hover td{background:#e6f2fb}
-.semana-matriz-dialog .aprec-tabla-estudiantes td:last-child{color:inherit;font-weight:inherit}
-.aprec-nombre{color:#153449}
-.aprec-nota{display:inline-grid;place-items:center;min-width:42px;padding:4px 10px;border-radius:999px;font-weight:800;font-size:.9rem}
-.aprec-nota.nota-alta{background:#dff3e7;color:#17663f}
-.aprec-nota.nota-media{background:#fff3d6;color:#8a5a00}
-.aprec-nota.nota-baja{background:#fde4e4;color:#a12626}
-.aprec-nota.nota-vacia{background:transparent;color:#9aa9b6;font-weight:600}
-.aprec-final .aprec-nota{min-width:54px;padding:6px 14px;font-size:1.02rem;box-shadow:0 2px 6px rgba(0,0,0,.1)}
-.aprec-final .aprec-nota.nota-alta{background:#2f9a6b;color:#fff}
-.aprec-final .aprec-nota.nota-media{background:#e0a21a;color:#fff}
-.aprec-final .aprec-nota.nota-baja{background:#d04545;color:#fff}
-@media(max-width:640px){.aprec-semana{margin-left:0;width:100%}.aprec-semana select{flex:1}.aprec-pie .boton-relleno{flex:1}}
-
-
-/* ====== Notas diarias (matriz de tareas): presentación renovada ====== */
-.diarias-resumen{margin:0 0 10px;padding:12px 14px;border:1px solid #cfdeea;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(24,59,98,.08)}
-.diarias-resumen-fila{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px}
-.diarias-chip{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;font-size:.84rem;font-weight:750;border:1px solid transparent}
-.diarias-chip.chip-info{background:#e6f1fa;color:#154a73;border-color:#b9d6ec}
-.diarias-chip.chip-ok{background:#dff3e7;color:#17663f;border-color:#9fd5b5}
-.diarias-chip.chip-falta{background:#fff1dc;color:#8a5000;border-color:#f1cf94}
-.diarias-chip.chip-revisar{background:#eee7fa;color:#5a34a0;border-color:#cbb9ee}
-.diarias-chip.chip-error{background:#fdeaea;color:#a12626;border-color:#f0b4b4}
-.diarias-progreso{display:block;width:100%;height:10px;border:0;border-radius:99px;overflow:hidden;background:#e3ecf3;accent-color:#2f9a6b}
-.diarias-progreso::-webkit-progress-bar{background:#e3ecf3;border-radius:99px}
-.diarias-progreso::-webkit-progress-value{background:linear-gradient(90deg,#176da0,#2f9a6b);border-radius:99px}
-.diarias-progreso::-moz-progress-bar{background:linear-gradient(90deg,#176da0,#2f9a6b);border-radius:99px}
-
-.semana-matriz-dialog [role=status]{border-left:4px solid #176da0;border-radius:10px;background:#eaf3fb;color:#1d4763;font-size:.88rem}
-.semana-matriz-dialog .semana-matriz-columnas{margin:0 0 10px;padding:10px 14px;border:1px solid #cfdeea;border-radius:12px;background:#fff}
-.semana-matriz-dialog .semana-matriz-columnas>summary{cursor:pointer;font-weight:750;color:#153e65}
-.semana-matriz-dialog .semana-matriz-barra input{min-height:42px;padding:8px 12px;border:1px solid #b9ccdd;border-radius:10px;background:#fff}
-
-.semana-matriz-dialog .semana-matriz-scroll{border:1px solid #cfdeea;border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(24,59,98,.09)}
-.semana-matriz-dialog .semana-matriz-tabla thead th{padding:10px 8px;background:linear-gradient(180deg,#1a527f,#153e65);color:#fff;border-right:1px solid rgba(255,255,255,.16);border-bottom:0;font-size:.82rem;line-height:1.25;vertical-align:bottom}
-.semana-matriz-dialog .semana-matriz-tabla thead th small{color:#cfe3f3;font-weight:500}
-.semana-matriz-dialog .semana-matriz-tabla thead th:first-child{background:#102e50;color:#fff}
-.semana-matriz-dialog .semana-matriz-tabla thead th:last-child{background:#176044}
-.semana-matriz-dialog .semana-matriz-ocultar{display:inline-block;margin:0 auto 7px;padding:3px 10px;min-height:0;font-size:.7rem;font-weight:600;color:#dcebf7;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:999px}
-.semana-matriz-dialog .semana-matriz-ocultar:is(:hover,:focus-visible){background:#fff;color:#153e65}
-.semana-matriz-dialog .semana-matriz-tabla tbody th{padding:10px 12px;background:#f1f7fb;color:#153449;font-size:.88rem;box-shadow:2px 0 5px rgba(22,55,74,.07)}
-.semana-matriz-dialog .semana-matriz-tabla tbody tr:nth-child(even) td{background:#f7fafd}
-.semana-matriz-dialog .semana-matriz-tabla tbody tr:hover td,.semana-matriz-dialog .semana-matriz-tabla tbody tr:hover th{background:#e8f3fb}
-.semana-matriz-dialog .semana-matriz-tabla td{padding:9px 8px;min-width:128px}
-.semana-matriz-dialog .semana-matriz-tabla td input{width:78px;min-height:42px;font-size:1.15rem;font-weight:800;text-align:center;border:2px solid #b9ccdd;border-radius:10px;background:#fff;color:#153449}
-.semana-matriz-dialog .semana-matriz-tabla td input:focus{border-color:#176da0;outline:3px solid #cfe5f6;outline-offset:1px}
-.semana-matriz-dialog .semana-matriz-tabla td small{margin:5px 0 0;font-size:.74rem;font-weight:650;color:#6b7f90}
-
-.semana-matriz-dialog .semana-matriz-tabla td.celda-alta input{border-color:#2f9a6b;background:#eaf8f0;color:#17663f}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-media input{border-color:#e0a21a;background:#fff7e3;color:#8a5a00}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-baja input{border-color:#d04545;background:#fdecec;color:#a12626}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-error input{border-color:#c23030;background:#fff0f0;color:#a12626;box-shadow:0 0 0 3px #f6c9c9}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-vacia input{border-style:dashed;background:#fbfcfe}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-revisar input{border-color:#7c4dbc;background:#f4eefb}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-alta small{color:#17663f}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-media small{color:#8a5a00}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-baja small,.semana-matriz-dialog .semana-matriz-tabla td.celda-error small{color:#a12626}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-revisar small{color:#5a34a0}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-vacia small{color:#8a97a3}
-.semana-matriz-dialog .semana-matriz-tabla td.celda-pendiente small{color:#8a5000}
-.semana-matriz-dialog .semana-matriz-abrir{margin-top:5px;padding:3px 9px;min-height:0;font-size:.74rem;border-radius:999px}
-
-.diarias-prom{display:inline-grid;place-items:center;min-width:54px;padding:6px 14px;border-radius:999px;font-size:1.05rem;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.1)}
-.diarias-prom.nota-alta{background:#2f9a6b;color:#fff}
-.diarias-prom.nota-media{background:#e0a21a;color:#fff}
-.diarias-prom.nota-baja{background:#d04545;color:#fff}
-.diarias-prom.nota-vacia{background:#e7eef4;color:#7a8b99;box-shadow:none}
-
-.semana-matriz-dialog .semana-matriz-panel{padding:14px;border:1px solid #cfdeea;border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(24,59,98,.09)}
-.semana-matriz-dialog .semana-matriz-panel:has(>p:only-child){display:grid;place-items:center;text-align:center;color:#5b7183;background:repeating-linear-gradient(135deg,#f7fafc,#f7fafc 12px,#f1f6fa 12px,#f1f6fa 24px);border-style:dashed}
-.semana-matriz-dialog .semana-matriz-panel:has(>p:only-child)::before{content:"📷";display:block;font-size:2rem;margin-bottom:6px}
-.semana-matriz-dialog .semana-matriz-panel h3{color:#153e65;padding-bottom:6px;border-bottom:2px solid #e1ebf3}
-.semana-matriz-dialog .semana-matriz-tarjeta{border-radius:12px;border-color:#d6e2ee;background:#f7fafd}
 
 .pagina-clases .explicacion-juego27::before { content: none; }
 
@@ -924,7 +676,10 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .pagina-clases .clase-publicacion:focus-within { outline:none; box-shadow:none; }
 .pagina-clases .clase-publicacion input:focus-visible { outline:2px solid #175d91; outline-offset:2px; }
 /* Registro semanal de 100 puntos */
-.registro-clase-dialog{width:min(1180px,96vw);max-width:96vw}
+.registro-clase-dialog{width:min(1180px,96vw);max-width:96vw;max-height:92vh;overflow:auto;border:1px solid #9ab3c4;border-radius:14px;background:#fff;color:#153449;padding:0;box-sizing:border-box}
+.registro-clase-dialog::backdrop{background:rgba(15,35,50,.65)}
+.registro-clase-barra{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 18px;background:#154a73;color:#fff}
+.registro-clase-barra h2{margin:0;color:#fff;font-size:clamp(1.1rem,2.4vw,1.45rem)}
 .registro-clase-cuerpo{padding:18px;display:grid;gap:18px}
 .registro-tabla-scroll{overflow:auto;border:1px solid #c8dce7;border-radius:14px;background:#fff}
 .registro-tabla{width:100%;min-width:790px;border-collapse:collapse;font-size:.94rem}
