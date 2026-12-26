@@ -3212,12 +3212,27 @@
         el('details',{clase:'registro-equipos'},[el('summary',{texto:'Grupos de esta clase · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin grupo'}),
           el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo])].filter(Boolean));
       aplicarColumnas();
-      var participacion=el('details',{clase:'registro-equipos'},[el('summary',{texto:'Valoraciones del coordinador · informativas'})]);
+      var designacion=el('details',{clase:'registro-equipos'},[el('summary',{texto:'Designar coordinador para formar un grupo nuevo'})]);
+      var elegir=el('select',{'aria-label':'Estudiante coordinador'},[el('option',{value:'',texto:'Seleccione estudiante'})].concat(sinGrupo.map(function(m){return el('option',{value:(m.estudiante_id||m.estudiante&&m.estudiante.id||''),texto:nombreEst(m)});}))); 
+      designacion.append(el('p',{texto:'Solo el estudiante designado podrá crear y organizar su grupo de esta clase.'}),elegir,
+        boton('Designar coordinador',async function(){
+          if(!elegir.value){estadoRegistro.textContent='Seleccione un estudiante.';return;}
+          try{await consultar(db.rpc('portal2027_designar_coordinador',{p_clase:clase,p_estudiante:elegir.value,p_escena:false}));estadoRegistro.textContent='Coordinador designado. El estudiante ya puede crear el grupo.';}
+          catch(e){estadoRegistro.textContent='No se pudo designar. '+C.textoError(e);}
+        }));
+      cuerpo.append(designacion);
+      var participacion=el('details',{clase:'registro-equipos'},[el('summary',{texto:'Valoraciones y comentarios del coordinador · informativos'})]);
       cuerpo.append(participacion);
-      db.rpc('portal2027_clase_participacion_docente',{p_clase:clase}).then(function(r){
-        if(r.error)throw r.error;
-        participacion.append(el('ul',null,(r.data||[]).map(function(x){return el('li',{texto:'Grupo '+x.grupo+' · '+x.estudiante+' · '+(x.nota==null?'Sin nota':Number(x.nota).toFixed(1)+'/5.0')+(x.comentario?' · '+x.comentario:'')});})));
-      }).catch(function(e){participacion.append(el('p',{texto:'No se pudieron cargar las valoraciones. '+C.textoError(e)}));});
+      participacion.addEventListener('toggle',async function(){
+        if(!participacion.open)return;
+        participacion.querySelectorAll('ul,p').forEach(function(n){n.remove();});
+        try{
+          var valoraciones=await consultar(db.rpc('portal2027_clase_participacion_docente',{p_clase:clase}));
+          participacion.append(valoraciones.length?el('ul',null,valoraciones.map(function(x){
+            return el('li',{texto:'Grupo '+x.grupo+' · '+x.estudiante+' · '+(x.nota==null?'Sin nota':Number(x.nota).toFixed(1)+'/5.0')+(x.comentario?' · '+x.comentario:'')});
+          })):el('p',{texto:'El coordinador aún no ha enviado valoraciones.'}));
+        }catch(e){participacion.append(el('p',{texto:'No se pudieron cargar las valoraciones. '+C.textoError(e)}));}
+      });
     }
     await cargarRegistro();
   }
@@ -3556,6 +3571,16 @@
       aviso(ok === false ? 'No se pudo copiar.' : 'Plantilla copiada.', ok === false ? 'error' : 'ok');
     });
     var cajaEquipos = el('details', { clase: 'pf-etapa' }, [el('summary', { texto: '👥 Equipos del salón (cargando…)' })]);
+    var seleccionarCoordinador=el('select',{'aria-label':'Coordinador de Ciencias en Escena'},
+      [el('option',{value:'',texto:'Seleccione estudiante'})].concat(S.mats.map(function(m){return el('option',{value:(m.estudiante_id||m.estudiante&&m.estudiante.id||''),texto:nombreEst(m)});}))); 
+    var designacionEscena=el('div',{clase:'pf-seguimiento'},[
+      el('h3',{texto:'Coordinadores de Ciencias en Escena'}),
+      el('p',{texto:'Designe al estudiante que podrá crear y organizar su equipo de proyecto.'}),seleccionarCoordinador,
+      boton('Designar coordinador',async function(){
+        if(!seleccionarCoordinador.value){aviso('Seleccione un estudiante.','error');return;}
+        try{await consultar(db.rpc('portal2027_designar_coordinador',{p_clase:S.claseId,p_estudiante:seleccionarCoordinador.value,p_escena:true}));aviso('Coordinador del proyecto designado.','ok');}
+        catch(e){aviso('No se pudo designar. '+C.textoError(e),'error');}
+      })]);
     var cajaAvances=el('section',{clase:'pf-seguimiento'},[
       el('h3',{texto:'Presentación y adelanto · evaluación de esta clase'}),
       el('p',{texto:'La nota del proyecto se guarda por separado de la apreciación semanal del Registro único.'})]);
@@ -3601,7 +3626,7 @@
     return el('section', { clase: 'bloque proyecto-final' }, [
       el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
       el('h2', { texto: '🎬 Ciencia en Escena' }),
-      cajaAvances,
+      designacionEscena, cajaAvances,
       el('p', { texto: 'Clase 1: proyecto completo. Clases 2 a 5: fotografías y resumen del avance. Examen trimestral: seis entregas finales independientes (video, canción, chistes, PowerPoint, informe y fotografías). El proyecto representa el 50 % del examen trimestral; el examen escrito, el otro 50 %.' }),
       el('details', { clase: 'pf-etapa' }, [
         el('summary', { texto: '🎪 Festival Ciencia en Escena: ' + PF.FESTIVAL.dias.map(function (d) { return d.dia + ' ' + (d.salon || 'final'); }).join(' · ') }),

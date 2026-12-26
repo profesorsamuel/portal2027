@@ -1201,6 +1201,7 @@
     function seccionEquipo(claseId) {
       var caja = el('section', { clase: 'grupo-tareas27 equipo-ce' });
       var equipoAbierto = true; /* Mantener la elección al actualizar los datos */
+      var designadoEscena=false;
       var seguimiento=null;
       function error(e) { aviso('No se pudo guardar: ' + (C.textoError ? C.textoError(e) : (e && e.message) || e), 'error'); }
       async function refrescar() {
@@ -1208,6 +1209,8 @@
         var r = await db.rpc('portal2027_ce_mi_equipo');
         if (r.error) { throw r.error; }
         equipoEstado = r.data;
+        var permiso=await db.rpc('portal2027_puedo_crear_grupo',{p_clase:claseId,p_escena:true});
+        designadoEscena=permiso.data===true;
         var sr=await db.rpc('portal2027_ce_mi_seguimiento',{p_clase:claseId});
         if(!sr.error)seguimiento=sr.data;
         if (antes !== !!equipoEstado.puede_entregar) { cargar(); return; }   /* rehace las tarjetas de entrega */
@@ -1242,6 +1245,7 @@
         if (!E.tiene_equipo) {
           var nombre = el('input', { type: 'text', maxlength: '60', placeholder: 'Nombre del equipo', 'aria-label': 'Nombre del equipo' });
           var grito = el('input', { type: 'text', maxlength: '200', placeholder: 'Grito del equipo (una frase corta)', 'aria-label': 'Grito del equipo' });
+          if(!designadoEscena){contenidoEquipo.append(el('p',{texto:'El profesor designará al coordinador que creará este equipo.'}));return;}
           contenidoEquipo.append(
             el('p', { texto: 'Cada equipo tiene de 4 a 6 compañeros de tu salón. Quien arma el equipo es el líder: elige a sus compañeros, reparte los roles, sube los archivos y evalúa el trabajo de cada uno. Los demás integrantes solo pueden leer y navegar.' }),
             el('label', null, ['Nombre del equipo ', nombre]), el('label', null, ['Grito ', grito]),
@@ -1304,6 +1308,7 @@
       async function consultarGrupo(){
         var r=await db.rpc('portal2027_clase_mi_grupo',{p_clase:claseId});
         if(r.error)throw r.error;
+        if(!r.data.tiene_equipo){var pr=await db.rpc('portal2027_puedo_crear_grupo',{p_clase:claseId,p_escena:false});r.data.puede_crear=pr.data===true;}
         pintar(r.data);
       }
       async function hacer(nombre,params,mensaje){
@@ -1316,6 +1321,7 @@
       function pintar(E){
         caja.replaceChildren(el('h3',{texto:'👥 Armar grupo de esta clase'}));
         if(!E.tiene_equipo){
+          if(!E.puede_crear){caja.append(el('p',{texto:'El profesor designará al coordinador para formar este grupo. Si ya te agregó, aparecerás aquí como integrante.'}));return;}
           var nombre=el('input',{type:'text',maxlength:'60',placeholder:'Ejemplo: Mitocondria','aria-label':'Nombre del grupo'});
           caja.append(el('p',{texto:'Los grupos se numeran automáticamente. Escribe un nombre; después podrás agregar compañeros de tu salón. Cada clase tiene grupos propios.'}),
             el('label',null,['Nombre del grupo ',nombre]),
