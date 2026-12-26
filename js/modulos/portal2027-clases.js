@@ -111,7 +111,7 @@
       consultar(db.from('portal2027_materiales').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en', { ascending: false })),
       consultar(db.from('portal2027_tareas').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en')),
       consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden,semana,fecha_limite').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
-      consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
+      consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(id,codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
     ]);
 
     var consultaPlan = function (campos) { return db.from('portal2027_plan_clases').select(campos).eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('numero'); };
@@ -426,6 +426,7 @@
 
   function formMaterial() {
     if (S.tipoMaterial === 'imagen') { return formImagenes(); }
+    if (S.tipoMaterial === 'pdf' || S.tipoMaterial === 'archivo') { return formArchivosMultiples(); }
     var titulo = el('input', { type: 'text', maxlength: '120', required: true });
     var desc = el('textarea', { rows: '2', maxlength: '2000' });
     var archivo = el('input', { type: 'file', accept: S.tipoMaterial === 'html' ? '.html' : S.tipoMaterial === 'pdf' ? '.pdf' : S.tipoMaterial === 'imagen' ? '.jpg,.jpeg,.png,.webp' : C.ACEPTAR, required: S.tipoMaterial === 'pdf' || S.tipoMaterial === 'imagen' || S.tipoMaterial === 'html' });
@@ -481,6 +482,103 @@
         f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       }
     });
+    return f;
+  }
+
+  function formArchivosMultiples() {
+    var tipo = S.tipoMaterial, items = [], ocupado = false;
+    var titulo = el('input', { type:'text', maxlength:'120', placeholder:'Opcional: nombre común para numerar los archivos' });
+    var desc = el('textarea', { rows:'2', maxlength:'2000' });
+    var archivo = el('input', { type:'file', multiple:true, accept:tipo==='pdf'?'.pdf':C.ACEPTAR });
+    var lista = el('ul', { clase:'fotos-previas' });
+    var progreso = el('progress', { max:'1', value:'0', hidden:true, 'aria-label':'Archivos procesados' });
+    var estadoLote = el('p', { role:'status', 'aria-live':'polite' });
+    var enviar = el('button', { type:'submit', clase:'boton boton-principal-chico', texto:'Subir archivos seleccionados' });
+    var reintentar = boton('Reintentar los fallidos', function(){subir();});
+    reintentar.hidden = true;
+    var nuevaTanda=boton('Elegir otra tanda',function(){items=[];progreso.hidden=true;estadoLote.textContent='Seleccione los siguientes archivos.';mostrar();});
+    nuevaTanda.hidden=true;
+    var f = el('form', { clase:'formulario-clases' }, [
+      campo('Título común (opcional)',titulo), campo('Descripción (opcional)',desc),
+      campo(tipo==='pdf'?'Seleccione varios PDF':'Seleccione varios archivos de audio, video o documentos',archivo),
+      F.vincularPeso(archivo,'materiales'),lista,enviar,progreso,estadoLote,reintentar,nuevaTanda
+    ]);
+    function mostrar() {
+      lista.replaceChildren(...items.map(function(it){
+        var quitar=boton('Quitar',function(){items=items.filter(x=>x!==it);mostrar();});
+        quitar.disabled=ocupado||it.ok;
+        return el('li',null,[el('span',{texto:it.file.name+' · '+(it.ok?'Subido':it.error||'Listo para subir')}),quitar]);
+      }));
+      enviar.disabled=ocupado||!items.some(x=>!x.ok);
+      reintentar.hidden=!items.some(x=>x.error&&!x.ok);
+      nuevaTanda.hidden=ocupado||!items.length||items.some(x=>!x.ok);
+    }
+    function agregar(files) {
+      if(ocupado)return;
+      var nuevos=Array.from(files||[]);
+      if(items.length+nuevos.length>40){estadoLote.textContent='Máximo 40 archivos por tanda.';return;}
+      nuevos.forEach(function(file){
+        var error=tipo==='pdf'&&!/\.pdf$/i.test(file.name)?'Seleccione solo PDF.':
+          !C.ACEPTAR.split(',').some(ext=>file.name.toLowerCase().endsWith(ext))?'Tipo de archivo no admitido.':
+          C.validar(file).error||'';
+        items.push({file:file,error:error,ok:false});
+      });
+      estadoLote.textContent=items.length+' archivo(s) seleccionados.';
+      mostrar();
+    }
+    archivo.addEventListener('change',function(){agregar(archivo.files);archivo.value='';});
+    habilitarArrastre(f,archivo,agregar);
+    async function subir(){
+      if(ocupado)return;
+      var pendientes=items.filter(x=>!x.ok);
+      if(!pendientes.length){estadoLote.textContent='Seleccione archivos para subir.';return;}
+      ocupado=true;archivo.disabled=true;titulo.disabled=true;desc.disabled=true;mostrar();
+      progreso.hidden=false;progreso.max=pendientes.length;progreso.value=0;
+      var contexto={asignacion:S.asig.id,trimestre:S.trimestreId,clase:S.claseId,descripcion:desc.value,base:titulo.value.trim()};
+      for(var i=0;i<pendientes.length;i++){
+        var it=pendientes[i],ruta=null;
+        it.error='';
+        estadoLote.textContent='Subiendo '+(i+1)+' de '+pendientes.length+': '+it.file.name;
+        try{
+          if(tipo==='pdf'&&!/\.pdf$/i.test(it.file.name)){it.error='Seleccione solo PDF.';throw new Error(it.error);}
+          if(!C.ACEPTAR.split(',').some(ext=>it.file.name.toLowerCase().endsWith(ext))){it.error='Tipo de archivo no admitido.';throw new Error(it.error);}
+          var validacion=C.validar(it.file);
+          if(validacion.error){it.error=validacion.error;throw new Error(it.error);}
+          ruta=contexto.asignacion+'/'+Date.now()+'-'+(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Math.random().toString(36).slice(2))+'-'+C.nombreSeguro(it.file.name);
+          var subida=await db.storage.from(C.BUCKET_MATERIALES).upload(ruta,it.file,{contentType:validacion.tipo,cacheControl:'0',upsert:false});
+          if(subida.error)throw subida.error;
+          var nombre=contexto.base?(pendientes.length>1?contexto.base+' '+(items.indexOf(it)+1):contexto.base):it.file.name.replace(/\.[^.]+$/,'');
+          var registro=await db.rpc('portal2027_crear_material_clase',{
+            p_asignacion:contexto.asignacion,p_trimestre:contexto.trimestre,p_clase:contexto.clase,
+            p_titulo:nombre.slice(0,120),p_descripcion:contexto.descripcion,p_ruta:ruta,
+            p_nombre:it.file.name,p_publicado:true,p_enlace:null
+          });
+          if(registro.error)throw registro.error;
+          ruta=null;it.ok=true;it.error='';
+        }catch(e){
+          console.error('Subida de material',it.file.name,e);
+          it.error=it.error||C.textoError(e);
+          if(ruta){try{await db.storage.from(C.BUCKET_MATERIALES).remove([ruta]);}catch(limpieza){console.error('Limpiar archivo sin registro',limpieza);}}
+        }
+        progreso.value=i+1;mostrar();
+      }
+      ocupado=false;archivo.disabled=false;titulo.disabled=false;desc.disabled=false;mostrar();
+      var correctos=items.filter(x=>x.ok).length, fallidos=items.length-correctos;
+      estadoLote.textContent='Subidos: '+correctos+' · No subidos: '+fallidos+(fallidos?'. Revise la lista y reintente.':'');
+      try{
+        await cargar();
+        var seccion=f.parentNode, anterior=seccion&&seccion.querySelector('.materiales-lista');
+        if(anterior)anterior.remove();
+        var vacio=seccion&&seccion.querySelector('.vacio-texto');
+        if(vacio)vacio.remove();
+        if(seccion)seccion.appendChild(listaMateriales(S.materiales.filter(function(m){
+          return (m.clase_id||null)===contexto.clase&&!m.eliminado_en&&!/\.html$/i.test(m.archivo_nombre||'');
+        })));
+        aviso('Subidos: '+correctos+' · No subidos: '+fallidos,fallidos?'info':'ok');
+      }
+      catch(e){aviso('Se guardaron los archivos, pero no se pudo actualizar la lista. Pulse «Recargar».','info');}
+    }
+    f.addEventListener('submit',function(ev){ev.preventDefault();subir();});
     return f;
   }
 
@@ -922,7 +1020,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261226', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261228', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -3421,6 +3519,85 @@
     catch(e) { S.ventana = null; dibujar(); aviso('No se pudo abrir la sección. ' + C.textoError(e), 'error'); }
   }
   function cerrarVentana() { S.ordenandoMateriales=null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
+  async function abrirRegistroClase() {
+    var clase=S.claseId, dialog=el('dialog',{clase:'semana-matriz-dialog registro-clase-dialog'});
+    var cuerpo=el('div',{clase:'registro-clase-cuerpo'});
+    var estadoRegistro=el('p',{role:'status','aria-live':'polite',texto:'Cargando el registro…'});
+    dialog.append(el('div',{clase:'semana-matriz-barra'},[
+      el('h2',{texto:'Registro único · '+((S.plan.find(c=>c.id===clase)||{}).tema||'Clase')}),
+      boton('Cerrar',function(){dialog.close();})
+    ]),cuerpo,estadoRegistro);
+    dialog.addEventListener('close',function(){dialog.remove();});
+    document.body.appendChild(dialog);dialog.showModal();
+    var columnas=[['laminas','Láminas','45','Grupal'],['reto','Reto','15','Grupal'],
+      ['cuaderno','Cuaderno y explicación','20','Individual'],['laboratorio','Laboratorio e informe','20','Grupal']];
+    var datos=null,ocupado=false;
+    async function cargarRegistro(){
+      try{datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));renderizar();estadoRegistro.textContent='Las notas grupales se aplican a todos los integrantes al guardar.';}
+      catch(e){estadoRegistro.textContent='No se pudo cargar el registro. Instale la migración 0171. '+C.textoError(e);}
+    }
+    function renderizar(){
+      if(!datos)return;
+      var porId=new Map((datos.filas||[]).map(f=>[f.matricula_id,f]));
+      var sinGrupo=S.mats.filter(m=>!porId.get(m.id)?.equipo_id);
+      var seleccion=new Set(),nombreEquipo=el('input',{type:'text',maxlength:'60',placeholder:'Nombre del equipo'});
+      var controlesGrupo=el('div',{clase:'registro-armar'},[
+        el('h3',{texto:'Formar un equipo'}),
+        el('p',{texto:'Los equipos existentes se conservan. Seleccione de 2 a 6 estudiantes sin equipo.'}),
+        sinGrupo.length?campo('Nombre del nuevo equipo',nombreEquipo):el('p',{texto:'Todos los estudiantes ya pertenecen a un equipo.'}),
+        sinGrupo.length?el('div',{clase:'registro-sin-grupo'},sinGrupo.map(m=>{
+          var check=el('input',{type:'checkbox'});
+          check.addEventListener('change',function(){if(check.checked)seleccion.add(m.id);else seleccion.delete(m.id);});
+          return el('label',null,[check,nombreEst(m)]);
+        })):null,
+        sinGrupo.length?boton('Crear equipo',async function(){
+          if(ocupado)return;
+          if(nombreEquipo.value.trim().length<2||seleccion.size<2||seleccion.size>6){estadoRegistro.textContent='Escriba un nombre y seleccione de 2 a 6 estudiantes.';return;}
+          ocupado=true;estadoRegistro.textContent='Formando el equipo…';
+          try{await consultar(db.rpc('portal2027_registro_crear_equipo',{p_clase:clase,p_nombre:nombreEquipo.value.trim(),p_matriculas:Array.from(seleccion)}));await cargarRegistro();}
+          catch(e){estadoRegistro.textContent='No se pudo crear el equipo. '+C.textoError(e);}
+          finally{ocupado=false;}
+        }):null
+      ]);
+      var encabezado=el('tr',null,[el('th',{texto:'Estudiante y equipo'})].concat(
+        columnas.map(c=>el('th',{texto:c[1]+' / '+c[2]+' · '+c[3]})),
+        [el('th',{texto:'Total / 100'}),el('th',{texto:'Nota / 5.0'})]));
+      var filas=S.mats.map(function(m){
+        var r=porId.get(m.id)||{},puntos=columnas.map(c=>r[c[0]]),completa=puntos.every(p=>p!==null&&p!==undefined);
+        var total=completa?puntos.reduce((a,b)=>a+Number(b),0):null;
+        var celdas=columnas.map(function(col){
+          var valor=r[col[0]];
+          var input=el('input',{type:'number',min:'0',max:col[2],step:'0.01',inputmode:'decimal',value:valor==null?'':valor,
+            'aria-label':nombreEst(m)+' · '+col[1]+' de '+col[2]});
+          if(col[3]==='Grupal'&&!r.equipo_id)input.disabled=true;
+          input.addEventListener('change',async function(){
+            if(ocupado)return;
+            var numero=Number(String(input.value).replace(',','.'));
+            if(input.value===''||!Number.isFinite(numero)||numero<0||numero>Number(col[2])){
+              estadoRegistro.textContent='Ingrese un puntaje entre 0 y '+col[2]+'.';input.value=valor==null?'':valor;return;
+            }
+            ocupado=true;input.disabled=true;estadoRegistro.textContent='Guardando '+col[1]+'…';
+            try{
+              var cuantos=await consultar(db.rpc('portal2027_registro_guardar',{
+                p_clase:clase,p_matricula:m.id,p_criterio:col[0],p_puntos:numero
+              }));
+              await cargarRegistro();estadoRegistro.textContent=col[1]+' guardado para '+cuantos+(cuantos===1?' estudiante.':' estudiantes.');
+            }catch(e){input.disabled=false;input.value=valor==null?'':valor;estadoRegistro.textContent='No se guardó. '+C.textoError(e);}
+            finally{ocupado=false;}
+          });
+          return el('td',null,[input]);
+        });
+        return el('tr',null,[el('th',{scope:'row'},[el('strong',{texto:nombreEst(m)}),el('small',{texto:r.equipo||'Sin equipo'})])]
+          .concat(celdas,[el('td',{texto:total===null?'—':total.toFixed(2)}),
+            el('td',{texto:total===null?'Pendiente':Math.max(1,total/20).toFixed(2)})]));
+      });
+      cuerpo.replaceChildren(el('p',{clase:'bloque-ayuda',texto:'Diagnóstico y comprobación final: sin nota. Al completar las cuatro columnas, la nota de esta clase entra en Notas diarias.'}),
+        el('div',{clase:'registro-tabla-scroll'},[el('table',{clase:'registro-tabla'},[el('thead',null,[encabezado]),el('tbody',null,filas)])]),
+        el('details',{clase:'registro-equipos'},[el('summary',{texto:'Equipos · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin equipo'}),
+          el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo]));
+    }
+    await cargarRegistro();
+  }
   function tableroClase(){
     const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
     const juegos=materiales.filter(m=>/\.html$/i.test(m.archivo_nombre||''));
@@ -3436,6 +3613,7 @@
       boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>abrirVentana('juegos'),'accion27'),
       boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
+      !semana1&&Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)<=11?boton('📋 Registro de evaluación · 100 puntos ›',()=>abrirRegistroClase(),'accion27'):null,
       boton('📊 Revisar y calificar · '+(pendientes?pendientes+' por revisar':'nada pendiente'),()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
     ]);
   }
