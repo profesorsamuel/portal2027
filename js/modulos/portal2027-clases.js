@@ -3066,9 +3066,15 @@
     document.body.appendChild(dialog);dialog.showModal();
     var columnas=[['laminas','Láminas','45','Grupal'],['reto','Reto','15','Grupal'],
       ['cuaderno','Cuaderno y explicación','20','Individual'],['laboratorio','Laboratorio e informe','20','Grupal']];
-    var datos=null,ocupado=false;
+    var datos=null,ocupado=false,siguienteCuadernoId=null;
+    function enfocarSiguienteCuaderno(){
+      if(!siguienteCuadernoId)return;
+      var siguiente=cuerpo.querySelector('input[data-cuaderno-matricula="'+siguienteCuadernoId+'"]');
+      siguienteCuadernoId=null;
+      if(siguiente){siguiente.focus();siguiente.select();siguiente.scrollIntoView({block:'nearest'});}
+    }
     async function cargarRegistro(){
-      try{datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));renderizar();estadoRegistro.textContent='Las notas grupales se aplican a todos los integrantes al guardar.';}
+      try{datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));renderizar();enfocarSiguienteCuaderno();estadoRegistro.textContent='Las notas grupales se aplican a todos los integrantes al guardar.';}
       catch(e){estadoRegistro.textContent='No se pudo cargar el registro. Instale la migración 0171. '+C.textoError(e);}
     }
     function renderizar(){
@@ -3103,10 +3109,11 @@
         var celdas=columnas.map(function(col){
           var valor=r[col[0]];
           var notaMostrada=valor==null?'':String(puntosANota(valor,col[2]));
-          var input=el('input',{type:'number',min:'1',max:'5',step:'0.01',inputmode:'decimal',value:notaMostrada,
+          var input=el('input',{type:'text',inputmode:'decimal',maxlength:'4',value:notaMostrada,
+            'data-cuaderno-matricula':col[0]==='cuaderno'?m.id:null,
             'aria-label':nombreEst(m)+' · '+col[1]+' nota de 1 a 5; pesa '+col[2]+' puntos'});
           if(col[3]==='Grupal'&&!r.equipo_id)input.disabled=true;
-          input.addEventListener('change',async function(){
+          async function guardarCambio(){
             if(ocupado)return;
             var numero=Number(String(input.value).replace(',','.'));
             if(input.value===''||!Number.isFinite(numero)||numero<1||numero>5){
@@ -3118,8 +3125,17 @@
                 p_clase:clase,p_matricula:m.id,p_criterio:col[0],p_puntos:notaAPuntos(numero,col[2])
               }));
               await cargarRegistro();estadoRegistro.textContent=col[1]+' guardado para '+cuantos+(cuantos===1?' estudiante.':' estudiantes.');
-            }catch(e){input.disabled=false;input.value=notaMostrada;estadoRegistro.textContent='No se guardó. '+C.textoError(e);}
+            }catch(e){siguienteCuadernoId=null;input.disabled=false;input.value=notaMostrada;estadoRegistro.textContent='No se guardó. '+C.textoError(e);}
             finally{ocupado=false;}
+          }
+          input.addEventListener('change',guardarCambio);
+          if(col[0]==='cuaderno')input.addEventListener('keydown',function(ev){
+            if(ev.key!=='Enter')return;
+            ev.preventDefault();
+            var siguiente=S.mats[S.mats.findIndex(x=>x.id===m.id)+1];
+            if(siguiente)siguienteCuadernoId=siguiente.id;
+            if(input.value.trim()===notaMostrada)enfocarSiguienteCuaderno();
+            else guardarCambio();
           });
           return el('td',null,[input]);
         });
@@ -3127,7 +3143,7 @@
           .concat(celdas,[el('td',{texto:total===null?'—':total.toFixed(2)}),
             el('td',{texto:total===null?'Pendiente':Math.max(1,total/20).toFixed(2)})]));
       });
-      cuerpo.replaceChildren(el('p',{clase:'bloque-ayuda',texto:'Escriba notas de 1.0 a 5.0. El sistema convierte automáticamente Láminas al 45 %, Reto al 15 %, Cuaderno al 20 % y Laboratorio al 20 %. Diagnóstico y comprobación final: sin nota.'}),
+      cuerpo.replaceChildren(...[el('p',{clase:'bloque-ayuda',texto:'Escriba notas de 1.0 a 5.0. El sistema convierte automáticamente Láminas al 45 %, Reto al 15 %, Cuaderno al 20 % y Laboratorio al 20 %. Diagnóstico y comprobación final: sin nota.'}),
         clase==='a615eb78-d377-4f30-9253-c0cde775e3de'&&
           (datos.filas||[]).some(f=>columnas.some(c=>Number(f[c[0]])>=1&&Number(f[c[0]])<=5))?
           el('div',{clase:'registro-correccion'},[
@@ -3144,7 +3160,7 @@
           ]):null,
         el('div',{clase:'registro-tabla-scroll'},[el('table',{clase:'registro-tabla'},[el('thead',null,[encabezado]),el('tbody',null,filas)])]),
         el('details',{clase:'registro-equipos'},[el('summary',{texto:'Equipos · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin equipo'}),
-          el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo]));
+          el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo])].filter(Boolean));
     }
     await cargarRegistro();
   }
