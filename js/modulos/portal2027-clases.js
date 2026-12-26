@@ -3054,6 +3054,7 @@
   function cerrarVentana() { S.ordenandoMateriales=null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
   function notaAPuntos(nota,maximo) { return Math.round(Number(nota)*Number(maximo)/5*100)/100; }
   function puntosANota(puntos,maximo) { return Math.round(Number(puntos)*500/Number(maximo))/100; }
+  function formatoNotaRegistro(n) { var v=Number(n);return v.toFixed(Number.isInteger(v)?1:2).replace(/0$/,'').replace(/\.$/,'.0'); }
   async function abrirRegistroClase() {
     var clase=S.claseId, dialog=el('dialog',{clase:'registro-clase-dialog'});
     var cuerpo=el('div',{clase:'registro-clase-cuerpo'});
@@ -3066,16 +3067,21 @@
     document.body.appendChild(dialog);dialog.showModal();
     var columnas=[['laminas','Láminas','45','Grupal'],['reto','Reto','15','Grupal'],
       ['cuaderno','Cuaderno y explicación','20','Individual'],['laboratorio','Laboratorio e informe','20','Grupal']];
-    var datos=null,ocupado=false,siguienteCuadernoId=null;
-    function enfocarSiguienteCuaderno(){
-      if(!siguienteCuadernoId)return;
-      var siguiente=cuerpo.querySelector('input[data-cuaderno-matricula="'+siguienteCuadernoId+'"]');
-      siguienteCuadernoId=null;
+    var datos=null,ocupado=false,siguienteNota=null,sincronizado=false;
+    var columnaOcultas=new Set(),claveColumnas='portal2027-registro-columnas:'+S.asig.id+':'+clase;
+    try{JSON.parse(localStorage.getItem(claveColumnas)||'[]').forEach(x=>columnaOcultas.add(x));}catch(e){/* Preferencia opcional */}
+    function enfocarSiguienteNota(){
+      if(!siguienteNota)return;
+      var siguiente=cuerpo.querySelector('input[data-registro-matricula="'+siguienteNota.m+'"][data-registro-criterio="'+siguienteNota.c+'"]');
+      siguienteNota=null;
       if(siguiente){siguiente.focus();siguiente.select();siguiente.scrollIntoView({block:'nearest'});}
     }
     async function cargarRegistro(){
-      try{datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));renderizar();enfocarSiguienteCuaderno();estadoRegistro.textContent='Las notas grupales se aplican a todos los integrantes al guardar.';}
-      catch(e){estadoRegistro.textContent='No se pudo cargar el registro. Instale la migración 0171. '+C.textoError(e);}
+      try{
+        if(!sincronizado){await consultar(db.rpc('portal2027_registro_sincronizar_apreciacion',{p_clase:clase}));sincronizado=true;}
+        datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));renderizar();enfocarSiguienteNota();
+        estadoRegistro.textContent='Las notas grupales se aplican a todos los integrantes al guardar. La apreciación semanal es la nota completa del registro.';
+      }catch(e){estadoRegistro.textContent='No se pudo cargar o sincronizar el registro. Instale la migración 0173. '+C.textoError(e);}
     }
     function renderizar(){
       if(!datos)return;
@@ -3100,17 +3106,41 @@
           finally{ocupado=false;}
         }):null
       ]);
+      var numeroSemana=(S.plan.find(c=>c.id===clase)||{}).numero;
+      var etiquetas=columnas.map(c=>[c[0],c[1]]).concat([['total','Total / 100'],['apreciacion','Apreciación · Semana '+numeroSemana+' / 5.0']]);
+      var opcionesColumnas=el('div',{clase:'registro-opciones-columnas'});
+      var controlColumnas=el('details',{clase:'registro-control-columnas'},[
+        el('summary',{texto:'Mostrar columnas'}),opcionesColumnas
+      ]);
+      var tabla;
+      function aplicarColumnas(){
+        tabla.querySelectorAll('[data-columna-registro]').forEach(function(celda){
+          celda.hidden=columnaOcultas.has(celda.getAttribute('data-columna-registro'));
+        });
+        controlColumnas.querySelector('summary').textContent='Mostrar columnas · '+(etiquetas.length-columnaOcultas.size)+' de '+etiquetas.length+' visibles';
+        try{localStorage.setItem(claveColumnas,JSON.stringify(Array.from(columnaOcultas)));}catch(e){/* Preferencia opcional */}
+      }
+      function ocultarColumna(id){columnaOcultas.add(id);var chk=opcionesColumnas.querySelector('input[data-control-columna="'+id+'"]');if(chk)chk.checked=false;aplicarColumnas();}
+      opcionesColumnas.appendChild(boton('Mostrar todas',function(){columnaOcultas.clear();opcionesColumnas.querySelectorAll('input').forEach(x=>x.checked=true);aplicarColumnas();}));
+      etiquetas.forEach(function(par){
+        var check=el('input',{type:'checkbox',checked:!columnaOcultas.has(par[0]),'data-control-columna':par[0]});
+        check.addEventListener('change',function(){if(check.checked)columnaOcultas.delete(par[0]);else columnaOcultas.add(par[0]);aplicarColumnas();});
+        opcionesColumnas.appendChild(el('label',null,[check,par[1]]));
+      });
+      function cabecera(id,rotulo){return el('th',{'data-columna-registro':id},[
+        el('span',{texto:rotulo}),boton('Ocultar',function(){ocultarColumna(id);},'registro-ocultar-columna')
+      ]);}
       var encabezado=el('tr',null,[el('th',{texto:'Estudiante y equipo'})].concat(
-        columnas.map(c=>el('th',{texto:c[1]+' · Nota / 5 · '+c[3]})),
-        [el('th',{texto:'Total / 100'}),el('th',{texto:'Nota / 5.0'})]));
+        columnas.map(c=>cabecera(c[0],c[1]+' · Nota / 5 · '+c[3])),
+        [cabecera('total','Total / 100'),cabecera('apreciacion','Apreciación · Semana '+numeroSemana+' / 5.0')]));
       var filas=S.mats.map(function(m){
         var r=porId.get(m.id)||{},puntos=columnas.map(c=>r[c[0]]),completa=puntos.every(p=>p!==null&&p!==undefined);
         var total=completa?puntos.reduce((a,b)=>a+Number(b),0):null;
         var celdas=columnas.map(function(col){
           var valor=r[col[0]];
-          var notaMostrada=valor==null?'':String(puntosANota(valor,col[2]));
+          var notaMostrada=valor==null?'':formatoNotaRegistro(puntosANota(valor,col[2]));
           var input=el('input',{type:'text',inputmode:'decimal',maxlength:'4',value:notaMostrada,
-            'data-cuaderno-matricula':col[0]==='cuaderno'?m.id:null,
+            'data-registro-matricula':m.id,'data-registro-criterio':col[0],
             'aria-label':nombreEst(m)+' · '+col[1]+' nota de 1 a 5; pesa '+col[2]+' puntos'});
           if(col[3]==='Grupal'&&!r.equipo_id)input.disabled=true;
           async function guardarCambio(){
@@ -3125,25 +3155,35 @@
                 p_clase:clase,p_matricula:m.id,p_criterio:col[0],p_puntos:notaAPuntos(numero,col[2])
               }));
               await cargarRegistro();estadoRegistro.textContent=col[1]+' guardado para '+cuantos+(cuantos===1?' estudiante.':' estudiantes.');
-            }catch(e){siguienteCuadernoId=null;input.disabled=false;input.value=notaMostrada;estadoRegistro.textContent='No se guardó. '+C.textoError(e);}
+            }catch(e){siguienteNota=null;input.disabled=false;input.value=notaMostrada;estadoRegistro.textContent='No se guardó. '+C.textoError(e);}
             finally{ocupado=false;}
           }
           input.addEventListener('change',guardarCambio);
-          if(col[0]==='cuaderno')input.addEventListener('keydown',function(ev){
-            if(ev.key!=='Enter')return;
+          input.addEventListener('keydown',function(ev){
+            if(!['Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.key))return;
             ev.preventDefault();
-            var siguiente=S.mats[S.mats.findIndex(x=>x.id===m.id)+1];
-            if(siguiente)siguienteCuadernoId=siguiente.id;
-            if(input.value.trim()===notaMostrada)enfocarSiguienteCuaderno();
-            else guardarCambio();
+            siguienteNota=null;
+            var fila=S.mats.findIndex(x=>x.id===m.id),indice=columnas.findIndex(x=>x[0]===col[0]);
+            var deltaFila=ev.key==='ArrowUp'?-1:ev.key==='ArrowDown'||ev.key==='Enter'?1:0;
+            var deltaColumna=ev.key==='ArrowLeft'?-1:ev.key==='ArrowRight'?1:0;
+            var destino=null,ii=fila+deltaFila,jj=indice+deltaColumna;
+            while(ii>=0&&ii<S.mats.length&&jj>=0&&jj<columnas.length){
+              var candidato=cuerpo.querySelector('input[data-registro-matricula="'+S.mats[ii].id+'"][data-registro-criterio="'+columnas[jj][0]+'"]');
+              if(candidato&&!candidato.disabled&&!columnaOcultas.has(columnas[jj][0])){destino={m:S.mats[ii].id,c:columnas[jj][0]};break;}
+              ii+=deltaFila;jj+=deltaColumna;
+            }
+            if(destino)siguienteNota=destino;
+            if(input.value.trim()===notaMostrada)enfocarSiguienteNota();
+            else input.blur();
           });
-          return el('td',null,[input]);
+          return el('td',{'data-columna-registro':col[0]},[input]);
         });
         return el('tr',null,[el('th',{scope:'row'},[el('strong',{texto:nombreEst(m)}),el('small',{texto:r.equipo||'Sin equipo'})])]
-          .concat(celdas,[el('td',{texto:total===null?'—':total.toFixed(2)}),
-            el('td',{texto:total===null?'Pendiente':Math.max(1,total/20).toFixed(2)})]));
+          .concat(celdas,[el('td',{'data-columna-registro':'total',texto:total===null?'—':total.toFixed(2)}),
+            el('td',{'data-columna-registro':'apreciacion',texto:total===null?'Pendiente':Math.max(1,total/20).toFixed(2)})]));
       });
-      cuerpo.replaceChildren(...[el('p',{clase:'bloque-ayuda',texto:'Escriba notas de 1.0 a 5.0. El sistema convierte automáticamente Láminas al 45 %, Reto al 15 %, Cuaderno al 20 % y Laboratorio al 20 %. Diagnóstico y comprobación final: sin nota.'}),
+      tabla=el('table',{clase:'registro-tabla'},[el('thead',null,[encabezado]),el('tbody',null,filas)]);
+      cuerpo.replaceChildren(...[el('p',{clase:'bloque-ayuda',texto:'Escriba notas de 1.0 a 5.0. Láminas (45 %), Reto (15 %), Cuaderno (20 %) y Laboratorio (20 %) forman la apreciación semanal completa, sin aplicar porcentajes adicionales. Diagnóstico y comprobación final: sin nota. Use las flechas para desplazarse entre notas.'}),
         clase==='a615eb78-d377-4f30-9253-c0cde775e3de'&&
           (datos.filas||[]).some(f=>columnas.some(c=>Number(f[c[0]])>=1&&Number(f[c[0]])<=5))?
           el('div',{clase:'registro-correccion'},[
@@ -3158,9 +3198,10 @@
               finally{ocupado=false;}
             })
           ]):null,
-        el('div',{clase:'registro-tabla-scroll'},[el('table',{clase:'registro-tabla'},[el('thead',null,[encabezado]),el('tbody',null,filas)])]),
+        controlColumnas,el('div',{clase:'registro-tabla-scroll'},[tabla]),
         el('details',{clase:'registro-equipos'},[el('summary',{texto:'Equipos · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin equipo'}),
           el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo])].filter(Boolean));
+      aplicarColumnas();
     }
     await cargarRegistro();
   }
