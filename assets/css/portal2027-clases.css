@@ -923,3 +923,23 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .pagina-clases .clase-publicacion { max-width:100%; box-sizing:border-box; outline:none; box-shadow:none; }
 .pagina-clases .clase-publicacion:focus-within { outline:none; box-shadow:none; }
 .pagina-clases .clase-publicacion input:focus-visible { outline:2px solid #175d91; outline-offset:2px; }
+/* Registro semanal de 100 puntos */
+.registro-clase-dialog{width:min(1180px,96vw);max-width:96vw}
+.registro-clase-cuerpo{padding:18px;display:grid;gap:18px}
+.registro-tabla-scroll{overflow:auto;border:1px solid #c8dce7;border-radius:14px;background:#fff}
+.registro-tabla{width:100%;min-width:790px;border-collapse:collapse;font-size:.94rem}
+.registro-tabla th,.registro-tabla td{padding:10px;border-bottom:1px solid #e0eaf0;text-align:center}
+.registro-tabla thead th{background:#134963;color:#fff;position:sticky;top:0;z-index:1}
+.registro-tabla tbody th{text-align:left;min-width:170px;background:#f5f9fc}
+.registro-tabla tbody th strong,.registro-tabla tbody th small{display:block}
+.registro-tabla tbody th small{font-weight:400;color:#315e70;margin-top:3px}
+.registro-tabla tbody tr:hover td{background:#f2faf8}
+.registro-tabla input[type=number]{width:72px;max-width:100%;min-height:38px;border:1px solid #9bbdcc;border-radius:9px;text-align:center;font:inherit}
+.registro-tabla input:disabled{background:#eee;color:#727d85}
+.registro-equipos{margin:0 18px 18px;padding:13px;border:1px solid #c8dce7;border-radius:13px;background:#f1f8fb}
+.registro-equipos summary{cursor:pointer;font-weight:700;color:#134963}
+.registro-armar{display:grid;gap:10px;padding:10px 0}
+.registro-armar>label{display:grid;gap:5px;max-width:400px}
+.registro-sin-grupo{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.registro-sin-grupo label{padding:9px;border:1px solid #bbd6df;border-radius:9px;background:#fff}
+.registro-clase-dialog>p[role=status]{margin:8px 18px 18px;color:#155271;font-weight:600}
