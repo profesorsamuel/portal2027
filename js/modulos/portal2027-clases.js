@@ -3212,6 +3212,12 @@
         el('details',{clase:'registro-equipos'},[el('summary',{texto:'Grupos de esta clase · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin grupo'}),
           el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo])].filter(Boolean));
       aplicarColumnas();
+      var participacion=el('details',{clase:'registro-equipos'},[el('summary',{texto:'Valoraciones del coordinador · informativas'})]);
+      cuerpo.append(participacion);
+      db.rpc('portal2027_clase_participacion_docente',{p_clase:clase}).then(function(r){
+        if(r.error)throw r.error;
+        participacion.append(el('ul',null,(r.data||[]).map(function(x){return el('li',{texto:'Grupo '+x.grupo+' · '+x.estudiante+' · '+(x.nota==null?'Sin nota':Number(x.nota).toFixed(1)+'/5.0')+(x.comentario?' · '+x.comentario:'')});})));
+      }).catch(function(e){participacion.append(el('p',{texto:'No se pudieron cargar las valoraciones. '+C.textoError(e)}));});
     }
     await cargarRegistro();
   }
@@ -3550,6 +3556,30 @@
       aviso(ok === false ? 'No se pudo copiar.' : 'Plantilla copiada.', ok === false ? 'error' : 'ok');
     });
     var cajaEquipos = el('details', { clase: 'pf-etapa' }, [el('summary', { texto: '👥 Equipos del salón (cargando…)' })]);
+    var cajaAvances=el('section',{clase:'pf-seguimiento'},[
+      el('h3',{texto:'Presentación y adelanto · evaluación de esta clase'}),
+      el('p',{texto:'La nota del proyecto se guarda por separado de la apreciación semanal del Registro único.'})]);
+    async function mostrarAvances(){
+      var grupos=await consultar(db.rpc('portal2027_ce_seguimiento_salon',{p_clase:S.claseId}));
+      cajaAvances.querySelectorAll('.pf-avance-equipo').forEach(function(n){n.remove();});
+      (grupos||[]).forEach(function(q){
+        var fecha=el('input',{type:'date',value:q.fecha||new Date().toISOString().slice(0,10),'aria-label':'Fecha de '+q.nombre});
+        var nota=el('input',{type:'number',min:'1',max:'5',step:'0.1',value:q.nota==null?'':Number(q.nota).toFixed(1),'aria-label':'Nota de '+q.nombre});
+        var comentario=el('textarea',{maxlength:'1000',placeholder:'Presentación y adelanto del equipo','aria-label':'Comentario de '+q.nombre});comentario.value=q.comentario||'';
+        var tarjeta=el('div',{clase:'pf-avance-equipo'},[
+          el('h4',{texto:q.nombre}),
+          el('div',{clase:'pf-avance-campos'},[el('label',null,['Fecha ',fecha]),el('label',null,['Nota / 5.0 ',nota]),el('label',null,['Comentario ',comentario])]),
+          boton('Guardar evaluación',async function(){
+            try{await consultar(db.rpc('portal2027_ce_guardar_seguimiento',{p_clase:S.claseId,p_equipo:q.equipo_id,p_fecha:fecha.value,p_nota:nota.value===''?null:Number(nota.value),p_comentario:comentario.value}));aviso('Evaluación del proyecto guardada.','ok');}
+            catch(e){aviso('No se pudo guardar. '+C.textoError(e),'error');}
+          },'boton-relleno'),
+          el('details',null,[el('summary',{texto:'Participación informativa del coordinador'}),
+            el('ul',null,(q.integrantes||[]).map(function(i){return el('li',{texto:i.nombre+' · '+(i.participacion==null?'Sin valoración':Number(i.participacion).toFixed(1)+'/5.0')+(i.comentario?' · '+i.comentario:'')});}))])]);
+        cajaAvances.append(tarjeta);
+      });
+      if(!grupos||!grupos.length)cajaAvances.append(el('p',{clase:'pf-avance-equipo',texto:'Todavía no hay equipos de Ciencias en Escena.'}));
+    }
+    if(c&&[2,4,6,8,10].includes(Number(c.numero)))mostrarAvances().catch(function(e){cajaAvances.append(el('p',{texto:'No se pudieron cargar las evaluaciones. '+C.textoError(e)}));});
     (async function () {
       try {
         var d = await consultar(db.rpc('portal2027_ce_equipos_salon', { p_salon: S.asig.salon.id }));
@@ -3571,6 +3601,7 @@
     return el('section', { clase: 'bloque proyecto-final' }, [
       el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
       el('h2', { texto: '🎬 Ciencia en Escena' }),
+      cajaAvances,
       el('p', { texto: 'Clase 1: proyecto completo. Clases 2 a 5: fotografías y resumen del avance. Examen trimestral: seis entregas finales independientes (video, canción, chistes, PowerPoint, informe y fotografías). El proyecto representa el 50 % del examen trimestral; el examen escrito, el otro 50 %.' }),
       el('details', { clase: 'pf-etapa' }, [
         el('summary', { texto: '🎪 Festival Ciencia en Escena: ' + PF.FESTIVAL.dias.map(function (d) { return d.dia + ' ' + (d.salon || 'final'); }).join(' · ') }),
