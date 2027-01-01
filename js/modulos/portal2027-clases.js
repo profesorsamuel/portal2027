@@ -1155,7 +1155,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261231', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261232', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -3370,8 +3370,8 @@
     var seccion=el('section',{clase:'informe-grupos-clase'},[
       el('h2',{texto:'👥 Grupos de trabajo y participación'}),
       el('p',{texto:'Cada grupo corresponde a una clase de dos semanas. Las valoraciones del coordinador son informativas; la nota oficial se registra por separado.'})]);
-    var acciones=el('div',{clase:'informe-grupos-acciones'}),lista=el('div',{clase:'informe-grupos-lista',texto:'Cargando grupos…'});
-    seccion.append(seccionArmarGrupo(),acciones,lista);
+    var acciones=el('div',{clase:'informe-grupos-acciones'});
+    seccion.append(seccionArmarGrupo(),acciones);
     var informe=[];
     function textoNota(n){return n==null?'Sin valoración':Number(n).toFixed(1)+' / 5.0';}
     function exportarPdf(){
@@ -3411,24 +3411,7 @@
       try{
         informe=await consultar(db.rpc('portal2027_informe_grupos_clase',{p_asignacion:S.asig.id,p_trimestre:S.trimestreId}));
         acciones.replaceChildren(boton('⬇ Descargar todos los grupos en PDF',exportarPdf,'boton-relleno'));
-        lista.replaceChildren(...(informe||[]).map(function(c){
-          var bloque=el('details',{clase:'informe-grupos-bloque'});
-          bloque.open=c.id===S.claseId;
-          bloque.append(el('summary',{texto:'Clase '+(c.numero/2)+' · Semanas '+c.numero+' y '+(c.numero+1)+' · '+(c.tema||'')+' · '+(c.grupos||[]).length+' grupo(s)'}));
-          if(!(c.grupos||[]).length)bloque.append(el('p',{texto:'Aún no hay grupos formados para esta clase.'}));
-          (c.grupos||[]).forEach(function(g){
-            bloque.append(el('article',{clase:'informe-grupo-tarjeta'},[
-              el('h3',{texto:'Grupo '+g.numero+' · '+g.nombre}),
-              el('div',{clase:'informe-grupos-tabla'},[el('table',null,[
-                el('thead',null,[el('tr',null,['Estudiante','Rol','Participación / 5.0','Comentario del coordinador'].map(function(h){return el('th',{scope:'col',texto:h});}))]),
-                el('tbody',null,(g.integrantes||[]).map(function(i){return el('tr',null,[
-                  el('td',{texto:i.nombre}),el('td',{texto:i.es_coordinador?'Coordinador':'Integrante'}),
-                  el('td',{texto:i.es_coordinador?'—':textoNota(i.nota)}),el('td',{texto:i.comentario||'—'})]);}))])])
-            ]));
-          });return bloque;
-        }));
-        if(!informe.length)lista.append(el('p',{texto:'No hay clases disponibles en este trimestre.'}));
-      }catch(e){lista.replaceChildren(el('p',{clase:'mensaje error',texto:'No se pudieron cargar los grupos. '+C.textoError(e)}));}
+      }catch(e){acciones.replaceChildren(el('p',{clase:'mensaje error',texto:'No se pudo preparar el PDF de los grupos. '+C.textoError(e)}));}
     }
     cargar();return seccion;
   }
@@ -3940,7 +3923,10 @@
       zona = el('div', { clase: 'secciones' });
       contenido.appendChild(zona);
       await cargar();
-      S.claseId = S.plan[0] ? S.plan[0].id : null;
+      /* Abre la clase de la semana actual (respeta la fecha simulada). */
+      const f=P.fechaAcademica(),hoy=[f.getFullYear(),String(f.getMonth()+1).padStart(2,'0'),String(f.getDate()).padStart(2,'0')].join('-');
+      const actual=S.plan.filter(c=>c.inicio&&c.inicio<=hoy).pop()||S.plan[0];
+      S.claseId = actual ? actual.id : null;
       S.vistaClase = false;
       // Si llega desde el calendario de Planificación, abrir esa clase directamente.
       var clasePedida = params.get('clase');
