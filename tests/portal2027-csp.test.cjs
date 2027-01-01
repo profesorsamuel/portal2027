@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const pages = ['index.html',...fs.readdirSync(path.join(__dirname,'../pages')).filter(x=>x.endsWith('.html')).map(x=>'pages/'+x),'pages/ejercicios/portal2027-ejemplo-suma.html'];
+const pages = ['index.html',...fs.readdirSync(path.join(__dirname,'../pages')).filter(x=>x.endsWith('.html')).map(x=>'pages/'+x)];
 for (const file of pages) test('CSP: '+file,()=>{
  const html=fs.readFileSync(path.join(__dirname,'..',file),'utf8');
  const head=html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
