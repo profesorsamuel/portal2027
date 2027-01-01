@@ -3371,7 +3371,7 @@
                 el('td',{texto:lider?'—':pendiente(i?.comentario,!i)})]);
             });
             var bloque=el('details',{clase:'informe-grupos-bloque'},[
-              el('summary',{texto:(/^grupo\b/i.test(g.nombre||'')?g.nombre:'Grupo '+(g.nombre||'sin título'))+' · N.º '+g.numero+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
+              el('summary',{texto:'Grupo '+g.numero+' · '+(/^\s*(grupo\s*\d*)?\s*$/i.test(g.nombre||'')?'Título pendiente: el líder aún no lo ha puesto':g.nombre)+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
               el('div',{clase:'informe-grupos-tabla'},[el('table',null,[
                 el('thead',null,[el('tr',null,['Estudiante','Nombre de clase','Participación','Comentario del líder'].map(h=>el('th',{scope:'col',texto:h})))]),
                 el('tbody',null,filas)])])]);
@@ -3413,7 +3413,7 @@
           if(!(c.grupos||[]).length)renglon('Sin grupos formados.',9,false,12);
           (c.grupos||[]).forEach(function(g){
             if(y>alto-105)nuevaPagina();y+=6;
-            renglon('Grupo '+g.numero+' - '+g.nombre,11,true,10);
+            renglon('Grupo '+g.numero+' - '+(/^\s*(grupo\s*\d*)?\s*$/i.test(g.nombre||'')?'Título pendiente':g.nombre),11,true,10);
             (g.integrantes||[]).forEach(function(i){
               renglon(i.nombre+(i.es_coordinador?' (coordinador)':'')+' | '+textoNota(i.nota),9,false,18);
               if(i.comentario)renglon('Comentario: '+i.comentario,9,false,28);
