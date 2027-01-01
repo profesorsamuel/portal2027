@@ -1326,14 +1326,14 @@
       function pintar(E){
         caja.replaceChildren(el('h3',{texto:'👥 Mi grupo de esta clase'}));
         if(!E.tiene_equipo){
-          var nombre=el('input',{type:'text',maxlength:'60',placeholder:'Ejemplo: Mitocondria','aria-label':'Nombre del grupo'});
+          var nombre=el('input',{type:'text',maxlength:'60',placeholder:'Ejemplo: Mitocondrias rápidas','aria-label':'Título del grupo'});
           caja.append(el('p',{texto:'Si tú formas el grupo, serás el líder y escogerás de 3 a 5 compañeros (4 a 6 en total). Si otro líder te agrega, aquí verás tu grupo. Con este grupo harás láminas, laboratorios, retos, charlas y tareas grupales de la clase.'}),
-            el('label',null,['Nombre del grupo ',nombre]),
+            el('label',null,['Título del grupo ',nombre]),
             boton('Formar mi grupo',function(){hacer('portal2027_clase_crear_grupo',{p_clase:claseId,p_nombre:nombre.value},'Grupo creado.');},'boton-relleno'));
           return;
         }
         var Q=E.equipo,ints=E.integrantes||[];
-        caja.append(el('h4',{texto:'Grupo '+Q.numero+' · '+Q.nombre}),
+        caja.append(el('h4',{texto:(/^grupo\b/i.test(Q.nombre)?Q.nombre:'Grupo '+Q.nombre)+' · N.º '+Q.numero}),
           el('p',{texto:E.total+' de 6 integrantes. '+(E.total<4?'Faltan '+(4-E.total)+' para completar el mínimo de 4. ':'Grupo completo. ')+(E.es_lider?'Eres el líder.':'Tu líder organiza este grupo.')}),
           el('ul',{clase:'lista-tareas'},ints.map(function(x){return el('li',{texto:x.nombre+(x.nombre_clase?' · '+x.nombre_clase:'')+(x.es_lider?' 👑 líder':'')});})));
         if(!E.es_lider)return;
@@ -1342,7 +1342,7 @@
           return {id:x.estudiante_id,nombre:x.nombre,entrada:el('input',{type:'text',maxlength:'30',value:x.nombre_clase,placeholder:'Ejemplo: Nucleótido'})};
         });
         caja.append(el('h4',{texto:'Nombres del grupo y de cada integrante'}),
-          el('label',null,['Nombre del grupo ',nombreGrupo]),
+          el('label',null,['Título del grupo (ejemplo: Mitocondrias rápidas) ',nombreGrupo]),
           ...campos.map(function(f){return el('div',{clase:'grupo-valoracion'},[el('label',null,[f.nombre+' ',f.entrada])]);}),
           boton('Guardar nombres',function(){
             var nombres={};campos.forEach(function(f){nombres[f.id]=f.entrada.value;});

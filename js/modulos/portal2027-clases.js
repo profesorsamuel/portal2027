@@ -3371,7 +3371,7 @@
                 el('td',{texto:lider?'—':pendiente(i?.comentario,!i)})]);
             });
             var bloque=el('details',{clase:'informe-grupos-bloque'},[
-              el('summary',{texto:'Grupo '+g.numero+' · '+(g.nombre||'Nombre pendiente')+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
+              el('summary',{texto:(/^grupo\b/i.test(g.nombre||'')?g.nombre:'Grupo '+(g.nombre||'sin título'))+' · N.º '+g.numero+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
               el('div',{clase:'informe-grupos-tabla'},[el('table',null,[
                 el('thead',null,[el('tr',null,['Estudiante','Nombre de clase','Participación','Comentario del líder'].map(h=>el('th',{scope:'col',texto:h})))]),
                 el('tbody',null,filas)])])]);
