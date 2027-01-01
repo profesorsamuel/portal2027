@@ -1309,6 +1309,11 @@
       async function consultarGrupo(){
         var r=await db.rpc('portal2027_clase_mi_grupo',{p_clase:claseId});
         if(r.error)throw r.error;
+        if(r.data.tiene_equipo){
+          var n=await db.rpc('portal2027_clase_nombres',{p_clase:claseId});
+          var porId=new Map((n.data||[]).map(function(x){return [x.estudiante_id,x.nombre_clase];}));
+          (r.data.integrantes||[]).forEach(function(x){x.nombre_clase=porId.get(x.estudiante_id)||'';});
+        }
         pintar(r.data);
       }
       async function hacer(nombre,params,mensaje){
@@ -1330,8 +1335,19 @@
         var Q=E.equipo,ints=E.integrantes||[];
         caja.append(el('h4',{texto:'Grupo '+Q.numero+' · '+Q.nombre}),
           el('p',{texto:E.total+' de 6 integrantes. '+(E.total<4?'Faltan '+(4-E.total)+' para completar el mínimo de 4. ':'Grupo completo. ')+(E.es_lider?'Eres el líder.':'Tu líder organiza este grupo.')}),
-          el('ul',{clase:'lista-tareas'},ints.map(function(x){return el('li',{texto:x.nombre+(x.es_lider?' 👑 líder':'')});})));
+          el('ul',{clase:'lista-tareas'},ints.map(function(x){return el('li',{texto:x.nombre+(x.nombre_clase?' · '+x.nombre_clase:'')+(x.es_lider?' 👑 líder':'')});})));
         if(!E.es_lider)return;
+        var nombreGrupo=el('input',{type:'text',maxlength:'60',value:Q.nombre});
+        var campos=ints.map(function(x){
+          return {id:x.estudiante_id,nombre:x.nombre,entrada:el('input',{type:'text',maxlength:'30',value:x.nombre_clase,placeholder:'Ejemplo: Nucleótido'})};
+        });
+        caja.append(el('h4',{texto:'Nombres del grupo y de cada integrante'}),
+          el('label',null,['Nombre del grupo ',nombreGrupo]),
+          ...campos.map(function(f){return el('div',{clase:'grupo-valoracion'},[el('label',null,[f.nombre+' ',f.entrada])]);}),
+          boton('Guardar nombres',function(){
+            var nombres={};campos.forEach(function(f){nombres[f.id]=f.entrada.value;});
+            hacer('portal2027_clase_nombres_guardar',{p_clase:claseId,p_grupo:nombreGrupo.value,p_nombres:nombres},'Nombres guardados.');
+          },'boton-relleno'));
         caja.append(el('h4',{texto:'Participación individual · informativa para el profesor'}));
         ints.filter(function(x){return !x.es_lider;}).forEach(function(x){
           var nota=el('select',{'aria-label':'Participación de '+x.nombre},[el('option',{value:'',texto:'Sin valoración'})].concat([1,1.5,2,2.5,3,3.5,4,4.5,5].map(function(n){return el('option',{value:String(n),texto:n.toFixed(1),selected:Number(x.nota)===n});})));

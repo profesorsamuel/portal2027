@@ -3349,6 +3349,8 @@
     async function cargar(){
       try{
         var datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));
+        var nombres=await db.rpc('portal2027_clase_nombres',{p_clase:clase});
+        var apodo=new Map((nombres.data||[]).map(x=>[x.matricula_id,x.nombre_clase]));
         var porId=new Map((datos.filas||[]).map(f=>[f.matricula_id,f]));
         var sinGrupo=S.mats.filter(m=>!porId.get(m.id)?.equipo_id);
         lista.replaceChildren(
@@ -3356,7 +3358,7 @@
             var ints=S.mats.filter(m=>porId.get(m.id)?.equipo_id===g.id);
             return el('details',{clase:'informe-grupos-bloque'},[
               el('summary',{texto:'Grupo '+g.numero+' · '+g.nombre+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
-              el('ul',null,ints.map(m=>el('li',{texto:nombreEst(m)})))]);
+              el('ul',null,ints.map(m=>el('li',{texto:nombreEst(m)+(apodo.get(m.id)?' · '+apodo.get(m.id):'')})))]);
           }),
           el('p',{texto:sinGrupo.length?'Sin grupo todavía ('+sinGrupo.length+'): '+sinGrupo.map(nombreEst).join('; '):'Todos los estudiantes ya tienen grupo.'}));
         estadoGrupo.textContent='';
