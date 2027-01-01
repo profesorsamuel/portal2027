@@ -3370,12 +3370,11 @@
                 el('td',{texto:lider?'—':pendiente(i?.nota==null?'':Number(i.nota).toFixed(1)+' / 5.0',!i)}),
                 el('td',{texto:lider?'—':pendiente(i?.comentario,!i)})]);
             });
-            var bloque=el('details',{clase:'informe-grupos-bloque'},[
-              el('summary',{texto:'Grupo '+g.numero+' · '+(/^\s*(grupo\s*\d*)?\s*$/i.test(g.nombre||'')?'Título pendiente: el líder aún no lo ha puesto':g.nombre)+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
+            return el('article',{clase:'informe-grupo-tarjeta'},[
+              el('h3',{texto:'Grupo '+g.numero+' · '+(/^\s*(grupo\s*\d*)?\s*$/i.test(g.nombre||'')?'Título pendiente: el líder aún no lo ha puesto':g.nombre)+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
               el('div',{clase:'informe-grupos-tabla'},[el('table',null,[
                 el('thead',null,[el('tr',null,['Estudiante','Nombre de clase','Participación','Comentario del líder'].map(h=>el('th',{scope:'col',texto:h})))]),
                 el('tbody',null,filas)])])]);
-            bloque.open=true;return bloque;
           }),
           el('p',{texto:sinGrupo.length?'Sin grupo todavía ('+sinGrupo.length+'): '+sinGrupo.map(nombreEst).join('; '):'Todos los estudiantes ya tienen grupo.'}));
         estadoGrupo.textContent='';
