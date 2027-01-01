@@ -1048,9 +1048,12 @@
       aviso(correctos + ' elemento(s) publicado(s).' + (errores.length ? ' Fallaron: ' + errores.join(' | ') : ''), errores.length ? 'error' : 'info');
     }, 'boton-principal-chico');
     var esDiag = clave === 'diagnostico';
-    // En la lámina basta con soltar (o elegir) el archivo: se publica solo.
+    // La guía de grupo solo pide el archivo: sin título, descripción, enlace ni botón.
+    var soloArchivo = clave === 'grupoguia';
+    if (soloArchivo) progreso.textContent = 'Puedes subir imágenes, PDF, documentos, audio, video o HTML.';
+    // En la lámina y la guía de grupo basta con soltar (o elegir) el archivo: se publica solo.
     var zonaSoltar = null;
-    if (esLamina) {
+    if (esLamina || soloArchivo) {
       zonaSoltar = el('label', { clase: 'zona-soltar' }, [el('strong', { texto: '⬆ Suelte aquí el archivo' }), el('span', { texto: 'o haga clic para elegirlo. Se publica automáticamente.' }), entrada]);
       entrada.onchange = function () { if (entrada.files.length) subir.click(); };
       var marcar = function (e, activa) { e.preventDefault(); zonaSoltar.classList.toggle('activa', activa); };
@@ -1068,12 +1071,12 @@
       el('p', { texto: esDiag ? 'Sube aquí el archivo de la prueba de diagnóstico y/o pega el enlace donde el estudiante la realizará. Los estudiantes verán ambos en su portal.' : 'Publica aquí los recursos de ' + cfg.titulo + ' para esta clase. Los estudiantes los verán en su portal dentro de la misma sección.' }),
       partesBotones,
       el('div', { clase: 'formulario-clases' }, [
-        campo('Título', titulo),
-        esLamina ? null : campo('Descripción (opcional)', desc),
-        campo(esDiag ? 'Enlace donde el estudiante hará la prueba (opcional)' : 'Enlace (opcional)', enlace),
+        soloArchivo ? null : campo('Título', titulo),
+        esLamina || soloArchivo ? null : campo('Descripción (opcional)', desc),
+        soloArchivo ? null : campo(esDiag ? 'Enlace donde el estudiante hará la prueba (opcional)' : 'Enlace (opcional)', enlace),
         zonaSoltar || campo(esDiag ? 'Archivo de la prueba de diagnóstico (hasta ' + F.maxMB('materiales') + ' MB)' : 'Archivos (hasta ' + F.maxMB('materiales') + ' MB)', entrada),
         F.vincularPeso(entrada, 'materiales'),
-        subir,
+        soloArchivo ? null : subir,
         progreso
       ]),
       el('h3', { texto: 'Publicados (' + disponibles.length + ')' }),
