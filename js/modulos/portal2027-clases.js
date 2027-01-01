@@ -1048,8 +1048,8 @@
       aviso(correctos + ' elemento(s) publicado(s).' + (errores.length ? ' Fallaron: ' + errores.join(' | ') : ''), errores.length ? 'error' : 'info');
     }, 'boton-principal-chico');
     var esDiag = clave === 'diagnostico';
-    // La guía de grupo y el laboratorio solo piden el archivo: sin título, descripción, enlace ni botón.
-    var soloArchivo = clave === 'grupoguia' || clave === 'laboratorios';
+    // La guía de grupo, el laboratorio y el reto solo piden el archivo: sin título, descripción, enlace ni botón.
+    var soloArchivo = clave === 'grupoguia' || clave === 'laboratorios' || clave === 'retos';
     if (soloArchivo) progreso.textContent = 'Puedes subir imágenes, PDF, documentos, audio, video o HTML.';
     // En lámina, guía de grupo y laboratorio basta con soltar (o elegir) el archivo: se publica solo.
     var zonaSoltar = null;
