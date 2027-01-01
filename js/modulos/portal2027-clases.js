@@ -1048,10 +1048,10 @@
       aviso(correctos + ' elemento(s) publicado(s).' + (errores.length ? ' Fallaron: ' + errores.join(' | ') : ''), errores.length ? 'error' : 'info');
     }, 'boton-principal-chico');
     var esDiag = clave === 'diagnostico';
-    // La guía de grupo solo pide el archivo: sin título, descripción, enlace ni botón.
-    var soloArchivo = clave === 'grupoguia';
+    // La guía de grupo y el laboratorio solo piden el archivo: sin título, descripción, enlace ni botón.
+    var soloArchivo = clave === 'grupoguia' || clave === 'laboratorios';
     if (soloArchivo) progreso.textContent = 'Puedes subir imágenes, PDF, documentos, audio, video o HTML.';
-    // En la lámina y la guía de grupo basta con soltar (o elegir) el archivo: se publica solo.
+    // En lámina, guía de grupo y laboratorio basta con soltar (o elegir) el archivo: se publica solo.
     var zonaSoltar = null;
     if (esLamina || soloArchivo) {
       zonaSoltar = el('label', { clase: 'zona-soltar' }, [el('strong', { texto: '⬆ Suelte aquí el archivo' }), el('span', { texto: 'o haga clic para elegirlo. Se publica automáticamente.' }), entrada]);
@@ -1160,7 +1160,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261234', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261235', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
