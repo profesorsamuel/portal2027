@@ -955,7 +955,8 @@
     retos: { etiqueta: '[RETOS]', titulo: '🎯 Retos', singular: 'reto' },
     laminas: { etiqueta: '[LAMINAS]', titulo: '🖼️ Láminas', singular: 'lámina' },
     laboratorios: { etiqueta: '[LABORATORIOS]', titulo: '🔬 Laboratorios', singular: 'laboratorio' },
-    diagnostico: { etiqueta: '[DIAGNOSTICO]', titulo: '🧪 Prueba de diagnóstico', singular: 'prueba de diagnóstico' }
+    diagnostico: { etiqueta: '[DIAGNOSTICO]', titulo: '🧪 Prueba de diagnóstico', singular: 'prueba de diagnóstico' },
+    grupoguia: { etiqueta: '[GRUPO]', titulo: '📄 Cómo se trabaja y qué se evalúa en grupo', singular: 'guía de grupo' }
   };
   function seccionDeMaterial(m) {
     var d = String((m && m.descripcion) || '');
@@ -963,10 +964,11 @@
     if (d.indexOf('[LAMINAS]') === 0) return 'laminas';
     if (d.indexOf('[LABORATORIOS]') === 0) return 'laboratorios';
     if (d.indexOf('[DIAGNOSTICO]') === 0) return 'diagnostico';
+    if (d.indexOf('[GRUPO]') === 0) return 'grupoguia';
     return null;
   }
   function limpiarDescripcionExtra(texto) {
-    return P.puestos.limpiar(String(texto || '').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO)\]\s*/, ''));
+    return P.puestos.limpiar(String(texto || '').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO|GRUPO)\]\s*/, ''));
   }
   function seccionRecursoExtra(clave) {
     var cfg = SECCIONES_EXTRA[clave];
@@ -3178,7 +3180,7 @@
 
   function esInfoAsig() { return /inform/i.test(String((S.asig && S.asig.materia && S.asig.materia.nombre) || '')); }
   function nombreProyecto() { return esInfoAsig() ? 'Proyecto final' : 'Ciencia en Escena'; }
-  var VENTANAS={material:'📁 Materiales',juegos:'🎮 Juegos HTML',retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena',grupos:'👥 Grupos y participación'};
+  var VENTANAS={material:'📁 Materiales',juegos:'🎮 Juegos HTML',retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena',grupos:'👥 Grupos y participación',grupoguia:'📄 Trabajo en grupo'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
     S.ventana = clave; S.parte = 'lamina'; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
@@ -3342,7 +3344,7 @@
   }
   function seccionArmarGrupo() {
     var clase=S.claseId, numero=Number((S.plan.find(c=>c.id===clase)||{}).numero);
-    var caja=el('section',{clase:'informe-grupos-clase'},[el('h2',{texto:'👥 Grupos de esta clase'}),el('p',{texto:'Los estudiantes forman los grupos desde su portal. Aquí solo se revisan.'})]);
+    var caja=el('section',{clase:'informe-grupos-clase'},[boton('📄 Cómo se trabaja y qué se evalúa en grupo ›',()=>abrirVentana('grupoguia'),'boton-relleno')]);
     if(!(numero>=2&&numero<=11)){caja.append(el('p',{texto:'Esta clase no usa grupos.'}));return caja;}
     var estadoGrupo=el('p',{role:'status','aria-live':'polite',texto:'Cargando grupos…'}),lista=el('div');
     caja.append(lista,estadoGrupo);

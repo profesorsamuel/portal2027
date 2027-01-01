@@ -1471,6 +1471,7 @@
           if(d.indexOf('[LAMINAS]')===0)return 'laminas';
           if(d.indexOf('[LABORATORIOS]')===0)return 'laboratorios';
           if(d.indexOf('[DIAGNOSTICO]')===0)return 'diagnostico';
+          if(d.indexOf('[GRUPO]')===0)return 'grupoguia';
           return null;
         };
         const activos=(m.materiales||[]).filter(x=>!x.eliminado_en&&x.publicado!==false).filter(incluye);
@@ -1481,7 +1482,8 @@
           retos:activos.filter(x=>seccionDe(x)==='retos').sort(C.ordenUnidad),
           laminas:activos.filter(x=>seccionDe(x)==='laminas').sort(C.ordenUnidad),
           laboratorios:activos.filter(x=>seccionDe(x)==='laboratorios').sort(C.ordenUnidad),
-          diagnostico:activos.filter(x=>seccionDe(x)==='diagnostico').sort(C.ordenUnidad)
+          diagnostico:activos.filter(x=>seccionDe(x)==='diagnostico').sort(C.ordenUnidad),
+          grupoguia:activos.filter(x=>seccionDe(x)==='grupoguia').sort(C.ordenUnidad)
         };
       }));
       const [id,seccion]=pantallaActual.split('/');
@@ -1520,7 +1522,7 @@
         }
         return;
       }
-      const {c,tareas,archivos,juegos,retos,laminas,laboratorios,diagnostico}=actual;
+      const {c,tareas,archivos,juegos,retos,laminas,laboratorios,diagnostico,grupoguia}=actual;
       const esInfo=/inform/i.test(String(actual.m.materia));
       const nombreProyecto=esInfo?'Proyecto final':'Ciencias en Escena';
       const esProyectoFinal=t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)===0;
@@ -1595,7 +1597,21 @@
           ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:(esInfo?'📷 Seguimiento · '+nombreProyecto:'🎬 '+nombreProyecto+' · equipo y proyecto'))+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27 equipo-escena-acceso'):null
         ]));
       }else if(seccion==='grupo'){
-        panel.append(seccionGrupoClase(c.id));
+        panel.append(seccionGrupoClase(c.id),el('section',{clase:'grupo-tareas27'},[
+          el('h3',{texto:'📄 Cómo se trabaja y qué se evalúa en grupo'}),
+          grupoguia.length?el('ul',{clase:'archivos-lista'},grupoguia.map(function(x){
+            return el('li',{clase:'archivo-fila'},[
+              el('div',{clase:'archivo-info'},[el('strong',{texto:x.titulo||x.archivo_nombre||'Guía'})]),
+              el('div',{clase:'archivo-acciones'},[
+                x.archivo_ruta?boton('⬇ Descargar',async function(){
+                  try{await C.descargar(C.BUCKET_MATERIALES,x.archivo_ruta,x.archivo_nombre);}
+                  catch(e){aviso('No se pudo descargar el archivo. '+C.textoError(e),'error');}
+                },'boton-abrir'):null,
+                x.enlace?C.enlace(x.enlace,'Abrir enlace'):null
+              ])
+            ]);
+          })):el('p',{texto:'El profesor aún no ha publicado la guía de grupo.'})
+        ]));
       }else if(seccion==='escena'){
         panel.append(seccionEquipo(c.id));
       }else if(seccion==='juegos'){
@@ -1633,7 +1649,7 @@
           destino.append(el('p',{texto:'El profesor aún no ha publicado elementos en esta sección.'}));
         }else{
           var limpios=lista.map(function(x){
-            return Object.assign({},x,{descripcion:P.puestos.limpiar(String(x.descripcion||'').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO)\]\s*/,''))});
+            return Object.assign({},x,{descripcion:P.puestos.limpiar(String(x.descripcion||'').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO|GRUPO)\]\s*/,''))});
           });
           var enlacesVideo=limpios.filter(function(x){return !esFoto(x)&&!!x.enlace&&(x.tipo==='enlace'||!x.archivo_ruta)&&!!videoDeEnlace(x);});
           var resto=limpios.filter(function(x){return enlacesVideo.indexOf(x)===-1;});
