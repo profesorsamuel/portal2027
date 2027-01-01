@@ -928,7 +928,7 @@
       const guardar=boton('Guardar cambios',async()=>{
         if(!titulo.value.trim()||(m.enlace&&!C.urlSegura(url.value)))return aviso('Revise el título y el enlace.','error');
         guardar.disabled=true;
-        const descFinal=secExtra?SECCIONES_EXTRA[secExtra].etiqueta+P.puestos.marca(ubicacion?ubicacion.value:'')+(desc.value.trim()?' '+desc.value.trim():''):desc.value;
+        const descFinal=secExtra?SECCIONES_EXTRA[secExtra].etiqueta+P.puestos.marca(ubicacion?ubicacion.value:'')+P.puestos.marcaParte(P.puestos.parte(m))+(desc.value.trim()?' '+desc.value.trim():''):desc.value;
         await accion('Guardando…','Material actualizado.',()=>consultar(db.rpc('portal2027_editar_recurso',{p_id:m.id,p_titulo:titulo.value,p_descripcion:descFinal,p_enlace:url.value||null})));
         guardar.disabled=false;
       },'rm-guardar');
@@ -973,20 +973,33 @@
     var disponibles = S.materiales.filter(function (m) {
       return (m.clase_id || null) === S.claseId && (S.verPapelera || !m.eliminado_en) && seccionDeMaterial(m) === clave && (!S.puesto || P.puestos.tiene(m, S.puesto));
     });
+    var esLamina = clave === 'laminas' && /^L[1-5]$/.test(S.puesto || '');
+    var parte = esLamina ? (S.parte || 'lamina') : '';
+    var partesBotones = null;
+    if (esLamina) {
+      partesBotones = el('div', { clase: 'rm-subir', role: 'group', 'aria-label': 'Partes de la lámina' }, P.puestos.partes.map(function (x) {
+        var n = disponibles.filter(function (d) { return P.puestos.parte(d) === x[0]; }).length;
+        var b = boton(x[1] + ' (' + n + ')', function () { S.parte = x[0]; dibujar(); }, parte === x[0] ? 'rm-elegido' : '');
+        b.setAttribute('aria-pressed', String(parte === x[0]));
+        return b;
+      }));
+      disponibles = disponibles.filter(function (d) { return P.puestos.parte(d) === parte; });
+    }
     var puesto = S.puesto && P.puestos.una(S.puesto);
     if (puesto) cfg = Object.assign({}, cfg, { titulo: puesto.nombre });
     var titulo = el('input', { type: 'text', maxlength: '120', placeholder: 'Título (opcional si subes archivos)' });
     var desc = el('textarea', { rows: '2', maxlength: '1900', placeholder: 'Indicaciones (opcional)' });
     var enlace = el('input', { type: 'url', placeholder: 'https://… (opcional)' });
-    var entrada = el('input', { type: 'file', multiple: true, accept: C.ACEPTAR + ',.html', 'aria-label': 'Seleccionar archivos para ' + cfg.titulo });
-    var progreso = el('p', { role: 'status', texto: 'Puedes subir archivos (imágenes, PDF, documentos, audio, video o HTML) o publicar un enlace.' });
+    var entrada = el('input', { type: 'file', multiple: true, accept: parte === 'lamina' ? '.jpg,.jpeg,.pdf' : C.ACEPTAR + ',.html', 'aria-label': 'Seleccionar archivos para ' + cfg.titulo });
+    var progreso = el('p', { role: 'status', texto: parte === 'lamina' ? 'Suba la lámina en JPG o PDF.' : parte === 'virtual' ? 'Pegue el enlace del ejercicio o suba su archivo HTML.' : 'Puedes subir archivos (imágenes, PDF, documentos, audio, video o HTML) o publicar un enlace.' });
     var subir = boton('Publicar en ' + cfg.titulo, async function () {
       var archivos = Array.from(entrada.files || []);
       var url = enlace.value.trim();
       if (!archivos.length && !url) { progreso.textContent = 'Seleccione al menos un archivo o escriba un enlace.'; return; }
+      if (parte === 'lamina' && archivos.some(function (f) { return !/\.(jpe?g|pdf)$/i.test(f.name); })) { progreso.textContent = 'La lámina debe ser un archivo JPG o PDF.'; return; }
       if (url && !C.urlSegura(url)) { progreso.textContent = 'El enlace debe empezar con https:// o http://.'; return; }
       subir.disabled = true; entrada.disabled = true;
-      var prefijo = cfg.etiqueta + P.puestos.marca(S.puesto) + (desc.value.trim() ? ' ' + desc.value.trim() : '');
+      var prefijo = cfg.etiqueta + P.puestos.marca(S.puesto) + P.puestos.marcaParte(parte) + (desc.value.trim() ? ' ' + desc.value.trim() : '');
       var correctos = 0, errores = [];
       try {
         if (!archivos.length && url) {
@@ -1036,6 +1049,7 @@
     return el('section', { clase: 'bloque bloque-materiales rm-clase' }, [
       el('h2', { texto: cfg.titulo }),
       el('p', { texto: esDiag ? 'Sube aquí el archivo de la prueba de diagnóstico y/o pega el enlace donde el estudiante la realizará. Los estudiantes verán ambos en su portal.' : 'Publica aquí los recursos de ' + cfg.titulo + ' para esta clase. Los estudiantes los verán en su portal dentro de la misma sección.' }),
+      partesBotones,
       el('div', { clase: 'formulario-clases' }, [
         campo('Título', titulo),
         campo('Descripción (opcional)', desc),
@@ -3152,7 +3166,7 @@
   var VENTANAS={material:'📁 Materiales',juegos:'🎮 Juegos HTML',retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena',grupos:'👥 Grupos y participación'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
-    S.ventana = clave; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
+    S.ventana = clave; S.parte = 'lamina'; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
     S.filtroDe = S.claseId; S.filtroSemana = null;
     try { dibujar(); window.scrollTo(0, 0); var barra = zona.querySelector('.ventana-clase-barra'); if (barra) barra.scrollIntoView({block:'start', behavior:'instant'}); }
     catch(e) { S.ventana = null; dibujar(); aviso('No se pudo abrir la sección. ' + C.textoError(e), 'error'); }

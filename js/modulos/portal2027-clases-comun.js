@@ -18,10 +18,14 @@
       if (clave === 'charla') return d.indexOf('[RETOS]') === 0 && p === 'charla';
       return d.indexOf('[LAMINAS]') === 0 && (clave === 'otras' ? !p : p === clave);
     }
-    return { lista: lista, de: de, tiene: tiene,
+    /* Partes de una lámina: la marca [T:x] separa tareas y ejercicio virtual; sin marca es la lámina. */
+    var partes = [['lamina','🖼️ Subir lámina'],['tarea','📝 Tareas en clase'],['virtual','💻 Ejercicio virtual']];
+    function parte(m) { var r = /\[T:(tarea|virtual)\]/.exec(String((m && m.descripcion) || '')); return r ? r[1] : 'lamina'; }
+    return { lista: lista, de: de, tiene: tiene, partes: partes, parte: parte,
+      marcaParte: function (p) { return p === 'tarea' || p === 'virtual' ? ' [T:' + p + ']' : ''; },
       una: function (clave) { return lista.filter(function (x) { return x.clave === clave; })[0]; },
       marca: function (clave) { return /^(L[1-5]|charla|fin)$/.test(clave || '') ? ' [P:' + clave + ']' : ''; },
-      limpiar: function (t) { return String(t || '').replace(/\s*\[P:\w+\]\s*/, ' ').trim(); } };
+      limpiar: function (t) { return String(t || '').replace(/\s*\[[PT]:\w+\]/g, '').trim(); } };
   })();
   var db = P.db;
   var F = P.archivos;

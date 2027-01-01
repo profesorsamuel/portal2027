@@ -1614,17 +1614,18 @@
           listaExtra=[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave));
         }
         panel.append(el('h3',{clase:'vista27-titulo',texto:titulosExtra[seccion]}));
-        if(!listaExtra.length){
-          panel.append(el('p',{texto:'El profesor aún no ha publicado elementos en esta sección.'}));
+        const pintar=(lista,destino)=>{
+        if(!lista.length){
+          destino.append(el('p',{texto:'El profesor aún no ha publicado elementos en esta sección.'}));
         }else{
-          var limpios=listaExtra.map(function(x){
+          var limpios=lista.map(function(x){
             return Object.assign({},x,{descripcion:P.puestos.limpiar(String(x.descripcion||'').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO)\]\s*/,''))});
           });
           var enlacesVideo=limpios.filter(function(x){return !esFoto(x)&&!!x.enlace&&(x.tipo==='enlace'||!x.archivo_ruta)&&!!videoDeEnlace(x);});
           var resto=limpios.filter(function(x){return enlacesVideo.indexOf(x)===-1;});
           var fotosConEnlace=resto.filter(function(x){return esFoto(x)&&!!x.enlace;});
           if(enlacesVideo.length){
-            panel.append(el('div',{clase:'materiales-videos'},enlacesVideo.map(function(x){
+            destino.append(el('div',{clase:'materiales-videos'},enlacesVideo.map(function(x){
               return el('article',{clase:'material-video-tarjeta'},[
                 el('h4',{texto:x.titulo||'Video de la clase'}),
                 el('div',{clase:'material-video-marco'},[videoDeEnlace(x)]),
@@ -1634,12 +1635,27 @@
             })));
           }
           if(fotosConEnlace.length){
-            panel.append(el('ul',{clase:'archivos-lista'},fotosConEnlace.map(function(x){
+            destino.append(el('ul',{clase:'archivos-lista'},fotosConEnlace.map(function(x){
               return filaArchivo(Object.assign({},x,{archivo_ruta:null,tipo:'enlace'}),aviso);
             })));
           }
-          if(resto.length)panel.append(galeriaMateriales(resto,c,aviso));
+          if(resto.length)destino.append(galeriaMateriales(resto,c,aviso));
         }
+        };
+        if(/^p-L[1-5]$/.test(seccion)){
+          const destino=el('div');
+          const botones=P.puestos.partes.map(([id,nombre])=>{
+            const lista=listaExtra.filter(m=>P.puestos.parte(m)===id);
+            const b=boton((id==='lamina'?'🖼️ Lámina':nombre)+' ('+lista.length+')',()=>ver(b,lista),'accion27');
+            return b;
+          });
+          function ver(b,lista){
+            botones.forEach(x=>x.setAttribute?.('aria-pressed',String(x===b)));
+            destino.replaceChildren();pintar(lista,destino);
+          }
+          panel.append(el('div',{clase:'materiales-tipos',role:'group','aria-label':'Partes de la lámina'},botones),destino);
+          ver(botones[0],listaExtra.filter(m=>P.puestos.parte(m)==='lamina'));
+        }else pintar(listaExtra,panel);
       }else if(seccion==='materiales'){
         panel.append(el('h3',{clase:'vista27-titulo',texto:'📚 Materiales para aprender'}));
         if(!archivos.length)panel.append(el('p',{texto:'Sin materiales publicados.'}));
