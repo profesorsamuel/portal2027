@@ -759,3 +759,8 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 .informe-grupo-tarjeta h3{margin:0 0 .7rem;color:#174969}.informe-grupos-tabla{overflow-x:auto}
 .informe-grupos-tabla table{width:100%;border-collapse:collapse}.informe-grupos-tabla th,.informe-grupos-tabla td{padding:.6rem;border-bottom:1px solid #dce7ed;text-align:left;vertical-align:top}
 .informe-grupos-tabla th{background:#154d69;color:#fff}
+
+/* Botón «Láminas»: las cinco láminas se muestran dentro, a todo el ancho. */
+body.pagina-clases .laminas-grupo { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.7rem; padding:.8rem; border:1px solid #b8d5e2; border-radius:13px; background:#eaf4fb; }
+body.pagina-clases .laminas-grupo[hidden] { display:none; }
+body.pagina-clases .laminas-grupo > .accion27 { width:100%; min-height:58px; margin:0; }

@@ -209,3 +209,8 @@ body[data-rol="estudiante"] .clases-alumno-ux .tarea-extras a{color:#2a6a8f;text
 .grupo-valoracion input{flex:1 1 15rem;min-width:0}
 .seguimiento-escena{margin-top:1rem;padding:1rem;border:1px solid #cbdfe9;border-radius:.8rem;background:#f4f9fc}
 .equipo-ce td input{max-width:15rem;margin:.2rem}
+
+/* Botón «Láminas»: las cinco láminas se muestran dentro, a todo el ancho. */
+.clases-alumno-ux .laminas-grupo { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.7rem; padding:.8rem; border:1px solid #b8d5e2; border-radius:13px; background:#eaf4fb; }
+.clases-alumno-ux .laminas-grupo[hidden] { display:none; }
+.clases-alumno-ux .laminas-grupo > .accion27 { width:100%; min-height:64px; margin:0; }
