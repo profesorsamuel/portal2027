@@ -198,7 +198,7 @@
   }
 
   // De qué se trata cada nota de apreciación (el estudiante lo ve junto a su nota).
-  var TIPOS_APRECIACION = ['Ejercicio virtual', 'Laboratorio', 'Participación', 'Trabajo en clase', 'Tarea', 'Otro'];
+  var TIPOS_APRECIACION = ['Laboratorio', 'Participación', 'Trabajo en clase', 'Tarea', 'Otro'];
   // Los ejercicios escritos se numeran solos por orden (Ejercicio 1, Ejercicio 2…); el tema lo escribe el profesor.
   function numeroEscrito(ev) {
     var n = 0;
