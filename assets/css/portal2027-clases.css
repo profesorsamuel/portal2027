@@ -764,3 +764,8 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 body.pagina-clases .laminas-grupo { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.7rem; padding:.8rem; border:1px solid #b8d5e2; border-radius:13px; background:#eaf4fb; }
 body.pagina-clases .laminas-grupo[hidden] { display:none; }
 body.pagina-clases .laminas-grupo > .accion27 { width:100%; min-height:58px; margin:0; }
+
+.zona-soltar{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;border:2px dashed #1f6fb8;border-radius:14px;background:#f3f9ff;color:#15517c;text-align:center;cursor:pointer}
+.zona-soltar strong{font-size:1.15rem}
+.zona-soltar input{max-width:100%}
+.zona-soltar.activa{background:#dcefff;border-style:solid}
