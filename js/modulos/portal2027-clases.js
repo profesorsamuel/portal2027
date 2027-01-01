@@ -3221,26 +3221,6 @@
     function renderizar(){
       if(!datos)return;
       var porId=new Map((datos.filas||[]).map(f=>[f.matricula_id,f]));
-      var sinGrupo=S.mats.filter(m=>!porId.get(m.id)?.equipo_id);
-      var seleccion=new Set(),nombreEquipo=el('input',{type:'text',maxlength:'60',placeholder:'Nombre del equipo'});
-      var controlesGrupo=el('div',{clase:'registro-armar'},[
-        el('h3',{texto:'Armar grupo de esta clase'}),
-        el('p',{texto:'Cada grupo recibe un número y un nombre. Seleccione de 4 a 6 estudiantes sin grupo en esta clase.'}),
-        sinGrupo.length?campo('Nombre del nuevo grupo',nombreEquipo):el('p',{texto:'Todos los estudiantes ya pertenecen a un grupo.'}),
-        sinGrupo.length?el('div',{clase:'registro-sin-grupo'},sinGrupo.map(m=>{
-          var check=el('input',{type:'checkbox'});
-          check.addEventListener('change',function(){if(check.checked)seleccion.add(m.id);else seleccion.delete(m.id);});
-          return el('label',null,[check,nombreEst(m)]);
-        })):null,
-        sinGrupo.length?boton('Crear grupo',async function(){
-          if(ocupado)return;
-          if(nombreEquipo.value.trim().length<2||seleccion.size<4||seleccion.size>6){estadoRegistro.textContent='Escriba un nombre y seleccione de 4 a 6 estudiantes.';return;}
-          ocupado=true;estadoRegistro.textContent='Formando el grupo…';
-          try{await consultar(db.rpc('portal2027_registro_crear_equipo',{p_clase:clase,p_nombre:nombreEquipo.value.trim(),p_matriculas:Array.from(seleccion)}));await cargarRegistro();}
-          catch(e){estadoRegistro.textContent='No se pudo crear el grupo. '+C.textoError(e);}
-          finally{ocupado=false;}
-        }):null
-      ]);
       var numeroSemana=(S.plan.find(c=>c.id===clase)||{}).numero;
       var etiquetas=columnas.map(c=>[c[0],c[1]]).concat([['total','Total / 100'],['apreciacion','Apreciación / 5.0']]);
       var opcionesColumnas=el('div',{clase:'registro-opciones-columnas'});
@@ -3279,7 +3259,7 @@
             'aria-label':nombreEst(m)+' · '+col[1]+' nota de 1 a 5; pesa '+col[2]+' puntos'});
           if(col[3]==='Grupal'&&(!r.equipo_id||Number(r.equipo_total)<2)){
             input.disabled=true;
-            input.title=r.equipo_id?'El grupo necesita al menos dos integrantes':'Arme un grupo para esta clase';
+            input.title=r.equipo_id?'El grupo necesita al menos dos integrantes':'El estudiante aún no tiene grupo';
           }
           async function guardarCambio(){
             if(ocupado)return;
@@ -3343,9 +3323,7 @@
               finally{ocupado=false;}
             })
           ]):null,
-        controlColumnas,el('div',{clase:'registro-tabla-scroll'},[tabla]),
-        el('details',{clase:'registro-equipos'},[el('summary',{texto:'Grupos de esta clase · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin grupo'}),
-          el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo])].filter(Boolean));
+        controlColumnas,el('div',{clase:'registro-tabla-scroll'},[tabla])].filter(Boolean));
       aplicarColumnas();
       var participacion=el('details',{clase:'registro-equipos'},[el('summary',{texto:'Valoraciones y comentarios del coordinador · informativos'})]);
       cuerpo.append(participacion);
@@ -3362,12 +3340,36 @@
     }
     await cargarRegistro();
   }
+  function seccionArmarGrupo() {
+    var clase=S.claseId, numero=Number((S.plan.find(c=>c.id===clase)||{}).numero);
+    var caja=el('section',{clase:'informe-grupos-clase'},[el('h2',{texto:'👥 Grupos de esta clase'}),el('p',{texto:'Los estudiantes forman los grupos desde su portal. Aquí solo se revisan.'})]);
+    if(!(numero>=2&&numero<=11)){caja.append(el('p',{texto:'Esta clase no usa grupos.'}));return caja;}
+    var estadoGrupo=el('p',{role:'status','aria-live':'polite',texto:'Cargando grupos…'}),lista=el('div');
+    caja.append(lista,estadoGrupo);
+    async function cargar(){
+      try{
+        var datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));
+        var porId=new Map((datos.filas||[]).map(f=>[f.matricula_id,f]));
+        var sinGrupo=S.mats.filter(m=>!porId.get(m.id)?.equipo_id);
+        lista.replaceChildren(
+          ...(datos.equipos||[]).map(function(g){
+            var ints=S.mats.filter(m=>porId.get(m.id)?.equipo_id===g.id);
+            return el('details',{clase:'informe-grupos-bloque'},[
+              el('summary',{texto:'Grupo '+g.numero+' · '+g.nombre+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
+              el('ul',null,ints.map(m=>el('li',{texto:nombreEst(m)})))]);
+          }),
+          el('p',{texto:sinGrupo.length?'Sin grupo todavía ('+sinGrupo.length+'): '+sinGrupo.map(nombreEst).join('; '):'Todos los estudiantes ya tienen grupo.'}));
+        estadoGrupo.textContent='';
+      }catch(e){estadoGrupo.textContent='No se pudieron cargar los grupos. '+C.textoError(e);}
+    }
+    cargar();return caja;
+  }
   function seccionInformeGrupos() {
     var seccion=el('section',{clase:'informe-grupos-clase'},[
       el('h2',{texto:'👥 Grupos de trabajo y participación'}),
       el('p',{texto:'Cada grupo corresponde a una clase de dos semanas. Las valoraciones del coordinador son informativas; la nota oficial se registra por separado.'})]);
     var acciones=el('div',{clase:'informe-grupos-acciones'}),lista=el('div',{clase:'informe-grupos-lista',texto:'Cargando grupos…'});
-    seccion.append(acciones,lista);
+    seccion.append(seccionArmarGrupo(),acciones,lista);
     var informe=[];
     function textoNota(n){return n==null?'Sin valoración':Number(n).toFixed(1)+' / 5.0';}
     function exportarPdf(){
@@ -3462,7 +3464,7 @@
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
       boton(archivos.length?'📁 Materiales ('+archivos.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
-      !semana1?boton('👥 Grupos y participación · Ver y descargar PDF ›',()=>abrirVentana('grupos'),'accion27'):null,
+      !semana1?boton('👥 Grupo de clase ›',()=>abrirVentana('grupos'),'accion27'):null,
     ]);
   }
 
