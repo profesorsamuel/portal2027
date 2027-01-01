@@ -1552,14 +1552,12 @@
             })()]));
         }
         /* Equipo de Ciencias en Escena › unificado en el botón principal de proyecto */
-        const sueltas=laminas.filter(m=>P.puestos.tiene(m,'otras')).length;
         const contar=clave=>[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave)).length;
         const puesto=(texto,clave)=>boton(texto+' ('+contar(clave)+') ›',()=>ir(id+'/p-'+clave),'accion27');
         const cinco=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave));
-        const totalLaminas=cinco.reduce((n,x)=>n+contar(x.clave),sueltas);
+        const totalLaminas=cinco.reduce((n,x)=>n+contar(x.clave),0);
         const panelLaminas=el('div',{clase:'laminas-grupo',id:'laminas-grupo'},[
-          ...cinco.map(x=>puesto(x.nombre,x.clave)),
-          sueltas?boton('🗂️ Otras láminas ('+sueltas+') ›',()=>ir(id+'/p-otras'),'accion27'):null
+          ...cinco.map(x=>puesto(x.nombre,x.clave))
         ]);
         panelLaminas.hidden=true;
         const botonLaminas=boton('🖼️ Láminas ('+totalLaminas+') ›',()=>{
@@ -1580,7 +1578,6 @@
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           Number(c.numero)<=11?boton('👥 Grupo de esta clase ›',()=>ir(id+'/grupo'),'accion27 grupo-clase-acceso'):null,
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
-          boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>ir(id+'/juegos'),'accion27'),
           ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:(esInfo?'📷 Seguimiento · '+nombreProyecto:'🎬 '+nombreProyecto+' · equipo y proyecto'))+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27 equipo-escena-acceso'):null
         ]));
       }else if(seccion==='grupo'){

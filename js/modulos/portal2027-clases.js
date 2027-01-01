@@ -3420,11 +3420,9 @@
     const contar=clave=>materiales.filter(m=>P.puestos.tiene(m,clave)).length;
     const puesto=(texto,ventana,clave)=>boton(texto+' ('+contar(clave)+') ›',()=>abrir(ventana,clave),'accion27');
     /* «Láminas» es un solo botón: al tocarlo muestra las cinco láminas. */
-    const sueltas=contar('otras');
-    const totalLaminas=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave)).reduce((n,x)=>n+contar(x.clave),sueltas);
+    const totalLaminas=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave)).reduce((n,x)=>n+contar(x.clave),0);
     const panelLaminas=el('div',{clase:'laminas-grupo',id:'laminas-grupo'},[
-      ...P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave)).map(x=>puesto(x.nombre,x.seccion,x.clave)),
-      sueltas?boton('🗂️ Láminas sin número ('+sueltas+') ›',()=>abrir('laminas','otras'),'accion27'):null
+      ...P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave)).map(x=>puesto(x.nombre,x.seccion,x.clave))
     ]);
     panelLaminas.hidden=!S.laminasAbiertas;
     const botonLaminas=boton('',()=>{S.laminasAbiertas=!S.laminasAbiertas;panelLaminas.hidden=!S.laminasAbiertas;pintarLaminas();},'accion27');
@@ -3443,7 +3441,6 @@
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
       boton(archivos.length?'📁 Materiales ('+archivos.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
-      boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>abrirVentana('juegos'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
       !semana1?boton('👥 Grupos y participación · Ver y descargar PDF ›',()=>abrirVentana('grupos'),'accion27'):null,
     ]);
