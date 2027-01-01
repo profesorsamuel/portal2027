@@ -3225,7 +3225,7 @@
       var seleccion=new Set(),nombreEquipo=el('input',{type:'text',maxlength:'60',placeholder:'Nombre del equipo'});
       var controlesGrupo=el('div',{clase:'registro-armar'},[
         el('h3',{texto:'Armar grupo de esta clase'}),
-        el('p',{texto:'Cada grupo recibe un número y un nombre. Seleccione de 2 a 6 estudiantes sin grupo en esta clase.'}),
+        el('p',{texto:'Cada grupo recibe un número y un nombre. Seleccione de 4 a 6 estudiantes sin grupo en esta clase.'}),
         sinGrupo.length?campo('Nombre del nuevo grupo',nombreEquipo):el('p',{texto:'Todos los estudiantes ya pertenecen a un grupo.'}),
         sinGrupo.length?el('div',{clase:'registro-sin-grupo'},sinGrupo.map(m=>{
           var check=el('input',{type:'checkbox'});
@@ -3234,7 +3234,7 @@
         })):null,
         sinGrupo.length?boton('Crear grupo',async function(){
           if(ocupado)return;
-          if(nombreEquipo.value.trim().length<2||seleccion.size<2||seleccion.size>6){estadoRegistro.textContent='Escriba un nombre y seleccione de 2 a 6 estudiantes.';return;}
+          if(nombreEquipo.value.trim().length<2||seleccion.size<4||seleccion.size>6){estadoRegistro.textContent='Escriba un nombre y seleccione de 4 a 6 estudiantes.';return;}
           ocupado=true;estadoRegistro.textContent='Formando el grupo…';
           try{await consultar(db.rpc('portal2027_registro_crear_equipo',{p_clase:clase,p_nombre:nombreEquipo.value.trim(),p_matriculas:Array.from(seleccion)}));await cargarRegistro();}
           catch(e){estadoRegistro.textContent='No se pudo crear el grupo. '+C.textoError(e);}
@@ -3347,15 +3347,6 @@
         el('details',{clase:'registro-equipos'},[el('summary',{texto:'Grupos de esta clase · '+(datos.equipos||[]).length+' existentes · '+sinGrupo.length+' sin grupo'}),
           el('p',{texto:(datos.equipos||[]).map(e=>e.nombre).join(' · ')||'Aún no hay equipos.'}),controlesGrupo])].filter(Boolean));
       aplicarColumnas();
-      var designacion=el('details',{clase:'registro-equipos'},[el('summary',{texto:'Designar coordinador para formar un grupo nuevo'})]);
-      var elegir=el('select',{'aria-label':'Estudiante coordinador'},[el('option',{value:'',texto:'Seleccione estudiante'})].concat(sinGrupo.map(function(m){return el('option',{value:(m.estudiante_id||m.estudiante&&m.estudiante.id||''),texto:nombreEst(m)});}))); 
-      designacion.append(el('p',{texto:'Solo el estudiante designado podrá crear y organizar su grupo de esta clase.'}),elegir,
-        boton('Designar coordinador',async function(){
-          if(!elegir.value){estadoRegistro.textContent='Seleccione un estudiante.';return;}
-          try{await consultar(db.rpc('portal2027_designar_coordinador',{p_clase:clase,p_estudiante:elegir.value,p_escena:false}));estadoRegistro.textContent='Coordinador designado. El estudiante ya puede crear el grupo.';}
-          catch(e){estadoRegistro.textContent='No se pudo designar. '+C.textoError(e);}
-        }));
-      cuerpo.append(designacion);
       var participacion=el('details',{clase:'registro-equipos'},[el('summary',{texto:'Valoraciones y comentarios del coordinador · informativos'})]);
       cuerpo.append(participacion);
       participacion.addEventListener('toggle',async function(){

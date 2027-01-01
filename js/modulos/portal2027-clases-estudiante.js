@@ -1309,7 +1309,6 @@
       async function consultarGrupo(){
         var r=await db.rpc('portal2027_clase_mi_grupo',{p_clase:claseId});
         if(r.error)throw r.error;
-        if(!r.data.tiene_equipo){var pr=await db.rpc('portal2027_puedo_crear_grupo',{p_clase:claseId,p_escena:false});r.data.puede_crear=pr.data===true;}
         pintar(r.data);
       }
       async function hacer(nombre,params,mensaje){
@@ -1320,18 +1319,17 @@
         }catch(e){aviso('No se pudo cambiar el grupo. '+C.textoError(e),'error');}
       }
       function pintar(E){
-        caja.replaceChildren(el('h3',{texto:'👥 Armar grupo de esta clase'}));
+        caja.replaceChildren(el('h3',{texto:'👥 Mi grupo de esta clase'}));
         if(!E.tiene_equipo){
-          if(!E.puede_crear){caja.append(el('p',{texto:'El profesor designará al coordinador para formar este grupo. Si ya te agregó, aparecerás aquí como integrante.'}));return;}
           var nombre=el('input',{type:'text',maxlength:'60',placeholder:'Ejemplo: Mitocondria','aria-label':'Nombre del grupo'});
-          caja.append(el('p',{texto:'Los grupos se numeran automáticamente. Escribe un nombre; después podrás agregar compañeros de tu salón. Cada clase tiene grupos propios.'}),
+          caja.append(el('p',{texto:'Si tú formas el grupo, serás el líder y escogerás de 3 a 5 compañeros (4 a 6 en total). Si otro líder te agrega, aquí verás tu grupo. Con este grupo harás láminas, laboratorios, retos, charlas y tareas grupales de la clase.'}),
             el('label',null,['Nombre del grupo ',nombre]),
-            boton('Crear grupo',function(){hacer('portal2027_clase_crear_grupo',{p_clase:claseId,p_nombre:nombre.value},'Grupo creado.');},'boton-relleno'));
+            boton('Formar mi grupo',function(){hacer('portal2027_clase_crear_grupo',{p_clase:claseId,p_nombre:nombre.value},'Grupo creado.');},'boton-relleno'));
           return;
         }
         var Q=E.equipo,ints=E.integrantes||[];
         caja.append(el('h4',{texto:'Grupo '+Q.numero+' · '+Q.nombre}),
-          el('p',{texto:E.total+' de 6 integrantes · '+(E.es_lider?'Eres el líder.':'Tu líder organiza este grupo.')}),
+          el('p',{texto:E.total+' de 6 integrantes. '+(E.total<4?'Faltan '+(4-E.total)+' para completar el mínimo de 4. ':'Grupo completo. ')+(E.es_lider?'Eres el líder.':'Tu líder organiza este grupo.')}),
           el('ul',{clase:'lista-tareas'},ints.map(function(x){return el('li',{texto:x.nombre+(x.es_lider?' 👑 líder':'')});})));
         if(!E.es_lider)return;
         caja.append(el('h4',{texto:'Participación individual · informativa para el profesor'}));
