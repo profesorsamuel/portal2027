@@ -5,6 +5,24 @@
   'use strict';
 
   var P = window.portal2027;
+  /* Orden fijo de cada clase (todos los grados). La marca [P:x] en la descripción indica el puesto. */
+  P.puestos = (function () {
+    var lista = [['L1','🖼️ Lámina 1','laminas'],['L2','🖼️ Lámina 2','laminas'],['L3','🖼️ Lámina 3','laminas'],['L4','🖼️ Lámina 4','laminas'],['L5','🖼️ Lámina 5','laminas'],
+      ['charla','🎤 Charla','retos'],['reto','🏆 Reto','retos'],['lab','🔬 Laboratorio','laboratorios'],['t1','📝 Tarea 1','tareas'],['t2','📘 Tarea 2','tareas'],['fin','🏅 Evaluación final','laminas']]
+      .map(function (x) { return { clave: x[0], nombre: x[1], seccion: x[2] }; });
+    function de(m) { var r = /\[P:(\w+)\]/.exec(String((m && m.descripcion) || '')); return r ? r[1] : ''; }
+    function tiene(m, clave) {
+      var d = String((m && m.descripcion) || ''), p = de(m);
+      if (clave === 'lab') return d.indexOf('[LABORATORIOS]') === 0;
+      if (clave === 'reto') return d.indexOf('[RETOS]') === 0 && p !== 'charla';
+      if (clave === 'charla') return d.indexOf('[RETOS]') === 0 && p === 'charla';
+      return d.indexOf('[LAMINAS]') === 0 && (clave === 'otras' ? !p : p === clave);
+    }
+    return { lista: lista, de: de, tiene: tiene,
+      una: function (clave) { return lista.filter(function (x) { return x.clave === clave; })[0]; },
+      marca: function (clave) { return /^(L[1-5]|charla|fin)$/.test(clave || '') ? ' [P:' + clave + ']' : ''; },
+      limpiar: function (t) { return String(t || '').replace(/\s*\[P:\w+\]\s*/, ' ').trim(); } };
+  })();
   var db = P.db;
   var F = P.archivos;
 

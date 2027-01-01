@@ -1552,13 +1552,19 @@
             })()]));
         }
         /* Equipo de Ciencias en Escena › unificado en el botón principal de proyecto */
+        const sueltas=laminas.filter(m=>P.puestos.tiene(m,'otras')).length;
+        panel.append(el('div',{clase:'accesos-clase-estudiante'},[
+          ...P.puestos.lista.map(x=>{
+            if(x.seccion==='tareas'){const t=tareasNormales[x.clave==='t1'?0:1];return boton(x.nombre+(t?' · '+t.titulo:' · Pendiente')+' ›',()=>ir(id+'/tareas'),'accion27');}
+            const n=[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,x.clave)).length;
+            return boton(x.nombre+' ('+n+') ›',()=>ir(id+'/p-'+x.clave),'accion27');
+          }),
+          sueltas?boton('🗂️ Otras láminas ('+sueltas+') ›',()=>ir(id+'/p-otras'),'accion27'):null
+        ]));
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           Number(c.numero)<=11?boton('👥 Grupo de esta clase ›',()=>ir(id+'/grupo'),'accion27 grupo-clase-acceso'):null,
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>ir(id+'/juegos'),'accion27'),
-          boton('🎯 Retos ('+retos.length+') ›',()=>ir(id+'/retos'),'accion27'),
-          boton('🖼️ Láminas ('+laminas.length+') ›',()=>ir(id+'/laminas'),'accion27'),
-          boton('🔬 Laboratorios ('+laboratorios.length+') ›',()=>ir(id+'/laboratorios'),'accion27'),
           boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>ir(id+'/diagnostico'),'accion27'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
           ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:(esInfo?'📷 Seguimiento · '+nombreProyecto:'🎬 '+nombreProyecto+' · equipo y proyecto'))+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27 equipo-escena-acceso'):null
@@ -1588,15 +1594,20 @@
           },'accion27');
           cuadriculaJuegos.append(el('article',{clase:'juego-html-tarjeta'},[el('span',{clase:'juego-html-numero',texto:String(indice+1).padStart(2,'0')}),el('strong',{texto:j.titulo||j.archivo_nombre}),descargar,estado]));
         });
-      }else if(seccion==='retos'||seccion==='laminas'||seccion==='laboratorios'||seccion==='diagnostico'){
+      }else if(String(seccion).indexOf('p-')===0||seccion==='retos'||seccion==='laminas'||seccion==='laboratorios'||seccion==='diagnostico'){
         var titulosExtra={retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico'};
         var listaExtra=seccion==='retos'?retos:seccion==='laminas'?laminas:seccion==='laboratorios'?laboratorios:diagnostico;
+        if(String(seccion).indexOf('p-')===0){
+          const clave=seccion.slice(2);
+          titulosExtra[seccion]=(P.puestos.una(clave)||{nombre:'🗂️ Otras láminas'}).nombre;
+          listaExtra=[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave));
+        }
         panel.append(el('h3',{clase:'vista27-titulo',texto:titulosExtra[seccion]}));
         if(!listaExtra.length){
           panel.append(el('p',{texto:'El profesor aún no ha publicado elementos en esta sección.'}));
         }else{
           var limpios=listaExtra.map(function(x){
-            return Object.assign({},x,{descripcion:String(x.descripcion||'').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO)\]\s*/,'')});
+            return Object.assign({},x,{descripcion:P.puestos.limpiar(String(x.descripcion||'').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO)\]\s*/,''))});
           });
           var enlacesVideo=limpios.filter(function(x){return !esFoto(x)&&!!x.enlace&&(x.tipo==='enlace'||!x.archivo_ruta)&&!!videoDeEnlace(x);});
           var resto=limpios.filter(function(x){return enlacesVideo.indexOf(x)===-1;});

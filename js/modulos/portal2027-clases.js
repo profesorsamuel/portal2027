@@ -919,15 +919,21 @@
         }
       }
       editar.onclick=()=>mostrar(panel.hidden);
+      let ubicacion=null;
+      if(secExtra==='laminas'||secExtra==='retos'){
+        const opciones=P.puestos.lista.filter(x=>x.seccion===secExtra);
+        ubicacion=el('select',null,[secExtra==='laminas'?el('option',{value:'',texto:'Sin número'}):null,...opciones.map(x=>el('option',{value:x.clave,texto:x.nombre}))]);
+        ubicacion.value=P.puestos.de(m)||(secExtra==='retos'?'reto':'');
+      }
       const guardar=boton('Guardar cambios',async()=>{
         if(!titulo.value.trim()||(m.enlace&&!C.urlSegura(url.value)))return aviso('Revise el título y el enlace.','error');
         guardar.disabled=true;
-        const descFinal=secExtra?SECCIONES_EXTRA[secExtra].etiqueta+(desc.value.trim()?' '+desc.value.trim():''):desc.value;
+        const descFinal=secExtra?SECCIONES_EXTRA[secExtra].etiqueta+P.puestos.marca(ubicacion?ubicacion.value:'')+(desc.value.trim()?' '+desc.value.trim():''):desc.value;
         await accion('Guardando…','Material actualizado.',()=>consultar(db.rpc('portal2027_editar_recurso',{p_id:m.id,p_titulo:titulo.value,p_descripcion:descFinal,p_enlace:url.value||null})));
         guardar.disabled=false;
       },'rm-guardar');
       const acciones=el('div',{clase:'rm-acciones'},[guardar,boton('Cancelar',()=>{titulo.value=nombre;desc.value=descLimpia;url.value=m.enlace||'';mostrar(false);})]);
-      const panel=el('div',{clase:'rm-panel editor27',id:'editar-'+m.id,hidden:true},[campo('Título',titulo),campo('Descripción',desc),m.enlace?campo('Enlace',url):null,acciones,
+      const panel=el('div',{clase:'rm-panel editor27',id:'editar-'+m.id,hidden:true},[campo('Título',titulo),campo('Descripción',desc),ubicacion?campo('Ubicación en la clase',ubicacion):null,m.enlace?campo('Enlace',url):null,acciones,
         el('details',{clase:'rm-mas'},[el('summary',{texto:'Mover o quitar'}),campo('Mover a clase',selectorMover(m,'material')),botonQuitar(m,false)])]);
       const quitarRapido=el('button',{type:'button',clase:'rm-quitar-rapido',texto:'🗑 Quitar',title:'Enviar a la papelera','aria-label':'Quitar '+nombre,
         onclick:()=>{if(window.confirm('¿Quitar este material? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}});
@@ -960,13 +966,15 @@
     return null;
   }
   function limpiarDescripcionExtra(texto) {
-    return String(texto || '').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO)\]\s*/, '');
+    return P.puestos.limpiar(String(texto || '').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO)\]\s*/, ''));
   }
   function seccionRecursoExtra(clave) {
     var cfg = SECCIONES_EXTRA[clave];
     var disponibles = S.materiales.filter(function (m) {
-      return (m.clase_id || null) === S.claseId && (S.verPapelera || !m.eliminado_en) && seccionDeMaterial(m) === clave;
+      return (m.clase_id || null) === S.claseId && (S.verPapelera || !m.eliminado_en) && seccionDeMaterial(m) === clave && (!S.puesto || P.puestos.tiene(m, S.puesto));
     });
+    var puesto = S.puesto && P.puestos.una(S.puesto);
+    if (puesto) cfg = Object.assign({}, cfg, { titulo: puesto.nombre });
     var titulo = el('input', { type: 'text', maxlength: '120', placeholder: 'Título (opcional si subes archivos)' });
     var desc = el('textarea', { rows: '2', maxlength: '1900', placeholder: 'Indicaciones (opcional)' });
     var enlace = el('input', { type: 'url', placeholder: 'https://… (opcional)' });
@@ -978,7 +986,7 @@
       if (!archivos.length && !url) { progreso.textContent = 'Seleccione al menos un archivo o escriba un enlace.'; return; }
       if (url && !C.urlSegura(url)) { progreso.textContent = 'El enlace debe empezar con https:// o http://.'; return; }
       subir.disabled = true; entrada.disabled = true;
-      var prefijo = cfg.etiqueta + (desc.value.trim() ? ' ' + desc.value.trim() : '');
+      var prefijo = cfg.etiqueta + P.puestos.marca(S.puesto) + (desc.value.trim() ? ' ' + desc.value.trim() : '');
       var correctos = 0, errores = [];
       try {
         if (!archivos.length && url) {
@@ -1118,7 +1126,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261230', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261231', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -3149,7 +3157,7 @@
     try { dibujar(); window.scrollTo(0, 0); var barra = zona.querySelector('.ventana-clase-barra'); if (barra) barra.scrollIntoView({block:'start', behavior:'instant'}); }
     catch(e) { S.ventana = null; dibujar(); aviso('No se pudo abrir la sección. ' + C.textoError(e), 'error'); }
   }
-  function cerrarVentana() { S.ordenandoMateriales=null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
+  function cerrarVentana() { S.ordenandoMateriales=null; S.puesto = null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
   function notaAPuntos(nota,maximo) { return Math.round(Number(nota)*Number(maximo)/5*100)/100; }
   function puntosANota(puntos,maximo) { return Math.round(Number(puntos)*500/Number(maximo))/100; }
   function formatoNotaRegistro(n) { var v=Number(n);return v.toFixed(Number.isInteger(v)?1:2).replace(/0$/,'').replace(/\.$/,'.0'); }
@@ -3404,27 +3412,30 @@
     const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
     const juegos=materiales.filter(m=>!seccionDeMaterial(m)&&/\.html$/i.test(m.archivo_nombre||''));
     const archivos=materiales.filter(m=>!seccionDeMaterial(m)&&!/\.html$/i.test(m.archivo_nombre||''));
-    const retos=materiales.filter(m=>seccionDeMaterial(m)==='retos');
-    const laminas=materiales.filter(m=>seccionDeMaterial(m)==='laminas');
-    const laboratorios=materiales.filter(m=>seccionDeMaterial(m)==='laboratorios');
     const diagnostico=materiales.filter(m=>seccionDeMaterial(m)==='diagnostico');
     const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
     const semana1=Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)===1;
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
+    const normales=tareas.filter(t=>!/^(?:🎬 Ciencia en Escena|Proyecto final) · /.test(String(t.titulo||'')));
+    const abrir=(ventana,puesto)=>{S.puesto=puesto;abrirVentana(ventana);};
+    const puestos=P.puestos.lista.map(x=>{
+      if(x.seccion==='tareas'){const t=normales[x.clave==='t1'?0:1];return boton(x.nombre+(t?' · '+t.titulo:' · Crear')+' ›',()=>abrir('tareas',null),'accion27');}
+      return boton(x.nombre+' ('+materiales.filter(m=>P.puestos.tiene(m,x.clave)).length+') ›',()=>abrir(x.seccion,x.clave),'accion27');
+    });
+    const sueltas=materiales.filter(m=>P.puestos.tiene(m,'otras')).length;
     return el('section',{clase:'unidades27 tablero-clase-acciones'},[
+      ...puestos,
+      !semana1&&Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)<=11?boton('📋 Planilla · Nota de apreciación ›',()=>abrirRegistroClase(),'accion27'):null,
+      sueltas?boton('🗂️ Láminas sin número ('+sueltas+') ›',()=>abrir('laminas','otras'),'accion27'):null,
+      boton('📝 Todas las tareas ('+tareas.length+') ›',()=>abrir('tareas',null),'accion27'),
       semana1?el('a',{clase:'accion27',href:'introduccion-2027.html'+(esInfoAsig()?'?m=info':''),texto:'📘 Introducción y reglas ›'}):null,
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
       boton(archivos.length?'📁 Materiales ('+archivos.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
       boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>abrirVentana('juegos'),'accion27'),
-      boton('🎯 Retos ('+retos.length+') ›',()=>abrirVentana('retos'),'accion27'),
-      boton('🖼️ Láminas ('+laminas.length+') ›',()=>abrirVentana('laminas'),'accion27'),
-      boton('🔬 Laboratorios ('+laboratorios.length+') ›',()=>abrirVentana('laboratorios'),'accion27'),
       boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>abrirVentana('diagnostico'),'accion27'),
-      boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
       !semana1?boton('👥 Grupos y participación · Ver y descargar PDF ›',()=>abrirVentana('grupos'),'accion27'):null,
-      !semana1&&Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)<=11?boton('📋 Registro de evaluación · 100 puntos ›',()=>abrirRegistroClase(),'accion27'):null,
     ]);
   }
 
