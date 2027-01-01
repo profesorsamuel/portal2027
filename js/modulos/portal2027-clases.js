@@ -3416,24 +3416,34 @@
     const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
     const semana1=Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)===1;
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
-    const normales=tareas.filter(t=>!/^(?:🎬 Ciencia en Escena|Proyecto final) · /.test(String(t.titulo||'')));
     const abrir=(ventana,puesto)=>{S.puesto=puesto;abrirVentana(ventana);};
-    const puestos=P.puestos.lista.map(x=>{
-      if(x.seccion==='tareas'){const t=normales[x.clave==='t1'?0:1];return boton(x.nombre+(t?' · '+t.titulo:' · Crear')+' ›',()=>abrir('tareas',null),'accion27');}
-      return boton(x.nombre+' ('+materiales.filter(m=>P.puestos.tiene(m,x.clave)).length+') ›',()=>abrir(x.seccion,x.clave),'accion27');
-    });
-    const sueltas=materiales.filter(m=>P.puestos.tiene(m,'otras')).length;
+    const contar=clave=>materiales.filter(m=>P.puestos.tiene(m,clave)).length;
+    const puesto=(texto,ventana,clave)=>boton(texto+' ('+contar(clave)+') ›',()=>abrir(ventana,clave),'accion27');
+    /* «Láminas» es un solo botón: al tocarlo muestra las cinco láminas. */
+    const sueltas=contar('otras');
+    const totalLaminas=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave)).reduce((n,x)=>n+contar(x.clave),sueltas);
+    const panelLaminas=el('div',{clase:'laminas-grupo',id:'laminas-grupo'},[
+      ...P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave)).map(x=>puesto(x.nombre,x.seccion,x.clave)),
+      sueltas?boton('🗂️ Láminas sin número ('+sueltas+') ›',()=>abrir('laminas','otras'),'accion27'):null
+    ]);
+    panelLaminas.hidden=!S.laminasAbiertas;
+    const botonLaminas=boton('',()=>{S.laminasAbiertas=!S.laminasAbiertas;panelLaminas.hidden=!S.laminasAbiertas;pintarLaminas();},'accion27');
+    const pintarLaminas=()=>{botonLaminas.textContent='🖼️ Láminas ('+totalLaminas+') '+(S.laminasAbiertas?'▾':'›');botonLaminas.setAttribute('aria-expanded',String(!!S.laminasAbiertas));};
+    botonLaminas.setAttribute('aria-controls','laminas-grupo');pintarLaminas();
     return el('section',{clase:'unidades27 tablero-clase-acciones'},[
-      ...puestos,
+      boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>abrir('diagnostico',null),'accion27'),
+      botonLaminas,panelLaminas,
+      puesto('🔬 Laboratorio','laboratorios','lab'),
+      puesto('🏆 Retos','retos','reto'),
+      puesto('🎤 Charlas','retos','charla'),
+      boton('📝 Tareas ('+tareas.length+') ›',()=>abrir('tareas',null),'accion27'),
+      puesto('🏅 Evaluación final','laminas','fin'),
       !semana1&&Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)<=11?boton('📋 Planilla · Nota de apreciación ›',()=>abrirRegistroClase(),'accion27'):null,
-      sueltas?boton('🗂️ Láminas sin número ('+sueltas+') ›',()=>abrir('laminas','otras'),'accion27'):null,
-      boton('📝 Todas las tareas ('+tareas.length+') ›',()=>abrir('tareas',null),'accion27'),
       semana1?el('a',{clase:'accion27',href:'introduccion-2027.html'+(esInfoAsig()?'?m=info':''),texto:'📘 Introducción y reglas ›'}):null,
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
       boton(archivos.length?'📁 Materiales ('+archivos.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
       boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>abrirVentana('juegos'),'accion27'),
-      boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>abrirVentana('diagnostico'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
       !semana1?boton('👥 Grupos y participación · Ver y descargar PDF ›',()=>abrirVentana('grupos'),'accion27'):null,
     ]);

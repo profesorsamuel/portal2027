@@ -1542,7 +1542,7 @@
           const enlace=(href,txt)=>el('a',{clase:'paso-s1-boton',href:href,onclick:guardar,texto:txt});
           panel.append(el('section',{clase:'ruta-s1'},[
             (function(){
-              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261221'+(grado?'&g=8&m=info':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
+              const marco=el('iframe',{clase:'bienvenida-s1-marco',src:'introduccion-2027.html?c='+encodeURIComponent(c.id)+'&v=20261231'+(grado?'&g=8&m=info':''),title:'Bienvenidos al año escolar 2027',height:'620',scrolling:'no'});
               const ajustar=()=>{try{const d=marco.contentDocument;if(!d||!d.documentElement)return;marco.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';}catch(e){}};
               marco.addEventListener('load',()=>{
                 ajustar();
@@ -1553,20 +1553,34 @@
         }
         /* Equipo de Ciencias en Escena › unificado en el botón principal de proyecto */
         const sueltas=laminas.filter(m=>P.puestos.tiene(m,'otras')).length;
-        panel.append(el('div',{clase:'accesos-clase-estudiante'},[
-          ...P.puestos.lista.map(x=>{
-            if(x.seccion==='tareas'){const t=tareasNormales[x.clave==='t1'?0:1];return boton(x.nombre+(t?' · '+t.titulo:' · Pendiente')+' ›',()=>ir(id+'/tareas'),'accion27');}
-            const n=[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,x.clave)).length;
-            return boton(x.nombre+' ('+n+') ›',()=>ir(id+'/p-'+x.clave),'accion27');
-          }),
+        const contar=clave=>[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave)).length;
+        const puesto=(texto,clave)=>boton(texto+' ('+contar(clave)+') ›',()=>ir(id+'/p-'+clave),'accion27');
+        const cinco=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave));
+        const totalLaminas=cinco.reduce((n,x)=>n+contar(x.clave),sueltas);
+        const panelLaminas=el('div',{clase:'laminas-grupo',id:'laminas-grupo'},[
+          ...cinco.map(x=>puesto(x.nombre,x.clave)),
           sueltas?boton('🗂️ Otras láminas ('+sueltas+') ›',()=>ir(id+'/p-otras'),'accion27'):null
+        ]);
+        panelLaminas.hidden=true;
+        const botonLaminas=boton('🖼️ Láminas ('+totalLaminas+') ›',()=>{
+          panelLaminas.hidden=!panelLaminas.hidden;
+          botonLaminas.textContent='🖼️ Láminas ('+totalLaminas+') '+(panelLaminas.hidden?'›':'▾');
+          botonLaminas.setAttribute?.('aria-expanded',String(!panelLaminas.hidden));
+        },'accion27');
+        botonLaminas.setAttribute?.('aria-expanded','false');botonLaminas.setAttribute?.('aria-controls','laminas-grupo');
+        panel.append(el('div',{clase:'accesos-clase-estudiante'},[
+          boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>ir(id+'/diagnostico'),'accion27'),
+          botonLaminas,panelLaminas,
+          puesto('🔬 Laboratorio','lab'),
+          puesto('🏆 Retos','reto'),
+          puesto('🎤 Charlas','charla'),
+          boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
+          puesto('🏅 Evaluación final','fin')
         ]));
         if(!semana1)panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           Number(c.numero)<=11?boton('👥 Grupo de esta clase ›',()=>ir(id+'/grupo'),'accion27 grupo-clase-acceso'):null,
           boton('📁 Materiales ('+archivos.length+') ›',()=>ir(id+'/materiales'),'accion27'),
           boton('🎮 Juegos HTML ('+juegos.length+') ›',()=>ir(id+'/juegos'),'accion27'),
-          boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>ir(id+'/diagnostico'),'accion27'),
-          boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
           ([2,4,6,8,10,13].includes(Number(c.numero)))?boton((Number(c.numero)===13?'🎬 Entrega final · '+nombreProyecto:(esInfo?'📷 Seguimiento · '+nombreProyecto:'🎬 '+nombreProyecto+' · equipo y proyecto'))+' ('+proyectoFinal.length+') ›',()=>ir(id+'/proyecto'),'accion27 equipo-escena-acceso'):null
         ]));
       }else if(seccion==='grupo'){
