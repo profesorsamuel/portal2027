@@ -993,7 +993,7 @@
     var desc = el('textarea', { rows: '2', maxlength: '1900', placeholder: 'Indicaciones (opcional)' });
     var enlace = el('input', { type: 'url', placeholder: 'https://… (opcional)' });
     var entrada = el('input', { type: 'file', multiple: true, accept: parte === 'lamina' ? '.jpg,.jpeg,.pdf' : C.ACEPTAR + ',.html', 'aria-label': 'Seleccionar archivos para ' + cfg.titulo });
-    var progreso = el('p', { role: 'status', texto: parte === 'lamina' ? 'Suba la lámina en JPG o PDF.' : parte === 'virtual' ? 'Pegue el enlace del ejercicio o suba su archivo HTML.' : 'Puedes subir archivos (imágenes, PDF, documentos, audio, video o HTML) o publicar un enlace.' });
+    var progreso = el('p', { role: 'status', texto: parte === 'lamina' ? 'Suba la lámina en JPG o PDF.' : parte === 'virtual' ? 'Suba el ejercicio en archivo HTML.' : 'Puedes subir archivos (imágenes, PDF, documentos, audio, video o HTML) o publicar un enlace.' });
     var subir = boton('Publicar en ' + cfg.titulo, async function () {
       var archivos = Array.from(entrada.files || []);
       var url = enlace.value.trim();
@@ -1071,9 +1071,9 @@
       el('p', { texto: esDiag ? 'Sube aquí el archivo de la prueba de diagnóstico y/o pega el enlace donde el estudiante la realizará. Los estudiantes verán ambos en su portal.' : 'Publica aquí los recursos de ' + cfg.titulo + ' para esta clase. Los estudiantes los verán en su portal dentro de la misma sección.' }),
       partesBotones,
       el('div', { clase: 'formulario-clases' }, [
-        soloArchivo ? null : campo('Título', titulo),
+        soloArchivo || esLamina ? null : campo('Título', titulo),
         esLamina || soloArchivo ? null : campo('Descripción (opcional)', desc),
-        soloArchivo ? null : campo(esDiag ? 'Enlace donde el estudiante hará la prueba (opcional)' : 'Enlace (opcional)', enlace),
+        soloArchivo || esLamina ? null : campo(esDiag ? 'Enlace donde el estudiante hará la prueba (opcional)' : 'Enlace (opcional)', enlace),
         zonaSoltar || campo(esDiag ? 'Archivo de la prueba de diagnóstico (hasta ' + F.maxMB('materiales') + ' MB)' : 'Archivos (hasta ' + F.maxMB('materiales') + ' MB)', entrada),
         F.vincularPeso(entrada, 'materiales'),
         soloArchivo ? null : subir,
