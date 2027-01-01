@@ -1155,7 +1155,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261232', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261233', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -3351,14 +3351,31 @@
         var datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));
         var nombres=await db.rpc('portal2027_clase_nombres',{p_clase:clase});
         var apodo=new Map((nombres.data||[]).map(x=>[x.matricula_id,x.nombre_clase]));
+        /* Líder y valoraciones: si el informe falla, se dice «No disponible», no «Pendiente». */
+        var informe=await db.rpc('portal2027_informe_grupos_clase',{p_asignacion:S.asig.id,p_trimestre:S.trimestreId});
+        var delInforme=((informe.data||[]).find(c=>c.clase_id===clase)||{}).grupos||[];
         var porId=new Map((datos.filas||[]).map(f=>[f.matricula_id,f]));
         var sinGrupo=S.mats.filter(m=>!porId.get(m.id)?.equipo_id);
         lista.replaceChildren(
           ...(datos.equipos||[]).map(function(g){
             var ints=S.mats.filter(m=>porId.get(m.id)?.equipo_id===g.id);
-            return el('details',{clase:'informe-grupos-bloque'},[
-              el('summary',{texto:'Grupo '+g.numero+' · '+g.nombre+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
-              el('ul',null,ints.map(m=>el('li',{texto:nombreEst(m)+(apodo.get(m.id)?' · '+apodo.get(m.id):'')})))]);
+            var info=delInforme.find(x=>x.numero===g.numero);
+            var pendiente=function(valor,error){return error?'No disponible':(valor||'Pendiente');};
+            var filas=ints.map(function(m){
+              var i=((info||{}).integrantes||[]).find(x=>x.estudiante_id===m.estudiante?.id);
+              var lider=!!i?.es_coordinador;
+              return el('tr',null,[
+                el('td',{texto:nombreEst(m)+(lider?' 👑 líder':'')}),
+                el('td',{texto:pendiente(apodo.get(m.id),nombres.error)}),
+                el('td',{texto:lider?'—':pendiente(i?.nota==null?'':Number(i.nota).toFixed(1)+' / 5.0',!i)}),
+                el('td',{texto:lider?'—':pendiente(i?.comentario,!i)})]);
+            });
+            var bloque=el('details',{clase:'informe-grupos-bloque'},[
+              el('summary',{texto:'Grupo '+g.numero+' · '+(g.nombre||'Nombre pendiente')+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
+              el('div',{clase:'informe-grupos-tabla'},[el('table',null,[
+                el('thead',null,[el('tr',null,['Estudiante','Nombre de clase','Participación','Comentario del líder'].map(h=>el('th',{scope:'col',texto:h})))]),
+                el('tbody',null,filas)])])]);
+            bloque.open=true;return bloque;
           }),
           el('p',{texto:sinGrupo.length?'Sin grupo todavía ('+sinGrupo.length+'): '+sinGrupo.map(nombreEst).join('; '):'Todos los estudiantes ya tienen grupo.'}));
         estadoGrupo.textContent='';
