@@ -1568,7 +1568,7 @@
             })()]));
         }
         /* Equipo de Ciencias en Escena › unificado en el botón principal de proyecto */
-        const contar=clave=>[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave)).length;
+        const contar=clave=>[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave)&&P.puestos.parte(m)==='lamina').length;
         const puesto=(texto,clave)=>boton(texto+' ('+contar(clave)+') ›',()=>ir(id+'/p-'+clave),'accion27');
         const cinco=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave));
         const totalLaminas=cinco.reduce((n,x)=>n+contar(x.clave),0);

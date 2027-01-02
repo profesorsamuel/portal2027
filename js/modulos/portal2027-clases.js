@@ -3452,7 +3452,7 @@
     const malo=archivos.map(f=>C.validar(f)).find(v=>v.error);
     if (malo) return aviso(malo.error,'error');
     /* Un solo archivo de lámina y uno de tarea: para cambiarlo, primero se quita con ✕. */
-    const yaHay=S.materiales.some(m=>!m.eliminado_en&&(m.clase_id||null)===clase&&m.archivo_ruta&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
+    const yaHay=S.materiales.some(m=>!m.eliminado_en&&(m.clase_id||null)===clase&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
     if (yaHay) return aviso(nombre+(esLamina?' ya tiene lámina.':' ya tiene tarea.')+' Quítela con ✕ antes de subir otra.','error');
     if (archivos.length>1) return aviso('Suelte un solo archivo.','error');
     S.subiendoLamina=true;
@@ -3494,12 +3494,10 @@
       const entrada=el('input',{type:'file',hidden:true,accept:parte==='lamina'?'.jpg,.jpeg,.pdf':'.pdf,.docx','aria-label':texto+' de '+nombre});
       entrada.onchange=()=>{const archivos=Array.from(entrada.files||[]);entrada.value='';subirALamina(x,parte,archivos);};
       const zonaCasilla=recibirArchivos(boton('⬇ '+texto,()=>entrada.click(),'lamina-soltar'),x,parte);
-      const lista=materiales.filter(m=>m.archivo_ruta&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
-      /* Si la lámina ya tiene algún archivo, no se pide la lámina; se puede soltar sobre el título. */
-      const ocupada=parte==='lamina'?materiales.some(m=>m.archivo_ruta&&P.puestos.tiene(m,x.clave)):lista.length>0;
-      return [...(ocupada?[]:[zonaCasilla,entrada]),...lista.map(m=>el('div',{clase:'lamina-pdf'},[
+      const lista=materiales.filter(m=>P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
+      return [...(lista.length?[]:[zonaCasilla,entrada]),...lista.map(m=>el('div',{clase:'lamina-pdf'},[
         boton((parte==='lamina'?'🖼️ Lámina: ':'📝 Cuaderno: ')+(m.archivo_nombre||m.titulo),async()=>{
-          try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
+          try{if(m.archivo_ruta)await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);else if(C.urlSegura(m.enlace))window.open(m.enlace,'_blank','noopener,noreferrer');}
           catch(e){aviso('No se pudo abrir el archivo. '+C.textoError(e),'error');}
         },'lamina-pdf-abrir'),
         el('button',{type:'button',clase:'boton-quitar lamina-quitar',texto:'✕',title:'Quitar','aria-label':'Quitar '+(m.archivo_nombre||m.titulo),
@@ -3521,7 +3519,7 @@
     const semana1=Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)===1;
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
     const abrir=(ventana,puesto)=>{S.puesto=puesto;abrirVentana(ventana);};
-    const contar=clave=>materiales.filter(m=>P.puestos.tiene(m,clave)).length;
+    const contar=clave=>materiales.filter(m=>P.puestos.tiene(m,clave)&&P.puestos.parte(m)==='lamina').length;
     const puesto=(texto,ventana,clave)=>boton(texto+' ('+contar(clave)+') ›',()=>abrir(ventana,clave),'accion27');
     /* «Láminas» es un solo botón: al tocarlo muestra las cinco láminas. */
     const totalLaminas=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave)).reduce((n,x)=>n+contar(x.clave),0);
