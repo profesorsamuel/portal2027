@@ -925,15 +925,20 @@
         ubicacion=el('select',null,[secExtra==='laminas'?el('option',{value:'',texto:'Sin número'}):null,...opciones.map(x=>el('option',{value:x.clave,texto:x.nombre}))]);
         ubicacion.value=P.puestos.de(m)||(secExtra==='retos'?'reto':'');
       }
+      let numeroSel=null;
+      if(secExtra==='laboratorios'||secExtra==='retos'){
+        numeroSel=el('select',null,[1,2,3].map(n=>el('option',{value:String(n),texto:'Número '+n})));
+        numeroSel.value=String(P.puestos.numero(m));
+      }
       const guardar=boton('Guardar cambios',async()=>{
         if(!titulo.value.trim()||(m.enlace&&!C.urlSegura(url.value)))return aviso('Revise el título y el enlace.','error');
         guardar.disabled=true;
-        const descFinal=secExtra?SECCIONES_EXTRA[secExtra].etiqueta+P.puestos.marca(ubicacion?ubicacion.value:'')+P.puestos.marcaParte(P.puestos.parte(m))+(desc.value.trim()?' '+desc.value.trim():''):desc.value;
+        const descFinal=secExtra?SECCIONES_EXTRA[secExtra].etiqueta+P.puestos.marca(ubicacion?ubicacion.value:'')+P.puestos.marcaNumero(numeroSel?numeroSel.value:1)+P.puestos.marcaParte(P.puestos.parte(m))+(desc.value.trim()?' '+desc.value.trim():''):desc.value;
         await accion('Guardando…','Material actualizado.',()=>consultar(db.rpc('portal2027_editar_recurso',{p_id:m.id,p_titulo:titulo.value,p_descripcion:descFinal,p_enlace:url.value||null})));
         guardar.disabled=false;
       },'rm-guardar');
       const acciones=el('div',{clase:'rm-acciones'},[guardar,boton('Cancelar',()=>{titulo.value=nombre;desc.value=descLimpia;url.value=m.enlace||'';mostrar(false);})]);
-      const panel=el('div',{clase:'rm-panel editor27',id:'editar-'+m.id,hidden:true},[campo('Título',titulo),campo('Descripción',desc),ubicacion?campo('Ubicación en la clase',ubicacion):null,m.enlace?campo('Enlace',url):null,acciones,
+      const panel=el('div',{clase:'rm-panel editor27',id:'editar-'+m.id,hidden:true},[campo('Título',titulo),campo('Descripción',desc),ubicacion?campo('Ubicación en la clase',ubicacion):null,numeroSel?campo('Número',numeroSel):null,m.enlace?campo('Enlace',url):null,acciones,
         el('details',{clase:'rm-mas'},[el('summary',{texto:'Mover o quitar'}),campo('Mover a clase',selectorMover(m,'material')),botonQuitar(m,false)])]);
       const quitarRapido=el('button',{type:'button',clase:'rm-quitar-rapido',texto:'🗑 Quitar',title:'Enviar a la papelera','aria-label':'Quitar '+nombre,
         onclick:()=>{if(window.confirm('¿Quitar este material? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}});
@@ -973,7 +978,7 @@
   function seccionRecursoExtra(clave) {
     var cfg = SECCIONES_EXTRA[clave];
     var disponibles = S.materiales.filter(function (m) {
-      return (m.clase_id || null) === S.claseId && (S.verPapelera || !m.eliminado_en) && seccionDeMaterial(m) === clave && (!S.puesto || P.puestos.tiene(m, S.puesto));
+      return (m.clase_id || null) === S.claseId && (S.verPapelera || !m.eliminado_en) && seccionDeMaterial(m) === clave && (!S.puesto || P.puestos.tiene(m, S.puesto)) && (!S.numero || !NOMBRE_CASILLA[S.puesto] || P.puestos.numero(m) === S.numero);
     });
     var esLamina = clave === 'laminas' && /^L[1-5]$/.test(S.puesto || '');
     var parte = esLamina ? (S.parte || 'lamina') : '';
@@ -988,7 +993,8 @@
       disponibles = disponibles.filter(function (d) { return P.puestos.parte(d) === parte; });
     }
     var puesto = S.puesto && P.puestos.una(S.puesto);
-    if (puesto) cfg = Object.assign({}, cfg, { titulo: puesto.nombre });
+    var numeroCasilla = NOMBRE_CASILLA[S.puesto] ? S.numero || 1 : 1;
+    if (puesto) cfg = Object.assign({}, cfg, { titulo: puesto.nombre + (NOMBRE_CASILLA[S.puesto] && S.numero ? ' ' + S.numero : '') });
     var titulo = el('input', { type: 'text', maxlength: '120', placeholder: 'Título (opcional si subes archivos)' });
     var desc = el('textarea', { rows: '2', maxlength: '1900', placeholder: 'Indicaciones (opcional)' });
     var enlace = el('input', { type: 'url', placeholder: 'https://… (opcional)' });
@@ -1001,7 +1007,7 @@
       if (parte === 'lamina' && archivos.some(function (f) { return !/\.(jpe?g|pdf)$/i.test(f.name); })) { progreso.textContent = 'La lámina debe ser un archivo JPG o PDF.'; return; }
       if (url && !C.urlSegura(url)) { progreso.textContent = 'El enlace debe empezar con https:// o http://.'; return; }
       subir.disabled = true; entrada.disabled = true;
-      var prefijo = cfg.etiqueta + P.puestos.marca(S.puesto) + P.puestos.marcaParte(parte) + (desc.value.trim() ? ' ' + desc.value.trim() : '');
+      var prefijo = cfg.etiqueta + P.puestos.marca(S.puesto) + P.puestos.marcaNumero(numeroCasilla) + P.puestos.marcaParte(parte) + (desc.value.trim() ? ' ' + desc.value.trim() : '');
       var correctos = 0, errores = [];
       try {
         if (!archivos.length && url) {
@@ -3443,17 +3449,19 @@
   ['dragover','drop'].forEach(function (tipo) {
     window.addEventListener(tipo, function (e) { if (archivoArrastrado(e) && zona.querySelector('.laminas-grupo:not([hidden])')) e.preventDefault(); });
   });
-  async function subirALamina(x, parte, archivos) {
+  async function subirALamina(x, parte, archivos, numero) {
     if (!archivos.length || S.subiendoLamina) return;
-    const clase=S.claseId, asig=S.asig.id, trimestre=S.trimestreId, nombre=x.nombre.replace('🖼️ ','');
+    const clase=S.claseId, asig=S.asig.id, trimestre=S.trimestreId;
+    const n=numero||1, deLamina=x.seccion==='laminas', nombre=deLamina?x.nombre.replace('🖼️ ',''):NOMBRE_CASILLA[x.clave]+' '+n;
     const esLamina=parte==='lamina';
-    const permitido=esLamina ? /\.(jpe?g|pdf)$/i : /\.(pdf|docx)$/i;
-    if (archivos.some(f=>!permitido.test(f.name))) return aviso(esLamina?'La lámina debe ser un archivo JPG o PDF.':'La tarea debe ser un archivo PDF o Word (.docx).','error');
-    const malo=archivos.map(f=>C.validar(f)).find(v=>v.error);
+    const permitido=!esLamina ? /\.(pdf|docx)$/i : deLamina ? /\.(jpe?g|pdf)$/i : /\.(pdf|jpe?g|png|txt|docx|pptx|xlsx|mp3|mp4|mov|webm|html)$/i;
+    if (archivos.some(f=>!permitido.test(f.name))) return aviso(!esLamina?'En el botón PDF solo va un PDF o Word (.docx).':deLamina?'La lámina debe ser un archivo JPG o PDF.':'Ese tipo de archivo no está permitido.','error');
+    const revisar=f=>/\.html$/i.test(f.name)?{tipo:'text/plain',error:F.errorTamano(f,'materiales')}:C.validar(f);
+    const malo=archivos.map(revisar).find(v=>v.error);
     if (malo) return aviso(malo.error,'error');
     /* Un solo archivo de lámina y uno de tarea: para cambiarlo, primero se quita con ✕. */
-    const yaHay=S.materiales.some(m=>!m.eliminado_en&&(m.clase_id||null)===clase&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
-    if (yaHay) return aviso(nombre+(esLamina?' ya tiene lámina.':' ya tiene tarea.')+' Quítela con ✕ antes de subir otra.','error');
+    const yaHay=S.materiales.some(m=>!m.eliminado_en&&(m.clase_id||null)===clase&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte&&P.puestos.numero(m)===n);
+    if (yaHay) return aviso(nombre+' ya tiene archivo. Quítelo con ✕ antes de subir otro.','error');
     if (archivos.length>1) return aviso('Suelte un solo archivo.','error');
     S.subiendoLamina=true;
     let correctos=0;
@@ -3463,12 +3471,13 @@
       const arch=archivos[i], ruta=asig+'/'+Date.now()+'-'+i+'-'+C.nombreSeguro(arch.name);
       let subido=false;
       try {
-        const u=await db.storage.from(C.BUCKET_MATERIALES).upload(ruta,arch,{contentType:C.validar(arch).tipo,cacheControl:'0',upsert:false});
+        const contenido=/\.html$/i.test(arch.name)?new Blob([arch],{type:'text/plain'}):arch;
+        const u=await db.storage.from(C.BUCKET_MATERIALES).upload(ruta,contenido,{contentType:revisar(arch).tipo,cacheControl:'0',upsert:false});
         if (u.error) throw u.error;
         subido=true;
         const g=await db.rpc('portal2027_crear_material_clase',{
-          p_asignacion:asig,p_trimestre:trimestre,p_titulo:(esLamina?arch.name.replace(/\.[^.]+$/,''):'Tarea de '+nombre).slice(0,120),
-          p_descripcion:SECCIONES_EXTRA.laminas.etiqueta+P.puestos.marca(x.clave)+P.puestos.marcaParte(parte),
+          p_asignacion:asig,p_trimestre:trimestre,p_titulo:(esLamina?arch.name.replace(/\.[^.]+$/,''):'PDF de '+nombre).slice(0,120),
+          p_descripcion:SECCIONES_EXTRA[x.seccion].etiqueta+P.puestos.marca(x.clave)+P.puestos.marcaNumero(n)+P.puestos.marcaParte(parte),
           p_ruta:ruta,p_nombre:arch.name,p_publicado:true,p_clase:clase,p_enlace:null
         });
         if (g.error) throw g.error;
@@ -3482,38 +3491,82 @@
     S.subiendoLamina=false;
     aviso(correctos+' archivo(s) agregado(s) a '+nombre+'.'+(errores.length?' Fallaron: '+errores.join(' | '):''),errores.length?'error':'ok');
   }
-  function recibirArchivos(nodo, x, parte) {
+  function recibirArchivos(nodo, alSoltar) {
     nodo.ondragenter=nodo.ondragover=function(e){ if(!archivoArrastrado(e))return; e.preventDefault(); nodo.classList.add('activa'); };
     nodo.ondragleave=function(e){ if(!nodo.contains(e.relatedTarget))nodo.classList.remove('activa'); };
-    nodo.ondrop=function(e){ if(!archivoArrastrado(e))return; e.preventDefault(); nodo.classList.remove('activa'); subirALamina(x,parte,Array.from(e.dataTransfer.files)); };
+    nodo.ondrop=function(e){ if(!archivoArrastrado(e))return; e.preventDefault(); nodo.classList.remove('activa'); alSoltar(Array.from(e.dataTransfer.files)); };
     return nodo;
   }
-  /* Cada lámina tiene dos botones, Lámina N y PDF N: vacío es la casilla para soltar el archivo; lleno tiene su ✕. */
-  function columnaLamina(x, botonLamina, materiales) {
-    const numero=x.clave.slice(1);
-    const casilla=(parte,rotulo,botonLleno)=>{
-      const lista=materiales.filter(m=>P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
-      if (!lista.length) {
-        const entrada=el('input',{type:'file',hidden:true,accept:parte==='lamina'?'.jpg,.jpeg,.pdf':'.pdf,.docx','aria-label':'Archivo de '+rotulo});
-        entrada.onchange=()=>{const archivos=Array.from(entrada.files||[]);entrada.value='';subirALamina(x,parte,archivos);};
-        return [recibirArchivos(boton('⬇ '+rotulo+': suelte aquí',()=>entrada.click(),'lamina-soltar'),x,parte),entrada];
-      }
+  var NOMBRE_CASILLA = { lab:'Laboratorio', reto:'Reto', charla:'Charla' };
+  function abrirArchivoMaterial(m) {
+    return (async function(){
+      try{if(m.archivo_ruta)await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);else if(C.urlSegura(m.enlace))window.open(m.enlace,'_blank','noopener,noreferrer');}
+      catch(e){aviso('No se pudo abrir el archivo. '+C.textoError(e),'error');}
+    })();
+  }
+  /* Casilla vacía: se suelta el archivo o se hace clic para elegirlo. */
+  function casillaVacia(rotulo, acepta, alElegir) {
+    const entrada=el('input',{type:'file',hidden:true,accept:acepta,'aria-label':'Archivo de '+rotulo});
+    entrada.onchange=()=>{const archivos=Array.from(entrada.files||[]);entrada.value='';alElegir(archivos);};
+    return [recibirArchivos(boton('⬇ '+rotulo+': suelte aquí',()=>entrada.click(),'lamina-soltar'),alElegir),entrada];
+  }
+  /* Casilla llena: el botón del archivo y su ✕. */
+  function casillaLlena(principal, archivo, quitar, alSoltar) {
+    principal.title=archivo;
+    return [el('div',{clase:'lamina-pdf'},[
+      recibirArchivos(principal,alSoltar),
+      el('button',{type:'button',clase:'boton-quitar lamina-quitar',texto:'✕',title:'Quitar '+archivo,'aria-label':'Quitar '+archivo,onclick:quitar})
+    ])];
+  }
+  /* Dos botones por número: el archivo principal (Lámina, Laboratorio, Reto o Charla) y su PDF. */
+  function columnaCasillas(x, numero, rotulo, botonPrincipal, materiales) {
+    const casilla=(parte,texto,principal)=>{
+      const lista=materiales.filter(m=>P.puestos.tiene(m,x.clave)&&P.puestos.numero(m)===numero&&P.puestos.parte(m)===parte);
+      const subir=archivos=>subirALamina(x,parte,archivos,numero);
+      if (!lista.length) return casillaVacia(texto, parte==='tarea'?'.pdf,.docx':x.seccion==='laminas'?'.jpg,.jpeg,.pdf':C.ACEPTAR+',.html', subir);
       const m=lista[0], archivo=m.archivo_nombre||m.titulo;
-      const principal=botonLleno||boton('📝 '+rotulo,async()=>{
-        try{if(m.archivo_ruta)await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);else if(C.urlSegura(m.enlace))window.open(m.enlace,'_blank','noopener,noreferrer');}
-        catch(e){aviso('No se pudo abrir el archivo. '+C.textoError(e),'error');}
-      });
-      principal.title=archivo;
-      return [el('div',{clase:'lamina-pdf'},[
-        recibirArchivos(principal,x,parte),
-        el('button',{type:'button',clase:'boton-quitar lamina-quitar',texto:'✕',title:'Quitar '+archivo,'aria-label':'Quitar '+archivo,
-          onclick:()=>{if(window.confirm('¿Quitar «'+archivo+'»? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}})
-      ])];
+      return casillaLlena(principal||boton('📝 '+texto,()=>abrirArchivoMaterial(m)), archivo,
+        ()=>{if(window.confirm('¿Quitar «'+archivo+'»? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}, subir);
     };
     return el('div',{clase:'lamina-col'},[
-      ...casilla('lamina','Lámina '+numero,botonLamina),
+      ...casilla('lamina',rotulo,botonPrincipal),
       ...casilla('tarea','PDF '+numero)
     ]);
+  }
+  /* «Tarea N» abre la tarea; «PDF N» es un PDF adjunto a esa tarea. La ✕ solo quita el PDF. */
+  function columnaTarea(t, numero) {
+    const clase=S.claseId;
+    if (!t) return el('div',{clase:'lamina-col'},[
+      boton('＋ Crear tarea '+numero,()=>{S.puesto=null;abrirVentana('tareas');S.nuevaTarea='casa';dibujar();},'lamina-soltar'),
+      el('small',{texto:'PDF '+numero+': primero cree la tarea.'})
+    ]);
+    const abrir=boton('📝 Tarea '+numero+' ›',()=>{S.puesto=null;abrirVentana('tareas');S.editando=t.id;dibujar();},'accion27');
+    abrir.title=t.titulo;
+    const subir=async archivos=>{
+      if (!archivos.length||S.subiendoLamina) return;
+      if (S.claseId!==clase) return;
+      if (archivos.length>1||!/\.pdf$/i.test(archivos[0].name)) return aviso('Suelte un solo archivo PDF.','error');
+      if (adjuntosDeTarea(t.id).some(a=>a.tipo==='pdf')) return aviso('La tarea '+numero+' ya tiene PDF. Quítelo con ✕ antes de subir otro.','error');
+      S.subiendoLamina=true;
+      await accion('Subiendo el PDF…','PDF agregado.',()=>registrarAdjunto(t.id,{tipo:'pdf',titulo:'PDF '+numero,archivo:archivos[0]}));
+      S.subiendoLamina=false;
+    };
+    const pdf=adjuntosDeTarea(t.id).filter(a=>a.tipo==='pdf')[0];
+    return el('div',{clase:'lamina-col'},[
+      abrir,
+      ...(pdf?casillaLlena(boton('📝 PDF '+numero,()=>abrirAdjunto(pdf)), pdf.archivo_nombre||pdf.titulo, ()=>quitarAdjunto(pdf), subir)
+             :casillaVacia('PDF '+numero,'.pdf',subir))
+    ]);
+  }
+  /* Botón que despliega sus casillas sin cambiar de pantalla. */
+  function grupoCasillas(id, titulo, total, columnas, extra) {
+    S.gruposAbiertos=S.gruposAbiertos||{};
+    const panel=el('div',{clase:'laminas-grupo',id:'grupo-'+id},[...columnas,extra||null]);
+    panel.hidden=!S.gruposAbiertos[id];
+    const b=boton('',()=>{S.gruposAbiertos[id]=!S.gruposAbiertos[id];panel.hidden=!S.gruposAbiertos[id];pintar();},'accion27');
+    const pintar=()=>{b.textContent=titulo+' ('+total+') '+(S.gruposAbiertos[id]?'▾':'›');b.setAttribute('aria-expanded',String(!!S.gruposAbiertos[id]));};
+    b.setAttribute('aria-controls','grupo-'+id);pintar();
+    return [b,panel];
   }
   function tableroClase(){
     const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
@@ -3523,25 +3576,28 @@
     const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
     const semana1=Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)===1;
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
-    const abrir=(ventana,puesto)=>{S.puesto=puesto;abrirVentana(ventana);};
+    const abrir=(ventana,puesto,numero)=>{S.puesto=puesto;S.numero=numero||null;abrirVentana(ventana);};
     const contar=clave=>materiales.filter(m=>P.puestos.tiene(m,clave)&&P.puestos.parte(m)==='lamina').length;
     const puesto=(texto,ventana,clave)=>boton(texto+' ('+contar(clave)+') ›',()=>abrir(ventana,clave),'accion27');
-    /* «Láminas» es un solo botón: al tocarlo muestra las cinco láminas. */
-    const totalLaminas=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave)).reduce((n,x)=>n+contar(x.clave),0);
-    const panelLaminas=el('div',{clase:'laminas-grupo',id:'laminas-grupo'},[
-      ...P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave)).map(x=>columnaLamina(x,puesto(x.nombre,x.seccion,x.clave),materiales))
-    ]);
-    panelLaminas.hidden=!S.laminasAbiertas;
-    const botonLaminas=boton('',()=>{S.laminasAbiertas=!S.laminasAbiertas;panelLaminas.hidden=!S.laminasAbiertas;pintarLaminas();},'accion27');
-    const pintarLaminas=()=>{botonLaminas.textContent='🖼️ Láminas ('+totalLaminas+') '+(S.laminasAbiertas?'▾':'›');botonLaminas.setAttribute('aria-expanded',String(!!S.laminasAbiertas));};
-    botonLaminas.setAttribute('aria-controls','laminas-grupo');pintarLaminas();
+    const cinco=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave));
+    const columnasLaminas=cinco.map(x=>columnaCasillas(x,1,'Lámina '+x.clave.slice(1),puesto(x.nombre,x.seccion,x.clave),materiales));
+    const numerado=(clave,icono,titulo)=>{
+      const x=P.puestos.una(clave), propios=materiales.filter(m=>P.puestos.tiene(m,clave));
+      const columnas=[1,2,3].map(n=>{
+        const cuantos=propios.filter(m=>P.puestos.numero(m)===n&&P.puestos.parte(m)==='lamina').length;
+        return columnaCasillas(x,n,NOMBRE_CASILLA[clave]+' '+n,boton(icono+' '+NOMBRE_CASILLA[clave]+' '+n+' ('+cuantos+') ›',()=>abrir(x.seccion,clave,n),'accion27'),materiales);
+      });
+      return grupoCasillas(clave,icono+' '+titulo,contar(clave),columnas);
+    };
+    const numeradas=tareas.filter(t=>!t.eliminada_en);
+    const columnasTareas=Array.from({length:Math.max(3,numeradas.length)},(_,i)=>columnaTarea(numeradas[i],i+1));
     return el('section',{clase:'unidades27 tablero-clase-acciones'},[
       boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>abrir('diagnostico',null),'accion27'),
-      botonLaminas,panelLaminas,
-      puesto('🔬 Laboratorio','laboratorios','lab'),
-      puesto('🏆 Retos','retos','reto'),
-      puesto('🎤 Charlas','retos','charla'),
-      boton('📝 Tareas ('+tareas.length+') ›',()=>abrir('tareas',null),'accion27'),
+      ...grupoCasillas('laminas','🖼️ Láminas',cinco.reduce((n,x)=>n+contar(x.clave),0),columnasLaminas),
+      ...numerado('lab','🔬','Laboratorio'),
+      ...numerado('reto','🏆','Retos'),
+      ...numerado('charla','🎤','Charlas'),
+      ...grupoCasillas('tareas','📝 Tareas',tareas.length,columnasTareas,boton('Ver todas las tareas ›',()=>abrir('tareas',null),'accion27')),
       puesto('🏅 Evaluación final','laminas','fin'),
       !semana1&&Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)<=11?boton('📋 Planilla · Nota de apreciación ›',()=>abrirRegistroClase(),'accion27'):null,
       semana1?el('a',{clase:'accion27',href:'introduccion-2027.html'+(esInfoAsig()?'?m=info':''),texto:'📘 Introducción y reglas ›'}):null,

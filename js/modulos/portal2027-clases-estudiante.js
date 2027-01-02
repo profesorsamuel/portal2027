@@ -1589,12 +1589,35 @@
           botonLaminas.setAttribute?.('aria-expanded',String(!panelLaminas.hidden));
         },'accion27');
         botonLaminas.setAttribute?.('aria-expanded','false');botonLaminas.setAttribute?.('aria-controls','laminas-grupo');
+        const numerado=(clave,icono,titulo,nombre)=>{
+          const propios=[...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave));
+          const grupo=el('div',{clase:'laminas-grupo',id:'grupo-'+clave},[1,2,3].map(n=>{
+            const delNumero=propios.filter(m=>P.puestos.numero(m)===n);
+            return el('div',{clase:'lamina-col'},[
+              boton(icono+' '+nombre+' '+n+' ('+delNumero.filter(m=>P.puestos.parte(m)==='lamina').length+') ›',()=>ir(id+'/p-'+clave+'-'+n),'accion27'),
+              ...delNumero.filter(m=>m.archivo_ruta&&P.puestos.parte(m)==='tarea').map(m=>
+                boton('📝 PDF '+n,async()=>{
+                  try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
+                  catch(e){aviso('No se pudo abrir el PDF. '+C.textoError(e),'error');}
+                },'lamina-pdf-abrir'))
+            ]);
+          }));
+          grupo.hidden=true;
+          const total=contar(clave);
+          const b=boton(icono+' '+titulo+' ('+total+') ›',()=>{
+            grupo.hidden=!grupo.hidden;
+            b.textContent=icono+' '+titulo+' ('+total+') '+(grupo.hidden?'›':'▾');
+            b.setAttribute?.('aria-expanded',String(!grupo.hidden));
+          },'accion27');
+          b.setAttribute?.('aria-expanded','false');b.setAttribute?.('aria-controls','grupo-'+clave);
+          return [b,grupo];
+        };
         panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>ir(id+'/diagnostico'),'accion27'),
           botonLaminas,panelLaminas,
-          puesto('🔬 Laboratorio','lab'),
-          puesto('🏆 Retos','reto'),
-          puesto('🎤 Charlas','charla'),
+          ...numerado('lab','🔬','Laboratorio','Laboratorio'),
+          ...numerado('reto','🏆','Retos','Reto'),
+          ...numerado('charla','🎤','Charlas','Charla'),
           boton('📝 Tareas ('+tareasNormales.length+') ›',()=>ir(id+'/tareas'),'accion27'),
           puesto('🏅 Evaluación final','fin')
         ]));
@@ -1646,9 +1669,10 @@
         var titulosExtra={retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico'};
         var listaExtra=seccion==='retos'?retos:seccion==='laminas'?laminas:seccion==='laboratorios'?laboratorios:diagnostico;
         if(String(seccion).indexOf('p-')===0){
-          const clave=seccion.slice(2);
+          const [clave,numero]=seccion.slice(2).split('-');
           titulosExtra[seccion]=(P.puestos.una(clave)||{nombre:'🗂️ Otras láminas'}).nombre;
-          listaExtra=[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave));
+          listaExtra=[...laminas,...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave)&&(!numero||P.puestos.numero(m)===Number(numero)));
+          if(numero)titulosExtra[seccion]+=' '+numero;
         }
         panel.append(el('h3',{clase:'vista27-titulo',texto:titulosExtra[seccion]}));
         const pintar=(lista,destino)=>{
