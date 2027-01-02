@@ -94,7 +94,7 @@
       return el('article', { clase: 'grupo-docente' }, [
         el('header', { clase: 'grupo-docente-cabecera' }, [el('h3', { texto: f.grupo }), el('p', { texto: f.materia + ' · ' + f.anio + (f.profesor ? ' · ' + f.profesor : '') })]),
         bloqueAcciones('Notas', [enlace('portal2027-libreta.html', '📒 Libreta de notas', f, true), enlace('portal2027-seguimiento.html', '📈 Seguimiento', f)]),
-        bloqueAcciones('Cada día', [enlace('portal2027-asistencia.html', '✅ Asistencia y conducta', f), enlace('portal2027-clases.html', '📚 Clases y tareas', f)]),
+        bloqueAcciones('Cada día', [enlace('portal2027-asistencia.html', '✅ Asistencia y conducta', f)]),
         bloqueAcciones('Preparación', [enlace('portal2027-planificacion.html', '🗓 Planificación', f), enlace('portal2027-horario.html', '🕒 Horario', f)])
       ]);
     })));

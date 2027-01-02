@@ -443,7 +443,7 @@
       el('p',{clase:'tc-detalle-sub',texto:ev.etiqueta+' · '+fcorta(ev.semana_inicio)+' al '+fcorta(ev.semana_fin)}),
       el('p',{clase:'tc-detalle-nota'},['Nota del Registro único ',el('span',{clase:'tc-nota tc-nota-grande '+claseNota(nota),texto:num(nota)})]),
       el('p',{clase:'tc-ayuda',texto:nota===null?'Pendiente: faltan evidencias del registro.':'Esta nota es la apreciación semanal completa.'})
-    ],[el('a',{clase:'boton boton-secundario boton-chico',href:urlPagina('portal2027-clases.html','&trimestre='+encodeURIComponent(S.trimId)),texto:'Abrir clases y registro'} )]);
+    ],[]);
     d.querySelector('.tc-dialogo-acciones').appendChild(botonCerrar(d));
     return d;
   }

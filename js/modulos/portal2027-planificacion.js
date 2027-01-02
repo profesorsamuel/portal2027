@@ -412,13 +412,7 @@
       var tipo = !completa ? 'fuera' : (c ? 'ocupada' : 'libre');
       if (completa) { if (c) ocupadas++; else libres++; }
       var datosTarjeta = { clase: 'plan-cal-semana plan-cal-' + tipo + (c ? ' plan-cal-color-' + ((totalSemanas === 13 ? Math.floor(n/2) : c.numero) % 5) : '') };
-      // Semana con clase: un clic abre la clase para armarla o corregirla.
-      if (c) {
-        datosTarjeta.href = P.raiz + 'pages/portal2027-clases.html?asignacion=' + encodeURIComponent(S.asig.id) + '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(c.id);
-        datosTarjeta.title = 'Abrir Clase ' + c.numero + ' para armarla o corregirla';
-        datosTarjeta.clase += ' plan-cal-enlace';
-      }
-      var tarjeta = el(c ? 'a' : 'div', datosTarjeta, [
+      var tarjeta = el('div', datosTarjeta, [
         el('strong', { texto: 'Semana ' + n }),
         el('span', { texto: fechaTexto(cursor) + ' — ' + fechaTexto(fin) }),
         el('span', { texto: !completa ? 'Fuera del período' : (c ? (totalSemanas===13?bloque(n):'Clase '+c.numero) + ': ' + c.tema : 'Disponible') })
@@ -770,9 +764,9 @@
       navegacionPlan(),
       el('button', {type:'button', clase:'boton boton-secundario plan-crear-ejercicios', disabled:S.cerrado, texto:'Crear ejercicios y examen en libreta', onclick:function(e){prepararEjercicios(e.currentTarget);}}),
       pestañaPlan === 'clases' ? el('section',{clase:'unidades27 plan-clases-tarjetas'},S.plan.length?[
-        el('div',{clase:'plan-lista-cabecera'},[el('h2',{texto:'Clases del trimestre'}),el('p',{texto:'Abra una clase para preparar sus tareas. Use Editar para cambiar tema y semanas; Quitar para retirarla del trimestre.'})]),
+        el('div',{clase:'plan-lista-cabecera'},[el('h2',{texto:'Clases del trimestre'}),el('p',{texto:'Use Editar para cambiar tema y semanas; Quitar para retirarla del trimestre.'})]),
         ...P.clases.unidades(S.plan).map(c=>el('div',{clase:'unidad27'},[
-          el('a',{href:P.raiz+'pages/portal2027-clases.html?asignacion='+encodeURIComponent(S.asig.id)+'&trimestre='+encodeURIComponent(S.trimestreId)+'&clase='+encodeURIComponent(c.id)},[el('strong',{texto:P.clases.nombreUnidad(c.numero)}),el('b',{texto:c.tema}),el('small',{texto:P.clases.periodo(c)})]),
+          el('strong',{texto:P.clases.nombreUnidad(c.numero)}),el('b',{texto:c.tema}),el('small',{texto:P.clases.periodo(c)}),
           el('div',{clase:'cabecera-acciones'},[
             el('button',{type:'button',clase:'boton boton-secundario boton-chico',disabled:S.cerrado,texto:'Editar tema y semanas',onclick:function(){S.editando=c;pestañaPlan='agregar';dibujar();var formulario=contenido.querySelector('.plan-cuerpo form');if(formulario)formulario.scrollIntoView({behavior:'smooth',block:'center'});}}),
             el('button',{type:'button',clase:'boton boton-secundario boton-chico boton-peligro',disabled:S.cerrado,texto:'Quitar',onclick:function(){return quitar(c);}})
