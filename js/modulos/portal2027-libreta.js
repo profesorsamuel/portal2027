@@ -382,9 +382,13 @@
   });
   var abrirDescuentos = desglose.abrirDescuentos;
   var abrirDesglose = desglose.abrirDesglose;
-  // El botón «Desglose» de la tabla abre la ventana de desglose.
+  // El botón «Desglose» de la tabla lleva a «Calificar tareas» de la clase (pantalla de Clases).
+  // Si la columna no tiene clase ligada en la planificación, conserva la ventana anterior.
   function irACalificarTareas(ev) {
-    desglose.abrirDesglose(ev);
+    var claseId = S.planClaseId && S.planClaseId[ev.id];
+    if (!claseId) { desglose.abrirDesglose(ev); return; }
+    window.location.href = P.raiz + 'pages/portal2027-clases.html?asignacion=' + encodeURIComponent(S.asig.id) +
+      '&trimestre=' + encodeURIComponent(S.trimestreId) + '&clase=' + encodeURIComponent(claseId) + '&calificar=1';
   }
   var semanaActiva = desglose.semanaActiva;
 

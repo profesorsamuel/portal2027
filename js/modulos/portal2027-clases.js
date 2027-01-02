@@ -1167,7 +1167,7 @@
     try {
       var doc = ventana.document;
       var hoja = doc.createElement('link'); hoja.rel = 'stylesheet';
-      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261235', new URL(P.raiz || '../', location.href)).href;
+      hoja.href = new URL('assets/css/portal2027-tareas-imprimir.css?v=20261236', new URL(P.raiz || '../', location.href)).href;
       var hojaLista = new Promise(function(resolve, reject) { hoja.onload = resolve; hoja.onerror = function() { reject(new Error('No se cargó el diseño de impresión.')); }; });
       doc.head.appendChild(hoja);
       doc.body.replaceChildren();
@@ -2771,7 +2771,8 @@
   function seccionTareas(soloLaboratorios){
     function ordenConLaboratorio(tareas) { return tareas; } // el orden lo define tareasUnidad (posiciones guardadas)
     const listaCompleta=ordenConLaboratorio(tareasUnidad(S.claseId,S.verPapelera));
-    const lista=soloLaboratorios?listaCompleta.filter(t=>/^LAB2027:/.test(t.instrucciones||'')):listaCompleta;
+    const esDeProyecto=t=>[P.proyectoFinal.PREFIJO,P.proyectoFinal.PREFIJO_ANTERIOR,'Proyecto final · '].some(p=>String(t.titulo||'').startsWith(p));
+    const lista=listaCompleta.filter(t=>soloLaboratorios?/^LAB2027:/.test(t.instrucciones||''):esDeProyecto(t));
     const activas=lista.filter(t=>!t.eliminada_en);
     const numeros=Object.fromEntries(ordenConLaboratorio(tareasUnidad(S.claseId,false).filter(t=>!t.eliminada_en)).map((t,i)=>[t.id,String(i+1).padStart(2,'0')]));
     function rubricaDeClase(){
@@ -2819,7 +2820,7 @@
     var sec=el('section',{clase:'bloque bloque-tareas'},[
       el('p', { clase: 'bloque-ayuda', texto: 'Las actividades de apreciación semanal se comparten con los salones del mismo grado, materia y profesor. Las notas y entregas son individuales.' }),
       el('p', { clase: 'bloque-ayuda', texto: 'Tienes ' + S.mats.length + (S.mats.length === 1 ? ' estudiante' : ' estudiantes') + ' en este salón.' }),
-      boton(S.nuevaTarea?'Cancelar':'＋ '+(soloLaboratorios?'Nuevo laboratorio':'Nueva tarea'),()=>{S.nuevaTarea=S.nuevaTarea?false:(soloLaboratorios?'laboratorio':'casa');S.borrador=null;dibujar();},'boton-relleno'),
+      soloLaboratorios?boton(S.nuevaTarea?'Cancelar':'＋ Nuevo laboratorio',()=>{S.nuevaTarea=S.nuevaTarea?false:(soloLaboratorios?'laboratorio':'casa');S.borrador=null;dibujar();},'boton-relleno'):null,
       null
     ]);
     if([12,13].includes(S.plan.find(c=>c.id===S.claseId)?.numero)){
@@ -2827,12 +2828,6 @@
     }
     if(!lista.length)sec.append(el('p',{texto:'Aún no hay tareas.'}));
     else {
-      if (!soloLaboratorios && !S.verPapelera) sec.appendChild(el('div',{clase:'cabecera-acciones acciones-tareas-generales'},[
-        boton('🖨️ Imprimir todas las tareas en PDF',function(){ imprimirTareasClase(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno'),
-        boton('🖼️ Descargar tareas en JPG 1920 × 1080 (ZIP)',function(){ descargarTareasJpg(lista.filter(function(t){return !t.eliminada_en;}),numeros); },'boton-relleno'),
-        el('a',{href:'portal2027-rubrica-universal.html'+(esInfoAsig()?'?m=info':''),target:'_blank',rel:'noopener',clase:'boton boton-relleno',texto:'📋 Calificar con rúbrica'}),
-        el('a',{href:'portal2027-calculadora-notas.html',target:'_blank',rel:'noopener',clase:'boton boton-relleno',texto:'🧮 Calculadora de notas'})
-      ]));
       const grupo=lista;
           var juegos = grupo.filter(function(t) { return !t.eliminada_en && /^DUELO2027:/.test(t.instrucciones || ''); });
           var casillas = new Map();
@@ -3190,7 +3185,7 @@
 
   function esInfoAsig() { return /inform/i.test(String((S.asig && S.asig.materia && S.asig.materia.nombre) || '')); }
   function nombreProyecto() { return esInfoAsig() ? 'Proyecto final' : 'Ciencia en Escena'; }
-  var VENTANAS={material:'📁 Materiales',juegos:'🎮 Juegos HTML',retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena',grupos:'👥 Grupos y participación',grupoguia:'📄 Trabajo en grupo'};
+  var VENTANAS={material:'📁 Materiales',juegos:'🎮 Juegos HTML',retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico',tareas:'📥 Entregas del proyecto',proyecto:'🎬 Ciencia en Escena',grupos:'👥 Grupos y participación',grupoguia:'📄 Trabajo en grupo'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
     S.ventana = clave; S.parte = 'lamina'; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
@@ -3533,25 +3528,6 @@
       ...casilla('tarea','PDF '+(/^L[1-5]$/.test(x.clave)?x.clave.slice(1):numero),'📝')
     ]);
   }
-  /* «Tarea N» es el PDF adjunto a esa tarea. La ✕ solo quita el PDF. */
-  function columnaTarea(t, numero) {
-    if (!t) return el('div',{clase:'lamina-col'},[
-      boton('＋ Crear tarea '+numero,()=>{abrirVentana('tareas');S.nuevaTarea='casa';dibujar();},'lamina-soltar')
-    ]);
-    const clase=S.claseId;
-    const subir=async archivos=>{
-      if (!archivos.length||S.subiendoLamina||S.claseId!==clase) return;
-      if (archivos.length>1||!/\.pdf$/i.test(archivos[0].name)) return aviso('Suelte un solo archivo PDF.','error');
-      if (adjuntosDeTarea(t.id).some(a=>a.tipo==='pdf')) return aviso('La tarea '+numero+' ya tiene PDF. Quítelo con ✕ antes de subir otro.','error');
-      S.subiendoLamina=true;
-      await accion('Subiendo el PDF…','PDF agregado.',()=>registrarAdjunto(t.id,{tipo:'pdf',titulo:'PDF '+numero,archivo:archivos[0]}));
-      S.subiendoLamina=false;
-    };
-    const pdf=adjuntosDeTarea(t.id).filter(a=>a.tipo==='pdf')[0];
-    return el('div',{clase:'lamina-col'},
-      pdf?casillaLlena(boton('📝 Tarea '+numero,()=>abrirAdjunto(pdf)), pdf.archivo_nombre||pdf.titulo, ()=>quitarAdjunto(pdf), subir)
-         :casillaVacia('Tarea '+numero,'.pdf',subir));
-  }
   /* Botón que despliega sus casillas sin cambiar de pantalla. */
   function grupoCasillas(id, titulo, total, columnas, extra) {
     S.gruposAbiertos=S.gruposAbiertos||{};
@@ -3579,8 +3555,6 @@
       const columnas=[1,2,3].map(n=>columnaCasillas(x,n,NOMBRE_CASILLA[clave]+' '+n,icono,materiales));
       return grupoCasillas(clave,icono+' '+titulo,contar(clave),columnas);
     };
-    const numeradas=tareas.filter(t=>!t.eliminada_en);
-    const columnasTareas=Array.from({length:Math.max(3,numeradas.length)},(_,i)=>columnaTarea(numeradas[i],i+1));
     return el('section',{clase:'unidades27 tablero-clase-acciones'},[
       ...grupoCasillas('diag','🧪 Prueba de diagnóstico',contar('diag'),[
         columnaCasillas({clave:'diag',seccion:'diagnostico'},1,'Diagnóstico','🧪',materiales)
@@ -3589,7 +3563,6 @@
       ...numerado('lab','🔬','Laboratorio'),
       ...numerado('reto','🏆','Retos'),
       ...numerado('charla','🎤','Charlas'),
-      ...grupoCasillas('tareas','📝 Tareas',tareas.length,columnasTareas,boton('Ver todas las tareas ›',()=>abrir('tareas',null),'accion27')),
       ...grupoCasillas('fin','🏅 Evaluación final',contar('fin'),[columnaCasillas(P.puestos.una('fin'),1,'Evaluación final','🏅',materiales)]),
       !semana1&&Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)<=11?boton('📋 Planilla · Nota de apreciación ›',()=>abrirRegistroClase(),'accion27'):null,
       semana1?el('a',{clase:'accion27',href:'introduccion-2027.html'+(esInfoAsig()?'?m=info':''),texto:'📘 Introducción y reglas ›'}):null,
@@ -4080,7 +4053,7 @@
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
       var seccionPedida = params.get('seccion');
-      if (S.vistaClase && ['material','juegos','retos','laminas','laboratorios','diagnostico','tareas','proyecto','grupos'].includes(seccionPedida)) S.ventana = seccionPedida;
+      if (S.vistaClase && ['material','juegos','retos','laminas','laboratorios','diagnostico','proyecto','grupos'].includes(seccionPedida)) S.ventana = seccionPedida;
       var formatoPedido = params.get('formato');
       if (S.ventana === 'material' && ['imagen','pdf','archivo','enlace'].includes(formatoPedido)) S.tipoMaterial = formatoPedido;
       dibujar();

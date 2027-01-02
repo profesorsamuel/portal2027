@@ -846,7 +846,7 @@
         return el('div', { clase: 'cabecera-acciones admin-asig-materia' }, [
           el('strong', { texto: a.materia ? a.materia.nombre : '' }),
           enlace('portal2027-libreta.html', 'Libreta'), enlace('portal2027-planificacion.html', 'Planificación'), enlace('portal2027-asistencia.html', 'Asistencia'),
-          quitar
+          enlace('portal2027-clases.html', 'Clases y tareas'), quitar
         ]);
       });
       if (materias.length === 0) { materias = [el('span', { clase: 'bloque-ayuda', texto: 'Sin materia (solo consejería)' })]; }
