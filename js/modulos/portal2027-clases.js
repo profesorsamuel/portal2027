@@ -3437,43 +3437,73 @@
     }
     cargar();return seccion;
   }
-  /* PDF de la tarea que se copia en el cuaderno: se muestra debajo de cada lámina (parte [T:tarea]). */
-  function columnaLamina(x, boton_, materiales) {
-    const clase=S.claseId, asig=S.asig.id, trimestre=S.trimestreId;
-    const pdfs=materiales.filter(m=>P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)==='tarea');
-    const nombre=x.nombre.replace('🖼️ ','');
-    const entrada=el('input',{type:'file',accept:'.pdf',hidden:true,'aria-label':'PDF de la tarea de '+nombre});
-    const subir=boton('＋ Agregar PDF de la tarea',()=>entrada.click(),'lamina-subir');
-    entrada.onchange=async()=>{
-      const arch=entrada.files&&entrada.files[0];
-      if(!arch)return;
-      const v=/\.pdf$/i.test(arch.name)?C.validar(arch):{error:'La tarea debe ser un archivo PDF.'};
-      if(v.error){entrada.value='';return aviso(v.error,'error');}
-      subir.disabled=true;
-      await accion('Subiendo el PDF…','PDF agregado a '+nombre+'.',async()=>{
-        const ruta=asig+'/'+Date.now()+'-'+C.nombreSeguro(arch.name);
-        const u=await db.storage.from(C.BUCKET_MATERIALES).upload(ruta,arch,{contentType:v.tipo,cacheControl:'0',upsert:false});
-        if(u.error)throw u.error;
+  /* Debajo de cada lámina hay dos casillas: la lámina y la tarea del cuaderno. Se suelta el archivo y se publica solo. */
+  function archivoArrastrado(e) { return Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files'); }
+  /* Si el archivo cae fuera de una casilla, el navegador no debe abrirlo. */
+  ['dragover','drop'].forEach(function (tipo) {
+    window.addEventListener(tipo, function (e) { if (archivoArrastrado(e) && zona.querySelector('.laminas-grupo:not([hidden])')) e.preventDefault(); });
+  });
+  async function subirALamina(x, parte, archivos) {
+    if (!archivos.length || S.subiendoLamina) return;
+    const clase=S.claseId, asig=S.asig.id, trimestre=S.trimestreId, nombre=x.nombre.replace('🖼️ ','');
+    const esLamina=parte==='lamina';
+    const permitido=esLamina ? /\.(jpe?g|pdf)$/i : /\.(pdf|docx)$/i;
+    if (archivos.some(f=>!permitido.test(f.name))) return aviso(esLamina?'La lámina debe ser un archivo JPG o PDF.':'La tarea debe ser un archivo PDF o Word (.docx).','error');
+    const malo=archivos.map(f=>C.validar(f)).find(v=>v.error);
+    if (malo) return aviso(malo.error,'error');
+    S.subiendoLamina=true;
+    let correctos=0;
+    const errores=[];
+    aviso('Subiendo a '+nombre+'…','info');
+    for (let i=0;i<archivos.length;i++) {
+      const arch=archivos[i], ruta=asig+'/'+Date.now()+'-'+i+'-'+C.nombreSeguro(arch.name);
+      let subido=false;
+      try {
+        const u=await db.storage.from(C.BUCKET_MATERIALES).upload(ruta,arch,{contentType:C.validar(arch).tipo,cacheControl:'0',upsert:false});
+        if (u.error) throw u.error;
+        subido=true;
         const g=await db.rpc('portal2027_crear_material_clase',{
-          p_asignacion:asig,p_trimestre:trimestre,p_titulo:('Tarea de '+nombre).slice(0,120),
-          p_descripcion:SECCIONES_EXTRA.laminas.etiqueta+P.puestos.marca(x.clave)+P.puestos.marcaParte('tarea'),
+          p_asignacion:asig,p_trimestre:trimestre,p_titulo:(esLamina?arch.name.replace(/\.[^.]+$/,''):'Tarea de '+nombre).slice(0,120),
+          p_descripcion:SECCIONES_EXTRA.laminas.etiqueta+P.puestos.marca(x.clave)+P.puestos.marcaParte(parte),
           p_ruta:ruta,p_nombre:arch.name,p_publicado:true,p_clase:clase,p_enlace:null
         });
-        if(g.error){await db.storage.from(C.BUCKET_MATERIALES).remove([ruta]).catch(function(){});throw g.error;}
-      });
-      subir.disabled=false;entrada.value='';
-    };
-    return el('div',{clase:'lamina-col'},[
-      boton_,
-      ...pdfs.map(m=>el('div',{clase:'lamina-pdf'},[
+        if (g.error) throw g.error;
+        correctos++;
+      } catch (e) {
+        if (subido) await db.storage.from(C.BUCKET_MATERIALES).remove([ruta]).catch(function(){});
+        errores.push(arch.name+': '+C.textoError(e));
+      }
+    }
+    try { await cargar(); dibujar(); } catch (e) { errores.push('No se pudo actualizar la lista: '+C.textoError(e)); }
+    S.subiendoLamina=false;
+    aviso(correctos+' archivo(s) agregado(s) a '+nombre+'.'+(errores.length?' Fallaron: '+errores.join(' | '):''),errores.length?'error':'ok');
+  }
+  function recibirArchivos(nodo, x, parte) {
+    nodo.ondragenter=nodo.ondragover=function(e){ if(!archivoArrastrado(e))return; e.preventDefault(); nodo.classList.add('activa'); };
+    nodo.ondragleave=function(e){ if(!nodo.contains(e.relatedTarget))nodo.classList.remove('activa'); };
+    nodo.ondrop=function(e){ if(!archivoArrastrado(e))return; e.preventDefault(); nodo.classList.remove('activa'); subirALamina(x,parte,Array.from(e.dataTransfer.files)); };
+    return nodo;
+  }
+  function columnaLamina(x, botonLamina, materiales) {
+    const nombre=x.nombre.replace('🖼️ ','');
+    const casilla=(parte,texto)=>{
+      const entrada=el('input',{type:'file',multiple:true,hidden:true,accept:parte==='lamina'?'.jpg,.jpeg,.pdf':'.pdf,.docx','aria-label':texto+' de '+nombre});
+      entrada.onchange=()=>{const archivos=Array.from(entrada.files||[]);entrada.value='';subirALamina(x,parte,archivos);};
+      const zonaCasilla=recibirArchivos(boton('⬇ '+texto,()=>entrada.click(),'lamina-soltar'),x,parte);
+      const lista=materiales.filter(m=>m.archivo_ruta&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
+      return [zonaCasilla,entrada,...lista.map(m=>el('div',{clase:'lamina-pdf'},[
         boton('📄 '+(m.archivo_nombre||m.titulo),async()=>{
           try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
-          catch(e){aviso('No se pudo abrir el PDF. '+C.textoError(e),'error');}
+          catch(e){aviso('No se pudo abrir el archivo. '+C.textoError(e),'error');}
         },'lamina-pdf-abrir'),
         el('button',{type:'button',clase:'boton-quitar',texto:'Quitar','aria-label':'Quitar '+(m.archivo_nombre||m.titulo),
-          onclick:()=>{if(window.confirm('¿Quitar este PDF? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}})
-      ])),
-      pdfs.length?null:subir, pdfs.length?null:entrada
+          onclick:()=>{if(window.confirm('¿Quitar este archivo? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}})
+      ]))];
+    };
+    return el('div',{clase:'lamina-col'},[
+      recibirArchivos(botonLamina,x,'lamina'),
+      ...casilla('lamina','Suelte la lámina'),
+      ...casilla('tarea','Suelte la tarea (PDF)')
     ]);
   }
   function tableroClase(){

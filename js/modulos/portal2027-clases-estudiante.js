@@ -1576,7 +1576,7 @@
           ...cinco.map(x=>el('div',{clase:'lamina-col'},[
             puesto(x.nombre,x.clave),
             ...laminas.filter(m=>m.archivo_ruta&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)==='tarea').map(m=>
-              boton('📄 Tarea para el cuaderno (PDF)',async()=>{
+              boton('📄 Tarea para el cuaderno ('+(/\.docx$/i.test(m.archivo_nombre||'')?'Word':'PDF')+')',async()=>{
                 try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
                 catch(e){aviso('No se pudo abrir el PDF. '+C.textoError(e),'error');}
               },'lamina-pdf-abrir'))
