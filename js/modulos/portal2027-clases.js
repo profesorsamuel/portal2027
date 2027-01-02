@@ -3437,7 +3437,7 @@
     }
     cargar();return seccion;
   }
-  /* Debajo de cada lámina hay dos casillas: la lámina y la tarea del cuaderno. Se suelta el archivo y se publica solo. */
+  /* Debajo de cada lámina hay una sola casilla: se suelta la lámina y se publica sola; con ✕ se quita. La tarea del cuaderno se maneja dentro de la lámina. */
   function archivoArrastrado(e) { return Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files'); }
   /* Si el archivo cae fuera de una casilla, el navegador no debe abrirlo. */
   ['dragover','drop'].forEach(function (tipo) {
@@ -3506,8 +3506,7 @@
     };
     return el('div',{clase:'lamina-col'},[
       recibirArchivos(botonLamina,x,'lamina'),
-      ...casilla('lamina','Suelte la lámina'),
-      ...casilla('tarea','Suelte la tarea (PDF)')
+      ...casilla('lamina','Suelte la lámina')
     ]);
   }
   function tableroClase(){
