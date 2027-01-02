@@ -3491,12 +3491,12 @@
       entrada.onchange=()=>{const archivos=Array.from(entrada.files||[]);entrada.value='';subirALamina(x,parte,archivos);};
       const zonaCasilla=recibirArchivos(boton('⬇ '+texto,()=>entrada.click(),'lamina-soltar'),x,parte);
       const lista=materiales.filter(m=>m.archivo_ruta&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
-      return [zonaCasilla,entrada,...lista.map(m=>el('div',{clase:'lamina-pdf'},[
+      return [...(lista.length?[]:[zonaCasilla,entrada]),...lista.map(m=>el('div',{clase:'lamina-pdf'},[
         boton('📄 '+(m.archivo_nombre||m.titulo),async()=>{
           try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
           catch(e){aviso('No se pudo abrir el archivo. '+C.textoError(e),'error');}
         },'lamina-pdf-abrir'),
-        el('button',{type:'button',clase:'boton-quitar',texto:'Quitar','aria-label':'Quitar '+(m.archivo_nombre||m.titulo),
+        el('button',{type:'button',clase:'boton-quitar lamina-quitar',texto:'✕',title:'Quitar','aria-label':'Quitar '+(m.archivo_nombre||m.titulo),
           onclick:()=>{if(window.confirm('¿Quitar este archivo? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}})
       ]))];
     };
