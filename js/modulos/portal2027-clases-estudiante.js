@@ -1573,7 +1573,14 @@
         const cinco=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave));
         const totalLaminas=cinco.reduce((n,x)=>n+contar(x.clave),0);
         const panelLaminas=el('div',{clase:'laminas-grupo',id:'laminas-grupo'},[
-          ...cinco.map(x=>puesto(x.nombre,x.clave))
+          ...cinco.map(x=>el('div',{clase:'lamina-col'},[
+            puesto(x.nombre,x.clave),
+            ...laminas.filter(m=>m.archivo_ruta&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)==='tarea').map(m=>
+              boton('📄 Tarea para el cuaderno (PDF)',async()=>{
+                try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
+                catch(e){aviso('No se pudo abrir el PDF. '+C.textoError(e),'error');}
+              },'lamina-pdf-abrir'))
+          ]))
         ]);
         panelLaminas.hidden=true;
         const botonLaminas=boton('🖼️ Láminas ('+totalLaminas+') ›',()=>{
