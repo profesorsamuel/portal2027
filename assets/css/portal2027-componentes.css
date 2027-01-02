@@ -26,6 +26,8 @@ button.boton:disabled { opacity: 0.6; cursor: wait; }
 /* Paneles internos */
 .cabecera-acciones { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
 .estado-panel { position: sticky; top: 0; z-index: 5; margin: 0 0 1rem; }
+/* El aviso verde de «guardado» no se muestra en ninguna pantalla. Los errores sí. */
+.estado-panel.ok { display: none !important; }
 .secciones { display: grid; gap: 1.25rem; }
 .bloque h3 { font-family: var(--fuente-titulo); font-size: 1.1rem; color: var(--tinta); margin: 1rem 0 0.4rem; }
 

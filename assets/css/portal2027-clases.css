@@ -411,7 +411,6 @@ body.pagina-clases .secciones:has(> .bloque-materiales):has(> .bloque-tareas) { 
 .pagina-clases .mat-foto-pie { display: grid; grid-template-columns: minmax(0,1fr); }
 .pagina-clases .fotos-cuadricula { grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); }
 .pagina-clases .tarea-acciones > .ux-menu { flex-basis: 100%; }
-.pagina-clases .estado-panel.ok:not([hidden]) { position: fixed; bottom: 16px; right: 16px; left: auto; z-index: 100; max-width: calc(100vw - 32px); background: #e6f5eb; color: #14532d; border: 1px solid #a1cfad; border-radius: 12px; padding: 12px 18px; box-shadow: 0 4px 20px #14323b26; }
 .pagina-clases .ux-banco { width: 100%; }
 .pagina-clases .tabla-contenedor { max-width: 100%; overflow-x: auto; }
 @media (min-width: 900px) {
