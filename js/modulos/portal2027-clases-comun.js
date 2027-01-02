@@ -21,7 +21,7 @@
     }
     /* Partes de una lámina: la marca [T:x] separa tareas y ejercicio virtual; sin marca es la lámina. */
     var partes = [['lamina','🖼️ Subir lámina'],['tarea','📝 Tareas en clase'],['virtual','💻 Ejercicio virtual']];
-    function parte(m) { var r = /\[T:(tarea|virtual)\]/.exec(String((m && m.descripcion) || '')); return r ? r[1] : 'lamina'; }
+    function parte(m) { var r = /\[T:(tarea|virtual|video)\]/.exec(String((m && m.descripcion) || '')); return r ? r[1] : 'lamina'; }
     /* Laboratorios, retos y charlas numerados: la marca [N:x] indica el número; sin marca es el 1. */
     function numero(m) { var r = /\[N:(\d)\]/.exec(String((m && m.descripcion) || '')); return r ? Number(r[1]) : 1; }
     return { lista: lista, de: de, tiene: tiene, partes: partes, parte: parte, numero: numero,

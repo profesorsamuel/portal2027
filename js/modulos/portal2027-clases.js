@@ -3525,8 +3525,35 @@
     };
     return el('div',{clase:'lamina-col'},[
       ...casilla('lamina',rotulo,icono),
-      ...casilla('tarea','PDF '+(/^L[1-5]$/.test(x.clave)?x.clave.slice(1):numero),'📝')
+      ...casilla('tarea','PDF '+(/^L[1-5]$/.test(x.clave)?x.clave.slice(1):numero),'📝'),
+      ...(/^L[1-5]$/.test(x.clave)?casillaVideo(x,materiales):[])
     ]);
+  }
+  /* Enlace de YouTube de cada lámina: se guarda como un material sin archivo, marcado [T:video]. */
+  async function guardarVideoLamina(x) {
+    const clase=S.claseId, asig=S.asig.id, trimestre=S.trimestreId, nombre='Lámina '+x.clave.slice(1);
+    const url=(window.prompt('Pegue el enlace de YouTube para '+nombre+':')||'').trim();
+    if (!url) return;
+    if (!/^https:\/\/((www\.|m\.)?youtube\.com\/(watch\?|shorts\/|live\/|embed\/)|youtu\.be\/)\S+$/i.test(url)) return aviso('Ese no es un enlace de YouTube. Cópielo completo, con https://','error');
+    try {
+      const g=await db.rpc('portal2027_crear_material_clase',{
+        p_asignacion:asig,p_trimestre:trimestre,p_titulo:'Video de '+nombre,
+        p_descripcion:SECCIONES_EXTRA[x.seccion].etiqueta+P.puestos.marca(x.clave)+' [T:video]',
+        p_ruta:null,p_nombre:null,p_publicado:true,p_clase:clase,p_enlace:url
+      });
+      if (g.error) throw g.error;
+      await cargar(); dibujar(); aviso('Enlace agregado a '+nombre+'.','ok');
+    } catch (e) { aviso('No se pudo guardar el enlace. '+C.textoError(e),'error'); }
+  }
+  function casillaVideo(x, materiales) {
+    const rotulo='YouTube '+x.clave.slice(1);
+    const m=materiales.find(m=>P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)==='video');
+    if (!m) return [boton('🔗 '+rotulo+': pegar enlace',()=>guardarVideoLamina(x),'lamina-soltar')];
+    return [el('div',{clase:'lamina-pdf'},[
+      boton('▶ '+rotulo,()=>abrirArchivoMaterial(m)),
+      el('button',{type:'button',clase:'boton-quitar lamina-quitar',texto:'✕',title:'Quitar el video','aria-label':'Quitar '+rotulo,
+        onclick:()=>{if(window.confirm('¿Quitar el enlace de '+rotulo+'?'))cambiarPapelera(m,true);}})
+    ])];
   }
   /* Botón que despliega sus casillas sin cambiar de pantalla. */
   function grupoCasillas(id, titulo, total, columnas, extra) {

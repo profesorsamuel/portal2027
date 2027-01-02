@@ -1579,7 +1579,9 @@
               boton('📄 Tarea para el cuaderno ('+(/\.docx$/i.test(m.archivo_nombre||'')?'Word':'PDF')+')',async()=>{
                 try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
                 catch(e){aviso('No se pudo abrir el PDF. '+C.textoError(e),'error');}
-              },'lamina-pdf-abrir'))
+              },'lamina-pdf-abrir')),
+            ...laminas.filter(m=>C.urlSegura(m.enlace)&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)==='video').map(m=>
+              boton('▶ Ver video en YouTube',()=>window.open(m.enlace,'_blank','noopener,noreferrer'),'lamina-pdf-abrir'))
           ]))
         ]);
         panelLaminas.hidden=true;
