@@ -770,6 +770,7 @@ body.pagina-clases .lamina-col .lamina-soltar { min-height:56px; border:2px dash
 body.pagina-clases .lamina-col .activa { border:2px dashed #0b5c38; background:#dcf3e6; }
 body.pagina-clases .lamina-pdf { display:flex; align-items:stretch; gap:.3rem; }
 body.pagina-clases .lamina-col .lamina-pdf-abrir { flex:1; min-width:0; }
+body.pagina-clases .lamina-pdf > .accion27 { flex:1; min-width:0; min-height:58px; margin:0; }
 body.pagina-clases .lamina-pdf .lamina-quitar { flex:0 0 40px; margin:0; padding:0; }
 
 .zona-soltar{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;border:2px dashed #1f6fb8;border-radius:14px;background:#f3f9ff;color:#15517c;text-align:center;cursor:pointer}
