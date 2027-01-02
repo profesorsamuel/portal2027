@@ -970,6 +970,7 @@
     if (d.indexOf('[LABORATORIOS]') === 0) return 'laboratorios';
     if (d.indexOf('[DIAGNOSTICO]') === 0) return 'diagnostico';
     if (d.indexOf('[GRUPO]') === 0) return 'grupoguia';
+    if (d.indexOf('[INICIO]') === 0) return 'inicio';
     return null;
   }
   function limpiarDescripcionExtra(texto) {
@@ -3565,6 +3566,57 @@
     b.setAttribute('aria-controls','grupo-'+id);pintar();
     return [b,panel];
   }
+  /* Inicio de clase: un botón que recibe archivos arrastrados o elegidos. */
+  async function subirInicio(archivos) {
+    if (!archivos.length || S.subiendoInicio) return;
+    const clase=S.claseId, asig=S.asig.id, trimestre=S.trimestreId;
+    S.subiendoInicio=true;
+    let correctos=0;
+    const errores=[];
+    aviso('Subiendo a Inicio de clase…','info');
+    for (let i=0;i<archivos.length;i++) {
+      const arch=archivos[i], ruta=asig+'/'+Date.now()+'-'+i+'-'+C.nombreSeguro(arch.name);
+      const esHtml=/\.html$/i.test(arch.name);
+      const v=esHtml?{tipo:'text/plain',error:F.errorTamano(arch,'materiales')}:C.validar(arch);
+      if (v.error) { errores.push(arch.name+': '+v.error); continue; }
+      let subido=false;
+      try {
+        const u=await db.storage.from(C.BUCKET_MATERIALES).upload(ruta,esHtml?new Blob([arch],{type:'text/plain'}):arch,{contentType:v.tipo,cacheControl:'0',upsert:false});
+        if (u.error) throw u.error;
+        subido=true;
+        const g=await db.rpc('portal2027_crear_material_clase',{
+          p_asignacion:asig,p_trimestre:trimestre,p_titulo:arch.name.replace(/\.[^.]+$/,'').slice(0,120),
+          p_descripcion:'[INICIO]',p_ruta:ruta,p_nombre:arch.name,p_publicado:true,p_clase:clase,p_enlace:null
+        });
+        if (g.error) throw g.error;
+        correctos++;
+      } catch (e) {
+        if (subido) await db.storage.from(C.BUCKET_MATERIALES).remove([ruta]).catch(function(){});
+        errores.push(arch.name+': '+C.textoError(e));
+      }
+    }
+    S.gruposAbiertos=S.gruposAbiertos||{}; S.gruposAbiertos.inicio=true;
+    try { await cargar(); dibujar(); } catch (e) { errores.push('No se pudo actualizar la lista: '+C.textoError(e)); }
+    S.subiendoInicio=false;
+    aviso(correctos+' archivo(s) en Inicio de clase.'+(errores.length?' Fallaron: '+errores.join(' | '):''),errores.length?'error':'ok');
+  }
+  function botonInicio(materiales) {
+    const lista=materiales.filter(m=>seccionDeMaterial(m)==='inicio');
+    S.gruposAbiertos=S.gruposAbiertos||{};
+    const entrada=el('input',{type:'file',hidden:true,multiple:true,accept:C.ACEPTAR+',.html','aria-label':'Archivos de inicio de clase'});
+    entrada.onchange=()=>{const a=Array.from(entrada.files||[]);entrada.value='';subirInicio(a);};
+    const filas=lista.map(m=>el('div',{clase:'lamina-col'},casillaLlena(
+      boton('📄 '+(m.titulo||m.archivo_nombre),()=>abrirArchivoMaterial(m)), m.archivo_nombre||m.titulo,
+      ()=>{if(window.confirm('¿Quitar «'+(m.archivo_nombre||m.titulo)+'»?'))cambiarPapelera(m,true);}, subirInicio)));
+    const panel=el('div',{clase:'laminas-grupo',id:'grupo-inicio'},[...filas,
+      recibirArchivos(boton('⬇ Agregar otro archivo',()=>entrada.click(),'lamina-soltar'),subirInicio)]);
+    panel.hidden=!(lista.length&&S.gruposAbiertos.inicio);
+    const b=boton('🚀 Inicio de clase '+(lista.length?'('+lista.length+') '+(panel.hidden?'›':'▾'):'· arrastre aquí'),()=>{
+      if(!lista.length)return entrada.click();
+      S.gruposAbiertos.inicio=!S.gruposAbiertos.inicio;dibujar();
+    },'accion27');
+    return [recibirArchivos(b,subirInicio),panel,entrada];
+  }
   function tableroClase(){
     const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
     const juegos=materiales.filter(m=>!seccionDeMaterial(m)&&/\.html$/i.test(m.archivo_nombre||''));
@@ -3586,6 +3638,7 @@
       ...grupoCasillas('diag','🧪 Prueba de diagnóstico',contar('diag'),[
         columnaCasillas({clave:'diag',seccion:'diagnostico'},1,'Diagnóstico','🧪',materiales)
       ]),
+      ...botonInicio(materiales),
       ...grupoCasillas('laminas','🖼️ Láminas',cinco.reduce((n,x)=>n+contar(x.clave),0),columnasLaminas),
       ...numerado('lab','🔬','Laboratorio'),
       ...numerado('reto','🏆','Retos'),

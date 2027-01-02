@@ -1472,6 +1472,7 @@
           if(d.indexOf('[LABORATORIOS]')===0)return 'laboratorios';
           if(d.indexOf('[DIAGNOSTICO]')===0)return 'diagnostico';
           if(d.indexOf('[GRUPO]')===0)return 'grupoguia';
+          if(d.indexOf('[INICIO]')===0)return 'inicio';
           return null;
         };
         const activos=(m.materiales||[]).filter(x=>!x.eliminado_en&&x.publicado!==false).filter(incluye);
@@ -1482,6 +1483,7 @@
           retos:activos.filter(x=>seccionDe(x)==='retos').sort(C.ordenUnidad),
           laminas:activos.filter(x=>seccionDe(x)==='laminas').sort(C.ordenUnidad),
           laboratorios:activos.filter(x=>seccionDe(x)==='laboratorios').sort(C.ordenUnidad),
+          inicio:activos.filter(x=>seccionDe(x)==='inicio').sort(C.ordenUnidad),
           diagnostico:activos.filter(x=>seccionDe(x)==='diagnostico').sort(C.ordenUnidad),
           grupoguia:activos.filter(x=>seccionDe(x)==='grupoguia').sort(C.ordenUnidad)
         };
@@ -1522,7 +1524,7 @@
         }
         return;
       }
-      const {c,tareas,archivos,juegos,retos,laminas,laboratorios,diagnostico,grupoguia}=actual;
+      const {c,tareas,archivos,juegos,retos,laminas,laboratorios,diagnostico,grupoguia,inicio}=actual;
       const esInfo=/inform/i.test(String(actual.m.materia));
       const nombreProyecto=esInfo?'Proyecto final':'Ciencias en Escena';
       const esProyectoFinal=t=>String(t.titulo||'').search(/^(?:🎬 Ciencia en Escena|Proyecto final) · /)===0;
@@ -1634,8 +1636,21 @@
           b.setAttribute?.('aria-expanded','false');b.setAttribute?.('aria-controls','grupo-'+clave);
           return [b,grupo];
         };
+        const grupoInicio=()=>{
+          if(!inicio.length)return [];
+          const grupo=el('div',{clase:'laminas-grupo',id:'grupo-inicio'},inicio.map(m=>
+            boton('📄 '+(m.titulo||m.archivo_nombre),async()=>{
+              try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
+              catch(e){aviso('No se pudo abrir el archivo. '+C.textoError(e),'error');}
+            },'lamina-pdf-abrir')));
+          grupo.hidden=true;
+          const titulo='🚀 Inicio de clase ('+inicio.length+') ';
+          const b=boton(titulo+'›',()=>{grupo.hidden=!grupo.hidden;b.textContent=titulo+(grupo.hidden?'›':'▾');},'accion27');
+          return [b,grupo];
+        };
         panel.append(el('div',{clase:'accesos-clase-estudiante'},[
           ...grupoDiagnostico(),
+          ...grupoInicio(),
           botonLaminas,panelLaminas,
           ...numerado('lab','🔬','Laboratorio','Laboratorio'),
           ...numerado('reto','🏆','Retos','Reto'),
