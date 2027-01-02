@@ -763,6 +763,7 @@ body.pagina-clases .tablero-clase-acciones > .accion27:is(:hover, :focus-visible
 body.pagina-clases .laminas-grupo { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.7rem; padding:.8rem; border:1px solid #b8d5e2; border-radius:13px; background:#eaf4fb; }
 body.pagina-clases .laminas-grupo[hidden] { display:none; }
 body.pagina-clases .laminas-grupo { align-items:start; }
+body.pagina-clases .laminas-grupo > .accion27 { grid-column:1/-1; }
 body.pagina-clases .lamina-col { display:flex; flex-direction:column; gap:.45rem; min-width:0; }
 body.pagina-clases .lamina-col > .accion27 { width:100%; min-height:58px; margin:0; }
 body.pagina-clases .lamina-col .lamina-soltar, body.pagina-clases .lamina-col .lamina-pdf-abrir { width:100%; margin:0; overflow-wrap:anywhere; }
