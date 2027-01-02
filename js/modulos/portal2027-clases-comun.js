@@ -13,6 +13,7 @@
     function de(m) { var r = /\[P:(\w+)\]/.exec(String((m && m.descripcion) || '')); return r ? r[1] : ''; }
     function tiene(m, clave) {
       var d = String((m && m.descripcion) || ''), p = de(m);
+      if (clave === 'diag') return d.indexOf('[DIAGNOSTICO]') === 0;
       if (clave === 'lab') return d.indexOf('[LABORATORIOS]') === 0;
       if (clave === 'reto') return d.indexOf('[RETOS]') === 0 && p !== 'charla';
       if (clave === 'charla') return d.indexOf('[RETOS]') === 0 && p === 'charla';

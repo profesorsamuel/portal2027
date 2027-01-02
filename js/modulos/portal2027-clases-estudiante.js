@@ -1589,6 +1589,26 @@
           botonLaminas.setAttribute?.('aria-expanded',String(!panelLaminas.hidden));
         },'accion27');
         botonLaminas.setAttribute?.('aria-expanded','false');botonLaminas.setAttribute?.('aria-controls','laminas-grupo');
+        const grupoDiagnostico=()=>{
+          const principales=diagnostico.filter(m=>P.puestos.parte(m)==='lamina').length;
+          const grupo=el('div',{clase:'laminas-grupo',id:'grupo-diag'},[el('div',{clase:'lamina-col'},[
+            boton('🧪 Diagnóstico ('+principales+') ›',()=>ir(id+'/diagnostico'),'accion27'),
+            ...diagnostico.filter(m=>m.archivo_ruta&&P.puestos.parte(m)==='tarea').map(m=>
+              boton('📝 PDF 1',async()=>{
+                try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
+                catch(e){aviso('No se pudo abrir el PDF. '+C.textoError(e),'error');}
+              },'lamina-pdf-abrir'))
+          ])]);
+          grupo.hidden=true;
+          const titulo='🧪 Prueba de diagnóstico ('+principales+') ';
+          const b=boton(titulo+'›',()=>{
+            grupo.hidden=!grupo.hidden;
+            b.textContent=titulo+(grupo.hidden?'›':'▾');
+            b.setAttribute?.('aria-expanded',String(!grupo.hidden));
+          },'accion27');
+          b.setAttribute?.('aria-expanded','false');b.setAttribute?.('aria-controls','grupo-diag');
+          return [b,grupo];
+        };
         const numerado=(clave,icono,titulo,nombre)=>{
           const propios=[...retos,...laboratorios].filter(m=>P.puestos.tiene(m,clave));
           const grupo=el('div',{clase:'laminas-grupo',id:'grupo-'+clave},[1,2,3].map(n=>{
@@ -1613,7 +1633,7 @@
           return [b,grupo];
         };
         panel.append(el('div',{clase:'accesos-clase-estudiante'},[
-          boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>ir(id+'/diagnostico'),'accion27'),
+          ...grupoDiagnostico(),
           botonLaminas,panelLaminas,
           ...numerado('lab','🔬','Laboratorio','Laboratorio'),
           ...numerado('reto','🏆','Retos','Reto'),

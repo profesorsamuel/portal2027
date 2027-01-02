@@ -3452,7 +3452,7 @@
   async function subirALamina(x, parte, archivos, numero) {
     if (!archivos.length || S.subiendoLamina) return;
     const clase=S.claseId, asig=S.asig.id, trimestre=S.trimestreId;
-    const n=numero||1, deLamina=x.seccion==='laminas', nombre=deLamina?x.nombre.replace('🖼️ ',''):NOMBRE_CASILLA[x.clave]+' '+n;
+    const n=numero||1, deLamina=/^L[1-5]$/.test(x.clave), nombre=deLamina?x.nombre.replace('🖼️ ',''):NOMBRE_CASILLA[x.clave]+' '+n;
     const esLamina=parte==='lamina';
     const permitido=!esLamina ? /\.(pdf|docx)$/i : deLamina ? /\.(jpe?g|pdf)$/i : /\.(pdf|jpe?g|png|txt|docx|pptx|xlsx|mp3|mp4|mov|webm|html)$/i;
     if (archivos.some(f=>!permitido.test(f.name))) return aviso(!esLamina?'En el botón PDF solo va un PDF o Word (.docx).':deLamina?'La lámina debe ser un archivo JPG o PDF.':'Ese tipo de archivo no está permitido.','error');
@@ -3497,7 +3497,7 @@
     nodo.ondrop=function(e){ if(!archivoArrastrado(e))return; e.preventDefault(); nodo.classList.remove('activa'); alSoltar(Array.from(e.dataTransfer.files)); };
     return nodo;
   }
-  var NOMBRE_CASILLA = { lab:'Laboratorio', reto:'Reto', charla:'Charla' };
+  var NOMBRE_CASILLA = { fin:'Evaluación final', diag:'Diagnóstico', lab:'Laboratorio', reto:'Reto', charla:'Charla' };
   function abrirArchivoMaterial(m) {
     return (async function(){
       try{if(m.archivo_ruta)await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);else if(C.urlSegura(m.enlace))window.open(m.enlace,'_blank','noopener,noreferrer');}
@@ -3519,32 +3519,28 @@
     ])];
   }
   /* Dos botones por número: el archivo principal (Lámina, Laboratorio, Reto o Charla) y su PDF. */
-  function columnaCasillas(x, numero, rotulo, botonPrincipal, materiales) {
-    const casilla=(parte,texto,principal)=>{
+  function columnaCasillas(x, numero, rotulo, icono, materiales) {
+    const casilla=(parte,texto,marca)=>{
       const lista=materiales.filter(m=>P.puestos.tiene(m,x.clave)&&P.puestos.numero(m)===numero&&P.puestos.parte(m)===parte);
       const subir=archivos=>subirALamina(x,parte,archivos,numero);
-      if (!lista.length) return casillaVacia(texto, parte==='tarea'?'.pdf,.docx':x.seccion==='laminas'?'.jpg,.jpeg,.pdf':C.ACEPTAR+',.html', subir);
+      if (!lista.length) return casillaVacia(texto, parte==='tarea'?'.pdf,.docx':/^L[1-5]$/.test(x.clave)?'.jpg,.jpeg,.pdf':C.ACEPTAR+',.html', subir);
       const m=lista[0], archivo=m.archivo_nombre||m.titulo;
-      return casillaLlena(principal||boton('📝 '+texto,()=>abrirArchivoMaterial(m)), archivo,
+      return casillaLlena(boton(marca+' '+texto+(lista.length>1?' ('+lista.length+')':''),()=>abrirArchivoMaterial(m)), archivo,
         ()=>{if(window.confirm('¿Quitar «'+archivo+'»? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}, subir);
     };
     return el('div',{clase:'lamina-col'},[
-      ...casilla('lamina',rotulo,botonPrincipal),
-      ...casilla('tarea','PDF '+numero)
+      ...casilla('lamina',rotulo,icono),
+      ...casilla('tarea','PDF '+(/^L[1-5]$/.test(x.clave)?x.clave.slice(1):numero),'📝')
     ]);
   }
-  /* «Tarea N» abre la tarea; «PDF N» es un PDF adjunto a esa tarea. La ✕ solo quita el PDF. */
+  /* «Tarea N» es el PDF adjunto a esa tarea. La ✕ solo quita el PDF. */
   function columnaTarea(t, numero) {
-    const clase=S.claseId;
     if (!t) return el('div',{clase:'lamina-col'},[
-      boton('＋ Crear tarea '+numero,()=>{S.puesto=null;abrirVentana('tareas');S.nuevaTarea='casa';dibujar();},'lamina-soltar'),
-      el('small',{texto:'PDF '+numero+': primero cree la tarea.'})
+      boton('＋ Crear tarea '+numero,()=>{abrirVentana('tareas');S.nuevaTarea='casa';dibujar();},'lamina-soltar')
     ]);
-    const abrir=boton('📝 Tarea '+numero+' ›',()=>{S.puesto=null;abrirVentana('tareas');S.editando=t.id;dibujar();},'accion27');
-    abrir.title=t.titulo;
+    const clase=S.claseId;
     const subir=async archivos=>{
-      if (!archivos.length||S.subiendoLamina) return;
-      if (S.claseId!==clase) return;
+      if (!archivos.length||S.subiendoLamina||S.claseId!==clase) return;
       if (archivos.length>1||!/\.pdf$/i.test(archivos[0].name)) return aviso('Suelte un solo archivo PDF.','error');
       if (adjuntosDeTarea(t.id).some(a=>a.tipo==='pdf')) return aviso('La tarea '+numero+' ya tiene PDF. Quítelo con ✕ antes de subir otro.','error');
       S.subiendoLamina=true;
@@ -3552,11 +3548,9 @@
       S.subiendoLamina=false;
     };
     const pdf=adjuntosDeTarea(t.id).filter(a=>a.tipo==='pdf')[0];
-    return el('div',{clase:'lamina-col'},[
-      abrir,
-      ...(pdf?casillaLlena(boton('📝 PDF '+numero,()=>abrirAdjunto(pdf)), pdf.archivo_nombre||pdf.titulo, ()=>quitarAdjunto(pdf), subir)
-             :casillaVacia('PDF '+numero,'.pdf',subir))
-    ]);
+    return el('div',{clase:'lamina-col'},
+      pdf?casillaLlena(boton('📝 Tarea '+numero,()=>abrirAdjunto(pdf)), pdf.archivo_nombre||pdf.titulo, ()=>quitarAdjunto(pdf), subir)
+         :casillaVacia('Tarea '+numero,'.pdf',subir));
   }
   /* Botón que despliega sus casillas sin cambiar de pantalla. */
   function grupoCasillas(id, titulo, total, columnas, extra) {
@@ -3578,27 +3572,25 @@
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
     const abrir=(ventana,puesto,numero)=>{S.puesto=puesto;S.numero=numero||null;abrirVentana(ventana);};
     const contar=clave=>materiales.filter(m=>P.puestos.tiene(m,clave)&&P.puestos.parte(m)==='lamina').length;
-    const puesto=(texto,ventana,clave)=>boton(texto+' ('+contar(clave)+') ›',()=>abrir(ventana,clave),'accion27');
-    const cinco=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave));
-    const columnasLaminas=cinco.map(x=>columnaCasillas(x,1,'Lámina '+x.clave.slice(1),puesto(x.nombre,x.seccion,x.clave),materiales));
+        const cinco=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave));
+    const columnasLaminas=cinco.map(x=>columnaCasillas(x,1,'Lámina '+x.clave.slice(1),'🖼️',materiales));
     const numerado=(clave,icono,titulo)=>{
-      const x=P.puestos.una(clave), propios=materiales.filter(m=>P.puestos.tiene(m,clave));
-      const columnas=[1,2,3].map(n=>{
-        const cuantos=propios.filter(m=>P.puestos.numero(m)===n&&P.puestos.parte(m)==='lamina').length;
-        return columnaCasillas(x,n,NOMBRE_CASILLA[clave]+' '+n,boton(icono+' '+NOMBRE_CASILLA[clave]+' '+n+' ('+cuantos+') ›',()=>abrir(x.seccion,clave,n),'accion27'),materiales);
-      });
+      const x=P.puestos.una(clave);
+      const columnas=[1,2,3].map(n=>columnaCasillas(x,n,NOMBRE_CASILLA[clave]+' '+n,icono,materiales));
       return grupoCasillas(clave,icono+' '+titulo,contar(clave),columnas);
     };
     const numeradas=tareas.filter(t=>!t.eliminada_en);
     const columnasTareas=Array.from({length:Math.max(3,numeradas.length)},(_,i)=>columnaTarea(numeradas[i],i+1));
     return el('section',{clase:'unidades27 tablero-clase-acciones'},[
-      boton('🧪 Prueba de diagnóstico ('+diagnostico.length+') ›',()=>abrir('diagnostico',null),'accion27'),
+      ...grupoCasillas('diag','🧪 Prueba de diagnóstico',contar('diag'),[
+        columnaCasillas({clave:'diag',seccion:'diagnostico'},1,'Diagnóstico','🧪',materiales)
+      ]),
       ...grupoCasillas('laminas','🖼️ Láminas',cinco.reduce((n,x)=>n+contar(x.clave),0),columnasLaminas),
       ...numerado('lab','🔬','Laboratorio'),
       ...numerado('reto','🏆','Retos'),
       ...numerado('charla','🎤','Charlas'),
       ...grupoCasillas('tareas','📝 Tareas',tareas.length,columnasTareas,boton('Ver todas las tareas ›',()=>abrir('tareas',null),'accion27')),
-      puesto('🏅 Evaluación final','laminas','fin'),
+      ...grupoCasillas('fin','🏅 Evaluación final',contar('fin'),[columnaCasillas(P.puestos.una('fin'),1,'Evaluación final','🏅',materiales)]),
       !semana1&&Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)<=11?boton('📋 Planilla · Nota de apreciación ›',()=>abrirRegistroClase(),'accion27'):null,
       semana1?el('a',{clase:'accion27',href:'introduccion-2027.html'+(esInfoAsig()?'?m=info':''),texto:'📘 Introducción y reglas ›'}):null,
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
