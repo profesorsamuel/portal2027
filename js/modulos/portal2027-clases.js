@@ -3495,7 +3495,9 @@
       entrada.onchange=()=>{const archivos=Array.from(entrada.files||[]);entrada.value='';subirALamina(x,parte,archivos);};
       const zonaCasilla=recibirArchivos(boton('⬇ '+texto,()=>entrada.click(),'lamina-soltar'),x,parte);
       const lista=materiales.filter(m=>m.archivo_ruta&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
-      return [...(lista.length?[]:[zonaCasilla,entrada]),...lista.map(m=>el('div',{clase:'lamina-pdf'},[
+      /* Si la lámina ya tiene algún archivo, no se pide la lámina; se puede soltar sobre el título. */
+      const ocupada=parte==='lamina'?materiales.some(m=>m.archivo_ruta&&P.puestos.tiene(m,x.clave)):lista.length>0;
+      return [...(ocupada?[]:[zonaCasilla,entrada]),...lista.map(m=>el('div',{clase:'lamina-pdf'},[
         boton((parte==='lamina'?'🖼️ Lámina: ':'📝 Cuaderno: ')+(m.archivo_nombre||m.titulo),async()=>{
           try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
           catch(e){aviso('No se pudo abrir el archivo. '+C.textoError(e),'error');}
