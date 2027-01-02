@@ -3451,6 +3451,10 @@
     if (archivos.some(f=>!permitido.test(f.name))) return aviso(esLamina?'La lámina debe ser un archivo JPG o PDF.':'La tarea debe ser un archivo PDF o Word (.docx).','error');
     const malo=archivos.map(f=>C.validar(f)).find(v=>v.error);
     if (malo) return aviso(malo.error,'error');
+    /* Un solo archivo de lámina y uno de tarea: para cambiarlo, primero se quita con ✕. */
+    const yaHay=S.materiales.some(m=>!m.eliminado_en&&(m.clase_id||null)===clase&&m.archivo_ruta&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
+    if (yaHay) return aviso(nombre+(esLamina?' ya tiene lámina.':' ya tiene tarea.')+' Quítela con ✕ antes de subir otra.','error');
+    if (archivos.length>1) return aviso('Suelte un solo archivo.','error');
     S.subiendoLamina=true;
     let correctos=0;
     const errores=[];
@@ -3487,12 +3491,12 @@
   function columnaLamina(x, botonLamina, materiales) {
     const nombre=x.nombre.replace('🖼️ ','');
     const casilla=(parte,texto)=>{
-      const entrada=el('input',{type:'file',multiple:true,hidden:true,accept:parte==='lamina'?'.jpg,.jpeg,.pdf':'.pdf,.docx','aria-label':texto+' de '+nombre});
+      const entrada=el('input',{type:'file',hidden:true,accept:parte==='lamina'?'.jpg,.jpeg,.pdf':'.pdf,.docx','aria-label':texto+' de '+nombre});
       entrada.onchange=()=>{const archivos=Array.from(entrada.files||[]);entrada.value='';subirALamina(x,parte,archivos);};
       const zonaCasilla=recibirArchivos(boton('⬇ '+texto,()=>entrada.click(),'lamina-soltar'),x,parte);
       const lista=materiales.filter(m=>m.archivo_ruta&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte);
       return [...(lista.length?[]:[zonaCasilla,entrada]),...lista.map(m=>el('div',{clase:'lamina-pdf'},[
-        boton('📄 '+(m.archivo_nombre||m.titulo),async()=>{
+        boton((parte==='lamina'?'🖼️ Lámina: ':'📝 Cuaderno: ')+(m.archivo_nombre||m.titulo),async()=>{
           try{await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);}
           catch(e){aviso('No se pudo abrir el archivo. '+C.textoError(e),'error');}
         },'lamina-pdf-abrir'),
