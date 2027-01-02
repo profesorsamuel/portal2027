@@ -20,6 +20,18 @@
   };
   var estado = null;
   var zona = null;
+  function guardarRuta() {
+    if (!S.asig || !S.trimestreId) return;
+    var url = new URL(window.location.href);
+    url.searchParams.set('trimestre', S.trimestreId);
+    if (S.vistaClase && S.claseId) url.searchParams.set('clase', S.claseId);
+    else url.searchParams.delete('clase');
+    if (S.vistaClase && S.ventana) url.searchParams.set('seccion', S.ventana);
+    else url.searchParams.delete('seccion');
+    if (S.vistaClase && S.ventana === 'material' && S.tipoMaterial) url.searchParams.set('formato', S.tipoMaterial);
+    else url.searchParams.delete('formato');
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url.href);
+  }
 
   /* ---------- utilidades ---------- */
   async function consultar(q) { var r = await q; if (r.error) { throw r.error; } return r.data; }
@@ -99,7 +111,7 @@
       consultar(db.from('portal2027_materiales').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en', { ascending: false })),
       consultar(db.from('portal2027_tareas').select('*').eq('asignacion_id', a).eq('trimestre_id', t).order('creado_en')),
       consultar(db.from('portal2027_evaluaciones').select('id,categoria,tema,orden,semana,fecha_limite').eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('orden')),
-      consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
+      consultar(db.from('portal2027_matriculas').select('id,estudiante:portal2027_estudiantes(id,codigo,nombres,apellidos)').eq('salon_id', S.asig.salon.id))
     ]);
 
     var consultaPlan = function (campos) { return db.from('portal2027_plan_clases').select(campos).eq('asignacion_id', a).eq('trimestre_id', t).is('eliminada_en', null).order('numero'); };
@@ -414,6 +426,7 @@
 
   function formMaterial() {
     if (S.tipoMaterial === 'imagen') { return formImagenes(); }
+    if (S.tipoMaterial === 'pdf' || S.tipoMaterial === 'archivo') { return formArchivosMultiples(); }
     var titulo = el('input', { type: 'text', maxlength: '120', required: true });
     var desc = el('textarea', { rows: '2', maxlength: '2000' });
     var archivo = el('input', { type: 'file', accept: S.tipoMaterial === 'html' ? '.html' : S.tipoMaterial === 'pdf' ? '.pdf' : S.tipoMaterial === 'imagen' ? '.jpg,.jpeg,.png,.webp' : C.ACEPTAR, required: S.tipoMaterial === 'pdf' || S.tipoMaterial === 'imagen' || S.tipoMaterial === 'html' });
@@ -469,6 +482,103 @@
         f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       }
     });
+    return f;
+  }
+
+  function formArchivosMultiples() {
+    var tipo = S.tipoMaterial, items = [], ocupado = false;
+    var titulo = el('input', { type:'text', maxlength:'120', placeholder:'Opcional: nombre común para numerar los archivos' });
+    var desc = el('textarea', { rows:'2', maxlength:'2000' });
+    var archivo = el('input', { type:'file', multiple:true, accept:tipo==='pdf'?'.pdf':C.ACEPTAR });
+    var lista = el('ul', { clase:'fotos-previas' });
+    var progreso = el('progress', { max:'1', value:'0', hidden:true, 'aria-label':'Archivos procesados' });
+    var estadoLote = el('p', { role:'status', 'aria-live':'polite' });
+    var enviar = el('button', { type:'submit', clase:'boton boton-principal-chico', texto:'Subir archivos seleccionados' });
+    var reintentar = boton('Reintentar los fallidos', function(){subir();});
+    reintentar.hidden = true;
+    var nuevaTanda=boton('Elegir otra tanda',function(){items=[];progreso.hidden=true;estadoLote.textContent='Seleccione los siguientes archivos.';mostrar();});
+    nuevaTanda.hidden=true;
+    var f = el('form', { clase:'formulario-clases' }, [
+      campo('Título común (opcional)',titulo), campo('Descripción (opcional)',desc),
+      campo(tipo==='pdf'?'Seleccione varios PDF':'Seleccione varios archivos de audio, video o documentos',archivo),
+      F.vincularPeso(archivo,'materiales'),lista,enviar,progreso,estadoLote,reintentar,nuevaTanda
+    ]);
+    function mostrar() {
+      lista.replaceChildren(...items.map(function(it){
+        var quitar=boton('Quitar',function(){items=items.filter(x=>x!==it);mostrar();});
+        quitar.disabled=ocupado||it.ok;
+        return el('li',null,[el('span',{texto:it.file.name+' · '+(it.ok?'Subido':it.error||'Listo para subir')}),quitar]);
+      }));
+      enviar.disabled=ocupado||!items.some(x=>!x.ok);
+      reintentar.hidden=!items.some(x=>x.error&&!x.ok);
+      nuevaTanda.hidden=ocupado||!items.length||items.some(x=>!x.ok);
+    }
+    function agregar(files) {
+      if(ocupado)return;
+      var nuevos=Array.from(files||[]);
+      if(items.length+nuevos.length>40){estadoLote.textContent='Máximo 40 archivos por tanda.';return;}
+      nuevos.forEach(function(file){
+        var error=tipo==='pdf'&&!/\.pdf$/i.test(file.name)?'Seleccione solo PDF.':
+          !C.ACEPTAR.split(',').some(ext=>file.name.toLowerCase().endsWith(ext))?'Tipo de archivo no admitido.':
+          C.validar(file).error||'';
+        items.push({file:file,error:error,ok:false});
+      });
+      estadoLote.textContent=items.length+' archivo(s) seleccionados.';
+      mostrar();
+    }
+    archivo.addEventListener('change',function(){agregar(archivo.files);archivo.value='';});
+    habilitarArrastre(f,archivo,agregar);
+    async function subir(){
+      if(ocupado)return;
+      var pendientes=items.filter(x=>!x.ok);
+      if(!pendientes.length){estadoLote.textContent='Seleccione archivos para subir.';return;}
+      ocupado=true;archivo.disabled=true;titulo.disabled=true;desc.disabled=true;mostrar();
+      progreso.hidden=false;progreso.max=pendientes.length;progreso.value=0;
+      var contexto={asignacion:S.asig.id,trimestre:S.trimestreId,clase:S.claseId,descripcion:desc.value,base:titulo.value.trim()};
+      for(var i=0;i<pendientes.length;i++){
+        var it=pendientes[i],ruta=null;
+        it.error='';
+        estadoLote.textContent='Subiendo '+(i+1)+' de '+pendientes.length+': '+it.file.name;
+        try{
+          if(tipo==='pdf'&&!/\.pdf$/i.test(it.file.name)){it.error='Seleccione solo PDF.';throw new Error(it.error);}
+          if(!C.ACEPTAR.split(',').some(ext=>it.file.name.toLowerCase().endsWith(ext))){it.error='Tipo de archivo no admitido.';throw new Error(it.error);}
+          var validacion=C.validar(it.file);
+          if(validacion.error){it.error=validacion.error;throw new Error(it.error);}
+          ruta=contexto.asignacion+'/'+Date.now()+'-'+(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Math.random().toString(36).slice(2))+'-'+C.nombreSeguro(it.file.name);
+          var subida=await db.storage.from(C.BUCKET_MATERIALES).upload(ruta,it.file,{contentType:validacion.tipo,cacheControl:'0',upsert:false});
+          if(subida.error)throw subida.error;
+          var nombre=contexto.base?(pendientes.length>1?contexto.base+' '+(items.indexOf(it)+1):contexto.base):it.file.name.replace(/\.[^.]+$/,'');
+          var registro=await db.rpc('portal2027_crear_material_clase',{
+            p_asignacion:contexto.asignacion,p_trimestre:contexto.trimestre,p_clase:contexto.clase,
+            p_titulo:nombre.slice(0,120),p_descripcion:contexto.descripcion,p_ruta:ruta,
+            p_nombre:it.file.name,p_publicado:true,p_enlace:null
+          });
+          if(registro.error)throw registro.error;
+          ruta=null;it.ok=true;it.error='';
+        }catch(e){
+          console.error('Subida de material',it.file.name,e);
+          it.error=it.error||C.textoError(e);
+          if(ruta){try{await db.storage.from(C.BUCKET_MATERIALES).remove([ruta]);}catch(limpieza){console.error('Limpiar archivo sin registro',limpieza);}}
+        }
+        progreso.value=i+1;mostrar();
+      }
+      ocupado=false;archivo.disabled=false;titulo.disabled=false;desc.disabled=false;mostrar();
+      var correctos=items.filter(x=>x.ok).length, fallidos=items.length-correctos;
+      estadoLote.textContent='Subidos: '+correctos+' · No subidos: '+fallidos+(fallidos?'. Revise la lista y reintente.':'');
+      try{
+        await cargar();
+        var seccion=f.parentNode, anterior=seccion&&seccion.querySelector('.materiales-lista');
+        if(anterior)anterior.remove();
+        var vacio=seccion&&seccion.querySelector('.vacio-texto');
+        if(vacio)vacio.remove();
+        if(seccion)seccion.appendChild(listaMateriales(S.materiales.filter(function(m){
+          return (m.clase_id||null)===contexto.clase&&!m.eliminado_en&&!/\.html$/i.test(m.archivo_nombre||'');
+        })));
+        aviso('Subidos: '+correctos+' · No subidos: '+fallidos,fallidos?'info':'ok');
+      }
+      catch(e){aviso('Se guardaron los archivos, pero no se pudo actualizar la lista. Pulse «Recargar».','info');}
+    }
+    f.addEventListener('submit',function(ev){ev.preventDefault();subir();});
     return f;
   }
 
@@ -577,10 +687,11 @@
       const copia=lista.slice();copia.splice(i,1);copia.splice(j,0,x);
       // El servidor espera todos los registros activos de la clase, incluidos
       // los laboratorios que se muestran en otra sección.
-      const completos=tipo==='tarea'?tareasUnidad(S.claseId).filter(t=>!t.eliminada_en):copia;
+      const completos=tipo==='tarea'?tareasUnidad(S.claseId).filter(t=>!t.eliminada_en):
+        S.materiales.filter(t=>t.clase_id===S.claseId&&!t.eliminado_en).sort(C.ordenUnidad);
       const visibles=new Set(lista.map(t=>t.id));
       let siguiente=0;
-      const orden=tipo==='tarea'?completos.map(t=>visibles.has(t.id)?copia[siguiente++]:t):copia;
+      const orden=completos.map(t=>visibles.has(t.id)?copia[siguiente++]:t);
       const ids=orden.flatMap(t=>(t.etapas||[t]).map(y=>y.id));
       const clase=S.claseId;
       const guardar=()=>consultar(db.rpc('portal2027_orden_unidad',{p_clase:clase,p_tipo:tipo,p_ids:ids}));
@@ -608,7 +719,7 @@
       selector.value=String(i+1);
       try{
         const ok=await accion(null,null,guardar);
-        if(ok&&S.claseId===clase&&S.ventana==='material'){
+        if(ok&&S.claseId===clase&&['material','juegos','retos','laminas','laboratorios','diagnostico'].includes(S.ventana)){
           const nueva=zona.querySelector('.rm-fila[data-pos="'+j+'"]');
           if(nueva){
             nueva.scrollIntoView({block:'center',behavior:'instant'});
@@ -690,10 +801,10 @@
       bLista.setAttribute('aria-pressed',String(v==='lista'));
     }
     const avisoLista=el('p',{role:'status',clase:'rm-ayuda'});
-    const ordenar=boton('↕ Ordenar',()=>{
+    const ordenar=boton('↕ Ordenar arrastrando',()=>{
       const modo=caja.classList.toggle('ordenando');
       S.ordenandoMateriales=modo?S.claseId:null;
-      ordenar.textContent=modo?'✓ Terminar':'↕ Ordenar';
+      ordenar.textContent=modo?'✓ Terminar':'↕ Ordenar arrastrando';
       ordenar.setAttribute('aria-pressed',String(modo));
       buscar.disabled=filtro.disabled=modo;barraGrupos.querySelectorAll('button').forEach(x=>x.disabled=modo);
       listaUI.querySelectorAll('.rm-editar[aria-expanded=true]').forEach(b=>b.click());
@@ -791,7 +902,8 @@
       const visible=el('button',{type:'button',clase:'rm-estado',role:'switch','aria-checked':String(m.publicado),
         'aria-label':'Visible para estudiantes · '+nombre,title:m.publicado?'Ocultar a los estudiantes':'Mostrar a los estudiantes',
         texto:m.publicado?'● Visible':'○ Oculto',onclick:()=>alternarVisible(m)});
-      const titulo=el('input',{value:nombre,maxlength:120}),desc=el('textarea',{texto:m.descripcion||'',rows:2,maxlength:2000}),url=el('input',{type:'url',value:m.enlace||''});
+      const secExtra=seccionDeMaterial(m),descLimpia=limpiarDescripcionExtra(m.descripcion||'');
+      const titulo=el('input',{value:nombre,maxlength:120}),desc=el('textarea',{texto:descLimpia,rows:2,maxlength:1900}),url=el('input',{type:'url',value:m.enlace||''});
       const editar=el('button',{type:'button',clase:'rm-editar',texto:'Editar','aria-label':'Editar '+nombre,'aria-expanded':'false','aria-controls':'editar-'+m.id});
       function mostrar(abierto){
         panel.hidden=!abierto;
@@ -807,14 +919,26 @@
         }
       }
       editar.onclick=()=>mostrar(panel.hidden);
+      let ubicacion=null;
+      if(secExtra==='laminas'||secExtra==='retos'){
+        const opciones=P.puestos.lista.filter(x=>x.seccion===secExtra);
+        ubicacion=el('select',null,[secExtra==='laminas'?el('option',{value:'',texto:'Sin número'}):null,...opciones.map(x=>el('option',{value:x.clave,texto:x.nombre}))]);
+        ubicacion.value=P.puestos.de(m)||(secExtra==='retos'?'reto':'');
+      }
+      let numeroSel=null;
+      if(secExtra==='laboratorios'||secExtra==='retos'){
+        numeroSel=el('select',null,[1,2,3].map(n=>el('option',{value:String(n),texto:'Número '+n})));
+        numeroSel.value=String(P.puestos.numero(m));
+      }
       const guardar=boton('Guardar cambios',async()=>{
         if(!titulo.value.trim()||(m.enlace&&!C.urlSegura(url.value)))return aviso('Revise el título y el enlace.','error');
         guardar.disabled=true;
-        await accion('Guardando…','Material actualizado.',()=>consultar(db.rpc('portal2027_editar_recurso',{p_id:m.id,p_titulo:titulo.value,p_descripcion:desc.value,p_enlace:url.value||null})));
+        const descFinal=secExtra?SECCIONES_EXTRA[secExtra].etiqueta+P.puestos.marca(ubicacion?ubicacion.value:'')+P.puestos.marcaNumero(numeroSel?numeroSel.value:1)+P.puestos.marcaParte(P.puestos.parte(m))+(desc.value.trim()?' '+desc.value.trim():''):desc.value;
+        await accion('Guardando…','Material actualizado.',()=>consultar(db.rpc('portal2027_editar_recurso',{p_id:m.id,p_titulo:titulo.value,p_descripcion:descFinal,p_enlace:url.value||null})));
         guardar.disabled=false;
       },'rm-guardar');
-      const acciones=el('div',{clase:'rm-acciones'},[guardar,boton('Cancelar',()=>{titulo.value=nombre;desc.value=m.descripcion||'';url.value=m.enlace||'';mostrar(false);})]);
-      const panel=el('div',{clase:'rm-panel editor27',id:'editar-'+m.id,hidden:true},[campo('Título',titulo),campo('Descripción',desc),m.enlace?campo('Enlace',url):null,acciones,
+      const acciones=el('div',{clase:'rm-acciones'},[guardar,boton('Cancelar',()=>{titulo.value=nombre;desc.value=descLimpia;url.value=m.enlace||'';mostrar(false);})]);
+      const panel=el('div',{clase:'rm-panel editor27',id:'editar-'+m.id,hidden:true},[campo('Título',titulo),campo('Descripción',desc),ubicacion?campo('Ubicación en la clase',ubicacion):null,numeroSel?campo('Número',numeroSel):null,m.enlace?campo('Enlace',url):null,acciones,
         el('details',{clase:'rm-mas'},[el('summary',{texto:'Mover o quitar'}),campo('Mover a clase',selectorMover(m,'material')),botonQuitar(m,false)])]);
       const quitarRapido=el('button',{type:'button',clase:'rm-quitar-rapido',texto:'🗑 Quitar',title:'Enviar a la papelera','aria-label':'Quitar '+nombre,
         onclick:()=>{if(window.confirm('¿Quitar este material? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}});
@@ -832,8 +956,142 @@
     filtrar();
     return caja;
   }
+  var SECCIONES_EXTRA = {
+    retos: { etiqueta: '[RETOS]', titulo: '🎯 Retos', singular: 'reto' },
+    laminas: { etiqueta: '[LAMINAS]', titulo: '🖼️ Láminas', singular: 'lámina' },
+    laboratorios: { etiqueta: '[LABORATORIOS]', titulo: '🔬 Laboratorios', singular: 'laboratorio' },
+    diagnostico: { etiqueta: '[DIAGNOSTICO]', titulo: '🧪 Prueba de diagnóstico', singular: 'prueba de diagnóstico' },
+    grupoguia: { etiqueta: '[GRUPO]', titulo: '📄 Cómo se trabaja y qué se evalúa en grupo', singular: 'guía de grupo' }
+  };
+  function seccionDeMaterial(m) {
+    var d = String((m && m.descripcion) || '');
+    if (d.indexOf('[RETOS]') === 0) return 'retos';
+    if (d.indexOf('[LAMINAS]') === 0) return 'laminas';
+    if (d.indexOf('[LABORATORIOS]') === 0) return 'laboratorios';
+    if (d.indexOf('[DIAGNOSTICO]') === 0) return 'diagnostico';
+    if (d.indexOf('[GRUPO]') === 0) return 'grupoguia';
+    return null;
+  }
+  function limpiarDescripcionExtra(texto) {
+    return P.puestos.limpiar(String(texto || '').replace(/^\[(RETOS|LAMINAS|LABORATORIOS|DIAGNOSTICO|GRUPO)\]\s*/, ''));
+  }
+  function seccionRecursoExtra(clave) {
+    var cfg = SECCIONES_EXTRA[clave];
+    var disponibles = S.materiales.filter(function (m) {
+      return (m.clase_id || null) === S.claseId && (S.verPapelera || !m.eliminado_en) && seccionDeMaterial(m) === clave && (!S.puesto || P.puestos.tiene(m, S.puesto)) && (!S.numero || !NOMBRE_CASILLA[S.puesto] || P.puestos.numero(m) === S.numero);
+    });
+    var esLamina = clave === 'laminas' && /^L[1-5]$/.test(S.puesto || '');
+    var parte = esLamina ? (S.parte || 'lamina') : '';
+    var partesBotones = null;
+    if (esLamina) {
+      partesBotones = el('div', { clase: 'rm-subir', role: 'group', 'aria-label': 'Partes de la lámina' }, P.puestos.partes.map(function (x) {
+        var n = disponibles.filter(function (d) { return P.puestos.parte(d) === x[0]; }).length;
+        var b = boton(x[1] + ' (' + n + ')', function () { S.parte = x[0]; dibujar(); }, parte === x[0] ? 'rm-elegido' : '');
+        b.setAttribute('aria-pressed', String(parte === x[0]));
+        return b;
+      }));
+      disponibles = disponibles.filter(function (d) { return P.puestos.parte(d) === parte; });
+    }
+    var puesto = S.puesto && P.puestos.una(S.puesto);
+    var numeroCasilla = NOMBRE_CASILLA[S.puesto] ? S.numero || 1 : 1;
+    if (puesto) cfg = Object.assign({}, cfg, { titulo: puesto.nombre + (NOMBRE_CASILLA[S.puesto] && S.numero ? ' ' + S.numero : '') });
+    var titulo = el('input', { type: 'text', maxlength: '120', placeholder: 'Título (opcional si subes archivos)' });
+    var desc = el('textarea', { rows: '2', maxlength: '1900', placeholder: 'Indicaciones (opcional)' });
+    var enlace = el('input', { type: 'url', placeholder: 'https://… (opcional)' });
+    var entrada = el('input', { type: 'file', multiple: true, accept: parte === 'lamina' ? '.jpg,.jpeg,.pdf' : C.ACEPTAR + ',.html', 'aria-label': 'Seleccionar archivos para ' + cfg.titulo });
+    var progreso = el('p', { role: 'status', texto: parte === 'lamina' ? 'Suba la lámina en JPG o PDF.' : parte === 'virtual' ? 'Suba el ejercicio en archivo HTML.' : 'Puedes subir archivos (imágenes, PDF, documentos, audio, video o HTML) o publicar un enlace.' });
+    var subir = boton('Publicar en ' + cfg.titulo, async function () {
+      var archivos = Array.from(entrada.files || []);
+      var url = enlace.value.trim();
+      if (!archivos.length && !url) { progreso.textContent = 'Seleccione al menos un archivo o escriba un enlace.'; return; }
+      if (parte === 'lamina' && archivos.some(function (f) { return !/\.(jpe?g|pdf)$/i.test(f.name); })) { progreso.textContent = 'La lámina debe ser un archivo JPG o PDF.'; return; }
+      if (url && !C.urlSegura(url)) { progreso.textContent = 'El enlace debe empezar con https:// o http://.'; return; }
+      subir.disabled = true; entrada.disabled = true;
+      var prefijo = cfg.etiqueta + P.puestos.marca(S.puesto) + P.puestos.marcaNumero(numeroCasilla) + P.puestos.marcaParte(parte) + (desc.value.trim() ? ' ' + desc.value.trim() : '');
+      var correctos = 0, errores = [];
+      try {
+        if (!archivos.length && url) {
+          var tEnlace = titulo.value.trim() || cfg.titulo;
+          var rE = await db.rpc('portal2027_crear_material_clase', {
+            p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_titulo: tEnlace.slice(0, 120),
+            p_descripcion: prefijo, p_ruta: null, p_nombre: null, p_publicado: true, p_clase: S.claseId, p_enlace: url
+          });
+          if (rE.error) throw rE.error;
+          correctos++;
+        } else {
+          for (var i = 0; i < archivos.length; i++) {
+            var arch = archivos[i], subido = false;
+            progreso.textContent = 'Publicando ' + (i + 1) + ' de ' + archivos.length + ': ' + arch.name;
+            try {
+              if (/\.webp$/i.test(arch.name)) { arch = await C.reducirImagen(arch); }
+              var esHtml = /\.html$/i.test(arch.name);
+              var v = esHtml ? { tipo: 'text/plain', error: F.errorTamano(arch, 'materiales') } : C.validar(arch);
+              if (v.error) throw new Error(v.error);
+              var ruta = S.asig.id + '/' + Date.now() + '-' + i + '-' + C.nombreSeguro(arch.name);
+              var payload = esHtml ? new Blob([arch], { type: 'text/plain' }) : arch;
+              var u = await db.storage.from(C.BUCKET_MATERIALES).upload(ruta, payload, { contentType: v.tipo, cacheControl: '0', upsert: false });
+              if (u.error) throw u.error;
+              subido = true;
+              var tArch = (archivos.length === 1 && titulo.value.trim()) ? titulo.value.trim() : arch.name.replace(/\.[^.]+$/, '');
+              var g = await db.rpc('portal2027_crear_material_clase', {
+                p_asignacion: S.asig.id, p_trimestre: S.trimestreId, p_titulo: tArch.slice(0, 120),
+                p_descripcion: prefijo, p_ruta: ruta, p_nombre: arch.name, p_publicado: true, p_clase: S.claseId, p_enlace: url || null
+              });
+              if (g.error) throw g.error;
+              correctos++;
+            } catch (e) {
+              if (subido) await db.storage.from(C.BUCKET_MATERIALES).remove([ruta]).catch(function () {});
+              errores.push(arch.name + ': ' + C.textoError(e));
+            }
+          }
+        }
+      } catch (e) {
+        errores.push(C.textoError(e));
+      }
+      entrada.disabled = false; subir.disabled = false;
+      try { await cargar(); } catch (e) { errores.push('No se pudo actualizar la lista: ' + C.textoError(e)); }
+      dibujar();
+      aviso(correctos + ' elemento(s) publicado(s).' + (errores.length ? ' Fallaron: ' + errores.join(' | ') : ''), errores.length ? 'error' : 'info');
+    }, 'boton-principal-chico');
+    var esDiag = clave === 'diagnostico';
+    // La guía de grupo, el laboratorio y el reto solo piden el archivo: sin título, descripción, enlace ni botón.
+    var soloArchivo = clave === 'grupoguia' || clave === 'laboratorios' || clave === 'retos';
+    if (soloArchivo) progreso.textContent = 'Puedes subir imágenes, PDF, documentos, audio, video o HTML.';
+    else if (clave === 'laminas' && !esLamina) progreso.textContent = 'Suelte aquí el archivo de la lámina o haga clic para elegirlo.';
+    // En lámina, guía de grupo y laboratorio basta con soltar (o elegir) el archivo: se publica solo.
+    var zonaSoltar = null;
+    if (clave === 'laminas' || soloArchivo) {
+      zonaSoltar = el('label', { clase: 'zona-soltar' }, [el('strong', { texto: '⬆ Suelte aquí el archivo' }), el('span', { texto: 'o haga clic para elegirlo. Se publica automáticamente.' }), entrada]);
+      entrada.onchange = function () { if (entrada.files.length) subir.click(); };
+      var marcar = function (e, activa) { e.preventDefault(); zonaSoltar.classList.toggle('activa', activa); };
+      zonaSoltar.ondragenter = zonaSoltar.ondragover = function (e) { marcar(e, true); };
+      zonaSoltar.ondragleave = function (e) { if (!zonaSoltar.contains(e.relatedTarget)) marcar(e, false); };
+      zonaSoltar.ondrop = function (e) {
+        marcar(e, false);
+        if (subir.disabled || !e.dataTransfer.files.length) return;
+        entrada.files = e.dataTransfer.files;
+        subir.click();
+      };
+    }
+    return el('section', { clase: 'bloque bloque-materiales rm-clase' }, [
+      el('h2', { texto: cfg.titulo }),
+      el('p', { texto: esDiag ? 'Sube aquí el archivo de la prueba de diagnóstico y/o pega el enlace donde el estudiante la realizará. Los estudiantes verán ambos en su portal.' : 'Publica aquí los recursos de ' + cfg.titulo + ' para esta clase. Los estudiantes los verán en su portal dentro de la misma sección.' }),
+      partesBotones,
+      el('div', { clase: 'formulario-clases' }, [
+        soloArchivo || clave === 'laminas' ? null : campo('Título', titulo),
+        clave === 'laminas' || soloArchivo ? null : campo('Descripción (opcional)', desc),
+        soloArchivo || clave === 'laminas' ? null : campo(esDiag ? 'Enlace donde el estudiante hará la prueba (opcional)' : 'Enlace (opcional)', enlace),
+        zonaSoltar || campo(esDiag ? 'Archivo de la prueba de diagnóstico (hasta ' + F.maxMB('materiales') + ' MB)' : 'Archivos (hasta ' + F.maxMB('materiales') + ' MB)', entrada),
+        F.vincularPeso(entrada, 'materiales'),
+        soloArchivo ? null : subir,
+        progreso
+      ]),
+      el('h3', { texto: 'Publicados (' + disponibles.length + ')' }),
+      disponibles.length ? listaMateriales(disponibles) : el('p', { texto: 'Aún no hay elementos publicados en ' + cfg.titulo + '.' })
+    ]);
+  }
   function seccionJuegosHTML() {
-    var disponibles=S.materiales.filter(function(m){return (m.clase_id||null)===S.claseId && /\.html$/i.test(m.archivo_nombre||'') && !m.eliminado_en;});
+    var disponibles=S.materiales.filter(function(m){return (m.clase_id||null)===S.claseId && !seccionDeMaterial(m) && /\.html$/i.test(m.archivo_nombre||'') && !m.eliminado_en;});
     var entrada=el('input',{type:'file',accept:'.html',multiple:true,'aria-label':'Seleccionar juegos HTML'});
     var progreso=el('p',{role:'status',texto:'Seleccione todos los juegos HTML que desea publicar en esta clase.'});
     var subir=boton('Subir todos los juegos HTML',async function(){
@@ -870,7 +1128,7 @@
     },'boton-principal-chico');
     return el('section',{clase:'bloque bloque-materiales rm-clase'},[
       el('h2',{texto:'🎮 Juegos HTML'}),
-      el('p',{texto:'Seleccione varios archivos .html para subirlos de una sola vez. Aparecerán en esta clase para los estudiantes.'}),
+      el('p',{texto:'Seleccione varios archivos .html para subirlos de una sola vez. Para cambiar el nombre visible, pulse Editar; para mover juegos, pulse Ordenar arrastrando y arrastre su tarjeta.'}),
       entrada,subir,progreso,
       el('h3',{texto:'Juegos publicados ('+disponibles.length+')'}),
       disponibles.length?listaMateriales(disponibles):el('p',{texto:'Aún no hay juegos HTML publicados.'})
@@ -879,7 +1137,7 @@
 
   function seccionMateriales() {
     const c=S.plan.find(x=>x.id===S.claseId);
-    const lista=S.materiales.filter(m=>(m.clase_id||null)===S.claseId&&(S.verPapelera||!m.eliminado_en)&&(/\.html$/i.test(m.archivo_nombre||'') === (S.tipoMaterial==='html')));
+    const lista=S.materiales.filter(m=>(m.clase_id||null)===S.claseId&&(S.verPapelera||!m.eliminado_en)&&!seccionDeMaterial(m)&&(/\.html$/i.test(m.archivo_nombre||'') === (S.tipoMaterial==='html')));
     const tipos=[['imagen','Imágenes'],['pdf','PDF'],['archivo','Audio, video o documento'],['html','Juegos HTML'],['enlace','Enlace']];
     const sec=el('section',{clase:'bloque bloque-materiales rm-clase'},[
       el('small',{texto:c?C.nombreUnidad(c.numero)+' · '+C.periodo(c):'Sin clase asignada'}),
@@ -889,8 +1147,7 @@
       },S.tipoMaterial===tipo?'rm-elegido':''))),
       S.tipoMaterial?boton('Cerrar formulario',()=>{S.tipoMaterial=null;dibujar();}):null,
       S.tipoMaterial?formMaterial():null,
-      lista.length?listaMateriales(lista):el('p',{clase:'vacio-texto',texto:S.tipoMaterial==='html'?'No hay juegos HTML en esta clase. Seleccione un archivo para publicarlo.':'Elige un formato arriba para agregar el primer material.'}),
-      S.tipoMaterial!=='html' && S.materiales.some(m=>m.clase_id===S.claseId && /\.html$/i.test(m.archivo_nombre||'') && !m.eliminado_en)?boton('🎮 Ver juegos HTML',()=>{S.tipoMaterial='html';dibujar();}):null
+      lista.length?listaMateriales(lista):el('p',{clase:'vacio-texto',texto:S.tipoMaterial==='html'?'No hay juegos HTML en esta clase. Seleccione un archivo para publicarlo.':'Elige un formato arriba para agregar el primer material.'})
     ]);
     return sec;
   }
@@ -2511,473 +2768,6 @@
 
 
   // Vista semanal conjunta: usa las mismas RPC y permisos de la calificación existente.
-  // Las 4 calificaciones de la apreciación, con su porcentaje, arriba de «Revisar y calificar» (requiere la migración 0151).
-  function panelApreciacion(hayPendientes, alElegir, alActualizar) {
-    const PARTES=[['diarias','Notas diarias','Tareas, laboratorios y ejercicios'],['comportamiento','Comportamiento','Conducta en clase'],
-      ['asistencia','Asistencia','Ausencias y tardanzas'],['extra','Preguntas y notas agregadas','Salón, donaciones, tareas extras']];
-    const ICONOS={diarias:'📝',comportamiento:'🤝',asistencia:'🗓️',extra:'⭐'};
-    const claseNota=n=>n===null||n===undefined||!Number.isFinite(Number(n))?'nota-vacia':Number(n)>=4?'nota-alta':Number(n)>=3?'nota-media':'nota-baja';
-    const celdaNota=(n,extra)=>el('td',{clase:'aprec-celda '+(extra||''),'data-nota':'1'},[el('span',{clase:'aprec-nota '+claseNota(n),texto:mostrar(n)})]);
-    const asignacion=S.asig.id, trimestre=S.trimestreId, unidad=S.plan.find(u=>u.id===S.claseId);
-    const estado=el('p',{clase:'aprec-estado',role:'status','aria-live':'polite',texto:'Cargando porcentajes…'});
-    const total=el('strong',{clase:'aprec-total'}), semanas=el('select',{'aria-label':'Semana de la apreciación'});
-    const inputs={}, enlaces={}, notas={}, aportes={};
-    const tablaEstudiantes=el('div',{clase:'aprec-tabla-estudiantes'});
-    let filasActuales=[], temporizadorGuardado=null, guardandoPorcentajes=false;
-    const llaveBorrador='portal2027-porcentajes-borrador:'+asignacion;
-    function guardarBorrador(){try{localStorage.setItem(llaveBorrador,JSON.stringify(Object.fromEntries(PARTES.map(p=>[p[0],inputs[p[0]].value]))));}catch(e){/* almacenamiento opcional */}}
-    const redondear=n=>Math.round(n*100)/100;
-    function promedio(lista){return lista.length?redondear(lista.reduce((a,b)=>a+b,0)/lista.length):null;}
-    function mostrar(n){return n===null||n===undefined||!Number.isFinite(Number(n))?'—':(Math.round(Number(n)*10)/10).toFixed(1);}
-    function mostrar2(n){return n===null||n===undefined||!Number.isFinite(Number(n))?'—':(Math.round(Number(n)*100)/100).toFixed(2);}
-    function recalcularVista(){
-      const porcentajes={}; let validos=true,totalPct=0;
-      PARTES.forEach(p=>{const v=inputs[p[0]].value.trim().replace(',','.');const n=Number(v);if(v===''||!Number.isFinite(n)||n<0||n>100) validos=false;else{porcentajes[p[0]]=n;totalPct+=n;}});
-      validos=validos&&Math.abs(totalPct-100)<.005;
-      PARTES.forEach(p=>{
-        const clave=p[0];
-        const valores=filasActuales.map(f=>f.partes&&f.partes[clave]).filter(v=>v!==null&&v!==undefined).map(Number);
-        const sin=promedio(valores);
-        notas[clave].textContent='Promedio sin porcentaje: '+mostrar(sin)+(valores.length?' · '+valores.length+' estudiantes':' · sin notas');
-        aportes[clave].textContent='Nota con porcentaje ('+(porcentajes[clave]===undefined?'—':porcentajes[clave])+' %): '+(validos&&sin!==null?mostrar2(sin*porcentajes[clave]/100):'—');
-      });
-      const porMatricula=new Map(filasActuales.map(f=>[f.matricula_id,f]));
-      tablaEstudiantes.replaceChildren(el('table',null,[
-        el('thead',null,[el('tr',null,['Estudiante','Notas diarias','Comportamiento','Asistencia','Preguntas y notas agregadas','Nota final individual'].map(t=>el('th',{scope:'col',texto:t})))]),
-        el('tbody',null,S.mats.map(m=>{
-          const registro=porMatricula.get(m.id), partes=registro&&registro.partes||{};
-          return el('tr',null,[el('td',{clase:'aprec-nombre',texto:nombreEst(m)}),celdaNota(partes.diarias),celdaNota(partes.comportamiento),celdaNota(partes.asistencia),celdaNota(partes.extra),celdaNota(partes.final,'aprec-final')]);
-        }))
-      ]));
-    }
-    async function actualizarNotas(){
-      if(!semanas.value) return;
-      try {
-        // Sincroniza marcas existentes antes de consultar las cuatro partes.
-        try { await consultar(db.rpc('portal2027_aplicar_asistencia_comportamiento',{p_evaluacion:semanas.value})); }
-        catch(errorSincronizar) { estado.textContent='No se pudieron sincronizar Asistencia y Comportamiento: '+C.textoError(errorSincronizar); }
-        const resumen=await consultar(db.rpc('portal2027_apreciacion_resumen',{p_evaluacion:semanas.value}));
-        filasActuales=resumen.filas||[]; recalcularVista();
-      } catch(e) { estado.textContent='No se pudieron actualizar las notas. '+C.textoError(e); }
-    }
-    if(alActualizar) alActualizar.refrescar=actualizarNotas;
-    const guardar=boton('Guardar porcentajes',async function(){
-      if(temporizadorGuardado)clearTimeout(temporizadorGuardado);
-      if(guardandoPorcentajes)return;
-      const v=leer(); if(!v) { estado.textContent='Los cuatro porcentajes deben sumar 100 % para guardarlos.'; return; }
-      guardandoPorcentajes=true; guardar.disabled=true; estado.textContent='Guardando porcentajes en la base de datos…';
-      try {
-        const d=await consultar(db.rpc('portal2027_apreciacion_config_guardar',{p_asignacion:asignacion,p_diarias:v.diarias,p_comportamiento:v.comportamiento,p_asistencia:v.asistencia,p_extra:v.extra}));
-        const comprobacion=await consultar(db.rpc('portal2027_apreciacion_config_obtener',{p_asignacion:asignacion}));
-        if(!comprobacion||!comprobacion.existe||PARTES.some(p=>Math.abs(Number(comprobacion[p[0]])-v[p[0]])>.005))
-          throw new Error('El servidor no confirmó los porcentajes. Revise la migración 0155.');
-        const actual=leer();
-        if(actual&&PARTES.every(p=>actual[p[0]]===v[p[0]])) {try{localStorage.removeItem(llaveBorrador);}catch(e){/* almacenamiento opcional */}}
-        await actualizarNotas();
-        estado.textContent=d&&d.salones_actualizados
-          ? 'Porcentajes guardados y comprobados en '+d.salones_actualizados+' salones. Notas recalculadas: '+(d.notas_recalculadas||0)+'.'
-          : 'Porcentajes guardados en este salón. Para compartirlos con todos, ejecute la migración 0155 en Supabase.';
-        estado.classList.remove('error');
-      } catch(e) {
-        estado.textContent='No se pudieron guardar en la base de datos: '+C.textoError(e)+' Los números quedan en este navegador como borrador.';
-        estado.classList.add('error');
-      } finally { guardandoPorcentajes=false; guardar.disabled=!leer();
-        const actual=leer();
-        if(actual&&PARTES.some(p=>actual[p[0]]!==v[p[0]])) programarGuardado();
-      }
-    },'boton-relleno');
-    guardar.disabled=true;
-    function programarGuardado(){
-      guardarBorrador();
-      if(temporizadorGuardado)clearTimeout(temporizadorGuardado);
-      const valido=leer(); guardar.disabled=!valido||guardandoPorcentajes;
-      if(valido&&!guardandoPorcentajes){
-        estado.textContent='Porcentajes completos. Guardando automáticamente…';
-        temporizadorGuardado=setTimeout(function(){guardar.click();},800);
-      }
-    }
-    function leer(){
-      const v={}; let suma=0, completos=true;
-      PARTES.forEach(function(p){
-        const t=inputs[p[0]].value.trim().replace(',','.'), n=Number(t);
-        if(t===''||!(n>=0&&n<=100)) completos=false; else { v[p[0]]=Math.round(n*100)/100; suma+=v[p[0]]; }
-      });
-      suma=Math.round(suma*100)/100;
-      const bien=completos&&suma===100;
-      total.textContent='Total: '+suma+' %'+(bien?' ✓':' (debe ser 100)');
-      total.classList.toggle('aprec-total-ok',bien); total.classList.toggle('aprec-total-mal',!bien);
-      recalcularVista();
-      return bien?v:null;
-    }
-    const tarjetas=PARTES.map(function(p){
-      inputs[p[0]]=el('input',{type:'text',inputmode:'decimal',maxlength:'6',disabled:true,'aria-label':'Porcentaje de '+p[1]});
-      inputs[p[0]].addEventListener('input',programarGuardado);
-      enlaces[p[0]]=el('a',{clase:'boton aprec-ir',texto:'Ver y poner notas →'});
-      enlaces[p[0]].addEventListener('click',function(e){
-        e.preventDefault();
-        if(hayPendientes()){estado.textContent='Espere a que se guarden las notas pendientes antes de salir.';return;}
-        if(alElegir) alElegir(p[0], enlaces[p[0]].href);
-      });
-      notas[p[0]]=el('small',{clase:'aprec-nota-sin',texto:'Promedio sin porcentaje: —'});
-      aportes[p[0]]=el('small',{clase:'aprec-nota-con',texto:'Aporte promedio con porcentaje: —'});
-      return el('div',{clase:'aprec-tarjeta aprec-p-'+p[0]},[
-        el('div',{clase:'aprec-tarjeta-cab'},[el('span',{clase:'aprec-icono','aria-hidden':'true',texto:ICONOS[p[0]]}),el('div',null,[el('b',{texto:p[1]}),el('small',{clase:'aprec-desc',texto:p[2]})])]),
-        el('label',{clase:'aprec-campo-pct'},[el('span',{texto:'Porcentaje'}),el('span',{clase:'aprec-input-pct'},[inputs[p[0]],el('em',{texto:'%'})])]),
-        notas[p[0]],aportes[p[0]],enlaces[p[0]]]);
-    });
-    function enlazar(){
-      PARTES.forEach(function(p){
-        enlaces[p[0]].href=P.raiz+'pages/portal2027-apreciacion.html?asignacion='+encodeURIComponent(asignacion)+'&evaluacion='+encodeURIComponent(semanas.value)+'&parte='+p[0];
-      });
-    }
-    semanas.addEventListener('change',function(){enlazar();actualizarNotas();});
-    const rejilla=el('div',{clase:'aprec-rejilla'},tarjetas);
-    const panel=el('details',{clase:'aprec-panel',open:true},[el('summary',{texto:'Calificación de la apreciación: 4 notas y sus porcentajes'}),
-      rejilla,el('div',{clase:'aprec-pie'},[total,guardar,el('label',{clase:'aprec-semana'},[el('span',{texto:'Semana'}),semanas])]),estado,
-      el('h3',{texto:'Notas de cada estudiante'}),tablaEstudiantes]);
-    (async function(){
-      try {
-        const c=await consultar(db.rpc('portal2027_apreciacion_config_obtener',{p_asignacion:asignacion}));
-        let borrador=null;
-        try{borrador=JSON.parse(localStorage.getItem(llaveBorrador)||'null');}catch(e){/* sin borrador */}
-        PARTES.forEach(function(p){inputs[p[0]].disabled=false;
-          if(borrador&&borrador[p[0]]!==undefined)inputs[p[0]].value=String(borrador[p[0]]);
-          else if(c&&c.existe)inputs[p[0]].value=String(Number(c[p[0]]));
-        });
-        guardar.disabled=!leer();
-        estado.textContent=borrador?'Borrador recuperado de este navegador. Pulse Guardar porcentajes para enviarlo a la base de datos.'
-          : c&&c.existe?'Porcentajes cargados de la base de datos.':'Escriba los 4 porcentajes (deben sumar 100). Se guardarán automáticamente.';
-      } catch(e) { estado.textContent='No se pudieron cargar los porcentajes. Verifique que ejecutó la migración 0151 en Supabase. '+C.textoError(e); }
-      try {
-        const evs=await consultar(db.from('portal2027_evaluaciones').select('id,tema,semana,semana_inicio,semana_fin').eq('asignacion_id',asignacion).eq('trimestre_id',trimestre).eq('categoria','apreciacion').not('semana','is',null).is('eliminada_en',null).order('semana'));
-        const deClase=(evs||[]).filter(e=>unidad&&e.semana_inicio&&e.semana_fin&&e.semana_inicio<=unidad.fin&&e.semana_fin>=unidad.inicio);
-        deClase.forEach(function(e){semanas.appendChild(el('option',{value:e.id,texto:'Semana '+e.semana+(e.tema?' · '+e.tema:'')}));});
-        if(deClase.length) { enlazar(); actualizarNotas(); }
-        else { semanas.hidden=true; PARTES.forEach(p=>{enlaces[p[0]].hidden=true;}); estado.textContent+=' Esta clase todavía no tiene apreciación semanal en la libreta, por eso no aparece «Ver y poner notas».'; }
-      } catch(e) { semanas.hidden=true; PARTES.forEach(p=>{enlaces[p[0]].hidden=true;}); estado.textContent+=' No se pudo buscar la apreciación de esta clase. '+C.textoError(e); }
-    })();
-    return panel;
-  }
-
-  async function abrirLibretaSemanal(tareas, numeros) {
-    var dialog = el('dialog', {clase:'semana-matriz-dialog'});
-    var cuerpo = el('div', {clase:'semana-matriz-cuerpo'});
-    var mensaje = el('p', {role:'status', 'aria-live':'polite', texto:'Cargando calificaciones…'});
-    var ocupada = false, celdas = [], notaActiva = null;
-    var cerrar = boton('Cerrar', function(){ if (!ocupada && (!celdas.some(c=>c.input.value.trim()!==c.inicial) || confirm('¿Cerrar sin guardar los cambios pendientes?'))) dialog.close(); });
-    var NOMBRES_PARTE={diarias:'Notas diarias',comportamiento:'Comportamiento',asistencia:'Asistencia',extra:'Preguntas y notas agregadas'};
-    var hayPendientes=()=>celdas.some(c=>c.input.value.trim()!==c.inicial);
-
-    // Ventana de Notas diarias: la tabla de tareas
-    var ventanaDiarias=el('dialog',{clase:'semana-matriz-dialog'});
-    var volverDiarias=boton('← Regresar',function(){
-      if(!ocupada && (!hayPendientes() || confirm('¿Volver sin guardar los cambios pendientes?'))) ventanaDiarias.close();
-    });
-    ventanaDiarias.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:NOMBRES_PARTE.diarias+' · '+S.asig.salon.nombre}),volverDiarias]),mensaje,cuerpo);
-    document.body.appendChild(ventanaDiarias);
-
-    // Ventanas de las otras partes: página de apreciación con solo esa parte
-    function abrirParte(parte,href){
-      var w=el('dialog',{clase:'semana-matriz-dialog'});
-      var fr=el('iframe',{clase:'aprec-iframe',src:href+'&solo=1',title:NOMBRES_PARTE[parte]});
-      var observadorAltura;
-      fr.addEventListener('load',function(){
-        if(observadorAltura) observadorAltura.disconnect();
-        try {
-          var doc=fr.contentDocument;
-          doc.documentElement.style.overflow='hidden';
-          doc.body.style.overflow='visible';
-          function ajustarAltura(){
-            if(!fr.isConnected || !doc || !doc.body) return;
-            var alto=Math.max(doc.body.scrollHeight,320);
-            if(Math.abs(fr.getBoundingClientRect().height-alto)>3) fr.style.height=alto+'px';
-          }
-          ajustarAltura();
-          observadorAltura=new ResizeObserver(ajustarAltura);
-          observadorAltura.observe(doc.body);
-          var contenido=doc.getElementById('contenido');
-          if(contenido) observadorAltura.observe(contenido);
-        } catch(e) { fr.style.height='70vh'; }
-      });
-      w.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:NOMBRES_PARTE[parte]}),boton('← Regresar',function(){w.close();})]),fr);
-      w.addEventListener('close',function(){if(observadorAltura) observadorAltura.disconnect();if(refrescoApreciacion.refrescar) refrescoApreciacion.refrescar();w.remove();});
-      document.body.appendChild(w); w.showModal();
-    }
-
-    // Ventana principal: solo las 4 tarjetas
-    var refrescoApreciacion={};
-    dialog.append(el('div',{clase:'semana-matriz-barra'},[el('h2',{texto:'Calificar tareas · '+S.asig.salon.nombre}),cerrar]),
-      panelApreciacion(hayPendientes,function(parte,href){
-        if(parte==='diarias') ventanaDiarias.showModal();
-        else abrirParte(parte,href);
-      },refrescoApreciacion));
-    dialog.addEventListener('cancel',function(e){e.preventDefault();cerrar.click();});
-    dialog.addEventListener('close',function(){ventanaDiarias.remove();dialog.remove();});
-    document.body.appendChild(dialog); dialog.showModal();
-    var alumnos = S.mats.slice();
-    function fmtNota(x){var n=Number(x);return Number.isFinite(n)&&Math.abs(n*10-Math.round(n*10))<1e-9?n.toFixed(1):String(x);}
-    var columnas = await Promise.all(tareas.map(async function(t){
-      try {
-        if (/^DUELO2027:/.test(t.instrucciones || '')) {
-          var etapas = t.etapas || [t];
-          var resultados = await Promise.all(etapas.map(x=>consultar(db.rpc('portal2027_notas_de_tarea',{p_tarea:x.id}))));
-          var notas = alumnos.map(function(m){var valores=resultados.map(d=>(d.notas||[]).find(n=>n.matricula_id===m.id));return {matricula_id:m.id,valor:valores.every(n=>n&&n.valor!=null)?Math.round(valores.reduce((a,n)=>a+Number(n.valor),0)/valores.length*100)/100:null};});
-          return {t:t,d:{modo:'circuito',notas:notas}};
-        }
-        return {t:t,d:await consultar(db.rpc('portal2027_notas_de_tarea',{p_tarea:t.id}))};
-      }
-      catch(e){return {t:t,error:C.textoError(e)};}
-    }));
-    if (!dialog.open) return;
-    mensaje.textContent=columnas.length+' actividades de esta clase ('+columnas.filter(x=>/^LAB2027:/.test(x.t.instrucciones||'')).length+' laboratorios). Las notas de 0 a 5 se guardan automáticamente al escribirlas.';
-    var motivo=el('input',{type:'text',maxlength:'200',placeholder:'Motivo de corrección (opcional: se registra el cambio automáticamente)'});
-    motivo.addEventListener('input',function(){celdas.forEach(function(c){if(c.input.value.trim()!==c.inicial)programarGuardado(c);});});
-    var ocultas = new Set(), seleccionada = null, solicitudFoto = 0;
-    var panelEntrega = el('aside',{clase:'semana-matriz-panel','aria-label':'Entrega seleccionada'});
-    var selectorColumnas = el('details',{clase:'semana-matriz-columnas'},[el('summary',{texto:'Columnas visibles'})]);
-    var controlesColumnas = el('div',{clase:'semana-matriz-opciones'});
-    selectorColumnas.appendChild(controlesColumnas);
-    function actualizarColumnas(){
-      var tablaActual = cuerpo.querySelector('.semana-matriz-tabla');
-      if (!tablaActual) return;
-      Array.prototype.forEach.call(tablaActual.querySelectorAll('tr'),function(fila){
-        Array.prototype.forEach.call(fila.children,function(celda,i){if(i>0)celda.hidden=ocultas.has(i-1);});
-      });
-      selectorColumnas.querySelector('summary').textContent='Columnas visibles: '+(columnas.length-ocultas.size)+' de '+columnas.length+' · Elegir tareas';
-      area.classList.toggle('semana-matriz-una-columna',columnas.length-ocultas.size<=1);
-      controlesColumnas.textContent='';
-      controlesColumnas.append(el('div',{clase:'semana-matriz-atajos'},[
-        boton('Mostrar todas',function(){ocultas.clear();actualizarColumnas();}),
-        boton('Ocultar todas',function(){columnas.forEach(function(_,i){ocultas.add(i);});actualizarColumnas();})
-      ]));
-      columnas.forEach(function(col,i){
-        var check=el('input',{type:'checkbox',checked:!ocultas.has(i),'aria-label':'Mostrar '+col.t.titulo});
-        check.addEventListener('change',function(){if(check.checked)ocultas.delete(i);else ocultas.add(i);actualizarColumnas();});
-        controlesColumnas.appendChild(el('label',{clase:'semana-matriz-check'},[check,el('span',{texto:(numeros[col.t.id]||i+1)+' · '+col.t.titulo})]));
-      });
-    }
-    var cab=el('tr',null,[el('th',{scope:'col',texto:'Estudiante'})].concat(columnas.map(function(col,i){
-      var semana=claseDeTarea(col.t);
-      return el('th',{scope:'col'},[boton('✓ Ocultar columna',function(){ocultas.add(i);actualizarColumnas();},'semana-matriz-ocultar'),el('strong',{texto:(/^LAB2027:/.test(col.t.instrucciones||'')?'🔬 Laboratorio · ':C.esBono(col.t)?'⭐ BONO · ':'Tarea ')+(numeros[col.t.id] || i+1)+' · '+col.t.titulo}),el('small',{texto:semana?C.nombreUnidad(semana.numero):''}),col.error?el('small',{texto:'Error: '+col.error}):col.d.modo==='sin_nota'?el('small',{texto:'Sin nota vinculada'}):col.d.modo==='circuito'?el('small',{texto:'Circuito · nota automática'}):null]);
-    })).concat([el('th',{scope:'col'},[el('strong',{texto:'Promedio final'}),el('small',{texto:'Obligatorias · el bono solo suma si lo sube'})])]));
-    var promedios=[];
-    var filas=alumnos.map(function(m,i){var prom=el('strong'),detalle=el('small');promedios.push({valor:prom,detalle:detalle});return el('tr',null,[el('th',{scope:'row',texto:nombreEst(m)})].concat(columnas.map(function(col,j){
-      var t=col.t,en=entregaDe(t.id,m.id), n=col.d&&(col.d.notas||[]).find(x=>x.matricula_id===m.id);
-      var v=n&&n.valor!=null?fmtNota(n.valor):(en&&en.nota_profesor!=null?fmtNota(en.nota_profesor):'');
-      var estadoCelda=el('small',{texto:en?(en.estado==='revisada'?'Revisada':'Por revisar'):(v!==''?'Nota registrada':'Sin entrega')});
-      var input=el('input',{type:'text',inputmode:'decimal',maxlength:'5',value:v,'aria-label':nombreEst(m)+' · '+t.titulo});
-      input.disabled=!!col.error||!col.d||col.d.modo==='sin_nota'||col.d.modo==='circuito';
-      if(col.d&&col.d.modo==='circuito')estadoCelda.textContent=v===''?'Pendiente':'Nota automática';
-      var c={t:t,m:m,en:en,input:input,inicial:v,estado:estadoCelda,i:i,j:j};celdas.push(c);
-      input.addEventListener('focus',function(){mostrarEntrega(c);});
-      input.addEventListener('input',function(){if(notaActiva&&seleccionada===c)notaActiva.value=input.value;programarGuardado(c);});
-      input.addEventListener('keydown',function(e){var di=0,dj=0;if(e.key==='Enter'||e.key==='ArrowDown')di=1;else if(e.key==='ArrowUp')di=-1;else if(e.altKey&&e.key==='ArrowRight')dj=1;else if(e.altKey&&e.key==='ArrowLeft')dj=-1;else return;e.preventDefault();var next=celdas.find(x=>x.i===i+di&&x.j===j+dj&&!x.input.disabled&&!ocultas.has(x.j));if(next){next.input.focus();next.input.select();}});
-      var archivos=en?archivosEntrega(en).filter(a=>a&&a.ruta):[];
-      return el('td',null,[input,estadoCelda,archivos.length?boton('📷 '+archivos.length+' archivo(s)',function(){mostrarEntrega(c);},'semana-matriz-abrir'):null]);
-    })).concat([el('td',null,[prom,detalle])]));});
-    // Promedio de las obligatorias calificadas. Un bono solo cuenta si sube ese promedio.
-    function pintarPromedio(i){
-      var fila=celdas.filter(function(c){return c.i===i;}), suma=0, hechas=0, total=0, bonos=[];
-      fila.forEach(function(c){
-        var col=columnas[c.j];if(col.error||!col.d||col.d.modo==='sin_nota')return;
-        var s=String(c.input.value).trim().replace(',','.'), v=s===''?NaN:Number(s), valida=v>=0&&v<=5;
-        if(C.esBono(c.t)){if(valida)bonos.push(v);return;}
-        total++;if(valida){suma+=v;hechas++;}
-      });
-      var n=hechas;
-      bonos.sort(function(a,b){return b-a;}).forEach(function(v){if(n&&v>suma/n){suma+=v;n++;}});
-      promedios[i].valor.textContent=hechas?(suma/n).toFixed(1):'—';
-      promedios[i].valor.className='diarias-prom '+(!hechas?'nota-vacia':suma/n>=4?'nota-alta':suma/n>=3?'nota-media':'nota-baja');
-      promedios[i].detalle.textContent=hechas+' de '+total+' calificadas'+(n>hechas?' · +'+(n-hechas)+' bono':'');
-    }
-    alumnos.forEach(function(_,i){pintarPromedio(i);});
-    var tabla=el('div',{clase:'semana-matriz-scroll'},[el('table',{clase:'semana-matriz-tabla'},[el('thead',null,[cab]),el('tbody',null,filas)])]);
-    var area=el('div',{clase:'semana-matriz-area'},[tabla,panelEntrega]);
-    var resumenEl=el('div',{clase:'diarias-resumen','aria-live':'polite'});
-    var pendienteMarco=false;
-    function clasificarCeldas(){
-      var requeridas=0,puestas=0,faltan=0,revisar=0,invalidas=0,conNota=new Set();
-      celdas.forEach(function(c){
-        var col=columnas[c.j], td=c.input.parentNode; if(!td||!col) return;
-        var txt=c.input.value.trim().replace(',','.'), n=txt===''?null:Number(txt), estadoTxt=c.estado.textContent||'';
-        var valida=n!==null&&Number.isFinite(n)&&n>=0&&n<=5, clase;
-        if(n!==null&&!valida) clase='celda-error';
-        else if(valida) clase=n>=4?'celda-alta':n>=3?'celda-media':'celda-baja';
-        else if(c.en) clase='celda-revisar';
-        else clase='celda-vacia';
-        if(/No se guard/i.test(estadoTxt)) clase='celda-error';
-        td.className=clase+(/pendiente/i.test(estadoTxt)?' celda-pendiente':'');
-        var exigible=!col.error&&col.d&&col.d.modo!=='sin_nota'&&!C.esBono(c.t);
-        if(clase==='celda-error') invalidas++;
-        if(exigible){
-          requeridas++;
-          if(valida){puestas++;conNota.add(c.i);}
-          else if(c.en) revisar++;
-          else faltan++;
-        }
-      });
-      var sinNinguna=alumnos.length-conNota.size;
-      var barra=el('progress',{clase:'diarias-progreso','aria-label':'Notas puestas'}); barra.max=Math.max(requeridas,1); barra.value=puestas;
-      var pct=requeridas?Math.round(puestas*100/requeridas):0;
-      var chips=[el('span',{clase:'diarias-chip chip-info',texto:'Puestas: '+puestas+' de '+requeridas+' ('+pct+' %)'})];
-      if(faltan) chips.push(el('span',{clase:'diarias-chip chip-falta',texto:'Sin nota: '+faltan}));
-      if(revisar) chips.push(el('span',{clase:'diarias-chip chip-revisar',texto:'Por revisar: '+revisar}));
-      if(sinNinguna&&requeridas) chips.push(el('span',{clase:'diarias-chip chip-falta',texto:'Estudiantes sin ninguna nota: '+sinNinguna+' de '+alumnos.length}));
-      if(invalidas) chips.push(el('span',{clase:'diarias-chip chip-error',texto:'⚠ Notas con error: '+invalidas+' (use 0 a 5)'}));
-      if(requeridas&&!faltan&&!revisar&&!invalidas) chips.push(el('span',{clase:'diarias-chip chip-ok',texto:'✓ Todo calificado'}));
-      resumenEl.replaceChildren(el('div',{clase:'diarias-resumen-fila'},chips),barra);
-    }
-    var observador=new MutationObserver(function(){
-      if(pendienteMarco) return; pendienteMarco=true;
-      requestAnimationFrame(function(){pendienteMarco=false;clasificarCeldas();});
-    });
-    observador.observe(tabla,{childList:true,subtree:true,characterData:true});
-    tabla.addEventListener('input',clasificarCeldas);
-    ventanaDiarias.addEventListener('close',function(){observador.disconnect();});
-    cuerpo.append(resumenEl,selectorColumnas,el('div',{clase:'semana-matriz-barra'},[motivo]),area);
-    actualizarColumnas();
-    clasificarCeldas();
-    mostrarEntrega(celdas.find(c=>c.en&&c.en.estado!=='revisada'&&archivosEntrega(c.en).some(a=>a&&a.ruta))||celdas.find(c=>c.en&&archivosEntrega(c.en).some(a=>a&&a.ruta))||null);
-    function mostrarEntrega(c){
-      seleccionada=c;notaActiva=null;++solicitudFoto;panelEntrega.textContent='';
-      if(!c){panelEntrega.appendChild(el('p',{texto:'Cuando un estudiante entregue fotos, aparecerán aquí para calificarlas.'}));return;}
-      var fotos=c.en?archivosEntrega(c.en).filter(a=>a&&a.ruta):[];
-      panelEntrega.append(el('h3',{texto:nombreEst(c.m)}),el('p',{texto:c.t.titulo}));
-      if(!fotos.length)panelEntrega.appendChild(el('p',{texto:'Este estudiante no tiene archivos adjuntos en esta tarea.'}));
-      var estadoFoto=el('p',{role:'status','aria-live':'polite'});
-      var galeria=el('div',{clase:'semana-matriz-galeria'});
-      function ampliarFoto(indice){
-        var imagenes=fotos.filter(function(f){return /\.(jpe?g|png|gif|webp)$/i.test(f.nombre||'');});
-        var actual=imagenes.findIndex(function(f){return f.ruta===fotos[indice].ruta;});
-        if(actual<0)return;
-        var visor=el('dialog',{clase:'semana-matriz-ampliada','aria-label':'Fotos de '+nombreEst(c.m)});
-        var fotoGrande=el('img',{alt:''}), titulo=el('p'), avisoFoto=el('p',{role:'status'}), secuencia=0;
-        var anterior=boton('← Anterior',function(){actual=(actual+imagenes.length-1)%imagenes.length;cargar();});
-        var siguiente=boton('Siguiente →',function(){actual=(actual+1)%imagenes.length;cargar();});
-        var cerrarFoto=boton('Cerrar ✕',function(){visor.close();});
-        visor.append(el('div',{clase:'semana-matriz-ampliada-barra'},[titulo,cerrarFoto]),fotoGrande,
-          el('div',{clase:'semana-matriz-ampliada-barra'},[anterior,avisoFoto,siguiente]));
-        visor.addEventListener('keydown',function(e){
-          if(e.key==='ArrowRight'){e.preventDefault();siguiente.click();}
-          if(e.key==='ArrowLeft'){e.preventDefault();anterior.click();}
-        });
-        visor.addEventListener('close',function(){secuencia++;visor.remove();});
-        document.body.appendChild(visor);visor.showModal();
-        function cargar(){
-          var f=imagenes[actual], token=++secuencia;
-          titulo.textContent=nombreEst(c.m)+' · Imagen '+(actual+1)+' de '+imagenes.length+' · '+(f.nombre||'Foto');
-          fotoGrande.removeAttribute('src');fotoGrande.alt='Foto '+(actual+1)+' de '+nombreEst(c.m);
-          avisoFoto.textContent='Cargando…';
-          db.storage.from(C.BUCKET_ENTREGAS).createSignedUrl(f.ruta,600).then(function(r){
-            if(token!==secuencia||!visor.open)return;
-            if(r.error){avisoFoto.textContent='No se pudo cargar la imagen.';return;}
-            fotoGrande.onload=function(){avisoFoto.textContent='Use ← y → para cambiar de foto.';};
-            fotoGrande.onerror=function(){avisoFoto.textContent='No se pudo mostrar la imagen.';};
-            fotoGrande.src=r.data.signedUrl;
-          }).catch(function(e){if(token===secuencia&&visor.open)avisoFoto.textContent=C.textoError(e);});
-        }
-        cargar();
-      }
-      fotos.forEach(function(foto,i){
-        var tarjeta=el('div',{clase:'semana-matriz-tarjeta'});
-        tarjeta.appendChild(el('strong',{texto:'Imagen '+(i+1)+' de '+fotos.length}));
-        if(/\.(jpe?g|png|gif|webp)$/i.test(foto.nombre||'')){
-          var marco=el('button',{type:'button',clase:'semana-matriz-foto-boton','aria-label':'Ampliar '+(foto.nombre||'imagen')});
-          marco.addEventListener('click',function(){ampliarFoto(i);});
-          var img=el('img',{alt:'Entrega '+(i+1)+' de '+nombreEst(c.m),loading:'lazy',clase:'semana-matriz-imagen'});
-          marco.appendChild(img);tarjeta.appendChild(marco);
-          var token=solicitudFoto;
-          db.storage.from(C.BUCKET_ENTREGAS).createSignedUrl(foto.ruta,600).then(function(r){
-            if(token!==solicitudFoto)return;
-            if(r.error){tarjeta.appendChild(el('p',{texto:'No se pudo cargar. Pulse para abrir.'}));return;}
-            img.onerror=function(){tarjeta.appendChild(el('p',{texto:'No se pudo mostrar. Pulse para abrir.'}));};
-            img.src=r.data.signedUrl;
-          }).catch(function(e){if(token===solicitudFoto)tarjeta.appendChild(el('p',{texto:C.textoError(e)}));});
-        }else{
-          tarjeta.appendChild(boton('Abrir '+(foto.nombre||'archivo'),async function(){try{await C.abrir(C.BUCKET_ENTREGAS,foto.ruta);}catch(e){estadoFoto.textContent=C.textoError(e);}}));
-        }
-        tarjeta.appendChild(el('small',{texto:foto.nombre||'Adjunto'}));
-        galeria.appendChild(tarjeta);
-      });
-      var nota=el('input',{type:'text',inputmode:'decimal',maxlength:'5',value:c.input.value,'aria-label':'Nota de '+nombreEst(c.m)+' en '+c.t.titulo});
-      notaActiva=nota;
-      nota.disabled=c.input.disabled;
-      nota.addEventListener('input',function(){c.input.value=nota.value;programarGuardado(c);});
-      var comentarioNota=el('textarea',{rows:'2',maxlength:'2000',placeholder:'Comentario opcional sobre esta nota','aria-label':'Comentario de la nota'});
-      var guardarComentario=boton('Guardar comentario',async function(){
-        if(numero(c)==null || c.input.value.trim()!==c.inicial){estadoFoto.textContent='Guarde primero la nota.';return;}
-        guardarComentario.disabled=true;
-        try { await consultar(db.rpc('portal2027_comentar_nota_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_comentario:comentarioNota.value})); estadoFoto.textContent='Comentario guardado.'; }
-        catch(e){estadoFoto.textContent='No se guardó el comentario: '+C.textoError(e);}
-        finally{guardarComentario.disabled=false;}
-      });
-      db.rpc('portal2027_comentario_nota_tarea',{p_tarea:c.t.id,p_matricula:c.m.id}).then(function(r){
-        if(seleccionada===c&&!r.error)comentarioNota.value=r.data||'';
-      });
-      var quitarNota=boton('Quitar nota para permitir corregir la entrega',async function(){
-        if(c.inicial==='')return;
-        var razon=window.prompt('Motivo para retirar la nota (mínimo 5 caracteres):');
-        if(razon===null)return;
-        if(razon.trim().length<5){estadoFoto.textContent='Escriba un motivo de al menos 5 caracteres.';return;}
-        if(!window.confirm('¿Retirar la nota de '+nombreEst(c.m)+'? Las fotos seguirán entregadas y el estudiante podrá corregirlas.'))return;
-        quitarNota.disabled=true;
-        try{await consultar(db.rpc('portal2027_quitar_nota_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_motivo:razon.trim()}));
-          estadoFoto.textContent='Nota retirada. Si tiene fotos, la tarea queda entregada; al quitar la última foto quedará por entregar.';
-          c.inicial='';c.input.value='';nota.value='';c.estado.textContent='Sin calificar';
-          if(c.en){c.en.nota_profesor=null;c.en.estado='entregada';c.en.version++;}
-          await cargar();
-        }catch(e){estadoFoto.textContent='No se pudo retirar: '+C.textoError(e);quitarNota.disabled=false;}
-      });
-      quitarNota.disabled=c.inicial==='';
-      panelEntrega.append(galeria,estadoFoto,campo('Nota (0 a 5)',nota),campo('Comentario de esta nota (opcional)',comentarioNota),guardarComentario,quitarNota);
-
-    }
-    function numero(c){var s=c.input.value.trim().replace(',','.');return s===''?null:Number(s);}
-    function programarGuardado(c){
-      pintarPromedio(c.i);
-      clearTimeout(c.temporizador);
-      if(!dialog.open)return;
-      var valor=numero(c);
-      if(valor===null)return;
-      if(!P.notas.leer(c.input.value).ok){c.estado.textContent='Nota de 0.0 a 5.0, un decimal';return;}
-      if(c.inicial!==''&&Number(c.inicial)===valor&&(!c.en||c.en.estado==='revisada')){
-        c.estado.textContent=c.en?'✓ Revisada':'✓ Nota guardada';return;
-      }
-      c.estado.textContent='Guardado automático pendiente…';
-      c.temporizador=setTimeout(async function(){
-        if(!dialog.open)return;
-        if(ocupada){programarGuardado(c);return;}
-        var ok=await guardarCeldas([c],true);
-        if(!ok)c.estado.textContent='No se guardó. Revise el aviso y corrija la nota.';
-      },750);
-    }
-    async function guardarCeldas(lista, revisar){
-      if(ocupada)return false;
-      var cambios=lista.filter(c=>!c.input.disabled&&numero(c)!==null&&(numero(c)!==Number(c.inicial)||c.inicial===''||(revisar&&c.en&&c.en.estado!=='revisada')));
-      if(cambios.some(c=>!Number.isFinite(numero(c))||numero(c)<0||numero(c)>5)){mensaje.textContent='Corrija las notas: '+P.notas.MENSAJE;return false;}
-      if(!cambios.length){mensaje.textContent='No hay cambios pendientes para guardar.';return true;}
-      mensaje.textContent='Guardando calificaciones…';ocupada=true;cerrar.disabled=true;var errores=[];var hechos=0;
-      var bloqueados=celdas.filter(c=>!c.input.disabled);bloqueados.forEach(c=>c.input.disabled=true);
-      var notaBloqueada=notaActiva;if(notaBloqueada)notaBloqueada.disabled=true;
-      try {
-        for(var c of cambios){try{var val=numero(c), razon=motivo.value.trim()||(c.inicial!==''&&Number(c.inicial)!==val?'Corrección de nota de '+c.inicial+' a '+val+' desde la revisión docente':null);if(c.en){var r=await consultar(db.rpc('portal2027_revisar_entrega',{p_entrega:c.en.id,p_version:c.en.version,p_comentario:c.en.comentario_profesor||'',p_nota:val,p_motivo:razon}));c.en.version=r.version;c.en.estado='revisada';c.en.nota_profesor=val;}else{await consultar(db.rpc('portal2027_calificar_tarea',{p_tarea:c.t.id,p_matricula:c.m.id,p_nota:val,p_motivo:razon}));}c.inicial=String(val);c.input.value=c.inicial;c.estado.textContent=c.en?'✓ Revisada':'✓ Nota guardada';hechos++;}catch(e){errores.push(nombreEst(c.m)+' / '+c.t.titulo+': '+C.textoError(e));}}
-        mensaje.textContent=hechos+' nota(s) guardada(s). '+errores.join(' · '); mensaje.className=errores.length?'mensaje error':'mensaje ok';
-        if(hechos){try{await cargar();dibujar();}catch(e){mensaje.textContent+=' No se pudo refrescar la página principal.';}}
-      }finally{bloqueados.forEach(c=>c.input.disabled=false);if(notaBloqueada&&seleccionada&& !seleccionada.input.disabled)notaBloqueada.disabled=false;ocupada=false;cerrar.disabled=false;}
-      return errores.length===0;
-    }
-    function verEntrega(c){
-      var visor=el('dialog',{clase:'semana-matriz-visor'}), contenidoFoto=el('div'), estadoFoto=el('p',{role:'status'});
-      var nota=el('input',{type:'text',inputmode:'decimal',value:c.input.value,'aria-label':'Nota de 0 a 5'});nota.disabled=c.input.disabled;
-      var razon=el('input',{type:'text',maxlength:'200',placeholder:'Motivo si cambia una nota'});
-      var rot=0;var imagenes=archivosEntrega(c.en).filter(a=>a&&a.ruta);
-      imagenes.forEach(function(a){var abrir=boton('Abrir '+a.nombre,async function(){try{await C.abrir(C.BUCKET_ENTREGAS,a.ruta);}catch(e){estadoFoto.textContent=C.textoError(e);}});contenidoFoto.append(abrir);if(/\.(jpe?g|png|gif|webp)$/i.test(a.nombre||'')){var img=el('img',{alt:a.nombre,clase:'semana-matriz-foto'});contenidoFoto.append(img);contenidoFoto.append(boton('Girar foto',function(){rot+=90;img.style.transform='rotate('+rot+'deg)';}));db.storage.from(C.BUCKET_ENTREGAS).createSignedUrl(a.ruta,600).then(r=>{if(r.error)estadoFoto.textContent='No se pudo cargar la foto; use Abrir archivo.';else img.src=r.data.signedUrl;}).catch(e=>estadoFoto.textContent=C.textoError(e));}});
-      var salir=boton('Cerrar foto',()=>visor.close());
-      var g=boton('Guardar y siguiente',async function(){if(nota.disabled||nota.value.trim()===''){estadoFoto.textContent='Ingrese una nota válida en una tarea vinculada.';return;}c.input.value=nota.value;if(razon.value.trim())motivo.value=razon.value;g.disabled=true;salir.disabled=true;var ok=await guardarCeldas([c],true);if(!ok){estadoFoto.textContent=mensaje.textContent;g.disabled=false;salir.disabled=false;return;}visor.close();var sig=celdas.find(x=>x.j===c.j&&x.i>c.i&&x.en&&x.en.estado!=='revisada'&&archivosEntrega(x.en).some(a=>a&&a.ruta));if(sig)verEntrega(sig);},'boton-relleno');
-      visor.append(el('h3',{texto:nombreEst(c.m)+' · '+c.t.titulo}),contenidoFoto,campo('Nota (0 a 5)',nota),razon,estadoFoto,el('div',{clase:'semana-matriz-barra'},[salir,g]));visor.addEventListener('cancel',e=>{if(g.disabled)e.preventDefault();});visor.addEventListener('close',()=>visor.remove());document.body.append(visor);visor.showModal();
-    }
-  }
-
   function seccionTareas(soloLaboratorios){
     function ordenConLaboratorio(tareas) { return tareas; } // el orden lo define tareasUnidad (posiciones guardadas)
     const listaCompleta=ordenConLaboratorio(tareasUnidad(S.claseId,S.verPapelera));
@@ -3363,6 +3153,7 @@
 
   /* ---------- pantalla ---------- */
   function dibujar() {
+    guardarRuta();
     zona.textContent = '';
     var hallazgos = (S.auditoria && S.auditoria.avisos || []).map(function(x){return [x.estudiante,x.semana ? 'Semana '+x.semana : '',x.tipo,x.detalle].filter(Boolean).join(' · ');})
       .concat((S.revisionPlazos && S.revisionPlazos.avisos || []).map(function(x){return [x.estudiante,x.tarea,x.problema].filter(Boolean).join(' · ');}));
@@ -3399,29 +3190,424 @@
 
   function esInfoAsig() { return /inform/i.test(String((S.asig && S.asig.materia && S.asig.materia.nombre) || '')); }
   function nombreProyecto() { return esInfoAsig() ? 'Proyecto final' : 'Ciencia en Escena'; }
-  var VENTANAS={material:'📁 Materiales',juegos:'🎮 Juegos HTML',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena'};
+  var VENTANAS={material:'📁 Materiales',juegos:'🎮 Juegos HTML',retos:'🎯 Retos',laminas:'🖼️ Láminas',laboratorios:'🔬 Laboratorios',diagnostico:'🧪 Prueba de diagnóstico',tareas:'📝 Tareas',proyecto:'🎬 Ciencia en Escena',grupos:'👥 Grupos y participación',grupoguia:'📄 Trabajo en grupo'};
   function abrirVentana(clave) {
     if (!Object.prototype.hasOwnProperty.call(VENTANAS, clave)) return;
-    S.ventana = clave; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
+    S.ventana = clave; S.parte = 'lamina'; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; S.editando = null; S.abierta = null; S.revisando = null;
     S.filtroDe = S.claseId; S.filtroSemana = null;
     try { dibujar(); window.scrollTo(0, 0); var barra = zona.querySelector('.ventana-clase-barra'); if (barra) barra.scrollIntoView({block:'start', behavior:'instant'}); }
     catch(e) { S.ventana = null; dibujar(); aviso('No se pudo abrir la sección. ' + C.textoError(e), 'error'); }
   }
-  function cerrarVentana() { S.ordenandoMateriales=null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
+  function cerrarVentana() { S.ordenandoMateriales=null; S.puesto = null; S.ventana = null; S.tipoMaterial = null; S.nuevaTarea = false; S.borrador = null; dibujar(); window.scrollTo(0, 0); }
+  function notaAPuntos(nota,maximo) { return Math.round(Number(nota)*Number(maximo)/5*100)/100; }
+  function puntosANota(puntos,maximo) { return Math.round(Number(puntos)*500/Number(maximo))/100; }
+  function formatoNotaRegistro(n) { var v=Number(n);return v.toFixed(Number.isInteger(v)?1:2).replace(/0$/,'').replace(/\.$/,'.0'); }
+  async function abrirRegistroClase() {
+    var clase=S.claseId, dialog=el('dialog',{clase:'registro-clase-dialog'});
+    var cuerpo=el('div',{clase:'registro-clase-cuerpo'});
+    var estadoRegistro=el('p',{role:'status','aria-live':'polite',texto:'Cargando el registro…'});
+    dialog.append(el('div',{clase:'registro-clase-barra'},[
+      el('h2',{texto:'Registro único · '+((S.plan.find(c=>c.id===clase)||{}).tema||'Clase')}),
+      boton('Cerrar',function(){dialog.close();})
+    ]),cuerpo,estadoRegistro);
+    dialog.addEventListener('close',function(){dialog.remove();});
+    document.body.appendChild(dialog);dialog.showModal();
+    var columnas=[['laminas','Láminas','45','Grupal'],['reto','Reto','15','Grupal'],
+      ['cuaderno','Cuaderno y explicación','20','Individual'],['laboratorio','Laboratorio e informe','20','Grupal']];
+    var datos=null,ocupado=false,siguienteNota=null,sincronizado=false;
+    var columnaOcultas=new Set(),claveColumnas='portal2027-registro-columnas:'+S.asig.id+':'+clase;
+    try{JSON.parse(localStorage.getItem(claveColumnas)||'[]').forEach(x=>columnaOcultas.add(x));}catch(e){/* Preferencia opcional */}
+    function enfocarSiguienteNota(){
+      if(!siguienteNota)return;
+      var siguiente=cuerpo.querySelector('input[data-registro-matricula="'+siguienteNota.m+'"][data-registro-criterio="'+siguienteNota.c+'"]');
+      siguienteNota=null;
+      if(siguiente){siguiente.focus();siguiente.select();siguiente.scrollIntoView({block:'nearest'});}
+    }
+    async function cargarRegistro(){
+      try{
+        if(!sincronizado){await consultar(db.rpc('portal2027_registro_sincronizar_apreciacion',{p_clase:clase}));sincronizado=true;}
+        datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));renderizar();enfocarSiguienteNota();
+        estadoRegistro.textContent='Las notas grupales se aplican a todos los integrantes al guardar. La apreciación semanal es la nota completa del registro.';
+      }catch(e){estadoRegistro.textContent='No se pudo cargar o sincronizar el registro. Instale la migración 0173. '+C.textoError(e);}
+    }
+    function renderizar(){
+      if(!datos)return;
+      var porId=new Map((datos.filas||[]).map(f=>[f.matricula_id,f]));
+      var numeroSemana=(S.plan.find(c=>c.id===clase)||{}).numero;
+      var etiquetas=columnas.map(c=>[c[0],c[1]]).concat([['total','Total / 100'],['apreciacion','Apreciación / 5.0']]);
+      var opcionesColumnas=el('div',{clase:'registro-opciones-columnas'});
+      var controlColumnas=el('details',{clase:'registro-control-columnas'},[
+        el('summary',{texto:'Mostrar columnas'}),opcionesColumnas
+      ]);
+      var tabla;
+      function aplicarColumnas(){
+        tabla.querySelectorAll('[data-columna-registro]').forEach(function(celda){
+          celda.hidden=columnaOcultas.has(celda.getAttribute('data-columna-registro'));
+        });
+        controlColumnas.querySelector('summary').textContent='⚙ Columnas · '+(etiquetas.length-columnaOcultas.size)+' de '+etiquetas.length+' visibles';
+        try{localStorage.setItem(claveColumnas,JSON.stringify(Array.from(columnaOcultas)));}catch(e){/* Preferencia opcional */}
+      }
+      opcionesColumnas.appendChild(boton('Mostrar todas',function(){columnaOcultas.clear();opcionesColumnas.querySelectorAll('input').forEach(x=>x.checked=true);aplicarColumnas();}));
+      etiquetas.forEach(function(par){
+        var check=el('input',{type:'checkbox',checked:!columnaOcultas.has(par[0]),'data-control-columna':par[0]});
+        check.addEventListener('change',function(){if(check.checked)columnaOcultas.delete(par[0]);else columnaOcultas.add(par[0]);aplicarColumnas();});
+        opcionesColumnas.appendChild(el('label',null,[check,par[1]]));
+      });
+      function cabecera(id,rotulo,detalle){return el('th',{'data-columna-registro':id,scope:'col'},[
+        el('span',{clase:'registro-cabecera-titulo',texto:rotulo}),
+        el('small',{clase:'registro-cabecera-detalle',texto:detalle})
+      ]);}
+      var encabezado=el('tr',null,[el('th',{scope:'col',texto:'Estudiante · equipo'})].concat(
+        columnas.map(c=>cabecera(c[0],c[1],c[3]+' · '+c[2]+' %')),
+        [cabecera('total','Total','/ 100 puntos'),cabecera('apreciacion','Apreciación','/ 5.0')]));
+      var filas=S.mats.map(function(m){
+        var r=porId.get(m.id)||{},puntos=columnas.map(c=>r[c[0]]),completa=puntos.every(p=>p!==null&&p!==undefined);
+        var total=completa?puntos.reduce((a,b)=>a+Number(b),0):null;
+        var celdas=columnas.map(function(col){
+          var valor=r[col[0]];
+          var notaMostrada=valor==null?'':formatoNotaRegistro(puntosANota(valor,col[2]));
+          var input=el('input',{type:'text',inputmode:'decimal',maxlength:'4',value:notaMostrada,
+            'data-registro-matricula':m.id,'data-registro-criterio':col[0],
+            'aria-label':nombreEst(m)+' · '+col[1]+' nota de 1 a 5; pesa '+col[2]+' puntos'});
+          if(col[3]==='Grupal'&&(!r.equipo_id||Number(r.equipo_total)<2)){
+            input.disabled=true;
+            input.title=r.equipo_id?'El grupo necesita al menos dos integrantes':'El estudiante aún no tiene grupo';
+          }
+          async function guardarCambio(){
+            if(ocupado)return;
+            var numero=Number(String(input.value).replace(',','.'));
+            if(input.value===''||!Number.isFinite(numero)||numero<1||numero>5){
+              estadoRegistro.textContent='Ingrese una nota entre 1 y 5.';input.value=notaMostrada;return;
+            }
+            ocupado=true;input.disabled=true;estadoRegistro.textContent='Guardando '+col[1]+'…';
+            try{
+              var cuantos=await consultar(db.rpc('portal2027_registro_guardar',{
+                p_clase:clase,p_matricula:m.id,p_criterio:col[0],p_puntos:notaAPuntos(numero,col[2])
+              }));
+              await cargarRegistro();estadoRegistro.textContent=col[1]+' guardado para '+cuantos+(cuantos===1?' estudiante.':' estudiantes.');
+            }catch(e){siguienteNota=null;input.disabled=false;input.value=notaMostrada;estadoRegistro.textContent='No se guardó. '+C.textoError(e);}
+            finally{ocupado=false;}
+          }
+          input.addEventListener('change',guardarCambio);
+          input.addEventListener('keydown',function(ev){
+            if(!['Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.key))return;
+            ev.preventDefault();
+            siguienteNota=null;
+            var fila=S.mats.findIndex(x=>x.id===m.id),indice=columnas.findIndex(x=>x[0]===col[0]);
+            var deltaFila=ev.key==='ArrowUp'?-1:ev.key==='ArrowDown'||ev.key==='Enter'?1:0;
+            var deltaColumna=ev.key==='ArrowLeft'?-1:ev.key==='ArrowRight'?1:0;
+            var destino=null,ii=fila+deltaFila,jj=indice+deltaColumna;
+            while(ii>=0&&ii<S.mats.length&&jj>=0&&jj<columnas.length){
+              var candidato=cuerpo.querySelector('input[data-registro-matricula="'+S.mats[ii].id+'"][data-registro-criterio="'+columnas[jj][0]+'"]');
+              if(candidato&&!candidato.disabled&&!columnaOcultas.has(columnas[jj][0])){destino={m:S.mats[ii].id,c:columnas[jj][0]};break;}
+              ii+=deltaFila;jj+=deltaColumna;
+            }
+            if(destino)siguienteNota=destino;
+            if(input.value.trim()===notaMostrada)enfocarSiguienteNota();
+            else input.blur();
+          });
+          return el('td',{'data-columna-registro':col[0],clase:'registro-celda-nota'},[input]);
+        });
+        return el('tr',null,[el('th',{scope:'row'},[el('strong',{texto:nombreEst(m)}),el('small',{texto:r.equipo||'Sin equipo'})])]
+          .concat(celdas,[el('td',{'data-columna-registro':'total',clase:'registro-total',texto:total===null?'—':total.toFixed(2)}),
+            el('td',{'data-columna-registro':'apreciacion',clase:'registro-apreciacion',texto:total===null?'Pendiente':Math.max(1,total/20).toFixed(2)})]));
+      });
+      tabla=el('table',{clase:'registro-tabla'},[el('thead',null,[encabezado]),el('tbody',null,filas)]);
+      cuerpo.replaceChildren(...[el('div',{clase:'registro-intro'},[
+        el('div',null,[el('span',{clase:'registro-etiqueta',texto:'SEMANA '+numeroSemana}),
+          el('h3',{texto:'Apreciación semanal'}),
+          el('p',{texto:'Cuatro evidencias forman una sola nota. Califique de 1.0 a 5.0; las notas grupales se aplican a todo el equipo.'})]),
+        el('div',{clase:'registro-pesos'},[
+          el('span',{texto:'Láminas 45 %'}),el('span',{texto:'Reto 15 %'}),
+          el('span',{texto:'Cuaderno 20 %'}),el('span',{texto:'Laboratorio 20 %'})])
+      ]),el('p',{clase:'registro-ayuda-teclado',texto:'↕ ↔ Flechas: cambiar de casilla · Enter: siguiente estudiante · Diagnóstico y comprobación final: sin nota'}),
+        clase==='a615eb78-d377-4f30-9253-c0cde775e3de'&&
+          (datos.filas||[]).some(f=>columnas.some(c=>Number(f[c[0]])>=1&&Number(f[c[0]])<=5))?
+          el('div',{clase:'registro-correccion'},[
+            el('strong',{texto:'Corregir notas anteriores'}),
+            el('p',{texto:'Algunas cifras se ingresaron como notas de 1 a 5 y el sistema las leyó como puntos. Corrija esos registros una sola vez para actualizar los totales y la nota final.'}),
+            boton('Convertir las notas anteriores',async function(){
+              if(ocupado||!window.confirm('¿Convertir las notas anteriores de esta clase de escala 1–5 a sus puntos correspondientes? La corrección se registrará una sola vez.'))return;
+              ocupado=true;estadoRegistro.textContent='Corrigiendo las notas anteriores…';
+              try{var total=await consultar(db.rpc('portal2027_registro_convertir_antiguas',{p_clase:clase}));
+                await cargarRegistro();estadoRegistro.textContent=total?total+' calificaciones corregidas. Nota final actualizada.':'La corrección ya se había aplicado.';}
+              catch(e){estadoRegistro.textContent='No se pudo corregir. Instale la migración 0172. '+C.textoError(e);}
+              finally{ocupado=false;}
+            })
+          ]):null,
+        controlColumnas,el('div',{clase:'registro-tabla-scroll'},[tabla])].filter(Boolean));
+      aplicarColumnas();
+      var participacion=el('details',{clase:'registro-equipos'},[el('summary',{texto:'Valoraciones y comentarios del coordinador · informativos'})]);
+      cuerpo.append(participacion);
+      participacion.addEventListener('toggle',async function(){
+        if(!participacion.open)return;
+        participacion.querySelectorAll('ul,p').forEach(function(n){n.remove();});
+        try{
+          var valoraciones=await consultar(db.rpc('portal2027_clase_participacion_docente',{p_clase:clase}));
+          participacion.append(valoraciones.length?el('ul',null,valoraciones.map(function(x){
+            return el('li',{texto:'Grupo '+x.grupo+' · '+x.estudiante+' · '+(x.nota==null?'Sin nota':Number(x.nota).toFixed(1)+'/5.0')+(x.comentario?' · '+x.comentario:'')});
+          })):el('p',{texto:'El coordinador aún no ha enviado valoraciones.'}));
+        }catch(e){participacion.append(el('p',{texto:'No se pudieron cargar las valoraciones. '+C.textoError(e)}));}
+      });
+    }
+    await cargarRegistro();
+  }
+  function seccionArmarGrupo() {
+    var clase=S.claseId, numero=Number((S.plan.find(c=>c.id===clase)||{}).numero);
+    var caja=el('section',{clase:'informe-grupos-clase'},[boton('📄 Cómo se trabaja y qué se evalúa en grupo ›',()=>abrirVentana('grupoguia'),'boton-relleno')]);
+    if(!(numero>=2&&numero<=11)){caja.append(el('p',{texto:'Esta clase no usa grupos.'}));return caja;}
+    var estadoGrupo=el('p',{role:'status','aria-live':'polite',texto:'Cargando grupos…'}),lista=el('div');
+    caja.append(lista,estadoGrupo);
+    async function cargar(){
+      try{
+        var datos=await consultar(db.rpc('portal2027_registro_clase',{p_clase:clase}));
+        var nombres=await db.rpc('portal2027_clase_nombres',{p_clase:clase});
+        var apodo=new Map((nombres.data||[]).map(x=>[x.matricula_id,x.nombre_clase]));
+        /* Líder y valoraciones: si el informe falla, se dice «No disponible», no «Pendiente». */
+        var informe=await db.rpc('portal2027_informe_grupos_clase',{p_asignacion:S.asig.id,p_trimestre:S.trimestreId});
+        var delInforme=((informe.data||[]).find(c=>c.clase_id===clase)||{}).grupos||[];
+        var porId=new Map((datos.filas||[]).map(f=>[f.matricula_id,f]));
+        var sinGrupo=S.mats.filter(m=>!porId.get(m.id)?.equipo_id);
+        lista.replaceChildren(
+          ...(datos.equipos||[]).map(function(g){
+            var ints=S.mats.filter(m=>porId.get(m.id)?.equipo_id===g.id);
+            var info=delInforme.find(x=>x.numero===g.numero);
+            var pendiente=function(valor,error){return error?'No disponible':(valor||'Pendiente');};
+            var filas=ints.map(function(m){
+              var i=((info||{}).integrantes||[]).find(x=>x.estudiante_id===m.estudiante?.id);
+              var lider=!!i?.es_coordinador;
+              return el('tr',null,[
+                el('td',{texto:nombreEst(m)+(lider?' 👑 líder':'')}),
+                el('td',{texto:pendiente(apodo.get(m.id),nombres.error)}),
+                el('td',{texto:lider?'—':pendiente(i?.nota==null?'':Number(i.nota).toFixed(1)+' / 5.0',!i)}),
+                el('td',{texto:lider?'—':pendiente(i?.comentario,!i)})]);
+            });
+            return el('article',{clase:'informe-grupo-tarjeta'},[
+              el('h3',{texto:'Grupo '+g.numero+' · '+(/^\s*(grupo\s*\d*)?\s*$/i.test(g.nombre||'')?'Título pendiente: el líder aún no lo ha puesto':g.nombre)+' · '+ints.length+' integrantes'+(ints.length<4?' (incompleto)':'')}),
+              el('div',{clase:'informe-grupos-tabla'},[el('table',null,[
+                el('thead',null,[el('tr',null,['Estudiante','Nombre de clase','Participación','Comentario del líder'].map(h=>el('th',{scope:'col',texto:h})))]),
+                el('tbody',null,filas)])])]);
+          }),
+          el('p',{texto:sinGrupo.length?'Sin grupo todavía ('+sinGrupo.length+'): '+sinGrupo.map(nombreEst).join('; '):'Todos los estudiantes ya tienen grupo.'}));
+        estadoGrupo.textContent='';
+      }catch(e){estadoGrupo.textContent='No se pudieron cargar los grupos. '+C.textoError(e);}
+    }
+    cargar();return caja;
+  }
+  function seccionInformeGrupos() {
+    var seccion=el('section',{clase:'informe-grupos-clase'},[
+      el('h2',{texto:'👥 Grupos de trabajo y participación'}),
+      el('p',{texto:'Cada grupo corresponde a una clase de dos semanas. Las valoraciones del coordinador son informativas; la nota oficial se registra por separado.'})]);
+    var acciones=el('div',{clase:'informe-grupos-acciones'});
+    seccion.append(seccionArmarGrupo(),acciones);
+    var informe=[];
+    function textoNota(n){return n==null?'Sin valoración':Number(n).toFixed(1)+' / 5.0';}
+    function exportarPdf(){
+      if(!window.jspdf||!window.jspdf.jsPDF){aviso('No se cargó el generador de PDF. Recargue la página.','error');return;}
+      try{
+        var pdf=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),ancho=pdf.internal.pageSize.getWidth(),alto=pdf.internal.pageSize.getHeight();
+        var margen=42,y=47,pagina=1;
+        function nuevaPagina(){pdf.addPage();pagina++;y=47;}
+        function renglon(txt,tamano,negrita,sangria){
+          pdf.setFont('helvetica',negrita?'bold':'normal');pdf.setFontSize(tamano);
+          var partes=pdf.splitTextToSize(String(txt),ancho-2*margen-(sangria||0));
+          partes.forEach(function(linea){if(y>alto-55)nuevaPagina();pdf.text(linea,margen+(sangria||0),y);y+=tamano*1.4;});
+        }
+        renglon('C.E.B.G. El Jiral | Ciencias Naturales | Portal 2027',11,true);
+        renglon('Grupos de trabajo y participación - '+S.asig.salon.nombre,16,true);
+        renglon('Trimestre '+((S.trimestres.find(function(t){return t.id===S.trimestreId;})||{}).numero||'')+' | Generado: '+new Date().toLocaleDateString('es-PA'),9,false);
+        y+=12;
+        informe.forEach(function(c){
+          if(y>alto-120)nuevaPagina();
+          renglon('Clase '+(c.numero/2)+' | Semanas '+c.numero+' y '+(c.numero+1)+' | '+(c.tema||''),12,true);
+          renglon('Periodo: '+(c.inicio||'')+' a '+(c.fin||''),9,false);
+          if(!(c.grupos||[]).length)renglon('Sin grupos formados.',9,false,12);
+          (c.grupos||[]).forEach(function(g){
+            if(y>alto-105)nuevaPagina();y+=6;
+            renglon('Grupo '+g.numero+' - '+(/^\s*(grupo\s*\d*)?\s*$/i.test(g.nombre||'')?'Título pendiente':g.nombre),11,true,10);
+            (g.integrantes||[]).forEach(function(i){
+              renglon(i.nombre+(i.es_coordinador?' (coordinador)':'')+' | '+textoNota(i.nota),9,false,18);
+              if(i.comentario)renglon('Comentario: '+i.comentario,9,false,28);
+            });
+          });y+=12;
+        });
+        for(var n=1;n<=pdf.getNumberOfPages();n++){pdf.setPage(n);pdf.setFontSize(8);pdf.setFont('helvetica','normal');pdf.text('Valoraciones informativas del coordinador | Página '+n+' de '+pdf.getNumberOfPages(),margen,alto-25);}
+        pdf.save('grupos-participacion-'+(S.asig.salon.nombre||'salon').replace(/[^a-z0-9]+/gi,'-')+'-trimestre.pdf');
+      }catch(e){aviso('No se pudo generar el PDF. '+C.textoError(e),'error');}
+    }
+    async function cargar(){
+      try{
+        informe=await consultar(db.rpc('portal2027_informe_grupos_clase',{p_asignacion:S.asig.id,p_trimestre:S.trimestreId}));
+        acciones.replaceChildren(boton('⬇ Descargar todos los grupos en PDF',exportarPdf,'boton-relleno'));
+      }catch(e){acciones.replaceChildren(el('p',{clase:'mensaje error',texto:'No se pudo preparar el PDF de los grupos. '+C.textoError(e)}));}
+    }
+    cargar();return seccion;
+  }
+  /* Se suelta la lámina y se publica sola. La tarea del cuaderno se maneja dentro de la lámina. */
+  function archivoArrastrado(e) { return Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files'); }
+  /* Si el archivo cae fuera de una casilla, el navegador no debe abrirlo. */
+  ['dragover','drop'].forEach(function (tipo) {
+    window.addEventListener(tipo, function (e) { if (archivoArrastrado(e) && zona.querySelector('.laminas-grupo:not([hidden])')) e.preventDefault(); });
+  });
+  async function subirALamina(x, parte, archivos, numero) {
+    if (!archivos.length || S.subiendoLamina) return;
+    const clase=S.claseId, asig=S.asig.id, trimestre=S.trimestreId;
+    const n=numero||1, deLamina=x.seccion==='laminas', nombre=deLamina?x.nombre.replace('🖼️ ',''):NOMBRE_CASILLA[x.clave]+' '+n;
+    const esLamina=parte==='lamina';
+    const permitido=!esLamina ? /\.(pdf|docx)$/i : deLamina ? /\.(jpe?g|pdf)$/i : /\.(pdf|jpe?g|png|txt|docx|pptx|xlsx|mp3|mp4|mov|webm|html)$/i;
+    if (archivos.some(f=>!permitido.test(f.name))) return aviso(!esLamina?'En el botón PDF solo va un PDF o Word (.docx).':deLamina?'La lámina debe ser un archivo JPG o PDF.':'Ese tipo de archivo no está permitido.','error');
+    const revisar=f=>/\.html$/i.test(f.name)?{tipo:'text/plain',error:F.errorTamano(f,'materiales')}:C.validar(f);
+    const malo=archivos.map(revisar).find(v=>v.error);
+    if (malo) return aviso(malo.error,'error');
+    /* Un solo archivo de lámina y uno de tarea: para cambiarlo, primero se quita con ✕. */
+    const yaHay=S.materiales.some(m=>!m.eliminado_en&&(m.clase_id||null)===clase&&P.puestos.tiene(m,x.clave)&&P.puestos.parte(m)===parte&&P.puestos.numero(m)===n);
+    if (yaHay) return aviso(nombre+' ya tiene archivo. Quítelo con ✕ antes de subir otro.','error');
+    if (archivos.length>1) return aviso('Suelte un solo archivo.','error');
+    S.subiendoLamina=true;
+    let correctos=0;
+    const errores=[];
+    aviso('Subiendo a '+nombre+'…','info');
+    for (let i=0;i<archivos.length;i++) {
+      const arch=archivos[i], ruta=asig+'/'+Date.now()+'-'+i+'-'+C.nombreSeguro(arch.name);
+      let subido=false;
+      try {
+        const contenido=/\.html$/i.test(arch.name)?new Blob([arch],{type:'text/plain'}):arch;
+        const u=await db.storage.from(C.BUCKET_MATERIALES).upload(ruta,contenido,{contentType:revisar(arch).tipo,cacheControl:'0',upsert:false});
+        if (u.error) throw u.error;
+        subido=true;
+        const g=await db.rpc('portal2027_crear_material_clase',{
+          p_asignacion:asig,p_trimestre:trimestre,p_titulo:(esLamina?arch.name.replace(/\.[^.]+$/,''):'PDF de '+nombre).slice(0,120),
+          p_descripcion:SECCIONES_EXTRA[x.seccion].etiqueta+P.puestos.marca(x.clave)+P.puestos.marcaNumero(n)+P.puestos.marcaParte(parte),
+          p_ruta:ruta,p_nombre:arch.name,p_publicado:true,p_clase:clase,p_enlace:null
+        });
+        if (g.error) throw g.error;
+        correctos++;
+      } catch (e) {
+        if (subido) await db.storage.from(C.BUCKET_MATERIALES).remove([ruta]).catch(function(){});
+        errores.push(arch.name+': '+C.textoError(e));
+      }
+    }
+    try { await cargar(); dibujar(); } catch (e) { errores.push('No se pudo actualizar la lista: '+C.textoError(e)); }
+    S.subiendoLamina=false;
+    aviso(correctos+' archivo(s) agregado(s) a '+nombre+'.'+(errores.length?' Fallaron: '+errores.join(' | '):''),errores.length?'error':'ok');
+  }
+  function recibirArchivos(nodo, alSoltar) {
+    nodo.ondragenter=nodo.ondragover=function(e){ if(!archivoArrastrado(e))return; e.preventDefault(); nodo.classList.add('activa'); };
+    nodo.ondragleave=function(e){ if(!nodo.contains(e.relatedTarget))nodo.classList.remove('activa'); };
+    nodo.ondrop=function(e){ if(!archivoArrastrado(e))return; e.preventDefault(); nodo.classList.remove('activa'); alSoltar(Array.from(e.dataTransfer.files)); };
+    return nodo;
+  }
+  var NOMBRE_CASILLA = { diag:'Diagnóstico', lab:'Laboratorio', reto:'Reto', charla:'Charla' };
+  function abrirArchivoMaterial(m) {
+    return (async function(){
+      try{if(m.archivo_ruta)await C.descargar(C.BUCKET_MATERIALES,m.archivo_ruta,m.archivo_nombre);else if(C.urlSegura(m.enlace))window.open(m.enlace,'_blank','noopener,noreferrer');}
+      catch(e){aviso('No se pudo abrir el archivo. '+C.textoError(e),'error');}
+    })();
+  }
+  /* Casilla vacía: se suelta el archivo o se hace clic para elegirlo. */
+  function casillaVacia(rotulo, acepta, alElegir) {
+    const entrada=el('input',{type:'file',hidden:true,accept:acepta,'aria-label':'Archivo de '+rotulo});
+    entrada.onchange=()=>{const archivos=Array.from(entrada.files||[]);entrada.value='';alElegir(archivos);};
+    return [recibirArchivos(boton('⬇ '+rotulo+': suelte aquí',()=>entrada.click(),'lamina-soltar'),alElegir),entrada];
+  }
+  /* Casilla llena: el botón del archivo y su ✕. */
+  function casillaLlena(principal, archivo, quitar, alSoltar) {
+    principal.title=archivo;
+    return [el('div',{clase:'lamina-pdf'},[
+      recibirArchivos(principal,alSoltar),
+      el('button',{type:'button',clase:'boton-quitar lamina-quitar',texto:'✕',title:'Quitar '+archivo,'aria-label':'Quitar '+archivo,onclick:quitar})
+    ])];
+  }
+  /* Dos botones por número: el archivo principal (Lámina, Laboratorio, Reto o Charla) y su PDF. */
+  function columnaCasillas(x, numero, rotulo, botonPrincipal, materiales) {
+    const casilla=(parte,texto,principal)=>{
+      const lista=materiales.filter(m=>P.puestos.tiene(m,x.clave)&&P.puestos.numero(m)===numero&&P.puestos.parte(m)===parte);
+      const subir=archivos=>subirALamina(x,parte,archivos,numero);
+      if (!lista.length) return casillaVacia(texto, parte==='tarea'?'.pdf,.docx':x.seccion==='laminas'?'.jpg,.jpeg,.pdf':C.ACEPTAR+',.html', subir);
+      const m=lista[0], archivo=m.archivo_nombre||m.titulo;
+      return casillaLlena(principal||boton('📝 '+texto,()=>abrirArchivoMaterial(m)), archivo,
+        ()=>{if(window.confirm('¿Quitar «'+archivo+'»? Podrá recuperarlo desde la papelera.'))cambiarPapelera(m,true);}, subir);
+    };
+    return el('div',{clase:'lamina-col'},[
+      ...casilla('lamina',rotulo,botonPrincipal),
+      ...casilla('tarea','PDF '+numero)
+    ]);
+  }
+  /* «Tarea N» abre la tarea; «PDF N» es un PDF adjunto a esa tarea. La ✕ solo quita el PDF. */
+  function columnaTarea(t, numero) {
+    const clase=S.claseId;
+    if (!t) return el('div',{clase:'lamina-col'},[
+      boton('＋ Crear tarea '+numero,()=>{S.puesto=null;abrirVentana('tareas');S.nuevaTarea='casa';dibujar();},'lamina-soltar'),
+      el('small',{texto:'PDF '+numero+': primero cree la tarea.'})
+    ]);
+    const abrir=boton('📝 Tarea '+numero+' ›',()=>{S.puesto=null;abrirVentana('tareas');S.editando=t.id;dibujar();},'accion27');
+    abrir.title=t.titulo;
+    const subir=async archivos=>{
+      if (!archivos.length||S.subiendoLamina) return;
+      if (S.claseId!==clase) return;
+      if (archivos.length>1||!/\.pdf$/i.test(archivos[0].name)) return aviso('Suelte un solo archivo PDF.','error');
+      if (adjuntosDeTarea(t.id).some(a=>a.tipo==='pdf')) return aviso('La tarea '+numero+' ya tiene PDF. Quítelo con ✕ antes de subir otro.','error');
+      S.subiendoLamina=true;
+      await accion('Subiendo el PDF…','PDF agregado.',()=>registrarAdjunto(t.id,{tipo:'pdf',titulo:'PDF '+numero,archivo:archivos[0]}));
+      S.subiendoLamina=false;
+    };
+    const pdf=adjuntosDeTarea(t.id).filter(a=>a.tipo==='pdf')[0];
+    return el('div',{clase:'lamina-col'},[
+      abrir,
+      ...(pdf?casillaLlena(boton('📝 PDF '+numero,()=>abrirAdjunto(pdf)), pdf.archivo_nombre||pdf.titulo, ()=>quitarAdjunto(pdf), subir)
+             :casillaVacia('PDF '+numero,'.pdf',subir))
+    ]);
+  }
+  /* Botón que despliega sus casillas sin cambiar de pantalla. */
+  function grupoCasillas(id, titulo, total, columnas, extra) {
+    S.gruposAbiertos=S.gruposAbiertos||{};
+    const panel=el('div',{clase:'laminas-grupo',id:'grupo-'+id},[...columnas,extra||null]);
+    panel.hidden=!S.gruposAbiertos[id];
+    const b=boton('',()=>{S.gruposAbiertos[id]=!S.gruposAbiertos[id];panel.hidden=!S.gruposAbiertos[id];pintar();},'accion27');
+    const pintar=()=>{b.textContent=titulo+' ('+total+') '+(S.gruposAbiertos[id]?'▾':'›');b.setAttribute('aria-expanded',String(!!S.gruposAbiertos[id]));};
+    b.setAttribute('aria-controls','grupo-'+id);pintar();
+    return [b,panel];
+  }
   function tableroClase(){
     const tareas=tareasUnidad(S.claseId), materiales=S.materiales.filter(m=>!m.eliminado_en&&(m.clase_id||null)===S.claseId);
+    const juegos=materiales.filter(m=>!seccionDeMaterial(m)&&/\.html$/i.test(m.archivo_nombre||''));
+    const archivos=materiales.filter(m=>!seccionDeMaterial(m)&&!/\.html$/i.test(m.archivo_nombre||''));
+    const diagnostico=materiales.filter(m=>seccionDeMaterial(m)==='diagnostico');
     const pendientes=S.entregas.filter(e=>e.estado==='entregada'&&tareas.some(t=>t.id===e.tarea_id)).length;
     const semana1=Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)===1;
     const grado=(String(S.asig.salon.nombre).match(/[789]/)||[''])[0];
+    const abrir=(ventana,puesto,numero)=>{S.puesto=puesto;S.numero=numero||null;abrirVentana(ventana);};
+    const contar=clave=>materiales.filter(m=>P.puestos.tiene(m,clave)&&P.puestos.parte(m)==='lamina').length;
+    const puesto=(texto,ventana,clave)=>boton(texto+' ('+contar(clave)+') ›',()=>abrir(ventana,clave),'accion27');
+    const cinco=P.puestos.lista.filter(x=>/^L[1-5]$/.test(x.clave));
+    const columnasLaminas=cinco.map(x=>columnaCasillas(x,1,'Lámina '+x.clave.slice(1),puesto(x.nombre,x.seccion,x.clave),materiales));
+    const numerado=(clave,icono,titulo)=>{
+      const x=P.puestos.una(clave), propios=materiales.filter(m=>P.puestos.tiene(m,clave));
+      const columnas=[1,2,3].map(n=>{
+        const cuantos=propios.filter(m=>P.puestos.numero(m)===n&&P.puestos.parte(m)==='lamina').length;
+        return columnaCasillas(x,n,NOMBRE_CASILLA[clave]+' '+n,boton(icono+' '+NOMBRE_CASILLA[clave]+' '+n+' ('+cuantos+') ›',()=>abrir(x.seccion,clave,n),'accion27'),materiales);
+      });
+      return grupoCasillas(clave,icono+' '+titulo,contar(clave),columnas);
+    };
+    const numeradas=tareas.filter(t=>!t.eliminada_en);
+    const columnasTareas=Array.from({length:Math.max(3,numeradas.length)},(_,i)=>columnaTarea(numeradas[i],i+1));
     return el('section',{clase:'unidades27 tablero-clase-acciones'},[
+      ...grupoCasillas('diag','🧪 Prueba de diagnóstico',contar('diag'),[
+        columnaCasillas({clave:'diag',seccion:'diagnostico'},1,'Diagnóstico',boton('🧪 Diagnóstico ('+contar('diag')+') ›',()=>abrir('diagnostico',null),'accion27'),materiales)
+      ]),
+      ...grupoCasillas('laminas','🖼️ Láminas',cinco.reduce((n,x)=>n+contar(x.clave),0),columnasLaminas),
+      ...numerado('lab','🔬','Laboratorio'),
+      ...numerado('reto','🏆','Retos'),
+      ...numerado('charla','🎤','Charlas'),
+      ...grupoCasillas('tareas','📝 Tareas',tareas.length,columnasTareas,boton('Ver todas las tareas ›',()=>abrir('tareas',null),'accion27')),
+      puesto('🏅 Evaluación final','laminas','fin'),
+      !semana1&&Number((S.plan.find(x=>x.id===S.claseId)||{}).numero)<=11?boton('📋 Planilla · Nota de apreciación ›',()=>abrirRegistroClase(),'accion27'):null,
       semana1?el('a',{clase:'accion27',href:'introduccion-2027.html'+(esInfoAsig()?'?m=info':''),texto:'📘 Introducción y reglas ›'}):null,
       semana1?el('a',{clase:'accion27',href:'diagnostico-2027.html'+(grado?'?g='+grado:''),texto:'🧪 Ejercicio de diagnóstico ›'}):null,
       el('a',{clase:'accion27',href:P.raiz+'pages/portal2027-asistencia.html?asignacion='+S.asig.id+'&trimestre='+S.trimestreId+'&clase='+S.claseId,texto:'✅ Asistencia y conducta ›'}),
-      boton(materiales.length?'📁 Materiales ('+materiales.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
-      boton('🎮 Juegos HTML ('+materiales.filter(m=>/\.html$/i.test(m.archivo_nombre||'')).length+') ›',()=>abrirVentana('juegos'),'accion27'),
-      boton(tareas.length?'📝 Tareas ('+tareas.length+') ›':'📝 Tareas · Crear la primera ›',()=>abrirVentana('tareas'),'accion27'),
+      boton(archivos.length?'📁 Materiales ('+archivos.length+') ›':'📁 Materiales · Agregar el primero ›',()=>abrirVentana('material'),'accion27'),
       boton('🎬 '+nombreProyecto()+' ›',()=>abrirVentana('proyecto'),'accion27'),
-      boton('📊 Revisar y calificar · '+(pendientes?pendientes+' por revisar':'nada pendiente'),()=>abrirLibretaSemanal(tareas,Object.fromEntries(tareas.map((t,i)=>[t.id,i+1]))).catch(e=>aviso(C.textoError(e),'error')),'accion27')
+      !semana1?boton('👥 Grupo de clase ›',()=>abrirVentana('grupos'),'accion27'):null,
     ]);
   }
 
@@ -3659,7 +3845,7 @@
     return el('section', { clase: 'bloque proyecto-final' }, [
       el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
       el('h2', { texto: '🎬 Proyecto final' }),
-      el('p', { texto: 'En Informática el examen trimestral es solo el proyecto final: vale el 100 % de la nota del examen y no hay prueba escrita. Cree aquí las tareas de seguimiento de cada clase y la entrega final (clase del examen trimestral). Los estudiantes las ven en el apartado «Proyecto final» de la clase y las revisa en «Revisar y calificar».' }),
+      el('p', { texto: 'En Informática el examen trimestral es solo el proyecto final: vale el 100 % de la nota del examen y no hay prueba escrita. Cree aquí las tareas de seguimiento de cada clase y la entrega final (clase del examen trimestral). Los estudiantes las ven en el apartado «Proyecto final» de la clase.' }),
       el('h3', { texto: 'Tareas del proyecto en esta clase (' + tareas.length + ')' }),
       tareas.length ? el('ul', null, tareas.map(function (t) { return el('li', { texto: String(t.titulo) + (t.fecha_limite ? ' · límite: ' + String(t.fecha_limite).slice(0, 10) : '') }); }))
         : el('p', { clase: 'vacio-texto', texto: 'Todavía no hay tareas del proyecto en esta clase.' }),
@@ -3675,7 +3861,8 @@
   }
   function seccionProyectoFinal() {
     if (esInfoAsig()) { return seccionProyectoInformatica(); }
-    var PF = P.proyectoFinal;
+    var gradoPF = String((S.asig.salon && S.asig.salon.grado) != null && (S.asig.salon && S.asig.salon.grado) !== '' ? S.asig.salon.grado : ((String(S.asig.salon.nombre).match(/[789]/) || [''])[0]));
+    var PF = (P.proyectoFinalDe && P.proyectoFinalDe(gradoPF)) || P.proyectoFinal;
     var N = PF.ETAPAS.filter(function (e) { return e.clase === Number((S.plan.find(function (x) { return x.id === S.claseId; }) || {}).numero); }).length;
     var c = S.plan.find(function (x) { return x.id === S.claseId; });
     var pares = PF.ETAPAS.filter(function (e) { return e.clase === Number(c && c.numero); }).map(function (e) { return { e: e, t: tareaProyecto(e) }; });
@@ -3740,14 +3927,48 @@
       aviso(ok === false ? 'No se pudo copiar.' : 'Plantilla copiada.', ok === false ? 'error' : 'ok');
     });
     var cajaEquipos = el('details', { clase: 'pf-etapa' }, [el('summary', { texto: '👥 Equipos del salón (cargando…)' })]);
+    var seleccionarCoordinador=el('select',{'aria-label':'Coordinador de Ciencias en Escena'},
+      [el('option',{value:'',texto:'Seleccione estudiante'})].concat(S.mats.map(function(m){return el('option',{value:(m.estudiante_id||m.estudiante&&m.estudiante.id||''),texto:nombreEst(m)});}))); 
+    var designacionEscena=el('div',{clase:'pf-seguimiento'},[
+      el('h3',{texto:'Coordinadores de Ciencias en Escena'}),
+      el('p',{texto:'Designe al estudiante que podrá crear y organizar su equipo de proyecto.'}),seleccionarCoordinador,
+      boton('Designar coordinador',async function(){
+        if(!seleccionarCoordinador.value){aviso('Seleccione un estudiante.','error');return;}
+        try{await consultar(db.rpc('portal2027_designar_coordinador',{p_clase:S.claseId,p_estudiante:seleccionarCoordinador.value,p_escena:true}));aviso('Coordinador del proyecto designado.','ok');}
+        catch(e){aviso('No se pudo designar. '+C.textoError(e),'error');}
+      })]);
+    var cajaAvances=el('section',{clase:'pf-seguimiento'},[
+      el('h3',{texto:'Presentación y adelanto · evaluación de esta clase'}),
+      el('p',{texto:'La nota del proyecto se guarda por separado de la apreciación semanal del Registro único.'})]);
+    async function mostrarAvances(){
+      var grupos=await consultar(db.rpc('portal2027_ce_seguimiento_salon',{p_clase:S.claseId}));
+      cajaAvances.querySelectorAll('.pf-avance-equipo').forEach(function(n){n.remove();});
+      (grupos||[]).forEach(function(q){
+        var fecha=el('input',{type:'date',value:q.fecha||new Date().toISOString().slice(0,10),'aria-label':'Fecha de '+q.nombre});
+        var nota=el('input',{type:'number',min:'1',max:'5',step:'0.1',value:q.nota==null?'':Number(q.nota).toFixed(1),'aria-label':'Nota de '+q.nombre});
+        var comentario=el('textarea',{maxlength:'1000',placeholder:'Presentación y adelanto del equipo','aria-label':'Comentario de '+q.nombre});comentario.value=q.comentario||'';
+        var tarjeta=el('div',{clase:'pf-avance-equipo'},[
+          el('h4',{texto:q.nombre}),
+          el('div',{clase:'pf-avance-campos'},[el('label',null,['Fecha ',fecha]),el('label',null,['Nota / 5.0 ',nota]),el('label',null,['Comentario ',comentario])]),
+          boton('Guardar evaluación',async function(){
+            try{await consultar(db.rpc('portal2027_ce_guardar_seguimiento',{p_clase:S.claseId,p_equipo:q.equipo_id,p_fecha:fecha.value,p_nota:nota.value===''?null:Number(nota.value),p_comentario:comentario.value}));aviso('Evaluación del proyecto guardada.','ok');}
+            catch(e){aviso('No se pudo guardar. '+C.textoError(e),'error');}
+          },'boton-relleno'),
+          el('details',null,[el('summary',{texto:'Participación informativa del coordinador'}),
+            el('ul',null,(q.integrantes||[]).map(function(i){return el('li',{texto:i.nombre+' · '+(i.participacion==null?'Sin valoración':Number(i.participacion).toFixed(1)+'/5.0')+(i.comentario?' · '+i.comentario:'')});}))])]);
+        cajaAvances.append(tarjeta);
+      });
+      if(!grupos||!grupos.length)cajaAvances.append(el('p',{clase:'pf-avance-equipo',texto:'Todavía no hay equipos de Ciencias en Escena.'}));
+    }
+    if(c&&[2,4,6,8,10].includes(Number(c.numero)))mostrarAvances().catch(function(e){cajaAvances.append(el('p',{texto:'No se pudieron cargar las evaluaciones. '+C.textoError(e)}));});
     (async function () {
       try {
         var d = await consultar(db.rpc('portal2027_ce_equipos_salon', { p_salon: S.asig.salon.id }));
         var eq = (d && d.equipos) || [], sin = (d && d.sin_equipo) || [];
         cajaEquipos.querySelector('summary').textContent = '👥 Equipos del salón: ' + eq.length + ' equipo(s) · ' + sin.length + ' estudiante(s) sin equipo';
         cajaEquipos.appendChild(el('p', { clase: 'pf-texto', texto: 'Cada equipo tiene de 4 a 6 integrantes. Solo el líder sube los archivos y pone la nota de trabajo (1 a 5) de cada integrante.' }));
-        eq.forEach(function (q) {
-          cajaEquipos.appendChild(el('p', { clase: 'pf-texto' }, [el('strong', { texto: q.nombre }), (q.grito ? ' · «' + q.grito + '»' : '') + ' · ' + q.total + ' integrantes' + (q.total < 4 ? ' ⚠ faltan para llegar a 4' : '')]));
+        eq.forEach(function (q,indice) {
+          cajaEquipos.appendChild(el('p', { clase: 'pf-texto' }, [el('strong', { texto: 'Grupo '+(indice+1)+' · '+q.nombre }), (q.grito ? ' · «' + q.grito + '»' : '') + ' · ' + q.total + ' integrantes' + (q.total < 4 ? ' ⚠ faltan para llegar a 4' : '')]));
           cajaEquipos.appendChild(el('div', { clase: 'pf-tabla' }, [el('table', null, [
             el('thead', null, [el('tr', null, ['Integrante', 'Rol', 'Nota del líder'].map(function (h) { return el('th', { texto: h }); }))]),
             el('tbody', null, (q.integrantes || []).map(function (i) { return el('tr', null, [el('td', { texto: i.nombre + (i.es_lider ? ' 👑' : '') }), el('td', { texto: i.rol }), el('td', { texto: i.es_lider ? '—' : (i.nota == null ? 'Sin nota' : Number(i.nota).toFixed(1)) })]); }))
@@ -3761,6 +3982,7 @@
     return el('section', { clase: 'bloque proyecto-final' }, [
       el('small', { texto: c ? C.nombreUnidad(c.numero) + ' · ' + C.periodo(c) : 'Sin clase asignada' }),
       el('h2', { texto: '🎬 Ciencia en Escena' }),
+      designacionEscena, cajaAvances,
       el('p', { texto: 'Clase 1: proyecto completo. Clases 2 a 5: fotografías y resumen del avance. Examen trimestral: seis entregas finales independientes (video, canción, chistes, PowerPoint, informe y fotografías). El proyecto representa el 50 % del examen trimestral; el examen escrito, el otro 50 %.' }),
       el('details', { clase: 'pf-etapa' }, [
         el('summary', { texto: '🎪 Festival Ciencia en Escena: ' + PF.FESTIVAL.dias.map(function (d) { return d.dia + ' ' + (d.salon || 'final'); }).join(' · ') }),
@@ -3805,11 +4027,11 @@
     })));
   }
   function ventanaClase() {
-    var cuerpo = S.ventana === 'material' ? seccionMateriales() : S.ventana === 'juegos' ? seccionJuegosHTML() : S.ventana === 'proyecto' ? seccionProyectoFinal() : seccionTareas(false);
+    var cuerpo = S.ventana === 'material' ? seccionMateriales() : S.ventana === 'juegos' ? seccionJuegosHTML() : SECCIONES_EXTRA[S.ventana] ? seccionRecursoExtra(S.ventana) : S.ventana === 'proyecto' ? seccionProyectoFinal() : S.ventana === 'grupos' ? seccionInformeGrupos() : seccionTareas(false);
     return el('div', { clase: 'ventana-clase' }, [
       el('div', { clase: 'ventana-clase-barra' }, [
         boton('← Volver a la clase', cerrarVentana, 'portal-regresar'),
-        el('strong', { texto: S.ventana === 'proyecto' ? '🎬 ' + nombreProyecto() : (VENTANAS[S.ventana] || '') })
+        el('strong', { texto: S.ventana === 'proyecto' ? '🎬 ' + nombreProyecto() : S.ventana === 'grupos' ? '👥 Grupos y participación' : (VENTANAS[S.ventana] || '') })
       ]),
       cuerpo
     ]);
@@ -3837,8 +4059,8 @@
         .select('id, salon:portal2027_salones(id,nombre,anio_id,anio:portal2027_anios(anio)), materia:portal2027_materias(nombre)')
         .eq('id', asigId).maybeSingle()) : null;
       if (!S.asig) { errorPantalla('No se encontró esta clase o no tiene acceso a ella.'); return; }
-      S.trimestres = await consultar(db.from('portal2027_trimestres').select('id,numero,fecha_inicio,fecha_fin').eq('anio_id', S.asig.salon.anio_id).order('numero'));
-      S.trimestreId = P.trimestreVigenteId(S.trimestres);
+      S.trimestres = await consultar(db.from('portal2027_trimestres').select('id,numero').eq('anio_id', S.asig.salon.anio_id).order('numero'));
+      S.trimestreId = S.trimestres[0] ? S.trimestres[0].id : null;
       var trimPedido = params.get('trimestre');
       if (trimPedido && S.trimestres.some(function (t) { return t.id === trimPedido; })) { S.trimestreId = trimPedido; }
       if (!S.trimestreId) { errorPantalla('Este año no tiene trimestres.'); return; }
@@ -3859,11 +4081,18 @@
       zona = el('div', { clase: 'secciones' });
       contenido.appendChild(zona);
       await cargar();
-      S.claseId = S.plan[0] ? S.plan[0].id : null;
+      /* Abre la clase de la semana actual (respeta la fecha simulada). */
+      const f=P.fechaAcademica(),hoy=[f.getFullYear(),String(f.getMonth()+1).padStart(2,'0'),String(f.getDate()).padStart(2,'0')].join('-');
+      const actual=S.plan.filter(c=>c.inicio&&c.inicio<=hoy).pop()||S.plan[0];
+      S.claseId = actual ? actual.id : null;
       S.vistaClase = false;
       // Si llega desde el calendario de Planificación, abrir esa clase directamente.
       var clasePedida = params.get('clase');
       const pedida=S.plan.find(c=>c.ids.includes(clasePedida));if(pedida){S.claseId=pedida.id;S.vistaClase=true;}
+      var seccionPedida = params.get('seccion');
+      if (S.vistaClase && ['material','juegos','retos','laminas','laboratorios','diagnostico','tareas','proyecto','grupos'].includes(seccionPedida)) S.ventana = seccionPedida;
+      var formatoPedido = params.get('formato');
+      if (S.ventana === 'material' && ['imagen','pdf','archivo','enlace'].includes(formatoPedido)) S.tipoMaterial = formatoPedido;
       dibujar();
     } catch (e) {
       errorPantalla('No se pudo abrir la pantalla. ' + C.textoError(e));
