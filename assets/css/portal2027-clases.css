@@ -766,8 +766,9 @@ body.pagina-clases .laminas-grupo[hidden] { display:none; }
 body.pagina-clases .laminas-grupo { align-items:start; }
 body.pagina-clases .lamina-col { display:flex; flex-direction:column; gap:.45rem; min-width:0; }
 body.pagina-clases .lamina-col > .accion27 { width:100%; min-height:58px; margin:0; }
-body.pagina-clases .lamina-col .lamina-subir, body.pagina-clases .lamina-col .lamina-pdf-abrir { width:100%; margin:0; overflow-wrap:anywhere; }
-body.pagina-clases .lamina-col .lamina-subir { border-style:dashed; }
+body.pagina-clases .lamina-col .lamina-soltar, body.pagina-clases .lamina-col .lamina-pdf-abrir { width:100%; margin:0; overflow-wrap:anywhere; }
+body.pagina-clases .lamina-col .lamina-soltar { min-height:56px; border:2px dashed #1f6fb8; background:#f3f9ff; }
+body.pagina-clases .lamina-col .activa { border:2px dashed #0b5c38; background:#dcf3e6; }
 body.pagina-clases .lamina-pdf { display:flex; flex-direction:column; align-items:center; gap:.25rem; }
 
 .zona-soltar{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;border:2px dashed #1f6fb8;border-radius:14px;background:#f3f9ff;color:#15517c;text-align:center;cursor:pointer}
